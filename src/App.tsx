@@ -11,7 +11,7 @@ import { computeIndexReport } from './data/indexEngine';
 import type { GroupId, WeightProfileId } from './types';
 
 export default function App() {
-  const [weightProfile, setWeightProfile] = useState<WeightProfileId>('tuik_2026');
+  const [weightProfile, setWeightProfile] = useState<WeightProfileId>('student_budget');
   const [focusedGroupId, setFocusedGroupId] = useState<GroupId | null>(null);
 
   const report = useMemo(() => computeIndexReport(weightProfile), [weightProfile]);

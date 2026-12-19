@@ -1238,7 +1238,7 @@ const COVERED_TUIK_SUM = GROUP_CONFIG.reduce((acc, g) => acc + g.tuik2026Origina
 
 const ALL_ITEMS_CACHE = buildAllItems();
 
-export function computeIndexReport(weightProfile: WeightProfileId = 'tuik_2026'): IndexReport {
+export function computeIndexReport(weightProfile: WeightProfileId = 'student_budget'): IndexReport {
   const groups: ExpenditureGroup[] = GROUP_CONFIG.map((cfg) => {
     const items = ALL_ITEMS_CACHE.filter((i) => i.groupId === cfg.id);
     const indexedItems = items.filter((i) => i.inIndex && i.intraGroupWeight > 0);

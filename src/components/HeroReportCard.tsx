@@ -116,9 +116,9 @@ export function HeroReportCard({
               }
               className="inline-flex items-center gap-2 rounded-full border border-[#544E4B] bg-transparent px-5 py-3 text-[14px] font-medium text-[#FDF5F1] transition-colors hover:border-[#716A66] hover:bg-[#27221E]"
             >
-              {weightProfile === 'tuik_2026'
-                ? 'Öğrenci Sepetiyle Kıyasla'
-                : 'TÜİK 2026 Ağırlığına Dön'}
+              {weightProfile === 'student_budget'
+                ? 'TÜİK 2026 ile Kıyasla'
+                : 'Öğrenci Sepetine Dön'}
             </button>
           </div>
 

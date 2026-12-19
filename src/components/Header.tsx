@@ -70,18 +70,6 @@ export function Header({ weightProfile, onChangeWeightProfile }: HeaderProps) {
           >
             <button
               type="button"
-              onClick={() => onChangeWeightProfile('tuik_2026')}
-              aria-pressed={weightProfile === 'tuik_2026'}
-              className={`rounded-full px-3 py-1.5 font-semibold transition-colors ${
-                weightProfile === 'tuik_2026'
-                  ? 'bg-[#7C4FE8] text-white'
-                  : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
-              }`}
-            >
-              TÜİK 2026
-            </button>
-            <button
-              type="button"
               onClick={() => onChangeWeightProfile('student_budget')}
               aria-pressed={weightProfile === 'student_budget'}
               className={`rounded-full px-3 py-1.5 font-semibold transition-colors ${
@@ -91,6 +79,18 @@ export function Header({ weightProfile, onChangeWeightProfile }: HeaderProps) {
               }`}
             >
               Öğrenci
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeWeightProfile('tuik_2026')}
+              aria-pressed={weightProfile === 'tuik_2026'}
+              className={`rounded-full px-3 py-1.5 font-semibold transition-colors ${
+                weightProfile === 'tuik_2026'
+                  ? 'bg-[#7C4FE8] text-white'
+                  : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
+              }`}
+            >
+              TÜİK 2026
             </button>
           </div>
         </div>

@@ -44,9 +44,9 @@ export function MethodologySection({
           }
           className="inline-flex items-center rounded-full border border-[#544E4B] bg-transparent px-4 py-2 text-[12.5px] font-medium text-[#FDF5F1] transition-colors hover:border-[#716A66] hover:bg-[#27221E]"
         >
-          {report.weightProfile === 'tuik_2026'
-            ? 'Öğrenci Sepetine Geç →'
-            : 'TÜİK 2026 Profiline Dön →'}
+          {report.weightProfile === 'student_budget'
+            ? 'TÜİK 2026 ile Kıyasla →'
+            : 'Öğrenci Sepetine Dön →'}
         </button>
       </div>
 
@@ -54,15 +54,16 @@ export function MethodologySection({
       <div className="zen-card overflow-hidden rounded-[18px]">
         <div className="border-b border-[#352F2C] bg-[#27221E] px-5 py-4">
           <h3 className="text-[14.5px] font-semibold text-[#FDF5F1]">
-            Tablo 1 · TÜİK 2026 Resmi Ağırlıkları ve HÜ-TÜFE Normalize Sepet Ağırlıkları
+            Tablo 1 · Öğrenci Sepeti (Varsayılan) ve TÜİK 2026 Karşılaştırmalı Ağırlıkları
           </h3>
           <p className="mt-1 text-[12.5px] text-[#A19A96]">
-            Kapsanan {report.groups.length} harcama grubu resmi TÜİK 2026 sepetinin{' '}
+            HÜ-TÜFE varsayılan olarak <strong className="text-[#FDF5F1]">Öğrenci Sepeti</strong>{' '}
+            ağırlıklarını kullanır. Karşılaştırma için kapsanan {report.groups.length} grubun resmi
+            TÜİK 2026 ağırlıkları (
             <strong className="font-mono-code tabular-nums text-[#FDF5F1]">
               %{formatNumber(COVERED_TUIK_WEIGHT_TOTAL, 2)}
             </strong>
-            ’ini temsil eder; HÜ-TÜFE varsayılan profilinde nispi oranlar bozulmadan{' '}
-            <strong className="text-[#FDF5F1]">%100</strong>’e ölçeklenmiştir.
+            ) nispi oranları korunarak %100’e ölçeklenmiştir.
           </p>
         </div>
 
@@ -71,9 +72,9 @@ export function MethodologySection({
             <thead>
               <tr className="border-b border-[#2E2824] font-mono-code text-[10.5px] uppercase tracking-[0.06em] text-[#A19A96]">
                 <th className="px-5 py-3">Harcama Grubu</th>
-                <th className="px-3 py-3 text-right">TÜİK 2026</th>
-                <th className="px-3 py-3 text-right">HÜ-TÜFE</th>
-                <th className="px-3 py-3 text-right">Öğrenci Alt.</th>
+                <th className="px-3 py-3 text-right">Öğrenci (Vars.)</th>
+                <th className="px-3 py-3 text-right">TÜİK 2026 Norm.</th>
+                <th className="px-3 py-3 text-right">TÜİK 2026 Orij.</th>
                 <th className="px-3 py-3 text-right">Yıllık</th>
                 <th className="px-5 py-3 text-right">Seri</th>
               </tr>
@@ -95,26 +96,26 @@ export function MethodologySection({
                       </div>
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-3 text-right text-[#A19A96]">
-                    %{formatNumber(g.tuik2026OriginalWeight, 2)}
+                  <td
+                    className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${
+                      report.weightProfile === 'student_budget'
+                        ? 'bg-[#7C4FE8]/15 text-[#B497FF]'
+                        : 'text-[#E7E0DB]'
+                    }`}
+                  >
+                    %{formatNumber(g.studentBudgetWeight, 2)}
                   </td>
                   <td
                     className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${
                       report.weightProfile === 'tuik_2026'
                         ? 'bg-[#7C4FE8]/15 text-[#B497FF]'
-                        : 'text-[#E7E0DB]'
+                        : 'text-[#A19A96]'
                     }`}
                   >
                     %{formatNumber(g.tuik2026NormalizedWeight, 2)}
                   </td>
-                  <td
-                    className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${
-                      report.weightProfile === 'student_budget'
-                        ? 'bg-[#7C4FE8]/15 text-[#B497FF]'
-                        : 'text-[#A19A96]'
-                    }`}
-                  >
-                    %{formatNumber(g.studentBudgetWeight, 2)}
+                  <td className="whitespace-nowrap px-3 py-3 text-right text-[#A19A96]">
+                    %{formatNumber(g.tuik2026OriginalWeight, 2)}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-[#FDF5F1]">
                     {formatPct(g.latestYoY, 2)}
@@ -126,13 +127,23 @@ export function MethodologySection({
               ))}
               <tr className="bg-[#27221E] font-semibold text-[#FDF5F1]">
                 <td className="px-5 py-3.5 font-sans">Kapsanan {report.groups.length} Ana Grup Toplamı</td>
+                <td
+                  className={`whitespace-nowrap px-3 py-3.5 text-right ${
+                    report.weightProfile === 'student_budget' ? 'text-[#B497FF]' : ''
+                  }`}
+                >
+                  %100,00
+                </td>
+                <td
+                  className={`whitespace-nowrap px-3 py-3.5 text-right ${
+                    report.weightProfile === 'tuik_2026' ? 'text-[#B497FF]' : ''
+                  }`}
+                >
+                  %100,00
+                </td>
                 <td className="whitespace-nowrap px-3 py-3.5 text-right">
                   %{formatNumber(COVERED_TUIK_WEIGHT_TOTAL, 2)}
                 </td>
-                <td className="whitespace-nowrap px-3 py-3.5 text-right text-[#B497FF]">
-                  %100,00
-                </td>
-                <td className="whitespace-nowrap px-3 py-3.5 text-right">%100,00</td>
                 <td className="whitespace-nowrap px-3 py-3.5 text-right text-[#B497FF]">
                   {formatPct(report.latestHeadline.yoy, 2)}
                 </td>
@@ -167,11 +178,6 @@ export function MethodologySection({
                 </span>
               </li>
             ))}
-            <li>
-              <strong className="text-[#FDF5F1]">Otomatik Güncelleme (GitHub Actions):</strong>{' '}
-              Haftada iki kez çalışan cron işiyle Web TÜFE, Çatı Açık Büfe, Hacettepe SKSDB/Atletik
-              PDF’leri, Ofiss Kırtasiye ve ŞOK Market kontrolleri otomatik olarak arşivlenir.
-            </li>
           </ul>
         </div>
 

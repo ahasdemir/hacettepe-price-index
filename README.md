@@ -24,7 +24,7 @@ Resmi tarife geçmişleri (Hacettepe SKSDB yurt/öğrenci evi/konukevi/yemekhane
 Çoğu fiyat takibi tek bir ürün üzerinden alım gücü kıyaslaması yapar; HÜ-TÜFE ise bir öğrencinin kampüs içi ve Ankara ölçeğindeki gerçek sepetini **kurumsal enflasyon raporu** disiplininde ölçmeyi amaçlar:
 
 - **Harcama grubu bazlı tarihsel analiz:** Manşet endeksin yanında **9 ana harcama grubunun** (Gıda, Ulaştırma, Konut & Barınma, Yemekhane & Kafe, Giyim & Ayakkabı, Spor & Kültür, Bilgi & İletişim, Alkollü İçecekler & Tütün, Eğitim) 48 aylık seyrini, yıllık enflasyona puan katkılarını ve aylık zam şoklarını ayrı ayrı gösterir.
-- **TÜİK 2026 COICOP-2018 ağırlık uyumu:** Varsayılan hesaplamada TÜİK’in 2026 resmi sepet ağırlıkları nispi oranları bozulmadan normalize edilir; istenirse tek tıkla alternatif **Öğrenci Sepeti** ağırlık profiliyle kıyaslanabilir.
+- **Öğrenci Sepeti varsayılan + TÜİK 2026 kıyaslama:** Varsayılan hesaplamada Hacettepe öğrencisinin gerçek bütçe dağılımını yansıtan **Öğrenci Sepeti** ağırlıkları kullanılır; istenirse tek tıkla resmi **TÜİK 2026 COICOP-2018** normalize ağırlıklarıyla kıyaslanabilir.
 - **Hacettepe öncelikli + Web TÜFE tamamlayıcı gıda serisi:** Beslenme ve market grubunda birincil veri kaynağı olarak Hacettepe Merkez Yemekhane ve Beytepe ŞOK Market gözlemleri kullanılır; günlük geçmişi kamuya açık olmayan taze gıda kalemleri ve ara aylar `webtufe.com` Gıda ve Alkolsüz İçecekler aylık serisiyle zincirlenir.
 - **Sepet Gezgini (Basket Explorer):** Tüm gruplar ve alt kalemler aranabilir bir ağaç yapısında listelenir; seçilen herhangi bir kalemin (ör. *EGO Öğrenci Abonmanı*, *Beytepe 4K Yurt*, *Hacettepe Yemekhane*, *KYK Tip 6*, *Atatepe / Parlar Yurdu*) tarihsel grafiği ve kaynaklı zam tarihçesi sağdaki inceleme panelinde açılır.
 - **Şeffaf güven etiketleri:** Her gözlem kaynağına göre sınıflandırılır (`Resmi / Doğrulanmış`, `Web TÜFE`, `Basın / Duyuru`, `Katalog Arşivi`, `Topluluk / Reddit`, `Tahmini Aralık`).
@@ -69,20 +69,20 @@ hacettepe-price-index/
 
 ## Kapsanan harcama grupları ve ağırlıklar
 
-Kapsanan **9 ana grup**, resmi **TÜİK 2026 COICOP-2018** sepetinin **%83,70**’ini oluşturur. Varsayılan HÜ-TÜFE profilinde bu ağırlıklar grup içi oranlar korunarak `%100`’e ölçeklenmiştir:
+Kapsanan **9 ana grup**, resmi **TÜİK 2026 COICOP-2018** sepetinin **%83,70**’ini oluşturur. HÜ-TÜFE varsayılan olarak **Öğrenci Sepeti** ağırlıklarını kullanır; karşılaştırma için TÜİK 2026 ağırlıkları da `%100`’e ölçeklenerek sunulur:
 
-| Kod | Harcama Grubu | TÜİK 2026 Orijinal | HÜ-TÜFE (Varsayılan) | Öğrenci Sepeti (Alt.) | Başlıca Veri Kaynakları |
+| Kod | Harcama Grubu | Öğrenci Sepeti (Varsayılan) | TÜİK 2026 Normalize | TÜİK 2026 Orijinal | Başlıca Veri Kaynakları |
 |---|---|---:|---:|---:|---|
-| `01` | **Gıda ve Alkolsüz İçecekler** | %24,44 | **%29,20** | %20,00 | Beytepe ŞOK Market + Web TÜFE Gıda |
-| `02` | **Ulaştırma** | %16,62 | **%19,86** | %10,50 | EGO öğrenci abonman & bilet, Ankara dolmuş, HÜ araç pulu & otopark |
-| `03` | **Konut ve Barınma** | %11,40 | **%13,62** | %31,00 | HÜ Yurtları & Öğrenci Evleri, Konukevleri, Beytepe KYK Tip 6, genel KYK, kira |
-| `04` | **Yemekhane, Lokanta ve Kafe** | %11,13 | **%13,30** | %18,00 | HÜ Merkez Yemekhane (2021–2026), fakülte kantini, CoffeeLAB, Coffy BAM, 2026 bazları |
-| `05` | **Giyim ve Ayakkabı** | %7,90 | **%9,44** | %5,50 | Doğrudan Web TÜFE Giyim & Ayakkabı (23 ay kesin + TÜİK 2023–24) |
-| `06` | **Spor, Dinlence ve Kültür** | %4,34 | **%5,19** | %4,00 | Hacettepe Atletik (Beytepe Olimpik Havuz & Fitness öğrenci paketleri), kütüphane |
-| `07` | **Bilgi ve İletişim** | %3,10 | **%3,70** | %4,00 | Turkcell GNÇ, Vodafone FreeZone, TT Selfy öğrenci paketleri, TurkNet, BTK TKÜ, Web TÜFE |
-| `08` | **Alkollü İçecekler ve Tütün** | %2,75 | **%3,29** | %3,50 | Sigara (PM/JTI/BAT), Bira 50 cl (Efes/Tuborg), Yeni Rakı 70 cl resmi ÖTV + Web TÜFE |
-| `09` | **Eğitim ve Kampüs Hizmetleri** | %2,02 | **%2,41** | %3,50 | SBE tezsiz yüksek lisans, uzatmalı katkı payı, HÜ-TÖMER, Web TÜFE eğitim referansı |
-| **Toplam** | **9 Ana Grup** | **%83,70** | **%100,00** | **%100,00** | **Kapsam dışı kalan TÜİK ağırlığı: %16,30** |
+| `01` | **Gıda ve Alkolsüz İçecekler** | **%20,00** | %29,20 | %24,44 | Beytepe ŞOK Market + Web TÜFE Gıda |
+| `02` | **Ulaştırma** | **%10,50** | %19,86 | %16,62 | EGO öğrenci abonman & bilet, Ankara dolmuş, HÜ araç pulu & otopark |
+| `03` | **Konut ve Barınma** | **%31,00** | %13,62 | %11,40 | HÜ Yurtları & Öğrenci Evleri, Konukevleri, Beytepe KYK Tip 6, genel KYK, kira |
+| `04` | **Yemekhane, Lokanta ve Kafe** | **%18,00** | %13,30 | %11,13 | HÜ Merkez Yemekhane (2021–2026), fakülte kantini, CoffeeLAB, Coffy BAM, 2026 bazları |
+| `05` | **Giyim ve Ayakkabı** | **%5,50** | %9,44 | %7,90 | Doğrudan Web TÜFE Giyim & Ayakkabı (23 ay kesin + TÜİK 2023–24) |
+| `06` | **Spor, Dinlence ve Kültür** | **%4,00** | %5,19 | %4,34 | Hacettepe Atletik (Beytepe Olimpik Havuz & Fitness öğrenci paketleri), kütüphane |
+| `07` | **Bilgi ve İletişim** | **%4,00** | %3,70 | %3,10 | Turkcell GNÇ, Vodafone FreeZone, TT Selfy öğrenci paketleri, TurkNet, BTK TKÜ, Web TÜFE |
+| `08` | **Alkollü İçecekler ve Tütün** | **%3,50** | %3,29 | %2,75 | Sigara (PM/JTI/BAT), Bira 50 cl (Efes/Tuborg), Yeni Rakı 70 cl resmi ÖTV + Web TÜFE |
+| `09` | **Eğitim ve Kampüs Hizmetleri** | **%3,50** | %2,41 | %2,02 | SBE tezsiz yüksek lisans, uzatmalı katkı payı, HÜ-TÖMER, Web TÜFE eğitim referansı |
+| **Toplam** | **9 Ana Grup** | **%100,00** | **%100,00** | **%83,70** | **Kapsam dışı kalan TÜİK ağırlığı: %16,30** |
 
 ---
 
