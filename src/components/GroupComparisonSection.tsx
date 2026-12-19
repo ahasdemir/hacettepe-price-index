@@ -85,18 +85,13 @@ export function GroupComparisonSection({
   }, [report.timeline]);
 
   return (
-    <section id="harcama-gruplari" className="border-t border-[#E8E3DB] pt-8">
-      <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <section id="harcama-gruplari" className="border-t border-[#2E2824] pt-12">
+      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="tabular-nums text-xs font-bold tracking-wider text-[#961D29]">
-              02
-            </span>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
-              HARCAMA GRUPLARI ANALİZİ
-            </span>
-          </div>
-          <h2 className="mt-1 text-xl font-bold tracking-tight text-[#18181B] sm:text-2xl">
+          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#7ADAE6]">
+            02 · HARCAMA GRUPLARI ANALİZİ
+          </p>
+          <h2 className="font-display mt-1.5 text-2xl font-medium tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
             Harcama Gruplarına Göre Tarihsel Gelişim ve Enflasyona Katkı
           </h2>
         </div>
@@ -104,17 +99,17 @@ export function GroupComparisonSection({
         <div
           role="tablist"
           aria-label="Harcama grubu metriği"
-          className="inline-flex rounded-lg border border-[#E8E3DB] bg-white p-0.5 text-[12px]"
+          className="inline-flex rounded-full border border-[#352F2C] bg-[#221D1A] p-1 text-[12px]"
         >
           <button
             type="button"
             role="tab"
             aria-selected={metric === 'index'}
             onClick={() => setMetric('index')}
-            className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
+            className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
               metric === 'index'
-                ? 'bg-[#F9EBEB] text-[#961D29]'
-                : 'text-[#52525B] hover:text-[#18181B]'
+                ? 'bg-[#FDF5F1] text-[#1D1612]'
+                : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
             }`}
           >
             Endeks (2023=100)
@@ -124,10 +119,10 @@ export function GroupComparisonSection({
             role="tab"
             aria-selected={metric === 'yoy'}
             onClick={() => setMetric('yoy')}
-            className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
+            className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
               metric === 'yoy'
-                ? 'bg-[#F9EBEB] text-[#961D29]'
-                : 'text-[#52525B] hover:text-[#18181B]'
+                ? 'bg-[#FDF5F1] text-[#1D1612]'
+                : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
             }`}
           >
             Yıllık Değişim (%)
@@ -136,27 +131,27 @@ export function GroupComparisonSection({
       </div>
 
       {/* Main Multi-Group Historical Chart */}
-      <div className="rounded-xl border border-[#E8E3DB] bg-white p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#F0ECE4] pb-3">
+      <div className="zen-card rounded-[18px] p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#2E2824] pb-3.5">
           <div>
-            <h3 className="text-[14px] font-semibold text-[#18181B]">
+            <h3 className="text-[14.5px] font-semibold text-[#FDF5F1]">
               Şekil 2 · 6 Ana Harcama Grubunun Tarihsel Karşılaştırması
             </h3>
-            <p className="mt-0.5 text-[12px] text-[#71717A]">
-              Grupları filtrelemek için aşağıdaki etiketlere tıklayabilirsiniz.
+            <p className="mt-0.5 text-[12.5px] text-[#A19A96]">
+              Grupları filtrelemek için aşağıdaki etiketlere tıklayın.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setSelectedGroups(report.groups.map((g) => g.id))}
-            className="text-[12px] font-medium text-[#961D29] hover:underline"
+            className="font-mono-code text-[11.5px] font-medium text-[#7ADAE6] hover:underline"
           >
             Tümünü Göster
           </button>
         </div>
 
         {/* Interactive Group Filter Chips */}
-        <div className="mb-4 flex flex-wrap gap-2">
+        <div className="mb-5 flex flex-wrap gap-2">
           {report.groups.map((g) => {
             const active = selectedGroups.includes(g.id);
             return (
@@ -165,19 +160,19 @@ export function GroupComparisonSection({
                 type="button"
                 onClick={() => toggleGroup(g.id)}
                 aria-pressed={active}
-                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[12px] font-medium transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
                   active
-                    ? 'border-[#18181B]/20 bg-[#FAF8F5] text-[#18181B]'
-                    : 'border-[#E8E3DB] bg-white text-[#A1A1AA]'
+                    ? 'border-[#544E4B] bg-[#27221E] text-[#FDF5F1]'
+                    : 'border-[#2E2824] bg-transparent text-[#716A66]'
                 }`}
               >
                 <span
-                  className="h-2.5 w-2.5 rounded-full"
-                  style={{ backgroundColor: active ? g.color : '#D4D4D8' }}
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: active ? g.color : '#544E4B' }}
                   aria-hidden="true"
                 />
                 <span>{g.shortName}</span>
-                <span className="tabular-nums text-[11px] text-[#71717A]">
+                <span className="font-mono-code tabular-nums text-[11px] text-[#A19A96]">
                   {formatPct(g.latestYoY, 1)}
                 </span>
               </button>
@@ -188,20 +183,20 @@ export function GroupComparisonSection({
         <div className="h-[340px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={multiSeriesData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#EFECE6" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
               <XAxis
                 dataKey="label"
-                tick={{ fontSize: 11, fill: '#71717A' }}
+                tick={{ fontSize: 11, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
                 tickLine={false}
-                axisLine={{ stroke: '#E8E3DB' }}
+                axisLine={{ stroke: '#352F2C' }}
                 minTickGap={22}
               />
               <YAxis
-                tick={{ fontSize: 11, fill: '#71717A' }}
+                tick={{ fontSize: 11, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={(v) => (metric === 'yoy' ? `%${v}` : String(v))}
-                width={48}
+                width={50}
               />
               <Tooltip
                 content={({ active, payload }) => {
@@ -211,8 +206,8 @@ export function GroupComparisonSection({
                     (a, b) => Number(b.value ?? 0) - Number(a.value ?? 0)
                   );
                   return (
-                    <div className="rounded-lg border border-[#E8E3DB] bg-white px-3.5 py-2.5 text-[12px] shadow-sm">
-                      <p className="mb-1.5 font-semibold text-[#18181B]">
+                    <div className="rounded-xl border border-[#3D3632] bg-[#16120E]/95 px-3.5 py-2.5 text-[12px] shadow-xl">
+                      <p className="mb-1.5 font-mono-code text-[11px] font-semibold uppercase text-[#A19A96]">
                         {formatPeriodFull(period)}
                       </p>
                       <div className="space-y-1 tabular-nums">
@@ -221,14 +216,14 @@ export function GroupComparisonSection({
                             key={String(entry.dataKey)}
                             className="flex items-center justify-between gap-5"
                           >
-                            <span className="inline-flex items-center gap-1.5 text-[#3F3F46]">
+                            <span className="inline-flex items-center gap-1.5 text-[#CDC6C1]">
                               <span
                                 className="h-2 w-2 rounded-full"
                                 style={{ backgroundColor: entry.color }}
                               />
                               {entry.name}
                             </span>
-                            <strong className="text-[#18181B]">
+                            <strong className="text-[#FDF5F1]">
                               {metric === 'yoy'
                                 ? formatPct(Number(entry.value), 1)
                                 : formatNumber(Number(entry.value), 1)}
@@ -259,15 +254,15 @@ export function GroupComparisonSection({
         </div>
       </div>
 
-      {/* Secondary 2-Column Figures: Contributions & Monthly Shock Calendar */}
+      {/* Secondary 2-Column Figures */}
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Şekil 3: Contribution to Annual Inflation */}
-        <div className="rounded-xl border border-[#E8E3DB] bg-white p-5">
-          <div className="mb-4 border-b border-[#F0ECE4] pb-3">
-            <h3 className="text-[14px] font-semibold text-[#18181B]">
+        {/* Şekil 3: Contribution Bars */}
+        <div className="zen-card rounded-[18px] p-5 sm:p-6">
+          <div className="mb-4 border-b border-[#2E2824] pb-3.5">
+            <h3 className="text-[14.5px] font-semibold text-[#FDF5F1]">
               Şekil 3 · Yıllık Enflasyona Puan Katkısı (Aralık 2026)
             </h3>
-            <p className="mt-0.5 text-[12px] text-[#71717A]">
+            <p className="mt-0.5 text-[12px] text-[#A19A96]">
               Tüm grupların katkıları toplamı manşet yıllık enflasyona (
               {formatPct(report.latestHeadline.yoy, 2)}) eşittir.
             </p>
@@ -282,22 +277,22 @@ export function GroupComparisonSection({
                   key={row.id}
                   type="button"
                   onClick={() => onSelectGroupInExplorer(row.id)}
-                  className="group block w-full rounded-lg p-1.5 text-left transition-colors hover:bg-[#FAF8F5]"
+                  className="group block w-full rounded-xl p-2 text-left transition-colors hover:bg-[#27221E]"
                 >
                   <div className="flex items-baseline justify-between gap-2 text-[13px]">
-                    <span className="font-medium text-[#18181B] group-hover:text-[#961D29]">
+                    <span className="font-medium text-[#E7E0DB] group-hover:text-[#7ADAE6]">
                       {row.fullName}
                     </span>
                     <div className="flex shrink-0 items-center gap-3 tabular-nums">
-                      <span className="text-[11px] text-[#71717A]">
-                        Ağırlık %{formatNumber(row.weight, 1)} · Yıllık {formatPct(row.yoy, 1)}
+                      <span className="hidden font-mono-code text-[11px] text-[#A19A96] sm:inline">
+                        w:%{formatNumber(row.weight, 1)} · {formatPct(row.yoy, 1)}
                       </span>
-                      <span className="min-w-[88px] whitespace-nowrap text-right font-semibold text-[#18181B]">
+                      <span className="min-w-[88px] whitespace-nowrap text-right font-mono-code font-semibold text-[#FDF5F1]">
                         {formatPoints(row.contrib, 2)}
                       </span>
                     </div>
                   </div>
-                  <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#F3F0EA]">
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#2E2824]">
                     <div
                       className="h-full rounded-full transition-all"
                       style={{ width: `${pctWidth}%`, backgroundColor: row.color }}
@@ -309,14 +304,15 @@ export function GroupComparisonSection({
           </div>
         </div>
 
-        {/* Şekil 4: Monthly Shocks (Last 24 Months) */}
-        <div className="rounded-xl border border-[#E8E3DB] bg-white p-5">
-          <div className="mb-4 border-b border-[#F0ECE4] pb-3">
-            <h3 className="text-[14px] font-semibold text-[#18181B]">
+        {/* Şekil 4: Monthly Shocks */}
+        <div className="zen-card rounded-[18px] p-5 sm:p-6">
+          <div className="mb-4 border-b border-[#2E2824] pb-3.5">
+            <h3 className="text-[14.5px] font-semibold text-[#FDF5F1]">
               Şekil 4 · Aylık Enflasyon Şok Takvimi (Son 24 Ay, %)
             </h3>
-            <p className="mt-0.5 text-[12px] text-[#71717A]">
-              Eylül (yurt/yemekhane), Ocak ve Ağustos (EGO/dolmuş) tarife sıçramaları belirginleşir.
+            <p className="mt-0.5 text-[12px] text-[#A19A96]">
+              Eylül (yurt/yemekhane), Ocak ve Ağustos (EGO/dolmuş) tarife şokları mercan rengiyle
+              vurgulanır.
             </p>
           </div>
 
@@ -326,30 +322,31 @@ export function GroupComparisonSection({
                 data={monthlyShockData}
                 margin={{ top: 8, right: 8, left: -10, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#EFECE6" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fontSize: 10, fill: '#71717A' }}
+                  tick={{ fontSize: 10, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
                   tickLine={false}
-                  axisLine={{ stroke: '#E8E3DB' }}
+                  axisLine={{ stroke: '#352F2C' }}
                   interval={2}
                 />
                 <YAxis
-                  tick={{ fontSize: 11, fill: '#71717A' }}
+                  tick={{ fontSize: 11, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(v) => `%${v}`}
                 />
                 <Tooltip
+                  cursor={{ fill: 'rgba(255,255,255,0.03)' }}
                   content={({ active, payload }) => {
                     if (!active || !payload?.length) return null;
                     const pt = payload[0].payload;
                     return (
-                      <div className="rounded-lg border border-[#E8E3DB] bg-white px-3 py-2 text-[12px] shadow-sm tabular-nums">
-                        <p className="font-semibold text-[#18181B]">
+                      <div className="rounded-xl border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[12px] shadow-xl tabular-nums">
+                        <p className="font-mono-code text-[11px] uppercase text-[#A19A96]">
                           {formatPeriodFull(pt.period)}
                         </p>
-                        <p className="mt-0.5 text-[#961D29] font-semibold">
+                        <p className="mt-0.5 font-semibold text-[#7ADAE6]">
                           Aylık: {formatPct(pt.mom, 2, true)}
                         </p>
                       </div>
@@ -365,10 +362,10 @@ export function GroupComparisonSection({
                         key={entry.period}
                         fill={
                           isLatest
-                            ? '#961D29'
+                            ? '#7ADAE6'
                             : isSpike
-                            ? '#B91C1C'
-                            : 'rgba(150, 29, 41, 0.42)'
+                            ? '#F56665'
+                            : 'rgba(122, 218, 230, 0.34)'
                         }
                       />
                     );

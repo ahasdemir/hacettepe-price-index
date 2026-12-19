@@ -957,7 +957,7 @@ const GROUP_CONFIG: Array<{
     name: 'Gıda ve Alkolsüz İçecekler',
     shortName: 'Gıda & Market',
     tuikGroupName: 'Gıda ve alkolsüz içecekler',
-    color: '#961D29',
+    color: '#7ADAE6',
     description:
       'Öncelikli olarak Beytepe kampüs içi ŞOK Market temel ürün gözlemleri; boş aylar ve taze gıda alt grupları Web TÜFE Gıda Endeksi ile tamamlanır.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.gida_alkolsuz, // 24.44
@@ -969,7 +969,7 @@ const GROUP_CONFIG: Array<{
     name: 'Ulaştırma',
     shortName: 'Ulaştırma',
     tuikGroupName: 'Ulaştırma',
-    color: '#1D4ED8',
+    color: '#B4A0FF',
     description:
       'Ankara EGO aylık sınırsız öğrenci abonmanı, öğrenci/tam tek biniş, Ankara dolmuş tarifeleri ile Hacettepe araç tanıtım pulu ve Sıhhiye otopark ücretleri.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.ulastirma, // 16.62
@@ -981,7 +981,7 @@ const GROUP_CONFIG: Array<{
     name: 'Konut ve Barınma',
     shortName: 'Barınma & Yurt',
     tuikGroupName: 'Konut, su, elektrik, gaz',
-    color: '#0F766E',
+    color: '#5EEAD4',
     description:
       'Hacettepe Beytepe ve Sıhhiye Yurtları, Öğrenci Evleri, Konukevleri, Beytepe KYK Tip 6 ve genel KYK tarifeleri ile r/Hacettepe öğrenci ev arkadaşı kira serisi.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.konut, // 11.40
@@ -993,7 +993,7 @@ const GROUP_CONFIG: Array<{
     name: 'Yemekhane, Lokanta ve Kafe',
     shortName: 'Yemekhane & Kafe',
     tuikGroupName: 'Lokantalar ve konaklama hizmetleri',
-    color: '#B45309',
+    color: '#F5B971',
     description:
       'Hacettepe Merkez Yemekhane (2021–2026 tüm zamlar), fakülte kantini çay/tost, CoffeeLAB ve Coffy BAM ile 2026 bazlı Çatı Açık Büfe, Pilavita, China Box ve BAM işletmeleri.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.lokanta_konaklama, // 11.13
@@ -1005,7 +1005,7 @@ const GROUP_CONFIG: Array<{
     name: 'Spor, Dinlence ve Kültür',
     shortName: 'Spor & Kültür',
     tuikGroupName: 'Eğlence, dinlence, spor ve kültür',
-    color: '#4338CA',
+    color: '#F56665',
     description:
       'Hacettepe Atletik (Beytepe Olimpik Yüzme Havuzu ve Fitness Merkezi öğrenci paketleri) ve kütüphane kullanım tarifeleri.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.eglence_spor_kultur, // 4.34
@@ -1017,7 +1017,7 @@ const GROUP_CONFIG: Array<{
     name: 'Eğitim ve Kampüs Hizmetleri',
     shortName: 'Eğitim',
     tuikGroupName: 'Eğitim hizmetleri',
-    color: '#52525B',
+    color: '#A19A96',
     description:
       'Sosyal Bilimler Enstitüsü tezsiz yüksek lisans, uzatmalı öğrenci katkı payı tavanları, HÜ-TÖMER ve Web TÜFE eğitim referansı.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.egitim, // 2.02

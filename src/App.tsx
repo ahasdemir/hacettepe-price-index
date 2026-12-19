@@ -23,28 +23,39 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#18181B]">
+    <div className="min-h-screen bg-[#1A1512] text-[#FDF5F1]">
       <Header
         weightProfile={weightProfile}
         onChangeWeightProfile={setWeightProfile}
       />
 
-      <main className="mx-auto max-w-[1220px] space-y-10 px-4 pt-6 sm:px-6 sm:pt-8">
-        <HeroReportCard report={report} />
-        <HeadlineChartSection report={report} />
-        <GroupComparisonSection
-          report={report}
-          onSelectGroupInExplorer={handleSelectGroupInExplorer}
-        />
-        <BasketExplorerSection
-          report={report}
-          focusedGroupId={focusedGroupId}
-        />
+      <main>
+        <div className="mx-auto max-w-[1220px] space-y-12 px-4 pb-14 sm:px-6">
+          <HeroReportCard
+            report={report}
+            onSelectGroupInExplorer={handleSelectGroupInExplorer}
+            onChangeWeightProfile={setWeightProfile}
+          />
+          <HeadlineChartSection report={report} />
+          <GroupComparisonSection
+            report={report}
+            onSelectGroupInExplorer={handleSelectGroupInExplorer}
+          />
+          <BasketExplorerSection
+            report={report}
+            focusedGroupId={focusedGroupId}
+          />
+        </div>
+
+        {/* Full-Bleed ZenRows Ice-Teal Contrast Band */}
         <FoodIntegrationSection report={report} />
-        <MethodologySection
-          report={report}
-          onChangeWeightProfile={setWeightProfile}
-        />
+
+        <div className="mx-auto max-w-[1220px] px-4 sm:px-6">
+          <MethodologySection
+            report={report}
+            onChangeWeightProfile={setWeightProfile}
+          />
+        </div>
       </main>
 
       <Footer />

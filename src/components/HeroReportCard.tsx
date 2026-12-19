@@ -1,21 +1,25 @@
-import { Calendar, Clock, Database, Info } from 'lucide-react';
-import type { IndexReport } from '../types';
+import { ArrowRight } from 'lucide-react';
+import type { GroupId, IndexReport, WeightProfileId } from '../types';
 import { formatNumber, formatPct, formatPoints } from '../utils/format';
 
 interface HeroReportCardProps {
   report: IndexReport;
+  onSelectGroupInExplorer: (groupId: GroupId) => void;
+  onChangeWeightProfile: (profile: WeightProfileId) => void;
 }
 
-export function HeroReportCard({ report }: HeroReportCardProps) {
+export function HeroReportCard({
+  report,
+  onSelectGroupInExplorer,
+  onChangeWeightProfile,
+}: HeroReportCardProps) {
   const { latestHeadline, groups, weightProfile } = report;
   const yoy = latestHeadline.yoy ?? 0;
   const spreadVsWebTufe = yoy - report.webtufeDec2026Annual;
   const dec2023Idx =
     report.timeline.find((pt) => pt.period === '2023-12')?.index2023 ?? 100;
   const threeYearCum = ((latestHeadline.index2023 / dec2023Idx) - 1) * 100;
-  const fourYearCum = latestHeadline.index2023 - 100;
 
-  // Find top contributing group for executive summary
   const sortedByContrib = [...groups].sort(
     (a, b) =>
       (latestHeadline.groupYoYContrib[b.id] ?? 0) -
@@ -26,138 +30,191 @@ export function HeroReportCard({ report }: HeroReportCardProps) {
   const secondDriver = sortedByContrib[1];
   const secondDriverContrib = latestHeadline.groupYoYContrib[secondDriver.id] ?? 0;
 
-  const diningGroup = groups.find((g) => g.id === 'yemekhane_kafe');
-  const housingGroup = groups.find((g) => g.id === 'barinma');
+  const foodGroup = groups.find((g) => g.id === 'gida')!;
+  const transportGroup = groups.find((g) => g.id === 'ulastirma')!;
+  const housingGroup = groups.find((g) => g.id === 'barinma')!;
+  const diningGroup = groups.find((g) => g.id === 'yemekhane_kafe')!;
+
+  const feedCards: Array<{
+    groupId: GroupId;
+    title: string;
+    meta: string;
+    tag: string;
+    tagColor: string;
+    mutedTop?: boolean;
+  }> = [
+    {
+      groupId: 'yemekhane_kafe',
+      title: 'Hacettepe Merkez Yemekhane 2,85 ₺’den rezervasyonlu 50 ₺ / rezervasyonsuz 70 ₺’ye çıktı.',
+      meta: `Yemekhane & Kafe · Yıllık ${formatPct(diningGroup.latestYoY, 1)}`,
+      tag: '+%1.654 · 5 yıl',
+      tagColor: 'text-[#F56665]',
+      mutedTop: true,
+    },
+    {
+      groupId: 'ulastirma',
+      title: 'Ankara EGO öğrenci abonmanı 140 ₺’den 650 ₺’ye, öğrenci dolmuşu 6 ₺’den 30 ₺’ye yükseldi.',
+      meta: `Ulaştırma · Yıllık ${formatPct(transportGroup.latestYoY, 1)}`,
+      tag: '+%85,7 · abonman YoY',
+      tagColor: 'text-[#B4A0FF]',
+    },
+    {
+      groupId: 'barinma',
+      title: 'Beytepe 4K yurt 2.700 ₺, Öğrenci Evleri 8.600 ₺, kampüs KYK Tip 6 ise 1.590 ₺ oldu.',
+      meta: `Konut & Barınma · Yıllık ${formatPct(housingGroup.latestYoY, 1)}`,
+      tag: '+%297 · 4 yıl',
+      tagColor: 'text-[#5EEAD4]',
+    },
+    {
+      groupId: 'gida',
+      title: 'Beytepe ŞOK Market öz markaları ve Web TÜFE Gıda serisi 48 aylık sepeti sürüklüyor.',
+      meta: `Gıda & Alkolsüz İçecekler · Yıllık ${formatPct(foodGroup.latestYoY, 1)}`,
+      tag: '+%33,43 · Web TÜFE Gıda',
+      tagColor: 'text-[#7ADAE6]',
+    },
+  ];
 
   return (
-    <section id="top" className="space-y-4">
-      <div className="rounded-2xl bg-[#961D29] p-6 text-white sm:p-8">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left: Primary Headline KPI */}
-          <div className="flex flex-col justify-between lg:col-span-7">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-white/75">
-                HACETTEPE ÖĞRENCİ TÜKETİCİ FİYAT ENDEKSİ · ARALIK 2026 RAPORU
-              </p>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                HÜ-TÜFE Genel Değerlendirme
-              </h1>
+    <section id="top" className="relative pt-6 pb-4 sm:pt-12 sm:pb-6">
+      {/* Subtle ZenRows right-margin dot scatter */}
+      <div
+        aria-hidden="true"
+        className="zen-dot-field pointer-events-none absolute -right-4 top-6 hidden h-[420px] w-[320px] opacity-55 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] lg:block"
+      />
 
-              <div className="mt-5 flex flex-wrap items-baseline gap-4">
-                <div>
-                  <span className="block text-[11px] font-medium uppercase tracking-wider text-white/70">
-                    Yıllık Enflasyon (Ara 2025 → Ara 2026)
-                  </span>
-                  <span className="tabular-nums text-5xl font-extrabold tracking-tight sm:text-6xl">
-                    {formatPct(yoy, 2)}
-                  </span>
-                </div>
+      <div className="relative grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
+        {/* Left Column: ZenRows Display Typography + Dual Pills + 3-Metric Strip */}
+        <div className="lg:col-span-7">
+          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#7ADAE6]">
+            HACETTEPE FİYAT ENDEKSİ · ARALIK 2026 RAPORU
+          </p>
 
-                <div className="flex flex-col gap-1.5">
-                  <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold tabular-nums text-white">
-                    Web TÜFE’ye göre {formatPoints(spreadVsWebTufe)}
-                  </span>
-                  <span className="text-[12px] text-white/80 tabular-nums">
-                    Endeks (Oca 2023 = 100):{' '}
-                    <strong className="font-semibold text-white">
-                      {formatNumber(latestHeadline.index2023, 1)}
-                    </strong>{' '}
-                    ({formatPct(fourYearCum, 1, true)})
-                  </span>
-                </div>
-              </div>
-            </div>
+          <h1 className="font-display mt-4 text-[38px] font-medium leading-[1.06] tracking-[-0.03em] text-[#FDF5F1] sm:text-[52px] lg:text-[58px]">
+            Hacettepe’de hayat pahalılığı, verinin tam kendisi.
+          </h1>
 
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/15 pt-4 text-[12px] text-white/80">
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                Dönem: Ocak 2023 – Aralık 2026 (48 Ay)
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Database className="h-3.5 w-3.5" aria-hidden="true" />
-                {report.groups.length} Harcama Grubu · {report.totalSeriesCount} Seri ·{' '}
-                {report.totalObservationCount} Gözlem
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                Son güncelleme: 19 Ara 2026
-              </span>
-            </div>
+          <p className="mt-5 max-w-[540px] text-[16px] leading-[1.6] text-[#CDC6C1] sm:text-[17px]">
+            SKSDB yurt, yemekhane ve spor tarifeleri, Ankara EGO/dolmuş verileri, Beytepe ŞOK
+            Market gözlemleri ve Web TÜFE gıda serisiyle 48 aylık açık enflasyon raporu.
+          </p>
+
+          {/* Dual Pill CTAs */}
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <a
+              href="#sepet-gezgini"
+              className="inline-flex items-center gap-2 rounded-full bg-[#7ADAE6] px-6 py-3 text-[14px] font-semibold text-[#1D1612] transition-colors hover:bg-[#95E4EE]"
+            >
+              Sepet Gezginini Aç
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <button
+              type="button"
+              onClick={() =>
+                onChangeWeightProfile(
+                  weightProfile === 'tuik_2026' ? 'student_budget' : 'tuik_2026'
+                )
+              }
+              className="inline-flex items-center gap-2 rounded-full border border-[#544E4B] bg-transparent px-5 py-3 text-[14px] font-medium text-[#FDF5F1] transition-colors hover:border-[#716A66] hover:bg-[#27221E]"
+            >
+              {weightProfile === 'tuik_2026'
+                ? 'Öğrenci Sepetiyle Kıyasla'
+                : 'TÜİK 2026 Ağırlığına Dön'}
+            </button>
           </div>
 
-          {/* Right: 2x2 Glass KPI Tiles */}
-          <div className="grid grid-cols-2 gap-3 lg:col-span-5">
-            <div className="rounded-xl border border-white/15 bg-white/10 p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-white/75">
-                3 Yıllık Kümülatif
+          <p className="mt-3.5 font-mono-code text-[11.5px] text-[#A19A96]">
+            Oca 2023 – Ara 2026 (48 ay) · {report.groups.length} harcama grubu ·{' '}
+            {report.totalSeriesCount} seri · {report.totalObservationCount} gözlem
+          </p>
+
+          {/* Bottom 3-Column Metric Strip (ZenRows signature) */}
+          <div className="mt-10 grid grid-cols-3 gap-5 border-t border-[#2E2824] pt-7 sm:gap-8">
+            <div>
+              <p className="font-display tabular-nums text-[28px] font-medium tracking-[-0.02em] text-[#FDF5F1] sm:text-[34px]">
+                {formatPct(yoy, 2)}
               </p>
-              <p className="mt-1.5 tabular-nums text-2xl font-bold sm:text-[26px]">
+              <p className="mt-1 text-[12px] leading-snug text-[#A19A96]">
+                Yıllık enflasyon (Ara 25 → Ara 26)
+              </p>
+            </div>
+            <div>
+              <p className="font-display tabular-nums text-[28px] font-medium tracking-[-0.02em] text-[#FDF5F1] sm:text-[34px]">
                 {formatPct(threeYearCum, 1)}
               </p>
-              <p className="mt-1 text-[11px] text-white/75">
-                Aralık 2023 → Aralık 2026
+              <p className="mt-1 text-[12px] leading-snug text-[#A19A96]">
+                3 yıllık kümülatif (Endeks {formatNumber(latestHeadline.index2023, 1)})
               </p>
             </div>
-
-            <div className="rounded-xl border border-white/15 bg-white/10 p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-white/75">
-                Web TÜFE Kıyas
+            <div>
+              <p className="font-display whitespace-nowrap tabular-nums text-[24px] font-medium tracking-[-0.02em] text-[#7ADAE6] sm:text-[34px]">
+                {formatPoints(spreadVsWebTufe, 2).replace(' puan', ' p')}
               </p>
-              <p className="mt-1.5 tabular-nums text-2xl font-bold sm:text-[26px]">
-                {formatPct(report.webtufeDec2026Annual, 2)}
-              </p>
-              <p className="mt-1 text-[11px] text-white/75">
-                webtufe.com Ara 2026 (Öncü)
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-white/15 bg-white/10 p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-white/75">
-                Yemekhane & Kafe (Yıllık)
-              </p>
-              <p className="mt-1.5 tabular-nums text-2xl font-bold sm:text-[26px]">
-                {formatPct(diningGroup?.latestYoY, 2)}
-              </p>
-              <p className="mt-1 text-[11px] text-white/75">
-                Eyl 2026 yemekhane zammı dahil
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-white/15 bg-white/10 p-4">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-white/75">
-                Konut & Barınma (Yıllık)
-              </p>
-              <p className="mt-1.5 tabular-nums text-2xl font-bold sm:text-[26px]">
-                {formatPct(housingGroup?.latestYoY, 2)}
-              </p>
-              <p className="mt-1 text-[11px] text-white/75">
-                HÜ Yurt, Öğrenci Evi, KYK, Kira
+              <p className="mt-1 text-[12px] leading-snug text-[#A19A96]">
+                Web TÜFE ({formatPct(report.webtufeDec2026Annual, 2)}) ile fark
               </p>
             </div>
           </div>
         </div>
+
+        {/* Right Column: Stacked Dark Hairline Feed Cards (exact DesignBookmark showcase right rail) */}
+        <div className="lg:col-span-5">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#A19A96]">
+              KAMPÜS FİYAT AKTARIMI
+            </span>
+            <span className="font-mono-code text-[11px] text-[#716A66]">
+              tıkla → incele
+            </span>
+          </div>
+
+          <div className="relative space-y-3">
+            {feedCards.map((card) => (
+              <button
+                key={card.groupId}
+                type="button"
+                onClick={() => onSelectGroupInExplorer(card.groupId)}
+                className={`group block w-full rounded-[14px] border border-[#352F2C] bg-[#201B18]/90 p-4 text-left transition-all hover:border-[#544E4B] hover:bg-[#27221E] ${
+                  card.mutedTop ? 'opacity-80 hover:opacity-100' : ''
+                }`}
+              >
+                <p className="text-[13.5px] leading-[1.45] text-[#E7E0DB] group-hover:text-[#FDF5F1]">
+                  {card.title}
+                </p>
+                <div className="mt-2.5 flex items-center justify-between gap-2 font-mono-code text-[11px]">
+                  <span className="text-[#A19A96]">{card.meta}</span>
+                  <span className={`shrink-0 font-medium tabular-nums ${card.tagColor}`}>
+                    {card.tag}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      {/* Executive Summary Callout Strip (Web TÜFE mint/editorial style) */}
-      <div className="flex items-start gap-3 rounded-xl border border-[#D4EDE2] bg-[#EDF9F3] px-4 py-3.5 text-[13px] leading-relaxed text-[#14532D]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true" />
+      {/* Executive Summary Bar */}
+      <div className="mt-10 flex items-start gap-3 rounded-xl border border-[#352F2C] bg-[#201B18] px-4 py-3.5 text-[13px] leading-relaxed text-[#CDC6C1]">
+        <span
+          className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#7ADAE6]"
+          aria-hidden="true"
+        />
         <p>
-          <strong className="font-semibold">Özet Bulgu:</strong>{' '}
+          <strong className="font-semibold text-[#FDF5F1]">Özet Bulgu:</strong>{' '}
           {weightProfile === 'tuik_2026'
-            ? 'TÜİK 2026 COICOP-2018 harcama grubu ağırlıklarıyla normalize edilen'
+            ? 'TÜİK 2026 COICOP-2018 ağırlıklarıyla normalize edilen'
             : 'Kampüs öğrencisi harcama dağılımıyla ağırlıklandırılan'}{' '}
           HÜ-TÜFE, Aralık 2026 itibarıyla yıllık{' '}
-          <strong className="tabular-nums font-semibold">{formatPct(yoy, 2)}</strong>{' '}
-          artış göstermiştir (Web TÜFE manşet: {formatPct(report.webtufeDec2026Annual, 2)}).
-          Yıllık enflasyona en yüksek katkıyı{' '}
-          <strong className="tabular-nums font-semibold">
+          <strong className="tabular-nums text-[#7ADAE6]">{formatPct(yoy, 2)}</strong> artış
+          kaydetmiştir (Web TÜFE manşet: {formatPct(report.webtufeDec2026Annual, 2)}). En yüksek
+          yıllık katkıyı{' '}
+          <strong className="tabular-nums text-[#FDF5F1]">
             {formatPoints(topDriverContrib)}
           </strong>{' '}
-          ile <strong>{topDriver.name}</strong> ve{' '}
-          <strong className="tabular-nums font-semibold">
+          ile <span className="text-[#FDF5F1]">{topDriver.name}</span> ve{' '}
+          <strong className="tabular-nums text-[#FDF5F1]">
             {formatPoints(secondDriverContrib)}
           </strong>{' '}
-          ile <strong>{secondDriver.name}</strong> yapmıştır.
+          ile <span className="text-[#FDF5F1]">{secondDriver.name}</span> sağlamıştır.
         </p>
       </div>
     </section>

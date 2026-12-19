@@ -43,7 +43,6 @@ export function BasketExplorerSection({
     egitim_kampus: false,
   });
 
-  // Default inspect Hacettepe Yemekhane or focused group
   const defaultSelection = useMemo<Selection>(() => {
     if (focusedGroupId) {
       const g = report.groups.find((gr) => gr.id === focusedGroupId);
@@ -74,7 +73,6 @@ export function BasketExplorerSection({
     return defaultSelection;
   }, [selectionId, report.groups, defaultSelection]);
 
-  // Sync external focus from GroupComparisonSection click
   useEffect(() => {
     if (focusedGroupId) {
       setExpandedGroups((prev) => ({ ...prev, [focusedGroupId]: true }));
@@ -126,7 +124,6 @@ export function BasketExplorerSection({
         ),
       }));
     }
-    // Snapshot or sparse item: plot its raw dated observations directly
     return item.observations.map((o) => ({
       period: o.date,
       label: formatDateTR(o.date),
@@ -139,37 +136,32 @@ export function BasketExplorerSection({
   };
 
   return (
-    <section id="sepet-gezgini" className="border-t border-[#E8E3DB] pt-8">
-      <div className="mb-5">
-        <div className="flex items-center gap-2">
-          <span className="tabular-nums text-xs font-bold tracking-wider text-[#961D29]">
-            03
-          </span>
-          <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
-            ENFLASYON · SEPETİN KIRILIMI
-          </span>
-        </div>
-        <h2 className="mt-1 text-xl font-bold tracking-tight text-[#18181B] sm:text-2xl">
+    <section id="sepet-gezgini" className="border-t border-[#2E2824] pt-12">
+      <div className="mb-6">
+        <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#7ADAE6]">
+          03 · ENFLASYON · SEPETİN KIRILIMI
+        </p>
+        <h2 className="font-display mt-1.5 text-2xl font-medium tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
           Sepet Gezgini
         </h2>
-        <p className="mt-1 text-[13px] text-[#52525B]">
-          Tüm harcama gruplarını ve kampüs kalemlerini inceleyin. Herhangi bir satıra tıkladığınızda
-          sağdaki inceleme panelinde o kalemin tarihsel grafiği ve kesin gözlem tarihçesi açılır.
+        <p className="mt-1.5 max-w-2xl text-[14px] text-[#CDC6C1]">
+          Tüm harcama gruplarını ve kampüs kalemlerini inceleyin. Bir satıra tıkladığınızda sağdaki
+          inceleme panelinde o kalemin tarihsel grafiği ve kesin gözlem kayıtları açılır.
         </p>
       </div>
 
       {/* Controls Bar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
           aria-label="Sepet filtresi"
-          className="inline-flex rounded-lg border border-[#E8E3DB] bg-white p-0.5 text-[12px]"
+          className="inline-flex rounded-full border border-[#352F2C] bg-[#221D1A] p-1 text-[12px]"
         >
           {(
             [
               ['all', `Tümü (${report.totalSeriesCount})`],
-              ['indexed', `Endeks Serileri (${report.indexedSeriesCount})`],
-              ['snapshot', `2026 Baz / Özel (${report.totalSeriesCount - report.indexedSeriesCount})`],
+              ['indexed', `Endeks (${report.indexedSeriesCount})`],
+              ['snapshot', `2026 Baz (${report.totalSeriesCount - report.indexedSeriesCount})`],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -178,10 +170,10 @@ export function BasketExplorerSection({
               role="tab"
               aria-selected={filterMode === id}
               onClick={() => setFilterMode(id)}
-              className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
+              className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
                 filterMode === id
-                  ? 'bg-[#F9EBEB] text-[#961D29]'
-                  : 'text-[#52525B] hover:text-[#18181B]'
+                  ? 'bg-[#FDF5F1] text-[#1D1612]'
+                  : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
               }`}
             >
               {label}
@@ -191,34 +183,34 @@ export function BasketExplorerSection({
 
         <div className="relative w-full sm:w-72">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#71717A]"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A19A96]"
             aria-hidden="true"
           />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Yurt, EGO, ŞOK, yemekhane ara..."
+            placeholder="Yurt, EGO, ŞOK, Atatepe ara..."
             aria-label="Sepet içinde kalem ara"
-            className="w-full rounded-lg border border-[#E8E3DB] bg-white py-1.5 pl-8 pr-3 text-[13px] text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#961D29] focus:outline-none"
+            className="w-full rounded-full border border-[#352F2C] bg-[#221D1A] py-2 pl-9 pr-4 text-[13px] text-[#FDF5F1] placeholder:text-[#716A66] focus:border-[#7ADAE6] focus:outline-none"
           />
         </div>
       </div>
 
       {/* 2-Column Split Workspace */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        {/* Left: Hierarchical Table (~62%) */}
-        <div className="overflow-hidden rounded-xl border border-[#E8E3DB] bg-white lg:col-span-7">
-          <div className="grid grid-cols-12 border-b border-[#E8E3DB] bg-[#FAF8F5] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+        {/* Left: Hierarchical Table */}
+        <div className="zen-card overflow-hidden rounded-[18px] lg:col-span-7">
+          <div className="grid grid-cols-12 border-b border-[#352F2C] bg-[#27221E] px-4 py-3 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
             <div className="col-span-6">Grup / Kalem</div>
             <div className="col-span-2 text-right">Güncel</div>
             <div className="col-span-2 text-right">Yıllık</div>
             <div className="col-span-2 text-right">3 Yıllık</div>
           </div>
 
-          <div className="divide-y divide-[#F0ECE4]">
+          <div className="divide-y divide-[#2E2824]">
             {filteredGroups.length === 0 && (
-              <div className="px-4 py-10 text-center text-[13px] text-[#71717A]">
+              <div className="px-4 py-10 text-center text-[13px] text-[#A19A96]">
                 Aramanızla eşleşen kalem bulunamadı.
               </div>
             )}
@@ -237,7 +229,7 @@ export function BasketExplorerSection({
                   {/* Group Row */}
                   <div
                     className={`grid grid-cols-12 items-center px-4 py-3 text-[13px] transition-colors ${
-                      isSelectedGroup ? 'bg-[#FDF2F3]' : 'bg-[#FCFAF7] hover:bg-[#F5F2EC]'
+                      isSelectedGroup ? 'bg-[#7ADAE6]/10' : 'bg-[#25201C] hover:bg-[#2C2622]'
                     }`}
                   >
                     <div className="col-span-6 flex items-center gap-2 pr-2">
@@ -245,7 +237,7 @@ export function BasketExplorerSection({
                         type="button"
                         onClick={() => toggleGroupExpand(group.id)}
                         aria-label={`${group.name} grubunu aç/kapat`}
-                        className="rounded p-0.5 text-[#71717A] hover:bg-[#E8E3DB]/60 hover:text-[#18181B]"
+                        className="rounded p-0.5 text-[#A19A96] hover:bg-white/10 hover:text-[#FDF5F1]"
                       >
                         {isOpen ? (
                           <ChevronDown className="h-4 w-4" />
@@ -263,8 +255,8 @@ export function BasketExplorerSection({
                           style={{ backgroundColor: group.color }}
                         />
                         <span>
-                          <span className="font-semibold text-[#18181B]">{group.name}</span>
-                          <span className="ml-1.5 text-[11px] font-normal text-[#71717A] tabular-nums">
+                          <span className="font-semibold text-[#FDF5F1]">{group.name}</span>
+                          <span className="ml-1.5 font-mono-code text-[11px] font-normal text-[#A19A96] tabular-nums">
                             (%{formatNumber(groupWeight, 1)})
                           </span>
                         </span>
@@ -273,21 +265,21 @@ export function BasketExplorerSection({
                     <button
                       type="button"
                       onClick={() => setSelectionId(`group:${group.id}`)}
-                      className="col-span-2 text-right tabular-nums text-[12px] font-medium text-[#52525B]"
+                      className="col-span-2 whitespace-nowrap text-right font-mono-code tabular-nums text-[12px] font-medium text-[#CDC6C1]"
                     >
                       {formatNumber(group.latestIndex, 1)}
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectionId(`group:${group.id}`)}
-                      className="col-span-2 text-right tabular-nums font-semibold text-[#961D29]"
+                      className="col-span-2 whitespace-nowrap text-right font-mono-code tabular-nums font-semibold text-[#7ADAE6]"
                     >
                       {formatPct(group.latestYoY, 1)}
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectionId(`group:${group.id}`)}
-                      className="col-span-2 text-right tabular-nums text-[12px] font-medium text-[#3F3F46]"
+                      className="col-span-2 whitespace-nowrap text-right font-mono-code tabular-nums text-[12px] font-medium text-[#CDC6C1]"
                     >
                       {formatPct(group.threeYearChange, 0)}
                     </button>
@@ -295,7 +287,7 @@ export function BasketExplorerSection({
 
                   {/* Child Items */}
                   {isOpen && (
-                    <div className="divide-y divide-[#F5F2EC] bg-white">
+                    <div className="divide-y divide-[#292320] bg-[#1E1916]">
                       {items.map((item) => {
                         const isSelectedItem =
                           selection.kind === 'item' && selection.item.id === item.id;
@@ -310,36 +302,36 @@ export function BasketExplorerSection({
                             onClick={() => setSelectionId(`item:${item.id}`)}
                             className={`grid w-full grid-cols-12 items-center px-4 py-2.5 text-left text-[12.5px] transition-colors ${
                               isSelectedItem
-                                ? 'bg-[#F9EBEB]/70 ring-1 ring-inset ring-[#961D29]/25'
-                                : 'hover:bg-[#FAF8F5]'
+                                ? 'bg-[#7ADAE6]/10 ring-1 ring-inset ring-[#7ADAE6]/35'
+                                : 'hover:bg-[#27221E]'
                             }`}
                           >
                             <div className="col-span-6 pl-6 pr-2">
-                              <div className="font-medium text-[#18181B]">{item.shortName}</div>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#71717A]">
+                              <div className="font-medium text-[#E7E0DB]">{item.shortName}</div>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#A19A96]">
                                 <span>{item.sourceLabel}</span>
                                 {!item.inIndex && (
-                                  <span className="rounded bg-[#F3F0EA] px-1.5 py-0.2 text-[10px] font-medium text-[#52525B]">
-                                    2026 Baz
+                                  <span className="rounded-full border border-[#352F2C] bg-[#27221E] px-1.5 py-0.2 font-mono-code text-[9.5px] text-[#CDC6C1]">
+                                    2026 BAZ
                                   </span>
                                 )}
                               </div>
                             </div>
 
-                            <div className="col-span-2 whitespace-nowrap text-right tabular-nums font-medium text-[#18181B]">
+                            <div className="col-span-2 whitespace-nowrap text-right font-mono-code tabular-nums font-medium text-[#FDF5F1]">
                               {item.seriesMode === 'webtufe_food_chain' ||
                               item.unit.startsWith('Endeks')
                                 ? formatNumber(item.latestPrice, 1)
                                 : formatTRY(item.latestPrice)}
                             </div>
 
-                            <div className="col-span-2 pl-2 text-right tabular-nums">
+                            <div className="col-span-2 pl-2 text-right font-mono-code tabular-nums">
                               {yoyVal !== null ? (
                                 <div>
-                                  <span className="font-semibold text-[#18181B]">
+                                  <span className="font-semibold text-[#FDF5F1]">
                                     {formatPct(yoyVal, 1)}
                                   </span>
-                                  <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#F3F0EA]">
+                                  <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#2E2824]">
                                     <div
                                       className="h-full rounded-full"
                                       style={{
@@ -350,11 +342,11 @@ export function BasketExplorerSection({
                                   </div>
                                 </div>
                               ) : (
-                                <span className="text-[#A1A1AA]">—</span>
+                                <span className="text-[#544E4B]">—</span>
                               )}
                             </div>
 
-                            <div className="col-span-2 text-right tabular-nums text-[12px] text-[#52525B]">
+                            <div className="col-span-2 whitespace-nowrap text-right font-mono-code tabular-nums text-[12px] text-[#A19A96]">
                               {item.threeYearChange !== null
                                 ? formatPct(item.threeYearChange, 0)
                                 : item.totalChange !== null
@@ -372,8 +364,8 @@ export function BasketExplorerSection({
           </div>
         </div>
 
-        {/* Right: Sticky Inspector Card (~38%) */}
-        <aside className="rounded-xl border border-[#E8E3DB] bg-white p-5 lg:sticky lg:top-20 lg:col-span-5">
+        {/* Right: Sticky Inspector Card (ZenRows dark terminal/panel feel) */}
+        <aside className="zen-card rounded-[18px] p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-5">
           {selection.kind === 'group' ? (
             <GroupInspector
               group={selection.group}
@@ -415,59 +407,83 @@ function GroupInspector({
           className="h-2.5 w-2.5 rounded-full"
           style={{ backgroundColor: group.color }}
         />
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+        <span className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
           GRUP {group.code} · {group.tuikGroupName}
         </span>
       </div>
-      <h3 className="mt-1 text-lg font-bold text-[#18181B]">{group.name}</h3>
-      <p className="mt-1 text-[12.5px] leading-relaxed text-[#52525B]">{group.description}</p>
+      <h3 className="font-display mt-1.5 text-xl font-medium text-[#FDF5F1]">{group.name}</h3>
+      <p className="mt-1.5 text-[13px] leading-relaxed text-[#CDC6C1]">{group.description}</p>
 
       <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <div className="rounded-lg bg-[#F5F2EC] p-3">
-          <span className="block text-[11px] text-[#71717A]">Yıllık Değişim (Ara 26)</span>
-          <span className="mt-0.5 block tabular-nums text-xl font-bold text-[#961D29]">
+        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+            Yıllık (Ara 26)
+          </span>
+          <span className="font-display mt-1 block tabular-nums text-xl font-medium text-[#7ADAE6]">
             {formatPct(group.latestYoY, 2)}
           </span>
         </div>
-        <div className="rounded-lg bg-[#F5F2EC] p-3">
-          <span className="block text-[11px] text-[#71717A]">Yıllık Puan Katkısı</span>
-          <span className="mt-0.5 block tabular-nums text-xl font-bold text-[#18181B]">
+        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+            Puan Katkısı
+          </span>
+          <span className="font-display mt-1 block tabular-nums text-xl font-medium text-[#FDF5F1]">
             +{formatNumber(contrib, 2)} p
           </span>
         </div>
-        <div className="rounded-lg bg-[#F5F2EC] p-3">
-          <span className="block text-[11px] text-[#71717A]">Sepet Ağırlığı</span>
-          <span className="mt-0.5 block tabular-nums text-base font-semibold text-[#18181B]">
+        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+            Sepet Ağırlığı
+          </span>
+          <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
             %{formatNumber(weight, 2)}
           </span>
         </div>
-        <div className="rounded-lg bg-[#F5F2EC] p-3">
-          <span className="block text-[11px] text-[#71717A]">3 Yıllık Artış (Ara 23→26)</span>
-          <span className="mt-0.5 block tabular-nums text-base font-semibold text-[#18181B]">
+        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+            3 Yıllık Artış
+          </span>
+          <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
             {formatPct(group.threeYearChange, 1)}
           </span>
         </div>
       </div>
 
       <div className="mt-5">
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
-          Grup Endeks Seyri (Ocak 2023 = 100)
+        <p className="mb-2 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+          GRUP ENDEKS SEYRİ (OCA 2023 = 100)
         </p>
         <div className="h-[190px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData} margin={{ top: 6, right: 8, left: -16, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#EFECE6" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
               <XAxis
                 dataKey="label"
-                tick={{ fontSize: 10, fill: '#71717A' }}
+                tick={{ fontSize: 10, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
                 tickLine={false}
-                axisLine={{ stroke: '#E8E3DB' }}
+                axisLine={{ stroke: '#352F2C' }}
                 minTickGap={28}
               />
-              <YAxis tick={{ fontSize: 10, fill: '#71717A' }} tickLine={false} axisLine={false} />
+              <YAxis
+                tick={{ fontSize: 10, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
+                tickLine={false}
+                axisLine={false}
+              />
               <Tooltip
-                formatter={(v) => [formatNumber(Number(v), 1), 'Endeks']}
-                labelFormatter={(l) => String(l)}
+                content={({ active, payload }) => {
+                  if (!active || !payload?.length) return null;
+                  const pt = payload[0].payload;
+                  return (
+                    <div className="rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-1.5 text-[12px] tabular-nums">
+                      <p className="font-mono-code text-[10.5px] text-[#A19A96]">
+                        {formatPeriodFull(pt.period)}
+                      </p>
+                      <p className="font-semibold text-[#FDF5F1]">
+                        {formatNumber(pt.value, 1)}
+                      </p>
+                    </div>
+                  );
+                }}
               />
               <Area
                 type="monotone"
@@ -475,17 +491,18 @@ function GroupInspector({
                 stroke={group.color}
                 strokeWidth={2}
                 fill={group.color}
-                fillOpacity={0.12}
+                fillOpacity={0.16}
               />
             </AreaChart>
           </ResponsiveContainer>
         </div>
       </div>
 
-      <div className="mt-4 border-t border-[#F0ECE4] pt-3 text-[12px] text-[#52525B]">
-        Bu grupta <strong>{group.items.filter((i) => i.inIndex).length}</strong> endeks içi seri ve{' '}
-        <strong>{group.items.filter((i) => !i.inIndex).length}</strong> adet 2026 baz / referans
-        kalemi yer almaktadır.
+      <div className="mt-4 border-t border-[#2E2824] pt-3 text-[12px] text-[#A19A96]">
+        Bu grupta <strong className="text-[#FDF5F1]">{group.items.filter((i) => i.inIndex).length}</strong>{' '}
+        endeks içi seri ve{' '}
+        <strong className="text-[#FDF5F1]">{group.items.filter((i) => !i.inIndex).length}</strong> adet
+        2026 baz kalemi yer alıyor.
       </div>
     </div>
   );
@@ -507,41 +524,51 @@ function ItemInspector({
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+        <span className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
           {group.code} · {group.shortName}
         </span>
         <span
-          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-medium ${badge.className}`}
+          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono-code text-[10px] font-medium ${badge.className}`}
         >
           {badge.label}
         </span>
       </div>
 
-      <h3 className="mt-1.5 text-[16px] font-bold leading-snug text-[#18181B]">{item.name}</h3>
-      <p className="mt-0.5 text-[12px] text-[#71717A]">Kaynak: {item.sourceLabel}</p>
+      <h3 className="font-display mt-2 text-[18px] font-medium leading-snug text-[#FDF5F1]">
+        {item.name}
+      </h3>
+      <p className="mt-1 font-mono-code text-[11.5px] text-[#A19A96]">{item.sourceLabel}</p>
 
       <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <div className="rounded-lg bg-[#F5F2EC] p-3">
-          <span className="block text-[11px] text-[#71717A]">Güncel ({item.unit})</span>
-          <span className="mt-0.5 block tabular-nums text-xl font-bold text-[#961D29]">
+        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+            Güncel ({item.unit})
+          </span>
+          <span className="font-display mt-1 block tabular-nums text-xl font-medium text-[#7ADAE6]">
             {isIndexUnit ? formatNumber(item.latestPrice, 1) : formatTRY(item.latestPrice)}
           </span>
         </div>
-        <div className="rounded-lg bg-[#F5F2EC] p-3">
-          <span className="block text-[11px] text-[#71717A]">Yıllık Değişim</span>
-          <span className="mt-0.5 block tabular-nums text-xl font-bold text-[#18181B]">
+        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+            Yıllık Değişim
+          </span>
+          <span className="font-display mt-1 block tabular-nums text-xl font-medium text-[#FDF5F1]">
             {formatPct(item.yoyChange, 1)}
           </span>
         </div>
-        <div className="rounded-lg bg-[#F5F2EC] p-3">
-          <span className="block text-[11px] text-[#71717A]">Gözlem Aralığı Toplam</span>
-          <span className="mt-0.5 block tabular-nums text-base font-semibold text-[#18181B]">
+        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+            Toplam Artış
+          </span>
+          <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
             {formatPct(item.totalChange, 1)}
           </span>
         </div>
-        <div className="rounded-lg bg-[#F5F2EC] p-3">
-          <span className="block text-[11px] text-[#71717A]">Grup İçi Ağırlık</span>
-          <span className="mt-0.5 block tabular-nums text-base font-semibold text-[#18181B]">
+        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+            Grup İçi Pay
+          </span>
+          <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
             {item.inIndex ? `%${item.intraGroupWeight}` : '2026 Baz'}
           </span>
         </div>
@@ -549,22 +576,22 @@ function ItemInspector({
 
       {chartData.length >= 2 && (
         <div className="mt-5">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
-            Fiyat / Endeks Tarihçesi ({item.unit})
+          <p className="mb-2 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+            FİYAT / ENDEKS TARİHÇESİ ({item.unit})
           </p>
           <div className="h-[175px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData} margin={{ top: 6, right: 8, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#EFECE6" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fontSize: 10, fill: '#71717A' }}
+                  tick={{ fontSize: 10, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
                   tickLine={false}
-                  axisLine={{ stroke: '#E8E3DB' }}
+                  axisLine={{ stroke: '#352F2C' }}
                   minTickGap={26}
                 />
                 <YAxis
-                  tick={{ fontSize: 10, fill: '#71717A' }}
+                  tick={{ fontSize: 10, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
                   tickLine={false}
                   axisLine={false}
                 />
@@ -573,11 +600,11 @@ function ItemInspector({
                     if (!active || !payload?.length) return null;
                     const pt = payload[0].payload;
                     return (
-                      <div className="rounded-lg border border-[#E8E3DB] bg-white px-3 py-1.5 text-[12px] shadow-sm tabular-nums">
-                        <p className="font-semibold text-[#18181B]">
+                      <div className="rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-1.5 text-[12px] tabular-nums">
+                        <p className="font-mono-code text-[10.5px] text-[#A19A96]">
                           {pt.period.length === 7 ? formatPeriodFull(pt.period) : pt.label}
                         </p>
-                        <p className="text-[#961D29] font-semibold">
+                        <p className="font-semibold text-[#7ADAE6]">
                           {isIndexUnit ? formatNumber(pt.value, 2) : formatTRY(pt.value)}
                         </p>
                       </div>
@@ -590,7 +617,7 @@ function ItemInspector({
                   stroke={group.color}
                   strokeWidth={2}
                   fill={group.color}
-                  fillOpacity={0.12}
+                  fillOpacity={0.16}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -599,27 +626,27 @@ function ItemInspector({
       )}
 
       {/* Exact Dated Observation History */}
-      <div className="mt-5 border-t border-[#F0ECE4] pt-4">
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
-          Kayıtlı Gözlem & Zam Tarihçesi ({item.observations.length} kayıt)
+      <div className="mt-5 border-t border-[#2E2824] pt-4">
+        <p className="mb-2.5 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+          ZAM VE GÖZLEM TARİHÇESİ ({item.observations.length} KAYIT)
         </p>
-        <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+        <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
           {[...item.observations].reverse().map((obs, idx) => (
             <div
               key={`${obs.date}-${idx}`}
-              className="rounded-lg border border-[#F0ECE4] bg-[#FAF8F5] px-3 py-2 text-[12px]"
+              className="rounded-xl border border-[#2E2824] bg-[#1A1512] px-3 py-2.5 text-[12px]"
             >
-              <div className="flex items-center justify-between gap-2 tabular-nums">
-                <span className="font-medium text-[#52525B]">
+              <div className="flex items-center justify-between gap-2 font-mono-code tabular-nums">
+                <span className="text-[#A19A96]">
                   {obs.period ? `${obs.period} · ` : ''}
                   {formatDateTR(obs.date)}
                 </span>
-                <strong className="text-[#18181B]">
+                <strong className="text-[#FDF5F1]">
                   {isIndexUnit ? formatNumber(obs.price, 2) : formatTRY(obs.price)}
                 </strong>
               </div>
               {obs.note && (
-                <p className="mt-1 text-[11px] leading-snug text-[#71717A]">{obs.note}</p>
+                <p className="mt-1 text-[11.5px] leading-snug text-[#B6AFAB]">{obs.note}</p>
               )}
             </div>
           ))}

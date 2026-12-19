@@ -90,32 +90,32 @@ export function confidenceBadgeMeta(level: string): {
     case 'verified':
       return {
         label: 'Resmi / Doğrulanmış',
-        className: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        className: 'bg-[#7ADAE6]/12 text-[#7ADAE6] border-[#7ADAE6]/30',
       };
     case 'webtufe':
       return {
         label: 'Web TÜFE',
-        className: 'bg-[#F9EBEB] text-[#961D29] border-[#961D29]/25',
+        className: 'bg-[#B4A0FF]/12 text-[#B4A0FF] border-[#B4A0FF]/30',
       };
     case 'press_reported':
       return {
         label: 'Basın / Duyuru',
-        className: 'bg-sky-50 text-sky-800 border-sky-200',
+        className: 'bg-[#38BDF8]/12 text-[#7DD3FC] border-[#38BDF8]/30',
       };
     case 'catalog_archive':
       return {
         label: 'Katalog Arşivi',
-        className: 'bg-amber-50 text-amber-800 border-amber-200',
+        className: 'bg-[#F5B971]/12 text-[#F5B971] border-[#F5B971]/30',
       };
     case 'community_reported':
       return {
         label: 'Topluluk / Reddit',
-        className: 'bg-stone-100 text-stone-700 border-stone-300',
+        className: 'bg-white/8 text-[#E7E0DB] border-[#544E4B]',
       };
     default:
       return {
         label: 'Tahmini Aralık',
-        className: 'bg-zinc-100 text-zinc-600 border-zinc-200',
+        className: 'bg-white/5 text-[#A19A96] border-[#352F2C]',
       };
   }
 }
