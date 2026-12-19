@@ -10,7 +10,6 @@
 | İşletme / Kurum | Konum | Güncel Online Menü | 1–3 Yıllık Geçmiş Arşiv | Kaynak / Platform |
 |---|---|---:|---:|---|
 | **Çatı Açık Büfe (Parlar)** | Parlar Yurdu Girişi | ✅ Resmi site | ❌ Yok | `caticafe.com` |
-| **China Box (Hacettepe)** | City Center AVM 1. Kat | ✅ Resmi site + YS | ❌ Yok | `chinaboxrestaurant.com`, Yemeksepeti |
 | **Pilavita (Hacettepe)** | City Center AVM 32/2 | ✅ QR Menü + YS/MY | ❌ Yok | `qrdos.tr`, Yemeksepeti, Migros Yemek |
 | **CoffeeLAB** | Beytepe 1596. Cad. 27/9 | ✅ YS + menü siteleri | ⚠️ Kısmi (2024–26) | Yemeksepeti, `menufiyati.com.tr` |
 | **Coffy** | Beytepe BAM 35c | ✅ App + YS/MY | ⚠️ Kısmi (2024–26) | `coffy.com.tr`, Yemeksepeti |
@@ -42,21 +41,7 @@
 
 ---
 
-## 3. China Box (Ankara Hacettepe Özel Şubesi — City Center AVM 1. Kat, 76/101)
-*Kaynak: `chinaboxrestaurant.com`, Yemeksepeti (`0312 217 22 69`) — Aralık 2026 güncel:*
-- **Bento 3** *(Sebzeli Noodle + Moğol Tavuk + California Roll)*: **625 – 700 TL**
-- **Bento 11 / 15:** **700 TL**
-- **Bento 6** *(Tatlı Ekşi Tavuk + Sebzeli Noodle + Çin Böreği)*: **715 – 775 TL**
-- **Bento 1** *(Tavuklu Noodle + California Roll + Wonton)*: **725 – 750 TL**
-- **Bento 4** *(General Tso Tavuk + Sebzeli Pilav + Çin Böreği)*: **725 – 775 TL**
-- **Bento 12 (Veggie) / Bento 13:** **750 TL**
-- **Bento 2 / 5 / 10:** **800 – 850 TL**
-- **Bento 8 / 9 (Dana Etli):** **1.100 – 1.200 TL**
-- **Başlangıç & İçecek:** Tavuklu Mısırlı Çorba ~425 TL · Kappa Maki (6'lı) ~425 TL · Coca-Cola 330 ml ~85 TL
-
----
-
-## 4. "Juicy / Cusy Burger" (BAM & City Center) Kontrolü
+## 3. "Juicy / Cusy Burger" (BAM & City Center) Kontrolü
 - İnternette **Juicy Burger** veya **Cusy Burger** adıyla Hacettepe BAM ve City Center'da iki şubesi bulunan ayrı bir işletme kaydı veya online menü bulunamamıştır.
 - Kampüs içindeki en yakın burger eşleşmeleri:
   1. **Queen's Burger (Hacettepe BAM — Yemeksepeti / TGO Yemek, Ara 2026):**
@@ -70,7 +55,7 @@
 
 ---
 
-## 5. Kampüs Kahve Zincirleri: CoffeeLAB, Coffy ve Mackbear
+## 4. Kampüs Kahve Zincirleri: CoffeeLAB, Coffy ve Mackbear
 
 ### CoffeeLAB (Hacettepe Beytepe)
 - **Geçmiş seyir:** 2024 başı/ortası temel kahveler ~**50–70 TL** → 2024 sonu **100+ TL** → 2025 Americano/Filtre **150–180 TL**, Latte **180–220 TL**
@@ -85,7 +70,7 @@
 
 ---
 
-## 6. Hacettepe Kantin Fiyatları & SKSDB Kontrolü
+## 5. Hacettepe Kantin Fiyatları & SKSDB Kontrolü
 - **Resmi SKSDB Yayını:** `sksdb.hacettepe.edu.tr` üzerinde **fakülte kantinlerinin ürün bazlı tavan fiyat listesi yayınlanmamaktadır.** SKSDB yalnızca **merkezi yemekhane / kafeterya öğün ücretlerini** resmi olarak yayınlar:
   - Ağu 2023: Kahvaltı 12 TL / Yemek 15 TL
   - Şub 2025: Kahvaltı 28 TL / Yemek 35 TL *(Misafir kahvaltı 95 TL, misafir yemek 150 TL)*
@@ -101,7 +86,7 @@
 
 ---
 
-## 7. Hacettepe Otomat Fiyatları
+## 6. Hacettepe Otomat Fiyatları
 - **Resmi Liste Yok:** Kampüs içindeki çay/kahve/atıştırmalık otomatları 2886 sayılı kanun kapsamında özel firmalara ihale ile kiraya verildiği için `hacettepe.edu.tr` veya `sksdb.hacettepe.edu.tr` üzerinde ürün bazlı otomat fiyat listesi yayınlanmamaktadır.
 - **H2O Ücretsiz Su Projesi:** Üniversite, kütüphaneler, fakülteler ve yurtlara yerleştirilen arıtmalı su dağıtım ünitelerinden soğuk ve sıcak içme suyunu **ücretsiz (0 TL)** sağlamaktadır.
 - **Öneri (Tantuni Endeksi modeli):** Kantin (çay/tost) ve otomat (çay/kahve/su) kalemleri için kampüste haftalık/aylık 1 dakikalık fotoğraf/fiş kaydı tutmak, ileride Türkiye'nin tek gerçek "Hacettepe Kantin & Otomat Enflasyonu" serisini oluşturacaktır.

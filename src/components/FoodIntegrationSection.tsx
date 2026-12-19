@@ -38,7 +38,6 @@ export function FoodIntegrationSection({ report }: FoodIntegrationSectionProps) 
         'hu_yemekhane_kahvalti_ogrenci',
         'parlar_cati_acik_bufe_yemek',
         'pilavita_tavuklu_pilav',
-        'chinabox_bento1',
         'queens_burger_classic_menu',
         'coffy_filtre_kahve',
         'coffeelab_filtre_kahve',

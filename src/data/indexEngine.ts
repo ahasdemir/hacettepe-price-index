@@ -811,16 +811,6 @@ function buildAllItems(): TrackedItem[] {
       inIndex: false,
       seriesMode: 'snapshot_only',
     }),
-    fromRaw('kampus_yeme_icme', 'chinabox_bento1', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'China Box Hacettepe (Bento 1 Menü)',
-      unit: '₺/menü',
-      sourceLabel: 'chinaboxrestaurant.com (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
     fromRaw('kampus_yeme_icme', 'queens_burger_classic_menu', {
       groupId: 'yemekhane_kafe',
       shortName: "Queen's Burger BAM (Classic Menü)",
@@ -1168,7 +1158,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Lokantalar ve konaklama hizmetleri',
     color: '#F56665',
     description:
-      'Hacettepe Merkez Yemekhane (2021–2026 tüm zamlar), fakülte kantini çay/tost, CoffeeLAB ve Coffy BAM ile 2026 bazlı Çatı Açık Büfe, Pilavita, China Box ve BAM işletmeleri.',
+      'Hacettepe Merkez Yemekhane (2021–2026 tüm zamlar), fakülte kantini çay/tost, CoffeeLAB ve Coffy BAM ile 2026 bazlı Çatı Açık Büfe, Pilavita ve BAM işletmeleri.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.lokanta_konaklama, // 11.13
     studentBudgetWeight: 18.0,
   },

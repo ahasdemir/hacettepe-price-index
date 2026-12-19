@@ -211,7 +211,7 @@ export function MethodologySection({
             </li>
             <li>
               <strong className="text-[#FDF5F1]">2026 Baz Gözlemleri:</strong> Atatepe & Parlar,
-              Çatı Açık Büfe, Pilavita, China Box, Queen’s Burger ve HÜ-TÖMER 2026 baz noktası
+              Çatı Açık Büfe, Pilavita, Queen’s Burger ve HÜ-TÖMER 2026 baz noktası
               olarak Sepet Gezgini’nde yer alır ancak 2023 geriye dönük endeksini bozmaz.
             </li>
             <li>

@@ -859,15 +859,6 @@
           ]
         },
         {
-          "id": "chinabox_bento1",
-          "name": "China Box (Hacettepe City Center AVM) - Bento 1 Menü",
-          "source": "chinaboxrestaurant.com / Yemeksepeti",
-          "unit": "TRY/menü",
-          "observations": [
-            { "date": "2026-12-19", "price": 737.5, "price_min": 725, "price_max": 750, "confidence": "verified", "note": "Bento 3: 625-700 TL; Bento 6: 715-775 TL; Bento 2/5: 800-850 TL; Bento 8/9 (Dana): 1.100-1.200 TL; Kola 330ml: ~85 TL" }
-          ]
-        },
-        {
           "id": "queens_burger_classic_menu",
           "name": "Queen's Burger (Hacettepe BAM) - Classic Burger Menü",
           "source": "Yemeksepeti / TGO Yemek",
