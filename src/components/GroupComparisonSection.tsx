@@ -88,7 +88,7 @@ export function GroupComparisonSection({
     <section id="harcama-gruplari" className="border-t border-[#2E2824] pt-12">
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#7ADAE6]">
+          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
             02 · HARCAMA GRUPLARI ANALİZİ
           </p>
           <h2 className="font-display mt-1.5 text-2xl font-medium tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
@@ -144,7 +144,7 @@ export function GroupComparisonSection({
           <button
             type="button"
             onClick={() => setSelectedGroups(report.groups.map((g) => g.id))}
-            className="font-mono-code text-[11.5px] font-medium text-[#7ADAE6] hover:underline"
+            className="font-mono-code text-[11.5px] font-medium text-[#B497FF] hover:underline"
           >
             Tümünü Göster
           </button>
@@ -280,7 +280,7 @@ export function GroupComparisonSection({
                   className="group block w-full rounded-xl p-2 text-left transition-colors hover:bg-[#27221E]"
                 >
                   <div className="flex items-baseline justify-between gap-2 text-[13px]">
-                    <span className="font-medium text-[#E7E0DB] group-hover:text-[#7ADAE6]">
+                    <span className="font-medium text-[#E7E0DB] group-hover:text-[#B497FF]">
                       {row.fullName}
                     </span>
                     <div className="flex shrink-0 items-center gap-3 tabular-nums">
@@ -346,7 +346,7 @@ export function GroupComparisonSection({
                         <p className="font-mono-code text-[11px] uppercase text-[#A19A96]">
                           {formatPeriodFull(pt.period)}
                         </p>
-                        <p className="mt-0.5 font-semibold text-[#7ADAE6]">
+                        <p className="mt-0.5 font-semibold text-[#B497FF]">
                           Aylık: {formatPct(pt.mom, 2, true)}
                         </p>
                       </div>
@@ -362,10 +362,10 @@ export function GroupComparisonSection({
                         key={entry.period}
                         fill={
                           isLatest
-                            ? '#7ADAE6'
+                            ? '#B497FF'
                             : isSpike
                             ? '#F56665'
-                            : 'rgba(122, 218, 230, 0.34)'
+                            : 'rgba(155, 114, 255, 0.36)'
                         }
                       />
                     );

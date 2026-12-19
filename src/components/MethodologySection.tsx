@@ -27,7 +27,7 @@ export function MethodologySection({
     <section id="metodoloji" className="pt-12">
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#7ADAE6]">
+          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
             05 · AĞIRLIK YAPISI VE METODOLOJİ
           </p>
           <h2 className="font-display mt-1.5 text-2xl font-medium tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
@@ -101,7 +101,7 @@ export function MethodologySection({
                   <td
                     className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${
                       report.weightProfile === 'tuik_2026'
-                        ? 'bg-[#7ADAE6]/10 text-[#7ADAE6]'
+                        ? 'bg-[#7C4FE8]/15 text-[#B497FF]'
                         : 'text-[#E7E0DB]'
                     }`}
                   >
@@ -110,7 +110,7 @@ export function MethodologySection({
                   <td
                     className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${
                       report.weightProfile === 'student_budget'
-                        ? 'bg-[#7ADAE6]/10 text-[#7ADAE6]'
+                        ? 'bg-[#7C4FE8]/15 text-[#B497FF]'
                         : 'text-[#A19A96]'
                     }`}
                   >
@@ -129,11 +129,11 @@ export function MethodologySection({
                 <td className="whitespace-nowrap px-3 py-3.5 text-right">
                   %{formatNumber(COVERED_TUIK_WEIGHT_TOTAL, 2)}
                 </td>
-                <td className="whitespace-nowrap px-3 py-3.5 text-right text-[#7ADAE6]">
+                <td className="whitespace-nowrap px-3 py-3.5 text-right text-[#B497FF]">
                   %100,00
                 </td>
                 <td className="whitespace-nowrap px-3 py-3.5 text-right">%100,00</td>
-                <td className="whitespace-nowrap px-3 py-3.5 text-right text-[#7ADAE6]">
+                <td className="whitespace-nowrap px-3 py-3.5 text-right text-[#B497FF]">
                   {formatPct(report.latestHeadline.yoy, 2)}
                 </td>
                 <td className="whitespace-nowrap px-5 py-3.5 text-right">

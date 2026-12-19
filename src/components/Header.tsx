@@ -24,7 +24,7 @@ export function Header({ weightProfile, onChangeWeightProfile }: HeaderProps) {
           aria-label="HÜ-TÜFE Ana Sayfa"
         >
           <span className="font-display text-[22px] font-bold tracking-[-0.04em] text-[#FDF5F1]">
-            hü<span className="text-[#7ADAE6]">tüfe</span>
+            hü<span className="text-[#B497FF]">tüfe</span>
           </span>
           <span className="hidden rounded-full border border-[#352F2C] bg-[#221D1A] px-2 py-0.5 font-mono-code text-[10px] uppercase tracking-[0.06em] text-[#A19A96] sm:inline-block">
             ARA 2026
@@ -74,7 +74,7 @@ export function Header({ weightProfile, onChangeWeightProfile }: HeaderProps) {
               aria-pressed={weightProfile === 'tuik_2026'}
               className={`rounded-full px-3 py-1.5 font-semibold transition-colors ${
                 weightProfile === 'tuik_2026'
-                  ? 'bg-[#7ADAE6] text-[#1D1612]'
+                  ? 'bg-[#7C4FE8] text-white'
                   : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
               }`}
             >
@@ -86,7 +86,7 @@ export function Header({ weightProfile, onChangeWeightProfile }: HeaderProps) {
               aria-pressed={weightProfile === 'student_budget'}
               className={`rounded-full px-3 py-1.5 font-semibold transition-colors ${
                 weightProfile === 'student_budget'
-                  ? 'bg-[#7ADAE6] text-[#1D1612]'
+                  ? 'bg-[#7C4FE8] text-white'
                   : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
               }`}
             >

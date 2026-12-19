@@ -42,7 +42,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
     <section id="ozet" className="border-t border-[#2E2824] pt-12">
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#7ADAE6]">
+          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
             01 · GENEL EĞİLİM VE KARŞILAŞTIRMA
           </p>
           <h2 className="font-display mt-1.5 text-2xl font-medium tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
@@ -100,7 +100,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   onClick={() => setRange(id)}
                   className={`rounded-full px-3 py-1.5 font-mono-code font-medium transition-colors ${
                     range === id
-                      ? 'bg-[#7ADAE6] text-[#1D1612]'
+                      ? 'bg-[#7C4FE8] text-white'
                       : 'text-[#A19A96] hover:text-[#FDF5F1]'
                   }`}
                 >
@@ -141,9 +141,9 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
             {mode === 'index' ? (
               <AreaChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="zenTealGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#7ADAE6" stopOpacity={0.28} />
-                    <stop offset="95%" stopColor="#7ADAE6" stopOpacity={0.0} />
+                  <linearGradient id="zenPurpleGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#9B72FF" stopOpacity={0.32} />
+                    <stop offset="95%" stopColor="#9B72FF" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
@@ -172,7 +172,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                         <div className="mt-1.5 space-y-1 tabular-nums">
                           <p className="flex items-center justify-between gap-4">
                             <span className="text-[#CDC6C1]">HÜ-TÜFE Endeks:</span>
-                            <strong className="text-[#7ADAE6]">
+                            <strong className="text-[#B497FF]">
                               {formatNumber(pt.index2023, 2)}
                             </strong>
                           </p>
@@ -199,11 +199,11 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   type="monotone"
                   dataKey="index2023"
                   name="HÜ-TÜFE (Oca 2023 = 100)"
-                  stroke="#7ADAE6"
+                  stroke="#B497FF"
                   strokeWidth={2.5}
-                  fill="url(#zenTealGrad)"
+                  fill="url(#zenPurpleGrad)"
                   dot={false}
-                  activeDot={{ r: 4.5, fill: '#7ADAE6', stroke: '#1A1512', strokeWidth: 2 }}
+                  activeDot={{ r: 4.5, fill: '#B497FF', stroke: '#1A1512', strokeWidth: 2 }}
                 />
               </AreaChart>
             ) : mode === 'yoy' ? (
@@ -234,12 +234,12 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                         </p>
                         <div className="mt-1.5 space-y-1 tabular-nums">
                           <p className="flex items-center justify-between gap-4">
-                            <span className="font-medium text-[#7ADAE6]">HÜ-TÜFE Yıllık:</span>
+                            <span className="font-medium text-[#B497FF]">HÜ-TÜFE Yıllık:</span>
                             <strong className="text-[#FDF5F1]">{formatPct(pt.yoy, 2)}</strong>
                           </p>
                           {pt.webtufeYoY !== null && (
                             <p className="flex items-center justify-between gap-4">
-                              <span className="font-medium text-[#B4A0FF]">Web TÜFE Yıllık:</span>
+                              <span className="font-medium text-[#F56665]">Web TÜFE Yıllık:</span>
                               <strong className="text-[#FDF5F1]">
                                 {formatPct(pt.webtufeYoY, 2)}
                               </strong>
@@ -261,7 +261,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   type="monotone"
                   dataKey="yoy"
                   name="HÜ-TÜFE Yıllık (%)"
-                  stroke="#7ADAE6"
+                  stroke="#B497FF"
                   strokeWidth={2.5}
                   dot={false}
                 />
@@ -269,10 +269,10 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   type="monotone"
                   dataKey="webtufeYoY"
                   name="Web TÜFE Yıllık (%)"
-                  stroke="#B4A0FF"
+                  stroke="#F56665"
                   strokeWidth={2}
                   strokeDasharray="5 3"
-                  dot={{ r: 2.5, fill: '#B4A0FF' }}
+                  dot={{ r: 2.5, fill: '#F56665' }}
                   connectNulls
                 />
                 <Line
@@ -312,14 +312,14 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                         </p>
                         <div className="mt-1.5 space-y-1 tabular-nums">
                           <p className="flex items-center justify-between gap-4">
-                            <span className="font-medium text-[#7ADAE6]">HÜ-TÜFE:</span>
+                            <span className="font-medium text-[#B497FF]">HÜ-TÜFE:</span>
                             <strong className="text-[#FDF5F1]">
                               {formatNumber(pt.index2025, 2)}
                             </strong>
                           </p>
                           {pt.webtufeIndex2025 !== null && (
                             <p className="flex items-center justify-between gap-4">
-                              <span className="font-medium text-[#B4A0FF]">Web TÜFE:</span>
+                              <span className="font-medium text-[#F56665]">Web TÜFE:</span>
                               <strong className="text-[#FDF5F1]">
                                 {formatNumber(pt.webtufeIndex2025, 2)}
                               </strong>
@@ -343,17 +343,17 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   type="monotone"
                   dataKey="index2025"
                   name="HÜ-TÜFE (Oca 2025 = 100)"
-                  stroke="#7ADAE6"
+                  stroke="#B497FF"
                   strokeWidth={2.5}
-                  dot={{ r: 2.5, fill: '#7ADAE6' }}
+                  dot={{ r: 2.5, fill: '#B497FF' }}
                 />
                 <Line
                   type="monotone"
                   dataKey="webtufeIndex2025"
                   name="Web TÜFE (Oca 2025 = 100)"
-                  stroke="#B4A0FF"
+                  stroke="#F56665"
                   strokeWidth={2.2}
-                  dot={{ r: 2.5, fill: '#B4A0FF' }}
+                  dot={{ r: 2.5, fill: '#F56665' }}
                 />
                 <Line
                   type="monotone"

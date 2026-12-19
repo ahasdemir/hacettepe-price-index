@@ -56,7 +56,7 @@ export function HeroReportCard({
       title: 'Ankara EGO öğrenci abonmanı 140 ₺’den 650 ₺’ye, öğrenci dolmuşu 6 ₺’den 30 ₺’ye yükseldi.',
       meta: `Ulaştırma · Yıllık ${formatPct(transportGroup.latestYoY, 1)}`,
       tag: '+%85,7 · abonman YoY',
-      tagColor: 'text-[#B4A0FF]',
+      tagColor: 'text-[#F5B971]',
     },
     {
       groupId: 'barinma',
@@ -70,7 +70,7 @@ export function HeroReportCard({
       title: 'Beytepe ŞOK Market öz markaları ve Web TÜFE Gıda serisi 48 aylık sepeti sürüklüyor.',
       meta: `Gıda & Alkolsüz İçecekler · Yıllık ${formatPct(foodGroup.latestYoY, 1)}`,
       tag: '+%33,43 · Web TÜFE Gıda',
-      tagColor: 'text-[#7ADAE6]',
+      tagColor: 'text-[#B497FF]',
     },
   ];
 
@@ -85,7 +85,7 @@ export function HeroReportCard({
       <div className="relative grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
         {/* Left Column: ZenRows Display Typography + Dual Pills + 3-Metric Strip */}
         <div className="lg:col-span-7">
-          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#7ADAE6]">
+          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
             HACETTEPE FİYAT ENDEKSİ · ARALIK 2026 RAPORU
           </p>
 
@@ -102,7 +102,7 @@ export function HeroReportCard({
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <a
               href="#sepet-gezgini"
-              className="inline-flex items-center gap-2 rounded-full bg-[#7ADAE6] px-6 py-3 text-[14px] font-semibold text-[#1D1612] transition-colors hover:bg-[#95E4EE]"
+              className="inline-flex items-center gap-2 rounded-full bg-[#7C4FE8] px-6 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-[#8E64F2]"
             >
               Sepet Gezginini Aç
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -146,7 +146,7 @@ export function HeroReportCard({
               </p>
             </div>
             <div>
-              <p className="font-display whitespace-nowrap tabular-nums text-[24px] font-medium tracking-[-0.02em] text-[#7ADAE6] sm:text-[34px]">
+              <p className="font-display whitespace-nowrap tabular-nums text-[24px] font-medium tracking-[-0.02em] text-[#B497FF] sm:text-[34px]">
                 {formatPoints(spreadVsWebTufe, 2).replace(' puan', ' p')}
               </p>
               <p className="mt-1 text-[12px] leading-snug text-[#A19A96]">
@@ -195,7 +195,7 @@ export function HeroReportCard({
       {/* Executive Summary Bar */}
       <div className="mt-10 flex items-start gap-3 rounded-xl border border-[#352F2C] bg-[#201B18] px-4 py-3.5 text-[13px] leading-relaxed text-[#CDC6C1]">
         <span
-          className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#7ADAE6]"
+          className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#B497FF]"
           aria-hidden="true"
         />
         <p>
@@ -204,7 +204,7 @@ export function HeroReportCard({
             ? 'TÜİK 2026 COICOP-2018 ağırlıklarıyla normalize edilen'
             : 'Kampüs öğrencisi harcama dağılımıyla ağırlıklandırılan'}{' '}
           HÜ-TÜFE, Aralık 2026 itibarıyla yıllık{' '}
-          <strong className="tabular-nums text-[#7ADAE6]">{formatPct(yoy, 2)}</strong> artış
+          <strong className="tabular-nums text-[#B497FF]">{formatPct(yoy, 2)}</strong> artış
           kaydetmiştir (Web TÜFE manşet: {formatPct(report.webtufeDec2026Annual, 2)}). En yüksek
           yıllık katkıyı{' '}
           <strong className="tabular-nums text-[#FDF5F1]">

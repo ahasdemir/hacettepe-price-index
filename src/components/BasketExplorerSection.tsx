@@ -138,7 +138,7 @@ export function BasketExplorerSection({
   return (
     <section id="sepet-gezgini" className="border-t border-[#2E2824] pt-12">
       <div className="mb-6">
-        <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#7ADAE6]">
+        <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
           03 · ENFLASYON · SEPETİN KIRILIMI
         </p>
         <h2 className="font-display mt-1.5 text-2xl font-medium tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
@@ -192,7 +192,7 @@ export function BasketExplorerSection({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Yurt, EGO, ŞOK, Atatepe ara..."
             aria-label="Sepet içinde kalem ara"
-            className="w-full rounded-full border border-[#352F2C] bg-[#221D1A] py-2 pl-9 pr-4 text-[13px] text-[#FDF5F1] placeholder:text-[#716A66] focus:border-[#7ADAE6] focus:outline-none"
+            className="w-full rounded-full border border-[#352F2C] bg-[#221D1A] py-2 pl-9 pr-4 text-[13px] text-[#FDF5F1] placeholder:text-[#716A66] focus:border-[#B497FF] focus:outline-none"
           />
         </div>
       </div>
@@ -229,7 +229,7 @@ export function BasketExplorerSection({
                   {/* Group Row */}
                   <div
                     className={`grid grid-cols-12 items-center px-4 py-3 text-[13px] transition-colors ${
-                      isSelectedGroup ? 'bg-[#7ADAE6]/10' : 'bg-[#25201C] hover:bg-[#2C2622]'
+                      isSelectedGroup ? 'bg-[#7C4FE8]/15' : 'bg-[#25201C] hover:bg-[#2C2622]'
                     }`}
                   >
                     <div className="col-span-6 flex items-center gap-2 pr-2">
@@ -272,7 +272,7 @@ export function BasketExplorerSection({
                     <button
                       type="button"
                       onClick={() => setSelectionId(`group:${group.id}`)}
-                      className="col-span-2 whitespace-nowrap text-right font-mono-code tabular-nums font-semibold text-[#7ADAE6]"
+                      className="col-span-2 whitespace-nowrap text-right font-mono-code tabular-nums font-semibold text-[#B497FF]"
                     >
                       {formatPct(group.latestYoY, 1)}
                     </button>
@@ -302,7 +302,7 @@ export function BasketExplorerSection({
                             onClick={() => setSelectionId(`item:${item.id}`)}
                             className={`grid w-full grid-cols-12 items-center px-4 py-2.5 text-left text-[12.5px] transition-colors ${
                               isSelectedItem
-                                ? 'bg-[#7ADAE6]/10 ring-1 ring-inset ring-[#7ADAE6]/35'
+                                ? 'bg-[#7C4FE8]/15 ring-1 ring-inset ring-[#B497FF]/40'
                                 : 'hover:bg-[#27221E]'
                             }`}
                           >
@@ -419,7 +419,7 @@ function GroupInspector({
           <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
             Yıllık (Ara 26)
           </span>
-          <span className="font-display mt-1 block tabular-nums text-xl font-medium text-[#7ADAE6]">
+          <span className="font-display mt-1 block tabular-nums text-xl font-medium text-[#B497FF]">
             {formatPct(group.latestYoY, 2)}
           </span>
         </div>
@@ -544,7 +544,7 @@ function ItemInspector({
           <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
             Güncel ({item.unit})
           </span>
-          <span className="font-display mt-1 block tabular-nums text-xl font-medium text-[#7ADAE6]">
+          <span className="font-display mt-1 block tabular-nums text-xl font-medium text-[#B497FF]">
             {isIndexUnit ? formatNumber(item.latestPrice, 1) : formatTRY(item.latestPrice)}
           </span>
         </div>
@@ -604,7 +604,7 @@ function ItemInspector({
                         <p className="font-mono-code text-[10.5px] text-[#A19A96]">
                           {pt.period.length === 7 ? formatPeriodFull(pt.period) : pt.label}
                         </p>
-                        <p className="font-semibold text-[#7ADAE6]">
+                        <p className="font-semibold text-[#B497FF]">
                           {isIndexUnit ? formatNumber(pt.value, 2) : formatTRY(pt.value)}
                         </p>
                       </div>

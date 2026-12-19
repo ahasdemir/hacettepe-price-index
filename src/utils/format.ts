@@ -90,12 +90,12 @@ export function confidenceBadgeMeta(level: string): {
     case 'verified':
       return {
         label: 'Resmi / Doğrulanmış',
-        className: 'bg-[#7ADAE6]/12 text-[#7ADAE6] border-[#7ADAE6]/30',
+        className: 'bg-[#7C4FE8]/15 text-[#B497FF] border-[#B497FF]/30',
       };
     case 'webtufe':
       return {
         label: 'Web TÜFE',
-        className: 'bg-[#B4A0FF]/12 text-[#B4A0FF] border-[#B4A0FF]/30',
+        className: 'bg-[#F56665]/12 text-[#FF8A85] border-[#F56665]/30',
       };
     case 'press_reported':
       return {

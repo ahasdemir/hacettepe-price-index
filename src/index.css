@@ -8,10 +8,9 @@
     --bg-glass: rgba(22, 18, 14, 0.92);
     --border-subtle: #352F2C;
     --border-default: #544E4B;
-    --zen-teal: #7ADAE6;
-    --zen-teal-ink: #1D1612;
-    --zen-purple: #7C4FE8;
-    --zen-purple-soft: #B4A0FF;
+    --accent-primary: #7C4FE8;
+    --accent-primary-hover: #8E64F2;
+    --accent-soft: #B497FF;
     --zen-coral: #F56665;
     --zen-amber: #F5B971;
     --text-primary: #FDF5F1;
@@ -51,7 +50,7 @@
 }
 
 .zen-dot-field {
-  background-image: radial-gradient(rgba(122, 218, 230, 0.22) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(180, 151, 255, 0.28) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 

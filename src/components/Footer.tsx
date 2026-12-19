@@ -4,7 +4,7 @@ export function Footer() {
       <div className="mx-auto flex max-w-[1220px] flex-col justify-between gap-5 px-4 sm:flex-row sm:items-center sm:px-6">
         <div>
           <p className="font-display text-[17px] font-bold tracking-[-0.03em] text-[#FDF5F1]">
-            hü<span className="text-[#7ADAE6]">tüfe</span>
+            hü<span className="text-[#B497FF]">tüfe</span>
           </p>
           <p className="mt-1.5 max-w-2xl leading-relaxed">
             Kaynaklar: Hacettepe Üniversitesi SKSDB, GSB KYK, ABB EGO / UKOME, Ankara Minibüsçüler
