@@ -1,4 +1,4 @@
-# HÜ-TÜFE — Hacettepe Öğrenci Fiyat Endeksi
+# <img src="public/favicon.svg" alt="HÜ-TÜFE" width="32" height="32" align="absmiddle" />&nbsp; HÜ-TÜFE — Hacettepe Öğrenci Fiyat Endeksi
 
 Hacettepe Üniversitesi öğrencilerinin barınma, ulaşım, beslenme, spor ve eğitim harcamalarındaki tarihsel fiyat değişimlerini **TÜİK 2026 COICOP-2018** ağırlık yapısına uyumlu biçimde ölçen ve **Web TÜFE** formatında raporlayan açık veri projesi ve web uygulaması.
 
