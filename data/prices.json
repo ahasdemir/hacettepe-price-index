@@ -920,6 +920,130 @@
           ]
         }
       ]
+    },
+    "bilgi_iletisim_ogrenci": {
+      "label": "Bilgi ve İletişim (Öğrenci Mobil Paketleri, Ev İnterneti & BTK TKÜ)",
+      "source": "Turkcell GNÇ, Vodafone FreeZone, Türk Telekom Selfy, TurkNet, BTK",
+      "notes": "GSM operatörleri sürekli tarife adı değiştirdiği için öğrenci paketleri dönemsel çapa noktalarıyla kaydedilmiştir; TurkNet tek fiyat fiber ve BTK TKÜ kesin zam tarihleriyle seriyi destekler.",
+      "items": [
+        {
+          "id": "turkcell_gnc_20gb",
+          "name": "Turkcell GNÇ 20 GB Öğrenci Paketi (12 Ay Taahhütlü)",
+          "unit": "TRY/ay",
+          "observations": [
+            { "date": "2023-03-01", "price": 247.5, "price_min": 240, "price_max": 255, "confidence": "community_reported", "source": "donanimhaber.com", "note": "GNÇ Aynen Favorim 25 GB taahhütlü referans" },
+            { "date": "2023-11-01", "price": 330, "confidence": "press_reported", "source": "webtekno.com", "note": "GNÇ Avantaj 20 GB (10 GB: 270 TL)" },
+            { "date": "2024-05-01", "price": 370, "confidence": "community_reported", "source": "donanimhaber.com", "note": "GNÇ Mega 26 GB yenileme" },
+            { "date": "2025-06-01", "price": 650, "price_min": 650, "price_max": 750, "confidence": "press_reported", "source": "tamindir.com / ceptetarife.com", "note": "GNÇ 20 GB faturalı (10 GB: 450-550 TL)" },
+            { "date": "2026-10-01", "price": 750, "price_min": 700, "price_max": 800, "confidence": "verified", "source": "turkcell.com.tr / ceptetarife.com", "note": "GNÇ Fırsat/20 GB (5G GNÇ Avantaj 10 GB: 450 TL)" }
+          ]
+        },
+        {
+          "id": "vodafone_freezone_genclik",
+          "name": "Vodafone FreeZone Genç 10–20 GB Paketi (12 Ay Taahhütlü)",
+          "unit": "TRY/ay",
+          "observations": [
+            { "date": "2023-06-01", "price": 150, "price_min": 130, "price_max": 220, "confidence": "press_reported", "source": "vodafone.com.tr / shiftdelete.net", "note": "2023 FreeZone 10 GB taahhütlü orta seviye" },
+            { "date": "2024-06-01", "price": 325, "price_min": 300, "price_max": 450, "confidence": "community_reported", "source": "donanimhaber.com", "note": "Standart yenileme/şube 10-20 GB bandı (online port-in kampanya 143-191 TL)" },
+            { "date": "2025-06-01", "price": 350, "price_min": 250, "price_max": 450, "confidence": "press_reported", "source": "shiftdelete.net", "note": "2025 FreeZone 10-20 GB taahhütlü" },
+            { "date": "2026-04-01", "price": 480, "confidence": "verified", "source": "vodafone.com.tr / donanimhaber.com", "note": "5G Plus Genç 10+10 GB: 480 TL (20+20 GB: 525 TL, 30 GB: 625 TL)" }
+          ]
+        },
+        {
+          "id": "tt_selfy_genclik",
+          "name": "Türk Telekom Selfy Genç 20–30 GB Paketi (12 Ay Taahhütlü)",
+          "unit": "TRY/ay",
+          "observations": [
+            { "date": "2023-03-01", "price": 170, "price_min": 116, "price_max": 178, "confidence": "press_reported", "source": "selfy.com.tr / enuygun.com", "note": "Selfy Özgürce 20 GB (10 GB: 99-178 TL)" },
+            { "date": "2024-11-01", "price": 255, "price_min": 255, "price_max": 400, "confidence": "press_reported", "source": "enuygun.com / selfy.com.tr", "note": "Selfy 15+15 GB (30 GB) taahhütlü başlangıç" },
+            { "date": "2025-06-01", "price": 450, "price_min": 350, "price_max": 600, "confidence": "press_reported", "source": "turktelekom.com.tr", "note": "2025 Selfy 10-20 GB taahhütlü orta seviye" },
+            { "date": "2026-10-01", "price": 580, "confidence": "verified", "source": "turktelekom.com.tr / ceptetarife.com", "note": "Selfy Artı 15+15 GB: 580 TL (Yeni Selfy 5+5 GB: 285 TL; 20+20 GB: 680 TL)" }
+          ]
+        },
+        {
+          "id": "turknet_ozgur_iletisim",
+          "name": "TurkNet Özgür İletişim (Tek Fiyat Ev/Yurt İnterneti)",
+          "unit": "TRY/ay",
+          "observations": [
+            { "date": "2023-01-01", "price": 249.90, "confidence": "verified", "source": "turk.net" },
+            { "date": "2023-08-21", "price": 299.90, "confidence": "verified", "source": "shiftdelete.net / turk.net", "note": "+%20,0 zam" },
+            { "date": "2024-02-01", "price": 399.90, "confidence": "verified", "source": "shiftdelete.net", "note": "+%33,3 zam" },
+            { "date": "2024-07-15", "price": 499.90, "confidence": "verified", "source": "donanimhaber.com", "note": "+%25,0 zam" },
+            { "date": "2025-08-01", "price": 699.90, "confidence": "verified", "source": "cozumpark.com", "note": "+%40,0 zam" },
+            { "date": "2026-06-19", "price": 949.90, "confidence": "verified", "source": "log.com.tr / turk.net", "note": "+%35,7 zam (1 Oca 2027'den itibaren TT altyapısı 1.199 TL)" }
+          ]
+        },
+        {
+          "id": "btk_telsiz_kullanim",
+          "name": "BTK Telsiz Kullanım Ücreti (Aylık Faturalı Hat Vergisi)",
+          "unit": "TRY/ay",
+          "observations": [
+            { "date": "2023-01-01", "price": 9.43, "confidence": "verified", "source": "BTK / pttcell.com.tr" },
+            { "date": "2024-01-01", "price": 14.94, "confidence": "verified", "source": "BTK / tbmm.gov.tr" },
+            { "date": "2025-01-01", "price": 21.50, "confidence": "verified", "source": "BTK / teknosacell.com" },
+            { "date": "2026-01-01", "price": 26.98, "confidence": "verified", "source": "BTK / turkcell.com.tr" }
+          ]
+        }
+      ]
+    },
+    "alkol_ve_tutun": {
+      "label": "Alkollü İçecekler ve Tütün (Resmi ÖTV & Üretici Zam Tarihçesi)",
+      "source": "TBYD / TBP / Philip Morris / JTI / BAT / Anadolu Efes / Türk Tuborg / Mey Diageo",
+      "items": [
+        {
+          "id": "sigara_orta_segment",
+          "name": "Sigara Paketi (Philip Morris / JTI / BAT Orta Segment)",
+          "unit": "TRY/paket",
+          "observations": [
+            { "date": "2023-01-05", "price": 35, "price_min": 33, "price_max": 38, "confidence": "verified", "note": "Oca 2023 ÖTV zammı (PM 33–38 TL)" },
+            { "date": "2023-06-05", "price": 41, "price_min": 38, "price_max": 48, "confidence": "verified", "note": "Haz 2023 +5 TL zam" },
+            { "date": "2023-07-10", "price": 44, "price_min": 41, "price_max": 48, "confidence": "verified", "note": "Tem 2023 ÖTV + KDV (%20) zammı" },
+            { "date": "2023-09-04", "price": 51, "price_min": 47, "price_max": 55, "confidence": "verified", "note": "Eyl 2023 +5 TL zam" },
+            { "date": "2023-11-07", "price": 55, "price_min": 52, "price_max": 58, "confidence": "verified", "note": "Kas 2023 +5 TL zam" },
+            { "date": "2024-01-04", "price": 58, "price_min": 54, "price_max": 60, "confidence": "verified", "note": "Oca 2024 ÖTV zammı" },
+            { "date": "2024-04-05", "price": 64, "price_min": 60, "price_max": 67, "confidence": "verified", "note": "Nis 2024 +5–6 TL zam" },
+            { "date": "2024-05-04", "price": 66, "price_min": 63, "price_max": 70, "confidence": "verified", "note": "May 2024 +3 TL zam" },
+            { "date": "2024-07-04", "price": 72, "price_min": 63, "price_max": 80, "confidence": "verified", "note": "Tem 2024 Yİ-ÜFE (%19,49) ÖTV zammı" },
+            { "date": "2024-09-05", "price": 75, "price_min": 67, "price_max": 89, "confidence": "verified", "note": "Eyl 2024 +3–4 TL revizyon" },
+            { "date": "2025-03-08", "price": 85, "price_min": 80, "price_max": 94, "confidence": "verified", "note": "Mar 2025 PM/JTI zammı" },
+            { "date": "2025-07-05", "price": 90, "price_min": 85, "price_max": 100, "confidence": "verified", "note": "Tem–Ağu 2025 ÖTV (%15,71) zammı" },
+            { "date": "2025-10-16", "price": 100, "price_min": 95, "price_max": 105, "confidence": "verified", "note": "Eki 2025 TBYD +5 TL zammı" },
+            { "date": "2026-02-18", "price": 110, "price_min": 105, "price_max": 115, "confidence": "verified", "note": "Şub 2026 PM/JTI zammı" },
+            { "date": "2026-08-11", "price": 115, "price_min": 105, "price_max": 120, "confidence": "verified", "note": "Ağu 2026 H2 ÖTV listesi" },
+            { "date": "2026-12-13", "price": 135, "price_min": 125, "price_max": 145, "confidence": "verified", "note": "Ara 2026 yıl sonu dalgası (PM 125–145 TL; JTI/BAT 120–135 TL)" }
+          ]
+        },
+        {
+          "id": "bira_50cl_efes_tuborg",
+          "name": "Bira 50 cl Kutu/Şişe (Efes Pilsen & Tuborg Gold)",
+          "unit": "TRY/50cl",
+          "observations": [
+            { "date": "2023-01-05", "price": 38, "confidence": "verified", "note": "Oca 2023 ÖTV zammı" },
+            { "date": "2023-07-05", "price": 50, "confidence": "verified", "note": "Tem 2023 ÖTV zammı" },
+            { "date": "2024-01-05", "price": 60, "confidence": "verified", "note": "Oca 2024 ÖTV zammı" },
+            { "date": "2024-07-05", "price": 70, "confidence": "verified", "note": "Tem 2024 ÖTV (+%19,49) zammı" },
+            { "date": "2025-01-04", "price": 85, "confidence": "verified", "note": "4 Oca 2025 Anadolu Efes (kutu 85 TL, depozitolu şişe 83 TL)" },
+            { "date": "2025-07-05", "price": 95, "confidence": "verified", "note": "5–9 Tem 2025 Efes & Tuborg (+%15,71 ÖTV)" },
+            { "date": "2026-01-05", "price": 110, "confidence": "verified", "note": "5–8 Oca 2026 Efes 110 TL (şişe 108 TL), Tuborg şişe 107 TL" },
+            { "date": "2026-07-06", "price": 125, "confidence": "verified", "note": "6–14 Tem 2026 Efes & Tuborg (kutu 125 TL, şişe 123 TL)" }
+          ]
+        },
+        {
+          "id": "raki_70cl_yeni_raki",
+          "name": "Yeni Rakı 70 cl (Klasik / 1937)",
+          "unit": "TRY/70cl",
+          "observations": [
+            { "date": "2023-01-05", "price": 399, "confidence": "verified", "note": "Oca 2023 ÖTV zammı" },
+            { "date": "2023-08-01", "price": 529, "confidence": "verified", "note": "Tem–Ağu 2023 ÖTV zammı" },
+            { "date": "2024-01-05", "price": 699, "confidence": "verified", "note": "Oca 2024 Mey Diageo listesi" },
+            { "date": "2024-07-05", "price": 925, "confidence": "verified", "note": "Tem 2024 ÖTV zammı" },
+            { "date": "2025-01-05", "price": 950, "confidence": "verified", "note": "Oca 2025 Mey Diageo listesi" },
+            { "date": "2025-07-08", "price": 1095, "confidence": "verified", "note": "8 Tem 2025 ÖTV zammı" },
+            { "date": "2026-01-05", "price": 1195, "confidence": "verified", "note": "Oca 2026 ÖTV (+%7,95) zammı" },
+            { "date": "2026-07-15", "price": 1375, "confidence": "verified", "note": "Tem 2026 H2 ÖTV zammı (Yeni Seri: 1.525 TL)" }
+          ]
+        }
+      ]
     }
   }
 }

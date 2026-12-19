@@ -156,14 +156,14 @@ export function HeroReportCard({
           </div>
         </div>
 
-        {/* Right Column: Stacked Dark Hairline Feed Cards (exact DesignBookmark showcase right rail) */}
+        {/* Right Column: Stacked Dark Hairline Feed Cards */}
         <div className="lg:col-span-5">
           <div className="mb-3 flex items-center justify-between">
-            <span className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#A19A96]">
-              KAMPÜS FİYAT AKTARIMI
+            <span className="text-[12px] font-semibold tracking-wide text-[#A19A96]">
+              Kampüs fiyat gündemi
             </span>
-            <span className="font-mono-code text-[11px] text-[#716A66]">
-              tıkla → incele
+            <span className="text-[11.5px] text-[#716A66]">
+              İncelemek için seçin
             </span>
           </div>
 
@@ -174,15 +174,17 @@ export function HeroReportCard({
                 type="button"
                 onClick={() => onSelectGroupInExplorer(card.groupId)}
                 className={`group block w-full rounded-[14px] border border-[#352F2C] bg-[#201B18]/90 p-4 text-left transition-all hover:border-[#544E4B] hover:bg-[#27221E] ${
-                  card.mutedTop ? 'opacity-80 hover:opacity-100' : ''
+                  card.mutedTop ? 'opacity-85 hover:opacity-100' : ''
                 }`}
               >
-                <p className="text-[13.5px] leading-[1.45] text-[#E7E0DB] group-hover:text-[#FDF5F1]">
+                <p className="text-[14px] font-medium leading-[1.48] tracking-[-0.01em] text-[#EFE9E4] group-hover:text-white">
                   {card.title}
                 </p>
-                <div className="mt-2.5 flex items-center justify-between gap-2 font-mono-code text-[11px]">
+                <div className="mt-3 flex items-center justify-between gap-2 text-[12px]">
                   <span className="text-[#A19A96]">{card.meta}</span>
-                  <span className={`shrink-0 font-medium tabular-nums ${card.tagColor}`}>
+                  <span
+                    className={`shrink-0 rounded-md bg-white/[0.04] px-2 py-0.5 font-semibold tabular-nums ${card.tagColor}`}
+                  >
                     {card.tag}
                   </span>
                 </div>

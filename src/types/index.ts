@@ -13,7 +13,10 @@ export type GroupId =
   | 'ulastirma'
   | 'barinma'
   | 'yemekhane_kafe'
+  | 'giyim'
   | 'spor_kultur'
+  | 'bilgi_iletisim'
+  | 'alkol_tutun'
   | 'egitim_kampus';
 
 export interface PriceObservation {
@@ -40,7 +43,14 @@ export interface TrackedItem {
   /** Whether item enters the 2023-2026 historical Laspeyres index */
   inIndex: boolean;
   /** 'step' carries last observed tariff forward; 'webtufe_food_chain' uses monthly Web TÜFE food chain; 'interpolated_chain' chains sparse snapshots with Web TÜFE food MoM */
-  seriesMode: 'step' | 'webtufe_food_chain' | 'interpolated_chain' | 'snapshot_only';
+  seriesMode:
+    | 'step'
+    | 'webtufe_food_chain'
+    | 'webtufe_apparel_chain'
+    | 'webtufe_comms_chain'
+    | 'webtufe_alctob_chain'
+    | 'interpolated_chain'
+    | 'snapshot_only';
   confidence: ConfidenceLevel;
   observations: PriceObservation[];
   /** Computed monthly index (2023-01 = 100) for indexed items */

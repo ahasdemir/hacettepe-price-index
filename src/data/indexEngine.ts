@@ -26,12 +26,6 @@ export const PERIODS: string[] = (() => {
 const BASE_PERIOD = '2023-01';
 const WT_BASE_PERIOD = '2025-01';
 
-// Official TÜİK annual food inflation benchmarks for 2023 (~72.0%) and 2024 (~43.6%)
-// used solely to back-chain the Web TÜFE food series prior to its Feb 2025 public start.
-const BACKCHAIN_FOOD_MONTHLY_2023 = Math.pow(1.72, 1 / 12) - 1; // ~4.62% MoM avg in 2023
-const BACKCHAIN_FOOD_MONTHLY_2024 = Math.pow(1.436, 1 / 12) - 1; // ~3.06% MoM avg in 2024
-const BACKCHAIN_FOOD_JAN_2025 = 0.0386; // Jan 2025 TÜİK food MoM bridge into Web TÜFE Feb 2025
-
 type RawItem = {
   id: string;
   name: string;
@@ -53,9 +47,16 @@ const webtufeMap = new Map(
   webtufeJson.webtufe_monthly.map((row) => [row.period, row])
 );
 
-// Build continuous Web TÜFE Food Index (2023-01 = 100) using exact Web TÜFE monthly food rates from 2025-02..2026-12
-// and official TÜİK food inflation back-chain for 2023-01..2025-01.
-function buildWebTufeFoodIndex(): Record<string, number> {
+// Official TÜİK December YoY reference rates for 2023 & 2024 used strictly to back-chain
+// Web TÜFE group indices prior to Web TÜFE's public Feb 2025 series start.
+function buildWebTufeGroupIndex(
+  field: 'food_wt_mom' | 'apparel_wt_mom' | 'comms_wt_mom' | 'alctob_wt_mom',
+  tuik2023YoY: number,
+  tuik2024YoY: number,
+  jan2025BridgeMoM: number
+): Record<string, number> {
+  const m2023 = Math.pow(1 + tuik2023YoY / 100, 1 / 12) - 1;
+  const m2024 = Math.pow(1 + tuik2024YoY / 100, 1 / 12) - 1;
   const idx: Record<string, number> = {};
   let current = 100;
   for (let i = 0; i < PERIODS.length; i++) {
@@ -65,21 +66,25 @@ function buildWebTufeFoodIndex(): Record<string, number> {
       continue;
     }
     const wt = webtufeMap.get(p);
-    if (wt && wt.food_wt_mom !== null) {
-      current = current * (1 + wt.food_wt_mom / 100);
+    const val = wt?.[field];
+    if (val !== null && val !== undefined) {
+      current = current * (1 + val / 100);
     } else if (p === '2025-01') {
-      current = current * (1 + BACKCHAIN_FOOD_JAN_2025);
+      current = current * (1 + jan2025BridgeMoM);
     } else if (p.startsWith('2023-')) {
-      current = current * (1 + BACKCHAIN_FOOD_MONTHLY_2023);
+      current = current * (1 + m2023);
     } else {
-      current = current * (1 + BACKCHAIN_FOOD_MONTHLY_2024);
+      current = current * (1 + m2024);
     }
     idx[p] = current;
   }
   return idx;
 }
 
-const WEB_TUFE_FOOD_INDEX = buildWebTufeFoodIndex();
+const WEB_TUFE_FOOD_INDEX = buildWebTufeGroupIndex('food_wt_mom', 72.0, 43.6, 0.0386);
+const WEB_TUFE_APPAREL_INDEX = buildWebTufeGroupIndex('apparel_wt_mom', 40.74, 32.32, -0.02);
+const WEB_TUFE_COMMS_INDEX = buildWebTufeGroupIndex('comms_wt_mom', 51.02, 34.08, 0.025);
+const WEB_TUFE_ALCTOB_INDEX = buildWebTufeGroupIndex('alctob_wt_mom', 71.26, 39.28, 0.02);
 
 // Build Web TÜFE & TÜİK headline indices normalized to 2025-01 = 100 (exact public series from webtufe.com)
 function buildBenchmarkIndices(): {
@@ -157,10 +162,17 @@ function buildItemSeries(
   const monthlyPrice: Record<string, number> = {};
   const monthlyIndex: Record<string, number> = {};
 
-  if (mode === 'webtufe_food_chain') {
+  const wtChainMap: Partial<Record<TrackedItem['seriesMode'], Record<string, number>>> = {
+    webtufe_food_chain: WEB_TUFE_FOOD_INDEX,
+    webtufe_apparel_chain: WEB_TUFE_APPAREL_INDEX,
+    webtufe_comms_chain: WEB_TUFE_COMMS_INDEX,
+    webtufe_alctob_chain: WEB_TUFE_ALCTOB_INDEX,
+  };
+  const wtChain = wtChainMap[mode];
+  if (wtChain) {
     for (const p of PERIODS) {
-      monthlyIndex[p] = WEB_TUFE_FOOD_INDEX[p];
-      monthlyPrice[p] = Number(WEB_TUFE_FOOD_INDEX[p].toFixed(2));
+      monthlyIndex[p] = wtChain[p];
+      monthlyPrice[p] = Number(wtChain[p].toFixed(2));
     }
     return { monthlyPrice, monthlyIndex };
   }
@@ -259,10 +271,10 @@ function makeItem(config: {
 }): TrackedItem {
   const { monthlyPrice, monthlyIndex } = buildItemSeries(config.observations, config.seriesMode);
   const latestObs = config.observations[config.observations.length - 1];
-  const latestPrice =
-    config.seriesMode === 'webtufe_food_chain'
-      ? Number(monthlyIndex['2026-12'].toFixed(1))
-      : latestObs.price;
+  const isWtChain = config.seriesMode.startsWith('webtufe_');
+  const latestPrice = isWtChain
+    ? Number(monthlyIndex['2026-12'].toFixed(1))
+    : latestObs.price;
 
   let yoyChange: number | null = null;
   let threeYearChange: number | null = null;
@@ -278,7 +290,7 @@ function makeItem(config: {
     const first = config.observations[0].price;
     const last = config.observations[config.observations.length - 1].price;
     if (first > 0) totalChange = ((last / first) - 1) * 100;
-  } else if (config.seriesMode === 'webtufe_food_chain') {
+  } else if (isWtChain) {
     totalChange = monthlyIndex['2026-12'] - 100;
   }
 
@@ -937,6 +949,167 @@ function buildAllItems(): TrackedItem[] {
       inIndex: false,
       seriesMode: 'snapshot_only',
     }),
+
+    // =========================================================================
+    // 05 · GİYİM VE AYAKKABI (Doğrudan Web TÜFE geçmiş serisi)
+    // =========================================================================
+    makeItem({
+      id: 'webtufe_giyim_ayakkabi',
+      groupId: 'giyim',
+      name: 'Web TÜFE · Giyim ve Ayakkabı Endeksi (Erkek/Kadın Giyim & Ayakkabı)',
+      shortName: 'Web TÜFE Giyim ve Ayakkabı (23 Ay Kesin)',
+      unit: 'Endeks (2023=100)',
+      sourceLabel: 'webtufe.com (TÜİK 2023–24 geri zincir)',
+      dataOrigin: 'webtufe',
+      intraGroupWeight: 100,
+      inIndex: true,
+      seriesMode: 'webtufe_apparel_chain',
+      confidence: 'webtufe',
+      observations: webtufeJson.webtufe_monthly.map((row) => ({
+        date: `${row.period}-24`,
+        price: Number(WEB_TUFE_APPAREL_INDEX[row.period].toFixed(2)),
+        confidence: 'webtufe',
+        source: 'webtufe.com',
+        note:
+          row.apparel_wt_yoy !== null
+            ? `Web TÜFE Giyim Aylık %${row.apparel_wt_mom?.toFixed(2)} · Yıllık %${row.apparel_wt_yoy.toFixed(2)}`
+            : `Web TÜFE Giyim Aylık %${row.apparel_wt_mom?.toFixed(2)}`,
+      })),
+    }),
+
+    // =========================================================================
+    // 07 · BİLGİ VE İLETİŞİM (Öğrenci Mobil Paketleri: GNÇ, FreeZone, Selfy + TurkNet + BTK)
+    // =========================================================================
+    fromRaw('bilgi_iletisim_ogrenci', 'turkcell_gnc_20gb', {
+      groupId: 'bilgi_iletisim',
+      shortName: 'Turkcell GNÇ 20 GB Öğrenci Paketi',
+      unit: '₺/ay',
+      sourceLabel: 'Turkcell GNÇ (12 Ay Taahhütlü)',
+      dataOrigin: 'ankara_resmi',
+      intraGroupWeight: 25,
+      inIndex: true,
+      seriesMode: 'step',
+    }),
+    fromRaw('bilgi_iletisim_ogrenci', 'vodafone_freezone_genclik', {
+      groupId: 'bilgi_iletisim',
+      shortName: 'Vodafone FreeZone Genç 10–20 GB',
+      unit: '₺/ay',
+      sourceLabel: 'Vodafone FreeZone (Taahhütlü)',
+      dataOrigin: 'ankara_resmi',
+      intraGroupWeight: 25,
+      inIndex: true,
+      seriesMode: 'step',
+    }),
+    fromRaw('bilgi_iletisim_ogrenci', 'tt_selfy_genclik', {
+      groupId: 'bilgi_iletisim',
+      shortName: 'Türk Telekom Selfy Genç 20–30 GB',
+      unit: '₺/ay',
+      sourceLabel: 'Türk Telekom Selfy (Taahhütlü)',
+      dataOrigin: 'ankara_resmi',
+      intraGroupWeight: 20,
+      inIndex: true,
+      seriesMode: 'step',
+    }),
+    fromRaw('bilgi_iletisim_ogrenci', 'turknet_ozgur_iletisim', {
+      groupId: 'bilgi_iletisim',
+      shortName: 'TurkNet Özgür İletişim (Ev/Yurt İnterneti)',
+      unit: '₺/ay',
+      sourceLabel: 'TurkNet Tek Fiyat Resmi',
+      dataOrigin: 'ankara_resmi',
+      intraGroupWeight: 15,
+      inIndex: true,
+      seriesMode: 'step',
+    }),
+    fromRaw('bilgi_iletisim_ogrenci', 'btk_telsiz_kullanim', {
+      groupId: 'bilgi_iletisim',
+      shortName: 'BTK Telsiz Kullanım Ücreti (TKÜ)',
+      unit: '₺/ay',
+      sourceLabel: 'BTK Resmi Tarife',
+      dataOrigin: 'ankara_resmi',
+      intraGroupWeight: 5,
+      inIndex: true,
+      seriesMode: 'step',
+    }),
+    makeItem({
+      id: 'webtufe_bilgi_iletisim',
+      groupId: 'bilgi_iletisim',
+      name: 'Web TÜFE · Bilgi ve İletişim Endeksi (Tamamlayıcı)',
+      shortName: 'Web TÜFE Bilgi ve İletişim',
+      unit: 'Endeks (2023=100)',
+      sourceLabel: 'webtufe.com (23 Ay Kesin Seri)',
+      dataOrigin: 'webtufe',
+      intraGroupWeight: 10,
+      inIndex: true,
+      seriesMode: 'webtufe_comms_chain',
+      confidence: 'webtufe',
+      observations: webtufeJson.webtufe_monthly.map((row) => ({
+        date: `${row.period}-24`,
+        price: Number(WEB_TUFE_COMMS_INDEX[row.period].toFixed(2)),
+        confidence: 'webtufe',
+        source: 'webtufe.com',
+        note:
+          row.comms_wt_yoy !== null
+            ? `Web TÜFE İletişim Aylık %${row.comms_wt_mom?.toFixed(2)} · Yıllık %${row.comms_wt_yoy.toFixed(2)}`
+            : `Web TÜFE İletişim Aylık %${row.comms_wt_mom?.toFixed(2)}`,
+      })),
+    }),
+
+    // =========================================================================
+    // 08 · ALKOLLÜ İÇECEKLER VE TÜTÜN (Sigara, Bira 50cl, Yeni Rakı 70cl + Web TÜFE)
+    // =========================================================================
+    fromRaw('alkol_ve_tutun', 'sigara_orta_segment', {
+      groupId: 'alkol_tutun',
+      shortName: 'Sigara Paketi (PM / JTI / BAT Orta Segment)',
+      unit: '₺/paket',
+      sourceLabel: 'TBYD / Resmi ÖTV Zam Listeleri',
+      dataOrigin: 'ankara_resmi',
+      intraGroupWeight: 55,
+      inIndex: true,
+      seriesMode: 'step',
+    }),
+    fromRaw('alkol_ve_tutun', 'bira_50cl_efes_tuborg', {
+      groupId: 'alkol_tutun',
+      shortName: 'Bira 50 cl (Efes Pilsen & Tuborg Gold)',
+      unit: '₺/50cl',
+      sourceLabel: 'Anadolu Efes / Türk Tuborg Resmi',
+      dataOrigin: 'ankara_resmi',
+      intraGroupWeight: 25,
+      inIndex: true,
+      seriesMode: 'step',
+    }),
+    fromRaw('alkol_ve_tutun', 'raki_70cl_yeni_raki', {
+      groupId: 'alkol_tutun',
+      shortName: 'Yeni Rakı 70 cl (Klasik / 1937)',
+      unit: '₺/70cl',
+      sourceLabel: 'Mey Diageo Resmi ÖTV Listesi',
+      dataOrigin: 'ankara_resmi',
+      intraGroupWeight: 10,
+      inIndex: true,
+      seriesMode: 'step',
+    }),
+    makeItem({
+      id: 'webtufe_alkol_tutun',
+      groupId: 'alkol_tutun',
+      name: 'Web TÜFE · Alkollü İçecekler ve Tütün Endeksi',
+      shortName: 'Web TÜFE Alkol-Tütün (Tamamlayıcı)',
+      unit: 'Endeks (2023=100)',
+      sourceLabel: 'webtufe.com (23 Ay Kesin Seri)',
+      dataOrigin: 'webtufe',
+      intraGroupWeight: 10,
+      inIndex: true,
+      seriesMode: 'webtufe_alctob_chain',
+      confidence: 'webtufe',
+      observations: webtufeJson.webtufe_monthly.map((row) => ({
+        date: `${row.period}-24`,
+        price: Number(WEB_TUFE_ALCTOB_INDEX[row.period].toFixed(2)),
+        confidence: 'webtufe',
+        source: 'webtufe.com',
+        note:
+          row.alctob_wt_yoy !== null
+            ? `Web TÜFE Alkol-Tütün Aylık %${row.alctob_wt_mom?.toFixed(2)} · Yıllık %${row.alctob_wt_yoy.toFixed(2)}`
+            : `Web TÜFE Alkol-Tütün Aylık %${row.alctob_wt_mom?.toFixed(2)}`,
+      })),
+    }),
   ];
 }
 
@@ -961,7 +1134,7 @@ const GROUP_CONFIG: Array<{
     description:
       'Öncelikli olarak Beytepe kampüs içi ŞOK Market temel ürün gözlemleri; boş aylar ve taze gıda alt grupları Web TÜFE Gıda Endeksi ile tamamlanır.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.gida_alkolsuz, // 24.44
-    studentBudgetWeight: 22.0,
+    studentBudgetWeight: 20.0,
   },
   {
     id: 'ulastirma',
@@ -973,7 +1146,7 @@ const GROUP_CONFIG: Array<{
     description:
       'Ankara EGO aylık sınırsız öğrenci abonmanı, öğrenci/tam tek biniş, Ankara dolmuş tarifeleri ile Hacettepe araç tanıtım pulu ve Sıhhiye otopark ücretleri.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.ulastirma, // 16.62
-    studentBudgetWeight: 12.0,
+    studentBudgetWeight: 10.5,
   },
   {
     id: 'barinma',
@@ -985,7 +1158,7 @@ const GROUP_CONFIG: Array<{
     description:
       'Hacettepe Beytepe ve Sıhhiye Yurtları, Öğrenci Evleri, Konukevleri, Beytepe KYK Tip 6 ve genel KYK tarifeleri ile r/Hacettepe öğrenci ev arkadaşı kira serisi.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.konut, // 11.40
-    studentBudgetWeight: 35.0,
+    studentBudgetWeight: 31.0,
   },
   {
     id: 'yemekhane_kafe',
@@ -997,11 +1170,23 @@ const GROUP_CONFIG: Array<{
     description:
       'Hacettepe Merkez Yemekhane (2021–2026 tüm zamlar), fakülte kantini çay/tost, CoffeeLAB ve Coffy BAM ile 2026 bazlı Çatı Açık Büfe, Pilavita, China Box ve BAM işletmeleri.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.lokanta_konaklama, // 11.13
-    studentBudgetWeight: 22.0,
+    studentBudgetWeight: 18.0,
+  },
+  {
+    id: 'giyim',
+    code: '05',
+    name: 'Giyim ve Ayakkabı',
+    shortName: 'Giyim & Ayakkabı',
+    tuikGroupName: 'Giyim ve ayakkabı',
+    color: '#38BDF8',
+    description:
+      'Kampüste giyim mağazası bulunmadığından doğrudan webtufe.com Giyim ve Ayakkabı serisi (Şub 2025 – Ara 2026) ve TÜİK 2023–2024 resmi geri zinciri kullanılır.',
+    tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.giyim_ayakkabi, // 7.90
+    studentBudgetWeight: 5.5,
   },
   {
     id: 'spor_kultur',
-    code: '05',
+    code: '06',
     name: 'Spor, Dinlence ve Kültür',
     shortName: 'Spor & Kültür',
     tuikGroupName: 'Eğlence, dinlence, spor ve kültür',
@@ -1009,11 +1194,35 @@ const GROUP_CONFIG: Array<{
     description:
       'Hacettepe Atletik (Beytepe Olimpik Yüzme Havuzu ve Fitness Merkezi öğrenci paketleri) ve kütüphane kullanım tarifeleri.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.eglence_spor_kultur, // 4.34
-    studentBudgetWeight: 5.0,
+    studentBudgetWeight: 4.0,
+  },
+  {
+    id: 'bilgi_iletisim',
+    code: '07',
+    name: 'Bilgi ve İletişim',
+    shortName: 'İletişim & GSM',
+    tuikGroupName: 'Bilgi ve iletişim',
+    color: '#34D399',
+    description:
+      'Öğrenci odaklı Turkcell GNÇ, Vodafone FreeZone ve Türk Telekom Selfy mobil paketleri, TurkNet tek fiyat ev/yurt interneti, BTK TKÜ ve Web TÜFE İletişim serisi.',
+    tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.bilgi_iletisim, // 3.10
+    studentBudgetWeight: 4.0,
+  },
+  {
+    id: 'alkol_tutun',
+    code: '08',
+    name: 'Alkollü İçecekler ve Tütün',
+    shortName: 'Alkol & Tütün',
+    tuikGroupName: 'Alkollü içecekler ve tütün',
+    color: '#FB923C',
+    description:
+      'Philip Morris / JTI / BAT sigara, 50 cl Efes Pilsen & Tuborg Gold bira ve 70 cl Yeni Rakı resmi ÖTV zam tarihçeleri ile Web TÜFE Alkol-Tütün serisi.',
+    tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.alkol_tutun, // 2.75
+    studentBudgetWeight: 3.5,
   },
   {
     id: 'egitim_kampus',
-    code: '06',
+    code: '09',
     name: 'Eğitim ve Kampüs Hizmetleri',
     shortName: 'Eğitim',
     tuikGroupName: 'Eğitim hizmetleri',
@@ -1021,7 +1230,7 @@ const GROUP_CONFIG: Array<{
     description:
       'Sosyal Bilimler Enstitüsü tezsiz yüksek lisans, uzatmalı öğrenci katkı payı tavanları, HÜ-TÖMER ve Web TÜFE eğitim referansı.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.egitim, // 2.02
-    studentBudgetWeight: 4.0,
+    studentBudgetWeight: 3.5,
   },
 ];
 

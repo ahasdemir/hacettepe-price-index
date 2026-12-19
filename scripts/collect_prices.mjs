@@ -1,0 +1,962 @@
+#!/usr/bin/env node
+/**
+ * Hacettepe Price Index — Automated Web Price & Tariff Snapshot Collector
+ *
+ * Uses Node.js 20+ built-in `fetch` (zero external dependencies).
+ * Designed for scheduled GitHub Actions runs with graceful per-source
+ * isolation, 15s request timeouts, bot-block detection, and rolling
+ * date-deduplicated snapshots in `data/automated_snapshots.json`.
+ *
+ * Usage:
+ *   node scripts/collect_prices.mjs
+ *   node scripts/collect_prices.mjs --dry-run
+ *   node scripts/collect_prices.mjs --out /tmp/test_snapshots.json
+ */
+
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const REPO_ROOT = resolve(__dirname, '..');
+const DEFAULT_OUTPUT_PATH = resolve(REPO_ROOT, 'data', 'automated_snapshots.json');
+
+const REQUEST_TIMEOUT_MS = 15_000;
+const MAX_RUNS = 365;
+
+const DEFAULT_HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 (HacettepePriceIndexBot/1.0)',
+  Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.7',
+  'Accept-Language': 'tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7',
+  'Cache-Control': 'no-cache',
+};
+
+const COICOP_GROUP_PATTERNS = [
+  { key: 'gida_alkolsuz', label: 'Gıda ve Alkolsüz İçecekler', re: /g[ıi]da\s+ve\s+alkols[üu]z/i },
+  { key: 'alkol_tutun', label: 'Alkollü İçecekler ve Tütün', re: /alkoll[üu]\s+i[çc]ecek/i },
+  { key: 'giyim_ayakkabi', label: 'Giyim ve Ayakkabı', re: /giyim\s+ve\s+ayakkab[ıi]/i },
+  { key: 'konut', label: 'Konut', re: /\bkonut\b(?:\s*,?\s*su)?/i },
+  { key: 'ev_esyasi', label: 'Ev Eşyası', re: /ev\s+e[şs]yas[ıi]/i },
+  { key: 'saglik', label: 'Sağlık', re: /\bsa[ğg]l[ıi]k\b/i },
+  { key: 'ulastirma', label: 'Ulaştırma', re: /\bula[şs]t[ıi]rma\b/i },
+  { key: 'haberlesme', label: 'Bilgi ve İletişim / Haberleşme', re: /(?:haberle[şs]me|bilgi\s+ve\s+ileti[şs]im)/i },
+  { key: 'eglence_kultur', label: 'Eğlence ve Kültür', re: /e[ğg]lence.*k[üu]lt[üu]r|dinlenme.*k[üu]lt[üu]r/i },
+  { key: 'egitim', label: 'Eğitim', re: /\be[ğg]itim\b/i },
+  { key: 'lokanta_oteller', label: 'Lokanta ve Konaklama', re: /lokanta.*(?:otel|konaklama)/i },
+  { key: 'cesitli', label: 'Çeşitli Mal ve Hizmetler', re: /[çc]e[şs]itli\s+mal/i },
+];
+
+// ---------------------------------------------------------------------------
+// Generic HTTP & parsing helpers
+// ---------------------------------------------------------------------------
+
+function isBotBlocked(status, headers, body = '') {
+  const cfMitigated = (headers?.get?.('cf-mitigated') || '').toLowerCase();
+  const server = (headers?.get?.('server') || '').toLowerCase();
+  if (cfMitigated.includes('challenge')) return true;
+
+  const snippet = body.slice(0, 8000);
+  const challengeRe =
+    /just a moment|attention required!?\s*\|\s*cloudflare|cf-browser-verification|challenges\.cloudflare\.com|access denied|bot protection|please verify you are a human|enable javascript and cookies to continue/i;
+
+  if (challengeRe.test(snippet)) return true;
+  if (status === 403 || status === 429) return true;
+  if (status === 503 && (server.includes('cloudflare') || server.includes('ddos-guard'))) return true;
+  return false;
+}
+
+async function fetchResource(url, { method = 'GET', headers = {} } = {}) {
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: { ...DEFAULT_HEADERS, ...headers },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+
+    const text = method === 'HEAD' ? '' : await response.text();
+    const blocked = isBotBlocked(response.status, response.headers, text);
+
+    return {
+      ok: response.ok && !blocked,
+      status: response.status,
+      finalUrl: response.url || url,
+      headers: {
+        contentType: response.headers.get('content-type') || null,
+        lastModified: response.headers.get('last-modified') || null,
+        etag: response.headers.get('etag') || null,
+        contentLength: response.headers.get('content-length') || null,
+      },
+      text,
+      blocked,
+      error: blocked
+        ? `Bot/WAF protection detected (HTTP ${response.status})`
+        : response.ok
+          ? null
+          : `HTTP ${response.status}`,
+    };
+  } catch (err) {
+    const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+    const causeCode = err?.cause?.code ? ` (${err.cause.code})` : '';
+    return {
+      ok: false,
+      status: null,
+      finalUrl: url,
+      headers: { contentType: null, lastModified: null, etag: null, contentLength: null },
+      text: '',
+      blocked: false,
+      error: isTimeout
+        ? `Request timed out after ${REQUEST_TIMEOUT_MS}ms`
+        : `${err?.message || String(err)}${causeCode}`,
+    };
+  }
+}
+
+function decodeHtmlEntities(input) {
+  return input
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number.parseInt(dec, 10)));
+}
+
+function stripHtml(html) {
+  return decodeHtmlEntities(
+    html
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+  )
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractTitle(html) {
+  const m = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  return m ? decodeHtmlEntities(m[1]).replace(/\s+/g, ' ').trim() : null;
+}
+
+function parseTurkishNumber(raw, { isPercentage = false } = {}) {
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
+  if (typeof raw !== 'string') return null;
+  const cleaned = raw.trim().replace(/[%\s₺TLtl\u00a0]/gi, '');
+  if (!cleaned) return null;
+
+  const match = cleaned.match(/^[+-]?\d[\d.,]*/);
+  if (!match) return null;
+  let s = match[0];
+
+  const hasDot = s.includes('.');
+  const hasComma = s.includes(',');
+
+  if (hasDot && hasComma) {
+    if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else {
+      s = s.replace(/,/g, '');
+    }
+  } else if (hasComma) {
+    s = s.replace(',', '.');
+  } else if (hasDot && !isPercentage && /^[+-]?\d{1,3}(\.\d{3})+$/.test(s)) {
+    s = s.replace(/\./g, '');
+  }
+
+  const num = Number.parseFloat(s);
+  return Number.isFinite(num) ? num : null;
+}
+
+function extractJsonLdBlocks(html) {
+  const blocks = [];
+  const re = /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let match;
+  while ((match = re.exec(html)) !== null) {
+    const raw = match[1].trim();
+    if (!raw) continue;
+    try {
+      blocks.push(JSON.parse(raw));
+    } catch {
+      // Ignore malformed JSON-LD blocks
+    }
+  }
+  return blocks;
+}
+
+function extractNextData(html) {
+  const m = html.match(/<script\b[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+  if (!m) return null;
+  try {
+    return JSON.parse(m[1]);
+  } catch {
+    return null;
+  }
+}
+
+function extractProductsFromJsonLd(blocks, baseUrl) {
+  const products = [];
+  const seen = new Set();
+
+  function visit(node) {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item);
+      return;
+    }
+
+    const rawType = node['@type'];
+    const types = Array.isArray(rawType) ? rawType : rawType ? [rawType] : [];
+    const isProduct = types.some((t) => typeof t === 'string' && t.toLowerCase() === 'product');
+
+    if (isProduct && node.name) {
+      const offer = Array.isArray(node.offers) ? node.offers[0] : node.offers;
+      const rawPrice = offer?.price ?? offer?.lowPrice ?? node.price;
+      const price = parseTurkishNumber(rawPrice);
+      const name = String(node.name).replace(/\s+/g, ' ').trim();
+      if (name && price !== null && price > 0 && price < 100_000) {
+        const key = `${name.toLowerCase()}|${price}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          let productUrl = offer?.url || node.url || null;
+          if (productUrl && baseUrl) {
+            try {
+              productUrl = new URL(productUrl, baseUrl).href;
+            } catch {
+              // keep as-is
+            }
+          }
+          products.push({
+            name,
+            price_try: price,
+            currency: offer?.priceCurrency || 'TRY',
+            url: productUrl,
+          });
+        }
+      }
+    }
+
+    for (const val of Object.values(node)) {
+      if (val && typeof val === 'object') visit(val);
+    }
+  }
+
+  for (const block of blocks) visit(block);
+  return products;
+}
+
+// ---------------------------------------------------------------------------
+// Source 1: Web TÜFE (https://www.webtufe.com/ & /sepet-gezgini)
+// ---------------------------------------------------------------------------
+
+function extractPercentNear(text, keywordRe, minVal, maxVal) {
+  const globalRe = new RegExp(keywordRe.source, keywordRe.flags.includes('g') ? keywordRe.flags : `${keywordRe.flags}g`);
+  let match;
+  while ((match = globalRe.exec(text)) !== null) {
+    const start = Math.max(0, match.index - 40);
+    const end = Math.min(text.length, match.index + match[0].length + 90);
+    const windowText = text.slice(start, end);
+    const pctMatch =
+      windowText.match(/%\s*([+-]?\d{1,3}(?:[.,]\d{1,2})?)/) ||
+      windowText.match(/([+-]?\d{1,3}(?:[.,]\d{1,2})?)\s*%/);
+    if (pctMatch) {
+      const val = parseTurkishNumber(pctMatch[1], { isPercentage: true });
+      if (val !== null && val >= minVal && val <= maxVal) {
+        return val;
+      }
+    }
+  }
+  return null;
+}
+
+function extractMainGroupsFromText(text) {
+  const groups = [];
+  for (const group of COICOP_GROUP_PATTERNS) {
+    const m = text.match(group.re);
+    if (!m || m.index === undefined) continue;
+    const snippet = text.slice(m.index, Math.min(text.length, m.index + 160));
+    const pctMatches = [...snippet.matchAll(/(?:%\s*([+-]?\d{1,3}(?:[.,]\d{1,2})?)|([+-]?\d{1,3}(?:[.,]\d{1,2})?)\s*%)/g)];
+    const values = pctMatches
+      .map((pm) => parseTurkishNumber(pm[1] ?? pm[2], { isPercentage: true }))
+      .filter((v) => v !== null && v >= -50 && v <= 300);
+
+    if (values.length > 0) {
+      groups.push({
+        key: group.key,
+        name: group.label,
+        mom_pct: values[0] ?? null,
+        yoy_pct: values[1] ?? null,
+      });
+    }
+  }
+  return groups;
+}
+
+async function collectWebTufe() {
+  const urls = ['https://www.webtufe.com/', 'https://www.webtufe.com/sepet-gezgini'];
+  const [homeRes, basketRes] = await Promise.all(urls.map((u) => fetchResource(u)));
+
+  const httpStatus = {
+    homepage: homeRes.status,
+    sepet_gezgini: basketRes.status,
+  };
+
+  if (homeRes.blocked && basketRes.blocked) {
+    return {
+      status: 'blocked',
+      data: {
+        urls_checked: urls,
+        http_status: httpStatus,
+        reason: homeRes.error || basketRes.error,
+      },
+    };
+  }
+
+  if (!homeRes.ok && !basketRes.ok) {
+    return {
+      status: 'error',
+      data: {
+        urls_checked: urls,
+        http_status: httpStatus,
+        errors: [homeRes.error, basketRes.error].filter(Boolean),
+      },
+    };
+  }
+
+  const combinedHtml = [homeRes.ok ? homeRes.text : '', basketRes.ok ? basketRes.text : ''].join('\n');
+  const homeText = homeRes.ok ? stripHtml(homeRes.text) : '';
+  const basketText = basketRes.ok ? stripHtml(basketRes.text) : '';
+  const combinedText = `${homeText} ${basketText}`.trim();
+
+  // Period detection (e.g. "Aralık 2026" or "2026-12")
+  const periodMatch =
+    combinedText.match(
+      /\b(Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık)\s+(202\d)\b/i
+    ) || combinedHtml.match(/\b(202\d-(?:0[1-9]|1[0-2]))\b/);
+  const period = periodMatch ? (periodMatch[2] ? `${periodMatch[1]} ${periodMatch[2]}` : periodMatch[1]) : null;
+
+  let monthlyPct = extractPercentNear(combinedText, /ayl[ıi]k(?:\s+enflasyon|\s+t[üu]fe|\s+de[ğg]i[şs]im)?/i, -20, 50);
+  let annualPct = extractPercentNear(combinedText, /y[ıi]ll[ıi]k(?:\s+enflasyon|\s+t[üu]fe|\s+de[ğg]i[şs]im)?/i, -30, 300);
+
+  // Also inspect embedded Next.js data payload if present
+  const nextData = extractNextData(homeRes.text) || extractNextData(basketRes.text);
+  if (nextData) {
+    const serialized = JSON.stringify(nextData);
+    if (monthlyPct === null) {
+      const m = serialized.match(/"(?:monthly|mom|aylik|wt_mom)"\s*:\s*([+-]?\d+(?:\.\d+)?)/i);
+      if (m) monthlyPct = parseTurkishNumber(m[1], { isPercentage: true });
+    }
+    if (annualPct === null) {
+      const y = serialized.match(/"(?:annual|yoy|yillik|wt_yoy)"\s*:\s*([+-]?\d+(?:\.\d+)?)/i);
+      if (y) annualPct = parseTurkishNumber(y[1], { isPercentage: true });
+    }
+  }
+
+  const mainGroups = extractMainGroupsFromText(basketText || combinedText);
+  const hasParsedMetrics = monthlyPct !== null || annualPct !== null || mainGroups.length > 0;
+
+  return {
+    status: hasParsedMetrics ? 'ok' : 'partial',
+    data: {
+      urls_checked: urls,
+      http_status: httpStatus,
+      last_modified: homeRes.headers.lastModified || basketRes.headers.lastModified,
+      page_title: extractTitle(homeRes.text) || extractTitle(basketRes.text),
+      headline: {
+        period,
+        monthly_pct: monthlyPct,
+        annual_pct: annualPct,
+      },
+      main_groups: mainGroups,
+      note: hasParsedMetrics
+        ? null
+        : 'Page reachable but headline figures may be client-side rendered; check payload selectors.',
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Source 2: Çatı Açık Büfe — Parlar (https://www.caticafe.com/)
+// ---------------------------------------------------------------------------
+
+function extractPriceNearKeyword(text, keywordRe, minPrice = 15, maxPrice = 500) {
+  const globalRe = new RegExp(keywordRe.source, keywordRe.flags.includes('g') ? keywordRe.flags : `${keywordRe.flags}g`);
+  let match;
+  while ((match = globalRe.exec(text)) !== null) {
+    const start = Math.max(0, match.index - 50);
+    const end = Math.min(text.length, match.index + match[0].length + 140);
+    const windowText = text.slice(start, end);
+    const priceMatch =
+      windowText.match(/(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:TL|₺)/i) ||
+      windowText.match(/(?:TL|₺)\s*(\d{2,3}(?:[.,]\d{1,2})?)/i);
+    if (priceMatch) {
+      const val = parseTurkishNumber(priceMatch[1]);
+      if (val !== null && val >= minPrice && val <= maxPrice) {
+        return val;
+      }
+    }
+  }
+  return null;
+}
+
+async function collectCatiAcikBufe() {
+  const candidates = ['https://www.caticafe.com/', 'https://caticafe.com/'];
+  let res = null;
+  const errors = [];
+
+  for (const url of candidates) {
+    const attempt = await fetchResource(url);
+    res = attempt;
+    if (attempt.ok) break;
+    errors.push(`${url}: ${attempt.error}`);
+    if (attempt.blocked) break;
+  }
+
+  if (res?.blocked) {
+    return {
+      status: 'blocked',
+      data: { url: res.finalUrl, http_status: res.status, reason: res.error },
+    };
+  }
+
+  if (!res?.ok) {
+    return {
+      status: 'error',
+      data: { urls_tried: candidates, http_status: res?.status ?? null, errors },
+    };
+  }
+
+  const text = stripHtml(res.text);
+  const mealPrice =
+    extractPriceNearKeyword(text, /(?:a[çc][ıi]k\s+b[üu]fe\s+yemek|yemek\s+men[üu]|yemek|11[:.]25)/i) ??
+    extractPriceNearKeyword(text, /100\s*g(?:r|ram)?/i);
+  const brunchPrice = extractPriceNearKeyword(text, /(?:brunch|kahvalt[ıi]|07[:.]45)/i);
+
+  // Capture raw TL mentions (bounded) for auditability if menu wording changes
+  const priceMentions = [];
+  const seenMentions = new Set();
+  const mentionRe = /(.{0,35}(?:\d{2,3}(?:[.,]\d{1,2})?\s*(?:TL|₺)|(?:TL|₺)\s*\d{2,3}(?:[.,]\d{1,2})?).{0,35})/gi;
+  let m;
+  while ((m = mentionRe.exec(text)) !== null && priceMentions.length < 8) {
+    const snippet = m[1].replace(/\s+/g, ' ').trim();
+    if (!seenMentions.has(snippet)) {
+      seenMentions.add(snippet);
+      priceMentions.push(snippet);
+    }
+  }
+
+  const parsedAny = mealPrice !== null || brunchPrice !== null;
+  return {
+    status: parsedAny ? 'ok' : 'partial',
+    data: {
+      url: res.finalUrl,
+      http_status: res.status,
+      last_modified: res.headers.lastModified,
+      unit: 'TRY/100g',
+      meal_100g_try: mealPrice,
+      brunch_100g_try: brunchPrice,
+      price_mentions: priceMentions,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Source 3: Hacettepe SKSDB & HacettepeAtletik (PDF tariff change detector)
+// ---------------------------------------------------------------------------
+
+function extractPdfLinks(html, baseUrl) {
+  const links = [];
+  const seen = new Set();
+  const anchorRe = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let match;
+  while ((match = anchorRe.exec(html)) !== null) {
+    const rawHref = decodeHtmlEntities(match[1].trim());
+    if (!/\.pdf(?:$|[?#])/i.test(rawHref)) continue;
+    let absoluteUrl;
+    try {
+      absoluteUrl = new URL(rawHref, baseUrl).href;
+    } catch {
+      continue;
+    }
+    if (seen.has(absoluteUrl)) continue;
+    seen.add(absoluteUrl);
+    const label = stripHtml(match[2]).slice(0, 140) || null;
+    links.push({ url: absoluteUrl, text: label });
+  }
+  return links;
+}
+
+function extractDatesAndAcademicYears(text) {
+  const years = [...new Set(text.match(/\b202\d\s*[-–/]\s*202\d\b/g) || [])].map((y) =>
+    y.replace(/\s+/g, '')
+  );
+  const dates = [...new Set(text.match(/\b\d{2}\.\d{2}\.202\d\b/g) || [])].slice(0, 10);
+  return { academic_years_found: years.slice(0, 10), dates_found: dates };
+}
+
+async function collectHacettepeSksdb() {
+  const targets = {
+    barinma_ucretleri:
+      'https://sksdb.hacettepe.edu.tr/bidbnew/post.php?id=15&title=barinma-birimleri-ucretleri',
+    atletik: 'https://atletik.hacettepe.edu.tr/',
+  };
+
+  const [barinmaRes, atletikRes] = await Promise.all([
+    fetchResource(targets.barinma_ucretleri),
+    fetchResource(targets.atletik),
+  ]);
+
+  if (barinmaRes.blocked && atletikRes.blocked) {
+    return {
+      status: 'blocked',
+      data: {
+        http_status: { barinma: barinmaRes.status, atletik: atletikRes.status },
+        reason: barinmaRes.error || atletikRes.error,
+      },
+    };
+  }
+
+  if (!barinmaRes.ok && !atletikRes.ok) {
+    return {
+      status: 'error',
+      data: {
+        http_status: { barinma: barinmaRes.status, atletik: atletikRes.status },
+        errors: [barinmaRes.error, atletikRes.error].filter(Boolean),
+      },
+    };
+  }
+
+  const summarizePage = (res) => {
+    if (!res.ok) {
+      return {
+        url: res.finalUrl,
+        http_status: res.status,
+        error: res.error,
+        pdf_links: [],
+        academic_years_found: [],
+        dates_found: [],
+      };
+    }
+    const text = stripHtml(res.text);
+    const pdfLinks = extractPdfLinks(res.text, res.finalUrl);
+    const { academic_years_found, dates_found } = extractDatesAndAcademicYears(text);
+    return {
+      url: res.finalUrl,
+      http_status: res.status,
+      title: extractTitle(res.text),
+      last_modified: res.headers.lastModified,
+      etag: res.headers.etag,
+      academic_years_found,
+      dates_found,
+      pdf_links: pdfLinks.slice(0, 20),
+    };
+  };
+
+  const pages = {
+    barinma_ucretleri: summarizePage(barinmaRes),
+    atletik: summarizePage(atletikRes),
+  };
+
+  // Probe HEAD metadata on up to 4 priority tariff PDFs to detect silent replacements
+  const allPdfs = [...pages.barinma_ucretleri.pdf_links, ...pages.atletik.pdf_links];
+  const tariffKeywordRe = /ucret|ücret|tarife|fiyat|barinma|yurt|havuz|fitness|konukevi|202\d/i;
+  const priorityPdfs = [
+    ...allPdfs.filter((p) => tariffKeywordRe.test(`${p.url} ${p.text || ''}`)),
+    ...allPdfs.filter((p) => !tariffKeywordRe.test(`${p.url} ${p.text || ''}`)),
+  ].slice(0, 4);
+
+  const pdfMetadata = await Promise.all(
+    priorityPdfs.map(async (pdf) => {
+      const head = await fetchResource(pdf.url, { method: 'HEAD' });
+      return {
+        url: pdf.url,
+        text: pdf.text,
+        http_status: head.status,
+        last_modified: head.headers.lastModified,
+        content_length: head.headers.contentLength ? Number(head.headers.contentLength) : null,
+        etag: head.headers.etag,
+      };
+    })
+  );
+
+  const hasUsefulData =
+    allPdfs.length > 0 ||
+    pages.barinma_ucretleri.academic_years_found.length > 0 ||
+    pages.atletik.academic_years_found.length > 0;
+
+  return {
+    status: hasUsefulData ? 'ok' : 'partial',
+    data: {
+      pages,
+      pdf_metadata: pdfMetadata,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Source 4: Ofiss Kırtasiye / Ofisgross (https://www.ofisgross.com.tr/)
+// ---------------------------------------------------------------------------
+
+function extractEcommerceProductsFromHtml(html, baseUrl, limit = 5) {
+  const fromJsonLd = extractProductsFromJsonLd(extractJsonLdBlocks(html), baseUrl);
+  if (fromJsonLd.length > 0) return fromJsonLd.slice(0, limit);
+
+  const products = [];
+  const seen = new Set();
+
+  // Pattern A: common Turkish e-commerce product title + price proximity in HTML blocks
+  const cardRe =
+    /<a\b[^>]*href=["']([^"']+)["'][^>]*title=["']([^"']{4,120})["'][^>]*>[\s\S]{0,600}?(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?)\s*(?:TL|₺)/gi;
+  let match;
+  while ((match = cardRe.exec(html)) !== null && products.length < limit) {
+    const name = decodeHtmlEntities(match[2]).replace(/\s+/g, ' ').trim();
+    const price = parseTurkishNumber(match[3]);
+    if (!name || price === null || price <= 0 || price > 100_000) continue;
+    const key = `${name.toLowerCase()}|${price}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    let url = null;
+    try {
+      url = new URL(decodeHtmlEntities(match[1]), baseUrl).href;
+    } catch {
+      url = null;
+    }
+    products.push({ name, price_try: price, currency: 'TRY', url });
+  }
+
+  // Pattern B: itemprop="name" / itemprop="price" microdata
+  if (products.length === 0) {
+    const microRe =
+      /itemprop=["']name["'][^>]*>([^<]{3,120})<[\s\S]{0,500}?itemprop=["']price["'][^>]*(?:content=["']([^"']+)["']|>([^<]+)<)/gi;
+    while ((match = microRe.exec(html)) !== null && products.length < limit) {
+      const name = decodeHtmlEntities(match[1]).replace(/\s+/g, ' ').trim();
+      const price = parseTurkishNumber(match[2] || match[3]);
+      if (!name || price === null || price <= 0 || price > 100_000) continue;
+      const key = `${name.toLowerCase()}|${price}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      products.push({ name, price_try: price, currency: 'TRY', url: baseUrl });
+    }
+  }
+
+  return products;
+}
+
+async function collectOfisgross() {
+  const homeUrl = 'https://www.ofisgross.com.tr/';
+  const homeRes = await fetchResource(homeUrl);
+
+  if (homeRes.blocked) {
+    return {
+      status: 'blocked',
+      data: { url: homeRes.finalUrl, http_status: homeRes.status, reason: homeRes.error },
+    };
+  }
+
+  if (!homeRes.ok) {
+    return {
+      status: 'error',
+      data: { url: homeUrl, http_status: homeRes.status, error: homeRes.error },
+    };
+  }
+
+  let sampledProducts = extractEcommerceProductsFromHtml(homeRes.text, homeRes.finalUrl, 5);
+  let sourceUrl = homeRes.finalUrl;
+
+  // Fallback to a stationery search page if homepage lists no inline prices
+  if (sampledProducts.length === 0) {
+    const searchUrl = 'https://www.ofisgross.com.tr/arama?q=pritt';
+    const searchRes = await fetchResource(searchUrl);
+    if (searchRes.ok) {
+      sampledProducts = extractEcommerceProductsFromHtml(searchRes.text, searchRes.finalUrl, 5);
+      if (sampledProducts.length > 0) sourceUrl = searchRes.finalUrl;
+    }
+  }
+
+  return {
+    status: sampledProducts.length > 0 ? 'ok' : 'partial',
+    data: {
+      url: sourceUrl,
+      http_status: homeRes.status,
+      page_title: extractTitle(homeRes.text),
+      product_count: sampledProducts.length,
+      sampled_products: sampledProducts,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Source 5: ŞOK Market (https://www.sokmarket.com.tr/)
+// ---------------------------------------------------------------------------
+
+function extractSokProductsFromNextData(nextData, baseUrl, limit = 5) {
+  if (!nextData) return [];
+  const products = [];
+  const seen = new Set();
+
+  function visit(node) {
+    if (products.length >= limit || !node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item);
+      return;
+    }
+
+    const name = node.productName || node.title || node.name;
+    const rawPrice =
+      node.discountedPrice ?? node.salePrice ?? node.price?.discounted ?? node.price?.original ?? node.price;
+    if (typeof name === 'string' && name.length >= 3 && (typeof rawPrice === 'number' || typeof rawPrice === 'string')) {
+      const price = parseTurkishNumber(rawPrice);
+      if (price !== null && price > 1 && price < 10_000) {
+        const cleanName = name.replace(/\s+/g, ' ').trim();
+        const key = `${cleanName.toLowerCase()}|${price}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          products.push({
+            name: cleanName,
+            price_try: price,
+            currency: 'TRY',
+            url: node.slug ? new URL(String(node.slug).replace(/^\/?/, '/'), baseUrl).href : baseUrl,
+          });
+        }
+      }
+    }
+
+    for (const val of Object.values(node)) {
+      if (val && typeof val === 'object') visit(val);
+    }
+  }
+
+  visit(nextData);
+  return products;
+}
+
+async function collectSokMarket() {
+  const targets = [
+    'https://www.sokmarket.com.tr/',
+    'https://www.sokmarket.com.tr/arama?q=piyale',
+  ];
+
+  const sampledProducts = [];
+  const seen = new Set();
+  const checked = [];
+  let blockedCount = 0;
+  let okCount = 0;
+  let lastError = null;
+
+  for (const url of targets) {
+    const res = await fetchResource(url);
+    checked.push({ url: res.finalUrl, http_status: res.status, blocked: res.blocked });
+
+    if (res.blocked) {
+      blockedCount += 1;
+      lastError = res.error;
+      // Stop early on WAF/Cloudflare challenge to avoid hammering protected endpoints
+      break;
+    }
+
+    if (!res.ok) {
+      lastError = res.error;
+      continue;
+    }
+
+    okCount += 1;
+    const fromHtml = extractEcommerceProductsFromHtml(res.text, res.finalUrl, 5);
+    const fromNext = extractSokProductsFromNextData(extractNextData(res.text), res.finalUrl, 5);
+
+    for (const item of [...fromHtml, ...fromNext]) {
+      const key = `${item.name.toLowerCase()}|${item.price_try}`;
+      if (!seen.has(key) && sampledProducts.length < 5) {
+        seen.add(key);
+        sampledProducts.push(item);
+      }
+    }
+
+    if (sampledProducts.length >= 2) break;
+  }
+
+  if (blockedCount > 0 && sampledProducts.length === 0) {
+    return {
+      status: 'blocked',
+      data: {
+        checked,
+        reason: lastError || 'Blocked by bot/WAF protection',
+        sampled_products: [],
+      },
+    };
+  }
+
+  if (okCount === 0) {
+    return {
+      status: 'error',
+      data: {
+        checked,
+        error: lastError || 'All requests failed',
+        sampled_products: [],
+      },
+    };
+  }
+
+  return {
+    status: sampledProducts.length > 0 ? 'ok' : 'partial',
+    data: {
+      checked,
+      product_count: sampledProducts.length,
+      sampled_products: sampledProducts,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Safe runner & snapshot persistence
+// ---------------------------------------------------------------------------
+
+async function runSourceSafely(name, fn) {
+  const startedAt = Date.now();
+  try {
+    const result = await fn();
+    return {
+      status: result?.status || 'error',
+      duration_ms: Date.now() - startedAt,
+      data: result?.data ?? {},
+    };
+  } catch (err) {
+    return {
+      status: 'error',
+      duration_ms: Date.now() - startedAt,
+      data: { error: `Unhandled collector exception: ${err?.message || String(err)}` },
+    };
+  }
+}
+
+function parseCliArgs(argv) {
+  let dryRun = false;
+  let outputPath = DEFAULT_OUTPUT_PATH;
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--dry-run') {
+      dryRun = true;
+    } else if (arg === '--out' && argv[i + 1]) {
+      outputPath = resolve(process.cwd(), argv[i + 1]);
+      i += 1;
+    }
+  }
+
+  return { dryRun, outputPath };
+}
+
+function createInitialStore() {
+  return {
+    schema_version: 1,
+    project: 'hacettepe-price-index',
+    description: 'Automated scheduled web price & tariff snapshots collected via GitHub Actions.',
+    max_runs: MAX_RUNS,
+    last_updated_utc: null,
+    runs: [],
+  };
+}
+
+async function loadSnapshotStore(filePath) {
+  try {
+    const raw = await readFile(filePath, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.runs)) {
+      return createInitialStore();
+    }
+    return {
+      ...createInitialStore(),
+      ...parsed,
+      max_runs: Number.isInteger(parsed.max_runs) && parsed.max_runs > 0 ? parsed.max_runs : MAX_RUNS,
+      runs: parsed.runs,
+    };
+  } catch {
+    return createInitialStore();
+  }
+}
+
+function upsertRun(store, runEntry) {
+  const filtered = store.runs.filter((r) => r && r.date !== runEntry.date);
+  filtered.push(runEntry);
+  filtered.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+  const limit = store.max_runs || MAX_RUNS;
+  const trimmed = filtered.length > limit ? filtered.slice(filtered.length - limit) : filtered;
+
+  return {
+    ...store,
+    last_updated_utc: runEntry.timestamp_utc,
+    runs: trimmed,
+  };
+}
+
+async function main() {
+  const { dryRun, outputPath } = parseCliArgs(process.argv.slice(2));
+  const now = new Date();
+  const timestampUtc = now.toISOString();
+  const dateStr = timestampUtc.slice(0, 10);
+
+  console.log(`[collect_prices] Starting snapshot run for ${dateStr} (${timestampUtc})${dryRun ? ' [DRY RUN]' : ''}`);
+
+  const collectors = [
+    ['webtufe', collectWebTufe],
+    ['cati_acik_bufe', collectCatiAcikBufe],
+    ['hacettepe_sksdb', collectHacettepeSksdb],
+    ['ofisgross', collectOfisgross],
+    ['sok_market', collectSokMarket],
+  ];
+
+  const entries = await Promise.all(
+    collectors.map(async ([key, fn]) => [key, await runSourceSafely(key, fn)])
+  );
+
+  const sources = Object.fromEntries(entries);
+  const summary = { ok: 0, partial: 0, blocked: 0, error: 0 };
+
+  for (const [key, res] of entries) {
+    if (Object.prototype.hasOwnProperty.call(summary, res.status)) {
+      summary[res.status] += 1;
+    } else {
+      summary.error += 1;
+    }
+    console.log(
+      `  - ${key.padEnd(16)} status=${res.status.padEnd(7)} duration=${res.duration_ms}ms`
+    );
+  }
+
+  const runEntry = {
+    date: dateStr,
+    timestamp_utc: timestampUtc,
+    summary,
+    sources,
+  };
+
+  if (dryRun) {
+    // Validate JSON serialization without touching disk
+    const serialized = JSON.stringify(runEntry, null, 2);
+    JSON.parse(serialized);
+    console.log(
+      `[collect_prices] Dry run complete (summary: ok=${summary.ok}, partial=${summary.partial}, blocked=${summary.blocked}, error=${summary.error}). No files modified.`
+    );
+    return;
+  }
+
+  const store = await loadSnapshotStore(outputPath);
+  const updated = upsertRun(store, runEntry);
+
+  await mkdir(dirname(outputPath), { recursive: true });
+  await writeFile(outputPath, `${JSON.stringify(updated, null, 2)}\n`, 'utf8');
+
+  console.log(
+    `[collect_prices] Saved snapshot to ${outputPath} (total runs: ${updated.runs.length}, ok=${summary.ok}, partial=${summary.partial}, blocked=${summary.blocked}, error=${summary.error}).`
+  );
+}
+
+main().catch((err) => {
+  console.error('[collect_prices] Unexpected fatal error:', err);
+  process.exitCode = 1;
+});

@@ -57,7 +57,7 @@ export function MethodologySection({
             Tablo 1 · TÜİK 2026 Resmi Ağırlıkları ve HÜ-TÜFE Normalize Sepet Ağırlıkları
           </h3>
           <p className="mt-1 text-[12.5px] text-[#A19A96]">
-            Kapsanan 6 harcama grubu resmi TÜİK 2026 sepetinin{' '}
+            Kapsanan {report.groups.length} harcama grubu resmi TÜİK 2026 sepetinin{' '}
             <strong className="font-mono-code tabular-nums text-[#FDF5F1]">
               %{formatNumber(COVERED_TUIK_WEIGHT_TOTAL, 2)}
             </strong>
@@ -125,7 +125,7 @@ export function MethodologySection({
                 </tr>
               ))}
               <tr className="bg-[#27221E] font-semibold text-[#FDF5F1]">
-                <td className="px-5 py-3.5 font-sans">Kapsanan 6 Ana Grup Toplamı</td>
+                <td className="px-5 py-3.5 font-sans">Kapsanan {report.groups.length} Ana Grup Toplamı</td>
                 <td className="whitespace-nowrap px-3 py-3.5 text-right">
                   %{formatNumber(COVERED_TUIK_WEIGHT_TOTAL, 2)}
                 </td>
@@ -149,11 +149,11 @@ export function MethodologySection({
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="zen-card rounded-[18px] p-5 sm:p-6">
           <h3 className="text-[14.5px] font-semibold text-[#FDF5F1]">
-            Kapsam Dışı Bırakılan TÜİK Grupları (%30,05)
+            Kapsam Dışı Bırakılan TÜİK Grupları (%16,30)
           </h3>
           <p className="mt-1.5 text-[13px] leading-relaxed text-[#A19A96]">
-            Kampüse özgü doğrudan tarife veya veri serisi bulunmayan gruplar ilk fazda sepet dışında
-            tutulmuş, kapsanan 6 grubun nispi ağırlıkları korunarak %100’e tamamlanmıştır:
+            Kampüse özgü doğrudan tarife veya veri serisi bulunmayan son 3 grup sepet dışında
+            tutulmuş, kapsanan 9 grubun nispi ağırlıkları korunarak %100’e tamamlanmıştır:
           </p>
           <ul className="mt-4 space-y-2 text-[12.5px] text-[#CDC6C1] tabular-nums">
             {EXCLUDED_TUIK_GROUPS.map((ex) => (
@@ -167,6 +167,11 @@ export function MethodologySection({
                 </span>
               </li>
             ))}
+            <li>
+              <strong className="text-[#FDF5F1]">Otomatik Güncelleme (GitHub Actions):</strong>{' '}
+              Haftada iki kez çalışan cron işiyle Web TÜFE, Çatı Açık Büfe, Hacettepe SKSDB/Atletik
+              PDF’leri, Ofiss Kırtasiye ve ŞOK Market kontrolleri otomatik olarak arşivlenir.
+            </li>
           </ul>
         </div>
 
@@ -202,6 +207,11 @@ export function MethodologySection({
               <strong className="text-[#FDF5F1]">2026 Baz Gözlemleri:</strong> Atatepe & Parlar,
               Çatı Açık Büfe, Pilavita, China Box, Queen’s Burger ve HÜ-TÖMER 2026 baz noktası
               olarak Sepet Gezgini’nde yer alır ancak 2023 geriye dönük endeksini bozmaz.
+            </li>
+            <li>
+              <strong className="text-[#FDF5F1]">Otomatik Güncelleme (GitHub Actions):</strong>{' '}
+              Haftada iki kez çalışan cron işiyle Web TÜFE, Çatı Açık Büfe, Hacettepe SKSDB/Atletik
+              PDF’leri, Ofiss Kırtasiye ve ŞOK Market kontrolleri otomatik olarak arşivlenir.
             </li>
           </ul>
         </div>

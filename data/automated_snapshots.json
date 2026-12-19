@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "project": "hacettepe-price-index",
+  "description": "Automated scheduled web price & tariff snapshots collected via GitHub Actions.",
+  "max_runs": 365,
+  "last_updated_utc": null,
+  "runs": []
+}

@@ -39,7 +39,10 @@ export function BasketExplorerSection({
     ulastirma: true,
     barinma: true,
     yemekhane_kafe: true,
+    giyim: false,
     spor_kultur: false,
+    bilgi_iletisim: true,
+    alkol_tutun: true,
     egitim_kampus: false,
   });
 
@@ -117,7 +120,7 @@ export function BasketExplorerSection({
         period: p,
         label: report.timeline.find((t) => t.period === p)?.label ?? p,
         value: Number(
-          (item.seriesMode === 'webtufe_food_chain'
+          (item.seriesMode.startsWith('webtufe_')
             ? item.monthlyIndex[p]
             : item.monthlyPrice[p]
           ).toFixed(2)
@@ -319,7 +322,7 @@ export function BasketExplorerSection({
                             </div>
 
                             <div className="col-span-2 whitespace-nowrap text-right font-mono-code tabular-nums font-medium text-[#FDF5F1]">
-                              {item.seriesMode === 'webtufe_food_chain' ||
+                              {item.seriesMode.startsWith('webtufe_') ||
                               item.unit.startsWith('Endeks')
                                 ? formatNumber(item.latestPrice, 1)
                                 : formatTRY(item.latestPrice)}
@@ -519,7 +522,7 @@ function ItemInspector({
 }) {
   const badge = confidenceBadgeMeta(item.confidence);
   const isIndexUnit =
-    item.seriesMode === 'webtufe_food_chain' || item.unit.startsWith('Endeks');
+    item.seriesMode.startsWith('webtufe_') || item.unit.startsWith('Endeks');
 
   return (
     <div>

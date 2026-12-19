@@ -1,0 +1,57 @@
+name: Update Automated Price Snapshots
+
+on:
+  schedule:
+    # Mondays and Thursdays at 07:00 UTC (10:00 TRT)
+    - cron: '0 7 * * 1,4'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run collector without writing or committing snapshot changes'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-prices
+  cancel-in-progress: false
+
+jobs:
+  collect-prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run price collector
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            node scripts/collect_prices.mjs --dry-run
+          else
+            node scripts/collect_prices.mjs
+          fi
+
+      - name: Validate automated snapshots JSON
+        run: >
+          node -e "const fs = require('node:fs'); const d = JSON.parse(fs.readFileSync('data/automated_snapshots.json', 'utf8')); if (!Array.isArray(d.runs)) { throw new Error('Invalid schema: runs must be an array'); } console.log('Validated data/automated_snapshots.json (' + d.runs.length + ' runs)');"
+
+      - name: Commit and push updated snapshot
+        if: inputs.dry_run != true
+        run: |
+          git diff --quiet data/automated_snapshots.json || (
+            git config user.name "github-actions[bot]" &&
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com" &&
+            git add data/automated_snapshots.json &&
+            git commit -m "chore(data): automated price snapshot $(date -u +%Y-%m-%d)" &&
+            git push
+          )

@@ -22,8 +22,34 @@ type ChartMode = 'index' | 'yoy' | 'benchmark_2025';
 type RangeMode = 'all' | '2y' | '1y';
 
 export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
-  const [mode, setMode] = useState<ChartMode>('index');
+  const [mode, setMode] = useState<ChartMode>('benchmark_2025');
   const [range, setRange] = useState<RangeMode>('all');
+
+  const benchmarkSummary = useMemo(() => {
+    const benchPoints = report.timeline.filter((pt) => pt.period >= '2025-01');
+    const latestHu = [...benchPoints].reverse().find((pt) => pt.index2025 !== null);
+    const latestWt = [...benchPoints].reverse().find((pt) => pt.webtufeIndex2025 !== null);
+    const latestTuik = [...benchPoints].reverse().find((pt) => pt.tuikIndex2025 !== null);
+    return {
+      hu: latestHu
+        ? { label: latestHu.label, value: latestHu.index2025!, pct: latestHu.index2025! - 100 }
+        : null,
+      wt: latestWt
+        ? {
+            label: latestWt.label,
+            value: latestWt.webtufeIndex2025!,
+            pct: latestWt.webtufeIndex2025! - 100,
+          }
+        : null,
+      tuik: latestTuik
+        ? {
+            label: latestTuik.label,
+            value: latestTuik.tuikIndex2025!,
+            pct: latestTuik.tuikIndex2025! - 100,
+          }
+        : null,
+    };
+  }, [report.timeline]);
 
   const chartData = useMemo(() => {
     if (mode === 'benchmark_2025') {
@@ -59,9 +85,9 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
           >
             {(
               [
+                ['benchmark_2025', '2025–26 Kıyas'],
                 ['index', 'Endeks (2023=100)'],
                 ['yoy', 'Yıllık Enflasyon (%)'],
-                ['benchmark_2025', '2025–26 Kıyas'],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -135,6 +161,74 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
             {report.weightProfile === 'tuik_2026' ? 'TÜİK 2026 ORANTILI' : 'ÖĞRENCİ SEPETİ'}
           </span>
         </div>
+
+        {mode === 'benchmark_2025' && (
+          <div className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {benchmarkSummary.hu && (
+              <div className="flex items-center justify-between rounded-xl border border-[#352F2C] bg-[#1A1512] px-3.5 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#B497FF]" aria-hidden="true" />
+                  <div>
+                    <p className="text-[12px] font-medium text-[#FDF5F1]">HÜ-TÜFE</p>
+                    <p className="font-mono-code text-[10px] text-[#A19A96]">
+                      {benchmarkSummary.hu.label} · Oca 25=100
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right font-mono-code tabular-nums">
+                  <p className="text-[14px] font-semibold text-[#B497FF]">
+                    {formatNumber(benchmarkSummary.hu.value, 2)}
+                  </p>
+                  <p className="text-[10.5px] text-[#CDC6C1]">
+                    {formatPct(benchmarkSummary.hu.pct, 1, true)}
+                  </p>
+                </div>
+              </div>
+            )}
+            {benchmarkSummary.wt && (
+              <div className="flex items-center justify-between rounded-xl border border-[#352F2C] bg-[#1A1512] px-3.5 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#F56665]" aria-hidden="true" />
+                  <div>
+                    <p className="text-[12px] font-medium text-[#FDF5F1]">Web TÜFE</p>
+                    <p className="font-mono-code text-[10px] text-[#A19A96]">
+                      {benchmarkSummary.wt.label} · Oca 25=100
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right font-mono-code tabular-nums">
+                  <p className="text-[14px] font-semibold text-[#F56665]">
+                    {formatNumber(benchmarkSummary.wt.value, 2)}
+                  </p>
+                  <p className="text-[10.5px] text-[#CDC6C1]">
+                    {formatPct(benchmarkSummary.wt.pct, 1, true)}
+                  </p>
+                </div>
+              </div>
+            )}
+            {benchmarkSummary.tuik && (
+              <div className="flex items-center justify-between rounded-xl border border-[#352F2C] bg-[#1A1512] px-3.5 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#F5B971]" aria-hidden="true" />
+                  <div>
+                    <p className="text-[12px] font-medium text-[#FDF5F1]">TÜİK Resmi</p>
+                    <p className="font-mono-code text-[10px] text-[#A19A96]">
+                      {benchmarkSummary.tuik.label} · Oca 25=100
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right font-mono-code tabular-nums">
+                  <p className="text-[14px] font-semibold text-[#F5B971]">
+                    {formatNumber(benchmarkSummary.tuik.value, 2)}
+                  </p>
+                  <p className="text-[10.5px] text-[#CDC6C1]">
+                    {formatPct(benchmarkSummary.tuik.pct, 1, true)}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="h-[340px] w-full">
           <ResponsiveContainer width="100%" height="100%">

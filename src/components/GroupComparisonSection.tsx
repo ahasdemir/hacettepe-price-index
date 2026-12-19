@@ -135,7 +135,7 @@ export function GroupComparisonSection({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#2E2824] pb-3.5">
           <div>
             <h3 className="text-[14.5px] font-semibold text-[#FDF5F1]">
-              Şekil 2 · 6 Ana Harcama Grubunun Tarihsel Karşılaştırması
+              Şekil 2 · {report.groups.length} Ana Harcama Grubunun Tarihsel Karşılaştırması
             </h3>
             <p className="mt-0.5 text-[12.5px] text-[#A19A96]">
               Grupları filtrelemek için aşağıdaki etiketlere tıklayın.
