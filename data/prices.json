@@ -339,6 +339,14 @@
           "name": "Evin Ayçiçek Yağı Pet 5 L",
           "observations": [
             { "date": "2023-01-01", "price": 149.50, "confidence": "catalog_archive", "source": "Ocak 2023 ŞOK Fiyat Sabitleme / Takvim" },
+            { "date": "2023-07-15", "price": 139.50, "confidence": "press_reported", "source": "haber1965.com", "note": "Temmuz–Ağustos 2023 ŞOK ayçiçek yağı listesi" },
+            { "date": "2023-11-05", "price": 165.00, "confidence": "press_reported", "source": "kaleninsesi.com", "note": "Kasım 2023 zincir market sıvı yağ listesi" },
+            { "date": "2024-02-15", "price": 187.00, "price_min": 179.50, "price_max": 194.50, "confidence": "press_reported", "source": "samsungazetesi.com", "note": "2024 1. çeyrek ŞOK sıvı yağ bandı" },
+            { "date": "2024-04-01", "price": 194.50, "confidence": "press_reported", "source": "onedio.com / aydinlik.com.tr", "note": "Mart–Nisan 2024 ŞOK Ramazan/aktüel broşürü" },
+            { "date": "2024-09-04", "price": 219.00, "confidence": "catalog_archive", "source": "takvim.com.tr", "note": "4–10 Eylül 2024 ŞOK Aktüel Kataloğu" },
+            { "date": "2025-05-15", "price": 308.50, "confidence": "press_reported", "source": "aydinlik.com.tr / sikayetvar.com", "note": "Mayıs 2025 Kurban Bayramı dönemi" },
+            { "date": "2025-07-15", "price": 349.00, "confidence": "press_reported", "source": "aydinlik.com.tr / bursadabugun.com", "note": "2025 yaz dönemi ŞOK raf fiyatı" },
+            { "date": "2025-10-15", "price": 385.00, "confidence": "press_reported", "source": "yerkoygazetesi.com.tr / antalyahakkinda.com / sikayetvar.com", "note": "Ekim 2025 zincir market sıvı yağ listesi" },
             { "date": "2026-12-19", "price": 454.00, "price_min": 429.00, "price_max": 479.00, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
@@ -346,7 +354,8 @@
           "id": "sok_deren_harman_cay_1kg",
           "name": "Deren Harman Siyah Çay 1 kg",
           "observations": [
-            { "date": "2024-12-01", "price": 89.00, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2024-01-03", "price": 74.50, "confidence": "catalog_archive", "source": "okatalog.com", "note": "3–9 Ocak 2024 ŞOK kataloğu" },
+            { "date": "2024-12-04", "price": 89.00, "confidence": "catalog_archive", "source": "okatalog.com", "note": "4–10 Aralık 2024 ŞOK kataloğu" },
             { "date": "2025-08-01", "price": 110.00, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2026-01-01", "price": 149.00, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2026-12-19", "price": 279.00, "confidence": "verified", "source": "sokmarket.com.tr" }
@@ -356,7 +365,11 @@
           "id": "sok_deren_rize_cay_1kg",
           "name": "Deren Rize Siyah Çay 1 kg",
           "observations": [
-            { "date": "2025-01-01", "price": 99.50, "price_min": 99.00, "price_max": 100.00, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2024-01-10", "price": 78.50, "confidence": "catalog_archive", "source": "okatalog.com", "note": "10–16 Ocak 2024 ŞOK kataloğu" },
+            { "date": "2024-11-13", "price": 99.00, "confidence": "catalog_archive", "source": "okatalog.com", "note": "13–19 Kasım 2024 ŞOK kataloğu" },
+            { "date": "2025-01-22", "price": 99.00, "price_min": 99.00, "price_max": 100.00, "confidence": "catalog_archive", "source": "okatalog.com", "note": "22–28 Ocak 2025 ŞOK kataloğu" },
+            { "date": "2025-04-23", "price": 100.00, "confidence": "catalog_archive", "source": "okatalog.com", "note": "23–29 Nisan 2025 ŞOK kataloğu" },
+            { "date": "2025-09-10", "price": 135.00, "confidence": "catalog_archive", "source": "okatalog.com", "note": "10–16 Eylül 2025 ŞOK kataloğu" },
             { "date": "2026-01-01", "price": 159.00, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2026-12-19", "price": 289.00, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
@@ -365,7 +378,12 @@
           "id": "sok_piyale_makarna_500g",
           "name": "Piyale Makarna 500 g (Standart Çeşitler)",
           "observations": [
-            { "date": "2025-02-01", "price": 11.50, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2023-01-01", "price": 7.25, "confidence": "catalog_archive", "source": "takvim.com.tr", "note": "Ocak 2023 ŞOK 1.000 üründe fiyat sabitleme" },
+            { "date": "2024-03-15", "price": 10.50, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2024-05-15", "price": 9.37, "price_min": 8.99, "price_max": 9.75, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2024-07-15", "price": 9.45, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2025-02-19", "price": 11.50, "confidence": "catalog_archive", "source": "okatalog.com", "note": "19.02–04.03.2025 ŞOK kataloğu" },
+            { "date": "2025-07-15", "price": 9.90, "confidence": "catalog_archive", "source": "markampanya.com", "note": "Temmuz 2025 Haftanın Fırsatları kampanya fiyatı" },
             { "date": "2026-12-19", "price": 19.75, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
@@ -373,8 +391,9 @@
           "id": "sok_mis_bakraclik_sut_1l",
           "name": "Mis Bakraçlık Tam Yağlı Süt 1 L",
           "observations": [
-            { "date": "2025-08-01", "price": 35.50, "confidence": "catalog_archive", "source": "okatalog.com" },
-            { "date": "2025-11-01", "price": 42.90, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2025-07-15", "price": 35.50, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2025-09-24", "price": 39.90, "confidence": "catalog_archive", "source": "okatalog.com", "note": "24–30 Eylül 2025 ŞOK kataloğu" },
+            { "date": "2025-11-26", "price": 42.90, "confidence": "catalog_archive", "source": "okatalog.com", "note": "26 Kasım–2 Aralık 2025 ŞOK kataloğu" },
             { "date": "2026-12-19", "price": 72.50, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
@@ -382,6 +401,7 @@
           "id": "sok_mis_uht_yarim_yagli_sut_1l",
           "name": "Mis UHT Yarım Yağlı Süt 1 L",
           "observations": [
+            { "date": "2025-06-01", "price": 24.25, "price_min": 24.00, "price_max": 24.50, "confidence": "catalog_archive", "source": "okatalog.com", "note": "Nisan–Ağustos 2025 ŞOK aktüel katalogları" },
             { "date": "2026-12-19", "price": 48.50, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
@@ -389,6 +409,7 @@
           "id": "sok_mis_uht_tam_yagli_sut_1l",
           "name": "Mis UHT Tam Yağlı Süt (%3.1) 1 L",
           "observations": [
+            { "date": "2024-12-01", "price": 25.95, "confidence": "catalog_archive", "source": "okatalog.com", "note": "Aralık 2024 başı ŞOK aktüel broşürü" },
             { "date": "2026-12-19", "price": 58.50, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
@@ -396,8 +417,16 @@
           "id": "sok_anadolu_pilavlik_bulgur_1kg",
           "name": "Anadolu Mutfağı Pilavlık Bulgur 1 kg",
           "observations": [
-            { "date": "2024-01-01", "price": 19.50, "confidence": "catalog_archive", "source": "akakce.com" },
-            { "date": "2025-06-01", "price": 22.50, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2023-01-01", "price": 15.50, "confidence": "catalog_archive", "source": "takvim.com.tr", "note": "Ocak 2023 ŞOK fiyat sabitleme" },
+            { "date": "2023-06-15", "price": 13.95, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2023-10-15", "price": 15.10, "price_min": 13.90, "price_max": 16.25, "confidence": "catalog_archive", "source": "okatalog.com", "note": "Temmuz–Aralık 2023 ŞOK katalogları" },
+            { "date": "2024-03-15", "price": 19.70, "price_min": 19.50, "price_max": 19.90, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2024-07-15", "price": 18.25, "price_min": 17.99, "price_max": 18.50, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2025-01-15", "price": 18.90, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2025-03-15", "price": 21.00, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2025-07-15", "price": 22.50, "confidence": "catalog_archive", "source": "okatalog.com / akakce.com" },
+            { "date": "2025-09-15", "price": 24.90, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2025-11-15", "price": 27.75, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2026-12-19", "price": 38.00, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
@@ -428,6 +457,12 @@
           "id": "sok_yumurta_30_m",
           "name": "Anadolu Çiftliği 30'lu M Boy Yumurta",
           "observations": [
+            { "date": "2023-01-15", "price": 59.50, "confidence": "press_reported", "source": "karar.com", "note": "Ocak 2023 ŞOK kampanya listesi" },
+            { "date": "2023-05-15", "price": 61.50, "confidence": "press_reported", "source": "haber1965.com" },
+            { "date": "2023-09-15", "price": 87.50, "confidence": "press_reported", "source": "yalovahayat.com" },
+            { "date": "2024-05-15", "price": 79.00, "confidence": "press_reported", "source": "milligazete.com.tr" },
+            { "date": "2024-12-15", "price": 129.00, "confidence": "community_reported", "source": "YouTube ŞOK aktüel arşivi", "note": "Aralık 2024 indirim fiyatı" },
+            { "date": "2025-04-15", "price": 169.00, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2025-06-01", "price": 169.00, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2026-12-19", "price": 154.00, "price_min": 139.00, "price_max": 169.00, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
@@ -481,7 +516,7 @@
           "observations": [
             { "date": "2024-08-19", "price": 130.00, "confidence": "verified", "note": "Misafir kahvaltı: 80 TL (r/Hacettepe 1ew6jm5)" },
             { "date": "2025-02-17", "price": 150.00, "confidence": "verified", "note": "Misafir kahvaltı: 95 TL (r/Hacettepe 1itv0rv)" },
-            { "date": "2025-10-15", "price": 175.00, "confidence": "verified", "note": "Misafir kahvaltı: 110 TL; 2. geçiş ~175 TL; Kurum dışı 2026: 250 TL" }
+            { "date": "2025-10-15", "price": 175.00, "confidence": "verified", "note": "Misafir/Mezun kahvaltı: 110 TL; Misafir/Mezun yemek: 175 TL; Kurum dışı / 2. geçiş yemek: 200 TL (sksdb.hacettepe.edu.tr)" }
           ]
         }
       ]
@@ -562,14 +597,15 @@
     },
     "hacettepe_atletik_ve_otopark": {
       "label": "HacettepeAtletik (Olimpik Yüzme Havuzu & Fitness) ve Otopark",
-      "source": "Hacettepe Üniversitesi SKSDB / atletik.hacettepe.edu.tr",
+      "source": "Hacettepe Üniversitesi SKSDB / atletik.hacettepe.edu.tr / guvenlik.hacettepe.edu.tr",
+      "notes": "HacettepeAtletik Spor Merkezi (Olimpik Havuz & Fitness) resmen 23 Mayıs 2024'te açılmış ve Temmuz 2024'te üye kabulüne başlamıştır; 2022–2023 dönemi yapısal olarak bulunmamaktadır.",
       "items": [
         {
           "id": "hu_atletik_havuz_gunluk",
           "name": "HacettepeAtletik - HÜ Öğrenci Havuz Günübirlik",
           "unit": "TRY/giriş",
           "observations": [
-            { "date": "2024-01-01", "price": 200, "confidence": "verified" },
+            { "date": "2024-07-01", "price": 200, "confidence": "verified", "note": "Açılış tarifesi (tesis 23 Mayıs 2024 açıldı, Temmuz 2024'te hizmete girdi)" },
             { "date": "2025-01-01", "price": 250, "confidence": "verified" },
             { "date": "2026-01-01", "price": 400, "confidence": "verified" }
           ]
@@ -579,7 +615,7 @@
           "name": "HacettepeAtletik - HÜ Öğrenci Havuz 3 Aylık",
           "unit": "TRY/3ay",
           "observations": [
-            { "date": "2024-01-01", "price": 1150, "confidence": "verified" },
+            { "date": "2024-07-01", "price": 1150, "confidence": "verified", "note": "Açılış tarifesi (Temmuz 2024)" },
             { "date": "2025-01-01", "price": 1450, "confidence": "verified" },
             { "date": "2026-01-01", "price": 2750, "confidence": "verified" }
           ]
@@ -589,7 +625,7 @@
           "name": "HacettepeAtletik - HÜ Öğrenci Havuz 6 Aylık",
           "unit": "TRY/6ay",
           "observations": [
-            { "date": "2024-01-01", "price": 1950, "confidence": "verified" },
+            { "date": "2024-07-01", "price": 1950, "confidence": "verified", "note": "Açılış tarifesi (Temmuz 2024)" },
             { "date": "2025-01-01", "price": 2600, "confidence": "verified" },
             { "date": "2026-01-01", "price": 4150, "confidence": "verified" }
           ]
@@ -599,7 +635,7 @@
           "name": "HacettepeAtletik - HÜ Öğrenci Havuz 12 Aylık",
           "unit": "TRY/yıl",
           "observations": [
-            { "date": "2024-01-01", "price": 2500, "confidence": "verified" },
+            { "date": "2024-07-01", "price": 2500, "confidence": "verified", "note": "Açılış tarifesi (Temmuz 2024)" },
             { "date": "2025-01-01", "price": 4800, "confidence": "verified" },
             { "date": "2026-01-01", "price": 7700, "confidence": "verified" }
           ]
@@ -609,8 +645,8 @@
           "name": "HacettepeAtletik - HÜ Öğrenci Fitness 3 Aylık",
           "unit": "TRY/3ay",
           "observations": [
-            { "date": "2025-01-01", "price": 1950, "confidence": "verified" },
-            { "date": "2026-01-01", "price": 3100, "confidence": "verified" }
+            { "date": "2025-01-01", "price": 1950, "confidence": "verified", "note": "2024 sonu–2025 ilk doğrulanmış Fitness tarifesi (Günübirlik: 250 TL)" },
+            { "date": "2026-01-01", "price": 3100, "confidence": "verified", "note": "Günübirlik Fitness: 400 TL" }
           ]
         },
         {
@@ -633,9 +669,10 @@
         },
         {
           "id": "hu_atletik_kombine_2026",
-          "name": "HacettepeAtletik - HÜ Öğrenci Havuz+Fitness Kombine (2026)",
-          "unit": "TRY",
+          "name": "HacettepeAtletik - HÜ Öğrenci Havuz+Fitness Kombine (12 Aylık)",
+          "unit": "TRY/yıl",
           "observations": [
+            { "date": "2025-01-01", "price": 10150, "note": "Günlük: 450 TL, 3 Ay: 3.050 TL, 6 Ay: 5.500 TL, 12 Ay: 10.150 TL (atletik.hacettepe.edu.tr)", "confidence": "verified" },
             { "date": "2026-01-01", "price": 13100, "note": "Günlük: 650 TL, 3 Ay: 4.700 TL, 6 Ay: 7.050 TL, 12 Ay: 13.100 TL", "confidence": "verified" }
           ]
         },
@@ -662,7 +699,7 @@
           "name": "Sıhhiye 5 Nolu Otopark Öğrenci Yıllık Aboneliği",
           "unit": "TRY/yıl",
           "observations": [
-            { "date": "2024-11-26", "period": "2024-2025", "price": 1425, "confidence": "verified" },
+            { "date": "2024-11-26", "period": "2024-2025", "price": 1425, "note": "2021-22 ÜYK 2021-1016 öncül dönemlik tarife: 220 TL/dönem; 2022-23 ve 2023-24 SKSDB/Sosyal Tesisler duyuruları internette arşivli değildir", "confidence": "verified" },
             { "date": "2025-09-01", "period": "2025-2026", "price": 1850, "confidence": "verified" },
             { "date": "2026-09-01", "period": "2026-2027", "price": 2500, "confidence": "verified" }
           ]
@@ -672,8 +709,11 @@
           "name": "Hacettepe Öğrenci Taşıt Tanıtım Pulu (Araç Sticker)",
           "unit": "TRY/yıl",
           "observations": [
-            { "date": "2023-09-01", "period": "2023-2024", "price": 300, "note": "1 Aylık geçici pul: 200 TL", "confidence": "verified" },
-            { "date": "2026-09-01", "period": "2026-2027", "price": 850, "confidence": "verified" }
+            { "date": "2021-09-23", "period": "2021-2022", "price": 140, "note": "ÜYK 2021-1016 (23.09.2021): Beytepe Öğrenci 140 TL, Sıhhiye Öğrenci Dönemlik 220 TL, Personel 1. araç 55 TL", "confidence": "verified" },
+            { "date": "2023-09-21", "period": "2023-2024", "price": 300, "note": "ÜYK 2023-1274 (21.09.2023): Beytepe Öğrenci 300 TL, 1 Aylık geçici pul 200 TL", "confidence": "verified" },
+            { "date": "2024-10-03", "period": "2024-2025", "price": 450, "note": "ÜYK 2024-1473 (03.10.2024): Beytepe Öğrenci 450 TL, 1 Aylık geçici pul 300 TL", "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 700, "note": "2025-2026 ÜYK tarifesi: Öğrenci 700 TL, 1 Ay geçici 500 TL, 3 Ay 1.400 TL, Personel 450 TL, Misafir Yıllık 1.750 TL", "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 850, "note": "guvenlik.hacettepe.edu.tr/sticker resmi 2026-27 ön lisans/lisans/lisansüstü öğrenci tarifesi", "confidence": "verified" }
           ]
         }
       ]
@@ -685,10 +725,10 @@
       "items": [
         {
           "id": "hu_kutuphane_gecikme",
-          "name": "Hacettepe Kütüphane Günlük Kitap Gecikme Bedeli",
+          "name": "Hacettepe Kütüphane Günlük Kitap Gecikme Bedeli (Öğrenci)",
           "unit": "TRY/gün",
           "observations": [
-            { "date": "2026-12-19", "price": 1.50, "confidence": "verified", "note": "odeme.hacettepe.edu.tr üzerinden ödenir" }
+            { "date": "2026-12-19", "price": 1.00, "confidence": "verified", "note": "library.hacettepe.edu.tr resmi tarife: Öğrenci 1,00 TL/gün; Akademik/Personel/Özel 1,50 TL/gün; Rezerv 1,50 TL/saat; eski tarihsiz kılavuz 0,50 TL" }
           ]
         },
         {
@@ -696,7 +736,11 @@
           "name": "Katkı Payı Tavanı (Normal Süreyi Aşan) - Mühendislik",
           "unit": "TRY/yıl",
           "observations": [
-            { "date": "2026-09-01", "period": "2026-2027", "price": 2876, "note": "Dönemlik 1.438 TL (Tıp: 4.386 TL/yıl, Edebiyat: 2.111 TL/yıl)", "confidence": "verified" }
+            { "date": "2022-09-01", "period": "2022-2023", "price": 630, "note": "Resmî Gazete 31905 / Karar 5874 (Dönemlik 315 TL; Tıp 961 TL, Edebiyat 463 TL)", "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 1032, "note": "Resmî Gazete 32249 / Karar 7384 (Dönemlik 516 TL; Tıp 1.573 TL, Edebiyat 757 TL)", "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 1677, "note": "Resmî Gazete 32590 / Karar 8703 (Dönemlik 838,50 TL; Tıp 2.557 TL, Edebiyat 1.231 TL)", "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 2397, "note": "Resmî Gazete 32951 / Karar 10042 (Dönemlik 1.198,50 TL; Tıp 3.655 TL, Edebiyat 1.759 TL)", "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 2876, "note": "Resmî Gazete 33341 / Karar 11625 (Dönemlik 1.438 TL; Tıp 4.386 TL, Edebiyat 2.111 TL)", "confidence": "verified" }
           ]
         },
         {
@@ -709,11 +753,25 @@
         },
         {
           "id": "hu_tezsiz_yl_sbe",
-          "name": "Sosyal Bilimler Enstitüsü Tezsiz Yüksek Lisans (Kredi / Paket)",
-          "unit": "TRY",
+          "name": "Hacettepe SBE Tezsiz Yüksek Lisans — Bilişim Hukuku (Kredi Başı)",
+          "unit": "TRY/kredi",
           "observations": [
-            { "date": "2024-09-01", "period": "2024-2025", "price": 1800, "note": "Kredi başı (1 ders = 3 kredi): Ulus. İlişkiler 1.600, Bilişim Hukuku 1.800, İktisat 2.200, İKY/Pazarlama 4.000, İşletme MBA 4.250 TL", "confidence": "verified" },
-            { "date": "2025-09-01", "period": "2025-2026", "price": 81000, "note": "Yeni girişli paket ücret örnekleri: Bilişim Hukuku 81.000 TL, Ekonomi & Enerji Hukuku 97.500 TL", "confidence": "verified" }
+            { "date": "2023-09-01", "period": "2023-2024", "price": 1000, "note": "sosyalbilimler.hacettepe.edu.tr 2023-24 Güz (30 kredi = 30.000 TL; 1 ders = 3 kredi)", "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 1800, "note": "sosyalbilimler.hacettepe.edu.tr 2024-25 (30 kredi = 54.000 TL; İktisat 2.200, Ulus. İlişkiler 1.600 TL/kr)", "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 2700, "note": "sosyalbilimler.hacettepe.edu.tr 2025-26 Güz paket geçişi: 81.000 TL paket (10+1 ders = 30 kr)", "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 4500, "note": "sosyalbilimler.hacettepe.edu.tr 2026-27 Güz: 135.000 TL paket (10+1 ders = 30 kr)", "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_tezsiz_yl_mba",
+          "name": "Hacettepe SBE Tezsiz Yüksek Lisans — İşletme MBA (Kredi Başı)",
+          "unit": "TRY/kredi",
+          "observations": [
+            { "date": "2023-09-01", "period": "2023-2024", "price": 2250, "note": "sosyalbilimler.hacettepe.edu.tr 2023-24 Güz (36 kredi = 81.000 TL)", "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 4250, "note": "sosyalbilimler.hacettepe.edu.tr 2024-25 (36 kredi = 153.000 TL)", "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026 Güz", "price": 7500, "note": "sosyalbilimler.hacettepe.edu.tr 2025-26 Güz: 270.000 TL paket (12+1 ders)", "confidence": "verified" },
+            { "date": "2026-02-01", "period": "2025-2026 Bahar", "price": 9000, "note": "sosyalbilimler.hacettepe.edu.tr 2025-26 Bahar: 324.000 TL paket (Finansal Yönetim 8.500 TL/kr)", "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027 Güz", "price": 11000, "note": "sosyalbilimler.hacettepe.edu.tr 2026-27 Güz: 396.000 TL paket (İKY/Pazarlama 10.000 TL/kr)", "confidence": "verified" }
           ]
         }
       ]
@@ -739,6 +797,7 @@
           "website_has_prices": false,
           "unit": "TRY/ay",
           "observations": [
+            { "date": "2024-09-01", "period": "2024-2025", "price": 21650, "price_min": 19300, "price_max": 24000, "note": "r/Hacettepe 2024 dönem başı yurt tartışmaları: yıllık 193.000–240.000 TL bandı (~10 taksit eşdeğeri)", "confidence": "community_reported", "source": "r/Hacettepe (2024-25 arşivi)" },
             { "date": "2026-06-11", "period": "2026-2027", "price": 41500, "price_min": 41500, "price_max": 44500, "note": "Erken kayıt 10 taksit: Küçük yatak 41.500 TL/ay (415.000 TL; peşin 352.750 TL), Büyük yatak 44.500 TL/ay (445.000 TL; peşin 378.250 TL). Kas 2026'da r/UniversityTR 1xv8yos ile 44.500 TL/ay teyit edildi.", "confidence": "community_reported", "source": "r/Hacettepe/comments/1u3br23 & r/UniversityTR/comments/1xv8yos" }
           ]
         },
@@ -794,7 +853,8 @@
           "name": "Coffy Hacettepe BAM - Filtre Kahve",
           "unit": "TRY/adet",
           "observations": [
-            { "date": "2024-11-01", "price": 120, "price_min": 100, "price_max": 140, "confidence": "press_reported", "note": "2024 sonu temel kahve bandı" },
+            { "date": "2024-06-01", "price": 50, "confidence": "community_reported", "source": "sikayetvar.com", "note": "2024 ortası şube orta boy kahve referansı (~50 TL)" },
+            { "date": "2025-06-01", "price": 115, "price_min": 110, "price_max": 120, "confidence": "community_reported", "source": "sikayetvar.com", "note": "Haziran 2025 şube orta boy kahve fiyat bandı (110–120 TL)" },
             { "date": "2026-12-19", "price": 167.5, "price_min": 160, "price_max": 175, "confidence": "verified", "note": "Online platformda 175-218 TL; Americano 165-180 TL; Latte 180-195 TL; Mocha 225 TL; Sandviç 200-245 TL" }
           ]
         },
@@ -803,7 +863,7 @@
           "name": "CoffeeLAB Hacettepe - Filtre Kahve (Küçük Boy)",
           "unit": "TRY/adet",
           "observations": [
-            { "date": "2024-06-01", "price": 60, "price_min": 50, "price_max": 70, "confidence": "press_reported", "note": "2024 ortası temel kahve bandı" },
+            { "date": "2024-04-01", "price": 49, "confidence": "catalog_archive", "source": "menufiyat.com.tr / menuvefiyat.com", "note": "2024 ilk yarı CoffeeLAB menü arşivi (35 cl: 49 TL, büyük: 54 TL)" },
             { "date": "2025-06-01", "price": 165, "price_min": 150, "price_max": 180, "confidence": "press_reported", "note": "2025 Americano/Filtre bandı" },
             { "date": "2026-12-19", "price": 180, "price_min": 165, "price_max": 195, "confidence": "verified", "note": "Büyük boy 175-240 TL; Americano 175-208 TL" }
           ]
@@ -813,6 +873,7 @@
           "name": "CoffeeLAB Hacettepe - Cafe Latte (Küçük Boy)",
           "unit": "TRY/adet",
           "observations": [
+            { "date": "2024-04-01", "price": 60, "confidence": "catalog_archive", "source": "menufiyat.com.tr / menuvefiyat.com", "note": "2024 ilk yarı CoffeeLAB menü arşivi (35 cl: 60 TL, büyük: 67 TL)" },
             { "date": "2025-06-01", "price": 200, "price_min": 180, "price_max": 220, "confidence": "press_reported" },
             { "date": "2026-12-19", "price": 220, "price_min": 200, "price_max": 240, "confidence": "verified", "note": "Büyük boy 210-255 TL; Mocha 245-305 TL; Sandviç 255-270 TL; Tatlı 275-385 TL" }
           ]
@@ -988,7 +1049,8 @@
             { "date": "2023-03-01", "price": 247.5, "price_min": 240, "price_max": 255, "confidence": "community_reported", "source": "donanimhaber.com", "note": "GNÇ Aynen Favorim 25 GB taahhütlü referans" },
             { "date": "2023-11-01", "price": 330, "confidence": "press_reported", "source": "webtekno.com", "note": "GNÇ Avantaj 20 GB (10 GB: 270 TL)" },
             { "date": "2024-05-01", "price": 370, "confidence": "community_reported", "source": "donanimhaber.com", "note": "GNÇ Mega 26 GB yenileme" },
-            { "date": "2025-06-01", "price": 650, "price_min": 650, "price_max": 750, "confidence": "press_reported", "source": "tamindir.com / ceptetarife.com", "note": "GNÇ 20 GB faturalı (10 GB: 450-550 TL)" },
+            { "date": "2025-01-01", "price": 475, "price_min": 450, "price_max": 500, "confidence": "community_reported", "source": "sikayetvar.com", "note": "2024 sonu–2025 başı GNÇ 20 GB taahhüt yenileme bandı" },
+            { "date": "2025-06-01", "price": 650, "price_min": 650, "price_max": 750, "confidence": "press_reported", "source": "tamindir.com / ceptetarife.com", "note": "GNÇ 20 GB faturalı (GNÇ+ 10 GB: 650 TL)" },
             { "date": "2026-10-01", "price": 750, "price_min": 700, "price_max": 800, "confidence": "verified", "source": "turkcell.com.tr / ceptetarife.com", "note": "GNÇ Fırsat/20 GB (5G GNÇ Avantaj 10 GB: 450 TL)" }
           ]
         },
@@ -1009,8 +1071,10 @@
           "unit": "TRY/ay",
           "observations": [
             { "date": "2023-03-01", "price": 170, "price_min": 116, "price_max": 178, "confidence": "press_reported", "source": "selfy.com.tr / enuygun.com", "note": "Selfy Özgürce 20 GB (10 GB: 99-178 TL)" },
-            { "date": "2024-11-01", "price": 255, "price_min": 255, "price_max": 400, "confidence": "press_reported", "source": "enuygun.com / selfy.com.tr", "note": "Selfy 15+15 GB (30 GB) taahhütlü başlangıç" },
-            { "date": "2025-06-01", "price": 450, "price_min": 350, "price_max": 600, "confidence": "press_reported", "source": "turktelekom.com.tr", "note": "2025 Selfy 10-20 GB taahhütlü orta seviye" },
+            { "date": "2024-05-01", "price": 213.61, "confidence": "verified", "source": "selfy.com.tr", "note": "Selfy Avantajlı Limitsiz Sosyal 20 GB (12 ay taahhütlü resmi arşiv)" },
+            { "date": "2024-11-01", "price": 255, "price_min": 255, "price_max": 280, "confidence": "verified", "source": "selfy.com.tr", "note": "Selfy 30 (15+15 GB): 255 TL; Selfy 40 (20+20 GB): 280 TL — 10 Ocak 2025'te abone alımına kapatıldı" },
+            { "date": "2025-01-10", "price": 495, "confidence": "verified", "source": "selfy.com.tr", "note": "Selfy Sınırsız Sosyal Medya 30 GB yeni müşteri taahhütlü (10 Ocak 2025 tarife güncellemesi)" },
+            { "date": "2025-06-01", "price": 520, "price_min": 495, "price_max": 600, "confidence": "community_reported", "source": "selfy.com.tr / reddit.com", "note": "2025 ortası Selfy 30 GB taahhütlü bandı (495-600 TL)" },
             { "date": "2026-10-01", "price": 580, "confidence": "verified", "source": "turktelekom.com.tr / ceptetarife.com", "note": "Selfy Artı 15+15 GB: 580 TL (Yeni Selfy 5+5 GB: 285 TL; 20+20 GB: 680 TL)" }
           ]
         },
