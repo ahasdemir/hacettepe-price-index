@@ -23,7 +23,10 @@
 
 ## 1. Atatepe Cafe — Resmi FineDine QR Menüsü (29 Kategori, 406 Ürün)
 *Kaynak: `https://qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab` — **19 Aralık 2026 canlı çekim** (`scripts/collect_prices.mjs` üzerinden GitHub Actions cron ile haftada 2 kez otomatik takip edilir)*
-- **Ev Yemekleri & Çorba (11:00–21:30):** Mercimek / Mısır Çorbası **100 TL** · Pirinç Pilavı / Tavuk Sote / Nohut / Kuru Fasulye / Taze Fasulye **140 TL (200 g)** / **210 TL (300 g)** / **280 TL (400 g)** *(70 TL / 100 g)*
+- **Kiloluk / Tartı Usulü (`₺/kg`) Birim Fiyatları (doğrudan gramaj kademelerinden hesaplanır):**
+  - **Ev Yemekleri / Açık Büfe (26 yemek):** **700 TL/kg** *(200 g = 140 TL · 300 g = 210 TL · 400 g = 280 TL · 70 TL/100 g)*; kızartma/piliç yan kalemleri **600 TL/kg** *(200 g = 120 TL)*; Mercimek / Mısır Çorbası **100 TL**
+  - **Meze & Zeytinyağlılar (24 meze):** **600 TL/kg** *(100 g = 60 TL · 200 g = 120 TL · 300 g = 180 TL)*; meyveler **200 TL/kg** *(200 g = 40 TL)*
+  - **Sporcu Izgara Etler (Gramajlı):** Izgara Tavuk Göğüs 500 g = 350 TL (**700 TL/kg**, 200 g = 170 TL); Izgara Hindi Göğüs 450 g = 440 TL (**978 TL/kg**, 150 g = 200 TL)
 - **Pilav Üstü Menüler:** Kuru Fasulye / Nohut / Yeşil Fasulye **240 TL** · Tavuk **250 TL** · Tavuk Sote **270 TL** · Piliç Çevirme **280 TL** · Kavurma Et **590 TL**
 - **Sporcu Menüleri:** Izgara Tavuk Göğüs (200 g) **170 TL** · Tavuk Izgara Sporcu Menü (150 g) **300 TL** · Hindi Izgara Sporcu Menü (150 g) **350 TL** · **Hacettepe Crossfit Menü 360 TL**
 - **Burgerler (Homemade):** Tavuk Burger **270 TL** · Fingers Burger **300 TL** · **Atatepe Hamburger 370 TL** · Cheeseburger **400 TL** · Double Hamburger **600 TL**

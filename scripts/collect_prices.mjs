@@ -475,10 +475,12 @@ const ATATEPE_MENU_URL = `https://qr.finedinemenu.com/atatepe-or-cafe/menu/${ATA
 const ATATEPE_TRACKED_ITEMS = [
   { key: 'mercimek_corbasi', id: '64df2d304b168d001483f0e3', nameRe: /^mercimek\s+[çc]orba/i, unit: 'TRY/kase' },
   { key: 'ev_yemegi_tavuk_sote_200g', id: '62446a107a784a0015912b3d', nameRe: /^tavuk\s+sote$/i, unit: 'TRY/200g' },
+  { key: 'meze_rus_salatasi_200g', id: '6143753fd0041a0015e259f9', nameRe: /^rus\s+salatas[ıi]$/i, unit: 'TRY/200g' },
   { key: 'pilav_ustu_kurufasulye', id: '62760a0ed78afb00158b5679', nameRe: /pilav\s+[üu]st[üu]\s+kuru/i, unit: 'TRY/tabak' },
   { key: 'pilav_ustu_tavuk', id: '6229c13d2be06800154f55b8', nameRe: /^pilav\s+[üu]st[üu]\s+tavuk$/i, unit: 'TRY/tabak' },
   { key: 'hacettepe_crossfit_menu', id: '68b6e4c9bf77ed6a4d836cdf', nameRe: /hacettepe\s+crossfit/i, unit: 'TRY/menü' },
   { key: 'izgara_tavuk_gogus_200g', id: '68b6e731bd5137d5741bc93a', nameRe: /^izgara\s+tavuk\s+g[öo][ğg][üu]s$/i, unit: 'TRY/200g' },
+  { key: 'izgara_hindi_gogus_150g', id: '68b6e7c3b2953811d1053fa3', nameRe: /^izgara\s+hindi\s+g[öo][ğg][üu]s$/i, unit: 'TRY/150g' },
   { key: 'tavuk_burger', id: '63dbb738b1643600153a84a5', nameRe: /^tavuk\s+burger$/i, unit: 'TRY/porsiyon' },
   { key: 'atatepe_hamburger', id: '611fa5f8e6f6140015676d98', nameRe: /^atatepe\s+hamburger$/i, unit: 'TRY/porsiyon' },
   { key: 'margarita_pizza', id: '6124b4a0ae904600151e46e6', nameRe: /^margarita\s+pizza$/i, unit: 'TRY/adet' },
@@ -655,6 +657,50 @@ async function collectAtatepeCafe() {
     }
   }
 
+  const parseGramsFromLabel = (label) => {
+    if (!label) return null;
+    const m = String(label).match(/(\d{2,4})\s*(?:gr|g)\b/i);
+    if (!m) return null;
+    const g = Number.parseInt(m[1], 10);
+    return g >= 50 && g <= 2000 ? g : null;
+  };
+
+  const evYemegiKgRates = [];
+  const mezeKgRates = [];
+  for (const it of allItems) {
+    for (const p of it.all_prices) {
+      const g = parseGramsFromLabel(p.definition);
+      if (!g) continue;
+      const perKg = Math.round((p.value / (g / 1000)) * 100) / 100;
+      if (it.category === 'Ev Yemekleri') evYemegiKgRates.push(perKg);
+      if (it.category === 'Meze ve Zeytinyağlılar' && perKg >= 300) mezeKgRates.push(perKg);
+    }
+  }
+
+  const computeMaxGramPerKg = (item) => {
+    if (!item) return null;
+    let best = null;
+    for (const p of item.all_prices) {
+      const g = parseGramsFromLabel(p.definition);
+      if (g && (!best || g > best.grams)) {
+        best = { grams: g, price_try: p.value, per_kg_try: Math.round((p.value / (g / 1000)) * 100) / 100 };
+      }
+    }
+    return best;
+  };
+
+  const tavukItem = byId.get('68b6e731bd5137d5741bc93a') || allItems.find((it) => /^izgara\s+tavuk\s+g[öo][ğg][üu]s$/i.test(it.name));
+  const hindiItem = byId.get('68b6e7c3b2953811d1053fa3') || allItems.find((it) => /^izgara\s+hindi\s+g[öo][ğg][üu]s$/i.test(it.name));
+
+  const perKgSummary = {
+    ev_yemegi_acik_bufe_kg_try: computeMedian(evYemegiKgRates),
+    ev_yemegi_gram_samples: evYemegiKgRates.length,
+    meze_zeytinyagli_kg_try: computeMedian(mezeKgRates),
+    meze_gram_samples: mezeKgRates.length,
+    izgara_tavuk_gogus_max_tier: computeMaxGramPerKg(tavukItem),
+    izgara_hindi_gogus_max_tier: computeMaxGramPerKg(hindiItem),
+  };
+
   const allBasePrices = allItems.map((it) => it.price_try);
   return {
     status: allItems.length > 0 && trackedMatched > 0 ? 'ok' : 'partial',
@@ -665,6 +711,7 @@ async function collectAtatepeCafe() {
       total_categories: categorySummary.length,
       total_priced_items: allItems.length,
       overall_median_try: computeMedian(allBasePrices),
+      per_kg_summary: perKgSummary,
       tracked_matched: trackedMatched,
       tracked_total: ATATEPE_TRACKED_ITEMS.length,
       tracked_items: trackedItems,

@@ -929,12 +929,30 @@
           ]
         },
         {
-          "id": "atatepe_ev_yemegi_200g",
-          "name": "Atatepe Cafe - Ev Yemekleri (200 g: Tavuk Sote / Nohut / Kuru Fasulye / Pilav)",
+          "id": "atatepe_ev_yemegi_kg",
+          "name": "Atatepe Cafe - Açık Büfe / Ev Yemekleri (Kiloluk: Tavuk Sote, Nohut, Kuru Fasulye, Pilav, Mantı)",
           "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
-          "unit": "TRY/200g",
+          "unit": "TRY/kg",
           "observations": [
-            { "date": "2026-12-19", "price": 140, "confidence": "verified", "note": "Resmi FineDine QR menü (29 kategori, 406 ürün). 200 g 140 TL / 300 g 210 TL / 400 g 280 TL (70 TL/100 g). Mercimek Çorbası 100 TL." }
+            { "date": "2026-12-19", "price": 700, "confidence": "verified", "note": "Resmi FineDine QR menüdeki 26 gramajlı Ev Yemekleri kaleminin birebir birim fiyatı: 200 g = 140 TL · 300 g = 210 TL · 400 g = 280 TL (70 TL/100 g = 700 TL/kg). Kızartma/piliç yan ürünleri 600 TL/kg (200 g = 120 TL). Mercimek Çorbası: 100 TL." }
+          ]
+        },
+        {
+          "id": "atatepe_meze_kg",
+          "name": "Atatepe Cafe - Meze ve Zeytinyağlılar (Kiloluk: Rus Salatası, Kısır, Ezme, Lahana Sarma)",
+          "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
+          "unit": "TRY/kg",
+          "observations": [
+            { "date": "2026-12-19", "price": 600, "confidence": "verified", "note": "Resmi FineDine QR menüdeki 24 gramajlı Meze kaleminin birebir birim fiyatı: 100 g = 60 TL · 200 g = 120 TL · 300 g = 180 TL (600 TL/kg). Meyveler: 200 TL/kg (200 g = 40 TL)." }
+          ]
+        },
+        {
+          "id": "atatepe_izgara_tavuk_kg",
+          "name": "Atatepe Cafe - Sporcu Izgara Tavuk Göğüs (Kiloluk / 500 g Bazlı)",
+          "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
+          "unit": "TRY/kg",
+          "observations": [
+            { "date": "2026-12-19", "price": 700, "confidence": "verified", "note": "Gramajlı satış: 200 g = 170 TL (850 TL/kg) · 300 g = 230 TL · 400 g = 290 TL · 500 g = 350 TL (700 TL/kg). Izgara Hindi Göğüs: 150 g = 200 TL ... 450 g = 440 TL (978 TL/kg)." }
           ]
         },
         {

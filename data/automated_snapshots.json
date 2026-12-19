@@ -3,11 +3,11 @@
   "project": "hacettepe-price-index",
   "description": "Automated scheduled web price & tariff snapshots collected via GitHub Actions.",
   "max_runs": 365,
-  "last_updated_utc": "2026-12-19T19:22:51.002Z",
+  "last_updated_utc": "2026-12-19T19:45:41.236Z",
   "runs": [
     {
       "date": "2026-12-19",
-      "timestamp_utc": "2026-12-19T19:22:51.002Z",
+      "timestamp_utc": "2026-12-19T19:45:41.236Z",
       "summary": {
         "ok": 4,
         "partial": 2,
@@ -17,7 +17,7 @@
       "sources": {
         "webtufe": {
           "status": "ok",
-          "duration_ms": 1001,
+          "duration_ms": 2063,
           "data": {
             "urls_checked": [
               "https://www.webtufe.com/",
@@ -101,7 +101,7 @@
         },
         "cati_acik_bufe": {
           "status": "partial",
-          "duration_ms": 916,
+          "duration_ms": 782,
           "data": {
             "url": "https://www.caticafe.com/",
             "http_status": 200,
@@ -114,7 +114,7 @@
         },
         "atatepe_cafe": {
           "status": "ok",
-          "duration_ms": 1120,
+          "duration_ms": 964,
           "data": {
             "url": "https://qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
             "http_status": 200,
@@ -122,8 +122,24 @@
             "total_categories": 29,
             "total_priced_items": 406,
             "overall_median_try": 180,
-            "tracked_matched": 17,
-            "tracked_total": 17,
+            "per_kg_summary": {
+              "ev_yemegi_acik_bufe_kg_try": 700,
+              "ev_yemegi_gram_samples": 102,
+              "meze_zeytinyagli_kg_try": 600,
+              "meze_gram_samples": 77,
+              "izgara_tavuk_gogus_max_tier": {
+                "grams": 500,
+                "price_try": 350,
+                "per_kg_try": 700
+              },
+              "izgara_hindi_gogus_max_tier": {
+                "grams": 450,
+                "price_try": 440,
+                "per_kg_try": 977.78
+              }
+            },
+            "tracked_matched": 19,
+            "tracked_total": 19,
             "tracked_items": {
               "mercimek_corbasi": {
                 "id": "64df2d304b168d001483f0e3",
@@ -152,6 +168,24 @@
                   {
                     "value": 280,
                     "label": "400 gr"
+                  }
+                ]
+              },
+              "meze_rus_salatasi_200g": {
+                "id": "6143753fd0041a0015e259f9",
+                "name": "Rus Salatası",
+                "category": "Meze ve Zeytinyağlılar",
+                "price_try": 120,
+                "unit": "TRY/200g",
+                "available": true,
+                "variants": [
+                  {
+                    "value": 120,
+                    "label": "200 Gr"
+                  },
+                  {
+                    "value": 180,
+                    "label": "300 Gr"
                   }
                 ]
               },
@@ -202,6 +236,32 @@
                   {
                     "value": 260,
                     "label": "350 gr"
+                  }
+                ]
+              },
+              "izgara_hindi_gogus_150g": {
+                "id": "68b6e7c3b2953811d1053fa3",
+                "name": "Izgara Hindi Göğüs",
+                "category": "Sporcu Menüler",
+                "price_try": 200,
+                "unit": "TRY/150g",
+                "available": true,
+                "variants": [
+                  {
+                    "value": 200,
+                    "label": "150 gr"
+                  },
+                  {
+                    "value": 240,
+                    "label": "200 gr"
+                  },
+                  {
+                    "value": 280,
+                    "label": "250 gr"
+                  },
+                  {
+                    "value": 320,
+                    "label": "300 gr"
                   }
                 ]
               },
@@ -474,7 +534,7 @@
         },
         "hacettepe_sksdb": {
           "status": "ok",
-          "duration_ms": 2306,
+          "duration_ms": 1345,
           "data": {
             "pages": {
               "barinma_ucretleri": {
@@ -572,7 +632,7 @@
         },
         "ofisgross": {
           "status": "ok",
-          "duration_ms": 2140,
+          "duration_ms": 1177,
           "data": {
             "url": "https://www.ofisgross.com.tr/",
             "http_status": 200,
@@ -614,7 +674,7 @@
         },
         "sok_market": {
           "status": "partial",
-          "duration_ms": 2250,
+          "duration_ms": 1435,
           "data": {
             "checked": [
               {
