@@ -1,0 +1,925 @@
+{
+  "metadata": {
+    "project": "hacettepe-price-index",
+    "generated_at": "2026-12-19",
+    "currency": "TRY",
+    "coverage": "2022-09 to 2026-12",
+    "notes": "Resmi tarifeler (Hacettepe SKSDB, GSB/KYK, ABB EGO/UKOME, Ankara Dolmuş Esnafı) kesin yürürlük tarihleriyle derlenmiştir. ŞOK Market için kamuya açık günlük geçmiş fiyat arşivi bulunmadığından doğrulanmış katalog gözlemleri ve Aralık 2026 güncel Cepte Şok fiyatları ayrı işaretlenmiştir."
+  },
+  "categories": {
+    "hacettepe_yurtlar": {
+      "label": "Hacettepe Üniversitesi Yurtları ve Öğrenci Evleri (Aylık)",
+      "unit": "TRY/ay",
+      "source": "Hacettepe Üniversitesi SKSDB Barınma Birimleri Yönetim Kurulu",
+      "items": [
+        {
+          "id": "hu_yurt_4k_standart",
+          "name": "Sıhhiye & Beytepe Yurtları - 4 Kişilik Oda (18 m²)",
+          "campus": "Beytepe & Sıhhiye",
+          "observations": [
+            { "date": "2022-09-01", "period": "2022-2023", "price": 680, "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 980, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 1625, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 2090, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 2700, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_yurt_balkonlu_sihhiye",
+          "name": "Sıhhiye Yurtları - 4 Kişilik (33 m²) / 2 Kişilik (16.5 m²) Balkonlu Oda",
+          "campus": "Sıhhiye",
+          "observations": [
+            { "date": "2022-09-01", "period": "2022-2023", "price": 875, "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 1260, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 2090, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 2690, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 4000, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_beytepe_oe_2k_14m2",
+          "name": "Beytepe Öğrenci Evleri - 2 Kişilik Standart (A-J Blok, 14 m²)",
+          "campus": "Beytepe",
+          "observations": [
+            { "date": "2022-09-01", "period": "2022-2023", "price": 1690, "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 2440, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 4760, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 6370, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 8600, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_beytepe_oe_2k_19m2",
+          "name": "Beytepe Öğrenci Evleri - 2 Kişilik Standart (K-L-N Blok, 19.5 m²)",
+          "campus": "Beytepe",
+          "observations": [
+            { "date": "2022-09-01", "period": "2022-2023", "price": 1900, "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 2740, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 5340, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 7150, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 9650, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_beytepe_oe_2k_23m2",
+          "name": "Beytepe Öğrenci Evleri - 2 Kişilik Standart (K-L-N Blok, 23.5 m²)",
+          "campus": "Beytepe",
+          "observations": [
+            { "date": "2022-09-01", "period": "2022-2023", "price": 2000, "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 2885, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 5630, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 7540, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 10200, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_beytepe_oe_1k_studyo",
+          "name": "Beytepe Öğrenci Evleri - 1 Kişilik Stüdyo (1+1 Mutfaklı, 32 m²)",
+          "campus": "Beytepe",
+          "observations": [
+            { "date": "2022-09-01", "period": "2022-2023", "price": 3500, "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 5050, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 9850, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 19000, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 25000, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_sihhiye_oe_3k",
+          "name": "Sıhhiye Öğrenci Evleri - 3 Kişilik Oda (19.4 m²)",
+          "campus": "Sıhhiye",
+          "observations": [
+            { "date": "2022-09-01", "period": "2022-2023", "price": 1400, "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 2020, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 3940, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 5270, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 6900, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_sihhiye_oe_2k",
+          "name": "Sıhhiye Öğrenci Evleri - 2 Kişilik Oda (12.6 m²)",
+          "campus": "Sıhhiye",
+          "observations": [
+            { "date": "2022-09-01", "period": "2022-2023", "price": 1600, "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 2310, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 4500, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 6020, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 7850, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_sihhiye_oe_1k",
+          "name": "Sıhhiye Öğrenci Evleri - 1 Kişilik Oda (9.8 m²)",
+          "campus": "Sıhhiye",
+          "observations": [
+            { "date": "2022-09-01", "period": "2022-2023", "price": 2250, "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 3250, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 6340, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 8490, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 11100, "confidence": "verified" }
+          ]
+        }
+      ]
+    },
+    "hacettepe_kyk": {
+      "label": "Hacettepe Beytepe Kampüsü İçindeki KYK Yurtları",
+      "unit": "TRY/ay",
+      "source": "GSB KYGM",
+      "notes": "Beytepe kampüs sınırları içinde doğrudan GSB'ye bağlı 2 kız KYK yurdu bulunmaktadır ve ikisi de Tip 6 tarifesine tabidir. Kampüs içinde doğrudan erkek KYK bulunmamaktadır.",
+      "dorms": [
+        {
+          "name": "Alev Alatlı Kız KYK Öğrenci Yurdu (eski Beytepe Kız KYK)",
+          "kyk_type": "Tip 6",
+          "capacity_note": "Genellikle 6 kişilik odalar, oda içi banyo/WC"
+        },
+        {
+          "name": "Emine Şerife Hanım Kız KYK Öğrenci Yurdu (Beytepe 1596. Cad.)",
+          "kyk_type": "Tip 6",
+          "capacity_note": "4 kişilik odalar, oda içi banyo/WC"
+        }
+      ],
+      "tariff_ref": "kyk_tip_6"
+    },
+    "genel_kyk": {
+      "label": "Genel KYK Yurt Ücretleri (Tip 1 - Tip 6 & KKTC)",
+      "unit": "TRY/ay",
+      "source": "Gençlik ve Spor Bakanlığı (GSB) / KYGM",
+      "notes": "2026-2027 tarifesi Eylül 2026'da basına yansıyan %23.3 artışlı tabloya dayanmaktadır (Tip 4 bazı kaynaklarda 1.320-1.350 TL olarak yer alır). Temmuz-Ağustos aylarında ücret alınmaz.",
+      "items": [
+        {
+          "id": "kyk_tip_1",
+          "name": "KYK Tip 1",
+          "observations": [
+            { "date": "2022-09-01", "period": "2022-2023", "price": 230, "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 345, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 517.5, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 750, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 1000, "confidence": "press_reported" }
+          ]
+        },
+        {
+          "id": "kyk_tip_2",
+          "name": "KYK Tip 2",
+          "observations": [
+            { "date": "2022-09-01", "period": "2022-2023", "price": 250, "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 405, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 607.5, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 850, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 1125, "confidence": "press_reported" }
+          ]
+        },
+        {
+          "id": "kyk_tip_3",
+          "name": "KYK Tip 3",
+          "observations": [
+            { "date": "2022-09-01", "period": "2022-2023", "price": 290, "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 405, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 607.5, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 850, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 1125, "confidence": "press_reported" }
+          ]
+        },
+        {
+          "id": "kyk_tip_4",
+          "name": "KYK Tip 4",
+          "observations": [
+            { "date": "2022-09-01", "period": "2022-2023", "price": 325, "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 480, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 720, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 1050, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 1320, "confidence": "press_reported", "note": "Bazı kaynaklarda 1.350 TL" }
+          ]
+        },
+        {
+          "id": "kyk_tip_5",
+          "name": "KYK Tip 5",
+          "observations": [
+            { "date": "2022-09-01", "period": "2022-2023", "price": 360, "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 510, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 765, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 1150, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 1455, "confidence": "press_reported" }
+          ]
+        },
+        {
+          "id": "kyk_tip_6",
+          "name": "KYK Tip 6 (Beytepe KYK Yurtları Dahil)",
+          "observations": [
+            { "date": "2022-09-01", "period": "2022-2023", "price": 390, "confidence": "verified" },
+            { "date": "2023-09-01", "period": "2023-2024", "price": 570, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 855, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 1250, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 1590, "confidence": "press_reported" }
+          ]
+        },
+        {
+          "id": "kyk_kktc",
+          "name": "KYK KKTC Yurtları",
+          "observations": [
+            { "date": "2023-09-01", "period": "2023-2024", "price": 750, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 1125, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 1600, "confidence": "verified" }
+          ]
+        }
+      ]
+    },
+    "ankara_ego": {
+      "label": "Ankara EGO Toplu Taşıma (Abonman, Öğrenci/Tam Bilet & Ankarakart)",
+      "source": "Ankara Büyükşehir Belediyesi / EGO / UKOME",
+      "card_fees_2026": {
+        "ogrenci_vize_ucreti": 0,
+        "yeni_ogrenci_karti": 113,
+        "kayip_kirik_yenileme": 226
+      },
+      "items": [
+        {
+          "id": "ego_ogrenci_abonman",
+          "name": "Aylık Sınırsız Öğrenci Abonmanı (30 Gün)",
+          "unit": "TRY/ay",
+          "observations": [
+            { "date": "2023-01-15", "price": 140, "confidence": "verified" },
+            { "date": "2023-07-24", "price": 220, "confidence": "verified" },
+            { "date": "2024-08-01", "price": 300, "confidence": "verified" },
+            { "date": "2025-02-16", "price": 350, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 450, "confidence": "verified" },
+            { "date": "2026-08-23", "price": 650, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "ego_ogrenci_tek_binis",
+          "name": "Öğrenci Tek Biniş (Otobüs / Metro / Ankaray)",
+          "unit": "TRY/biniş",
+          "observations": [
+            { "date": "2023-01-15", "price": 4.75, "confidence": "verified" },
+            { "date": "2023-07-24", "price": 7.50, "confidence": "verified" },
+            { "date": "2024-08-01", "price": 10.50, "confidence": "verified" },
+            { "date": "2025-02-16", "price": 13.00, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 17.50, "confidence": "verified" },
+            { "date": "2026-08-23", "price": 20.00, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "ego_tam_tek_binis",
+          "name": "Tam Tek Biniş (Otobüs / Metro / Ankaray)",
+          "unit": "TRY/biniş",
+          "observations": [
+            { "date": "2023-01-15", "price": 9.50, "confidence": "verified" },
+            { "date": "2023-07-24", "price": 15.00, "confidence": "verified" },
+            { "date": "2024-08-01", "price": 21.00, "confidence": "verified" },
+            { "date": "2025-02-16", "price": 26.00, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 35.00, "confidence": "verified" },
+            { "date": "2026-08-23", "price": 40.00, "confidence": "verified" }
+          ]
+        }
+      ]
+    },
+    "ankara_dolmus": {
+      "label": "Ankara Dolmuş (Minibüs) Tarifeleri",
+      "unit": "TRY/biniş",
+      "source": "Ankara Minibüsçüler Esnaf Odası / UKOME",
+      "items": [
+        {
+          "id": "dolmus_kisa_mesafe",
+          "name": "Dolmuş Kısa Mesafe (İndi-Bindi)",
+          "observations": [
+            { "date": "2023-01-15", "price": 10, "confidence": "verified" },
+            { "date": "2023-07-24", "price": 17, "confidence": "verified" },
+            { "date": "2024-08-01", "price": 25, "confidence": "verified" },
+            { "date": "2025-02-17", "price": 30, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 40, "confidence": "verified" },
+            { "date": "2026-08-24", "price": 45, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "dolmus_uzun_mesafe",
+          "name": "Dolmuş Uzun Mesafe",
+          "observations": [
+            { "date": "2023-01-15", "price": 12, "confidence": "verified" },
+            { "date": "2023-07-24", "price": 20, "confidence": "verified" },
+            { "date": "2024-08-01", "price": 30, "confidence": "verified" },
+            { "date": "2025-02-17", "price": 35, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 45, "confidence": "verified" },
+            { "date": "2026-08-24", "price": 55, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "dolmus_ogrenci",
+          "name": "Dolmuş Öğrenci",
+          "observations": [
+            { "date": "2023-01-15", "price": 6, "confidence": "verified" },
+            { "date": "2023-07-24", "price": 10, "confidence": "verified" },
+            { "date": "2024-08-01", "price": 15, "confidence": "verified" },
+            { "date": "2025-02-17", "price": 20, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 25, "confidence": "verified" },
+            { "date": "2026-08-24", "price": 30, "confidence": "verified" }
+          ]
+        }
+      ]
+    },
+    "sok_market": {
+      "label": "ŞOK Market Temel Öğrenci Sepeti (Öz Markalar)",
+      "unit": "TRY/adet",
+      "source": "Cepte Şok (sokmarket.com.tr), ŞOK Aktüel Katalog Arşivleri (okatalog.com, akakce.com)",
+      "data_gap_note": "ŞOK Market ve TÜBİTAK marketfiyati.org.tr kamuya açık geçmiş fiyat arşivi sunmadığı için yalnızca tarihli katalog/arşiv kayıtları ve Aralık 2026 güncel Cepte Şok fiyatları girilmiştir. Eksik tarihler tahminle doldurulmamıştır.",
+      "items": [
+        {
+          "id": "sok_evin_aycicek_1l",
+          "name": "Evin Ayçiçek Yağı 1 L",
+          "observations": [
+            { "date": "2024-05-01", "price": 39.90, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2024-06-01", "price": 42.90, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2024-12-01", "price": 48.00, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2025-08-01", "price": 63.75, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2026-12-19", "price": 125.00, "confidence": "verified", "source": "sokmarket.com.tr" }
+          ]
+        },
+        {
+          "id": "sok_evin_aycicek_5l",
+          "name": "Evin Ayçiçek Yağı Pet 5 L",
+          "observations": [
+            { "date": "2023-01-01", "price": 149.50, "confidence": "catalog_archive", "source": "Ocak 2023 ŞOK Fiyat Sabitleme / Takvim" },
+            { "date": "2026-12-19", "price": 454.00, "price_min": 429.00, "price_max": 479.00, "confidence": "verified", "source": "sokmarket.com.tr" }
+          ]
+        },
+        {
+          "id": "sok_deren_harman_cay_1kg",
+          "name": "Deren Harman Siyah Çay 1 kg",
+          "observations": [
+            { "date": "2024-12-01", "price": 89.00, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2025-08-01", "price": 110.00, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2026-01-01", "price": 149.00, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2026-12-19", "price": 279.00, "confidence": "verified", "source": "sokmarket.com.tr" }
+          ]
+        },
+        {
+          "id": "sok_deren_rize_cay_1kg",
+          "name": "Deren Rize Siyah Çay 1 kg",
+          "observations": [
+            { "date": "2025-01-01", "price": 99.50, "price_min": 99.00, "price_max": 100.00, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2026-01-01", "price": 159.00, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2026-12-19", "price": 289.00, "confidence": "verified", "source": "sokmarket.com.tr" }
+          ]
+        },
+        {
+          "id": "sok_piyale_makarna_500g",
+          "name": "Piyale Makarna 500 g (Standart Çeşitler)",
+          "observations": [
+            { "date": "2025-02-01", "price": 11.50, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2026-12-19", "price": 19.75, "confidence": "verified", "source": "sokmarket.com.tr" }
+          ]
+        },
+        {
+          "id": "sok_mis_bakraclik_sut_1l",
+          "name": "Mis Bakraçlık Tam Yağlı Süt 1 L",
+          "observations": [
+            { "date": "2025-08-01", "price": 35.50, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2025-11-01", "price": 42.90, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2026-12-19", "price": 72.50, "confidence": "verified", "source": "sokmarket.com.tr" }
+          ]
+        },
+        {
+          "id": "sok_mis_uht_yarim_yagli_sut_1l",
+          "name": "Mis UHT Yarım Yağlı Süt 1 L",
+          "observations": [
+            { "date": "2026-12-19", "price": 48.50, "confidence": "verified", "source": "sokmarket.com.tr" }
+          ]
+        },
+        {
+          "id": "sok_mis_uht_tam_yagli_sut_1l",
+          "name": "Mis UHT Tam Yağlı Süt (%3.1) 1 L",
+          "observations": [
+            { "date": "2026-12-19", "price": 58.50, "confidence": "verified", "source": "sokmarket.com.tr" }
+          ]
+        },
+        {
+          "id": "sok_anadolu_pilavlik_bulgur_1kg",
+          "name": "Anadolu Mutfağı Pilavlık Bulgur 1 kg",
+          "observations": [
+            { "date": "2024-01-01", "price": 19.50, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2025-06-01", "price": 22.50, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2026-12-19", "price": 38.00, "confidence": "verified", "source": "sokmarket.com.tr" }
+          ]
+        },
+        {
+          "id": "sok_anadolu_osmancik_pirinc_1kg",
+          "name": "Anadolu Mutfağı Osmancık Pirinç 1 kg",
+          "observations": [
+            { "date": "2026-12-19", "price": 75.50, "confidence": "verified", "source": "sokmarket.com.tr" }
+          ]
+        },
+        {
+          "id": "sok_anadolu_kirmizi_mercimek_1kg",
+          "name": "Anadolu Mutfağı Kırmızı Mercimek 1 kg",
+          "observations": [
+            { "date": "2026-12-19", "price": 49.50, "confidence": "verified", "source": "sokmarket.com.tr" }
+          ]
+        },
+        {
+          "id": "sok_yumurta_15_l",
+          "name": "Anadolu Çiftliği 15'li L Boy Yumurta",
+          "observations": [
+            { "date": "2024-07-01", "price": 43.20, "price_min": 36.50, "price_max": 49.90, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2025-11-01", "price": 82.45, "price_min": 75.00, "price_max": 89.90, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2026-12-19", "price": 79.90, "price_min": 70.00, "price_max": 80.00, "confidence": "verified", "source": "akakce.com / fiyatbilgisi.net" }
+          ]
+        },
+        {
+          "id": "sok_yumurta_30_m",
+          "name": "Anadolu Çiftliği 30'lu M Boy Yumurta",
+          "observations": [
+            { "date": "2025-06-01", "price": 169.00, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2026-12-19", "price": 154.00, "price_min": 139.00, "price_max": 169.00, "confidence": "verified", "source": "sokmarket.com.tr" }
+          ]
+        }
+      ]
+    },
+    "hacettepe_yemekhane": {
+      "label": "Hacettepe Üniversitesi Yemekhane Ücretleri (2021–2026 Tam Tarihçe)",
+      "unit": "TRY/öğün",
+      "source": "Hacettepe Üniversitesi Yönetim Kurulu, SKSDB resmi tabloları & r/Hacettepe doğrulamaları",
+      "items": [
+        {
+          "id": "hu_yemekhane_ogun_ogrenci",
+          "name": "Öğrenci Öğle / Akşam Yemeği (Standart / Rezervasyonlu)",
+          "observations": [
+            { "date": "2021-12-01", "price": 2.85, "confidence": "verified", "note": "27 Ocak 2022 zammı öncesi" },
+            { "date": "2022-01-27", "price": 4.25, "confidence": "verified", "note": "27 Ocak 2022 Senato kararı (+%49)" },
+            { "date": "2023-01-15", "price": 8.50, "confidence": "verified", "note": "Ağustos 2023 öncesi tarife (r/Hacettepe 15geaxr teyitli)" },
+            { "date": "2023-08-31", "price": 15.00, "confidence": "verified", "note": "31 Ağustos 2023 zammı (+%76)" },
+            { "date": "2024-02-01", "price": 20.00, "confidence": "community_reported", "note": "Ağustos 2024 zammı öncesi (r/Hacettepe 1ew6jm5)" },
+            { "date": "2024-08-19", "price": 30.00, "confidence": "verified", "note": "19 Ağustos 2024 SKSDB +%50 zam tablosu (r/Hacettepe 1ew6jm5)" },
+            { "date": "2025-02-17", "price": 35.00, "confidence": "verified", "note": "13 Şubat 2025 tarihli 2025-263 sayılı YK kararı (r/Hacettepe 1itv0rv)" },
+            { "date": "2025-10-15", "price": 40.00, "confidence": "verified", "note": "Rezervasyon sistemi başlangıcı" },
+            { "date": "2026-09-04", "price": 50.00, "confidence": "community_reported", "note": "Eylül 2026 (2026-27) zammı: rezervasyonlu 50 TL (r/Hacettepe 1wben96)" }
+          ]
+        },
+        {
+          "id": "hu_yemekhane_ogun_rezervasyonsuz",
+          "name": "Öğrenci Öğle / Akşam Yemeği (Rezervasyonsuz)",
+          "observations": [
+            { "date": "2025-10-15", "price": 50.00, "confidence": "verified", "note": "15 Ekim 2025 rezervasyon sistemi başlangıcı" },
+            { "date": "2026-09-04", "price": 70.00, "confidence": "community_reported", "note": "Eylül 2026 zammı (r/Hacettepe 1w71598 & 1wben96); Yapı Kredi World PAY ile günlük ilk öğünde 14 TL iade -> 56 TL" }
+          ]
+        },
+        {
+          "id": "hu_yemekhane_kahvalti_ogrenci",
+          "name": "Öğrenci Kahvaltı",
+          "observations": [
+            { "date": "2021-12-01", "price": 2.30, "confidence": "verified", "note": "27 Ocak 2022 öncesi (2.30-2.35 TL)" },
+            { "date": "2022-01-27", "price": 3.45, "confidence": "verified" },
+            { "date": "2023-01-15", "price": 7.50, "confidence": "verified", "note": "Ağustos 2023 öncesi (r/Hacettepe 15geaxr)" },
+            { "date": "2023-08-31", "price": 12.00, "confidence": "verified" },
+            { "date": "2024-08-19", "price": 24.00, "confidence": "verified", "note": "19 Ağustos 2024 SKSDB tablosu (r/Hacettepe 1ew6jm5)" },
+            { "date": "2025-02-17", "price": 28.00, "confidence": "verified", "note": "13 Şubat 2025 YK 2025-263 (r/Hacettepe 1itv0rv)" },
+            { "date": "2025-10-15", "price": 32.00, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_yemekhane_misafir_ogun",
+          "name": "Misafir / Mezun Öğrenci Öğle-Akşam Yemeği",
+          "observations": [
+            { "date": "2024-08-19", "price": 130.00, "confidence": "verified", "note": "Misafir kahvaltı: 80 TL (r/Hacettepe 1ew6jm5)" },
+            { "date": "2025-02-17", "price": 150.00, "confidence": "verified", "note": "Misafir kahvaltı: 95 TL (r/Hacettepe 1itv0rv)" },
+            { "date": "2025-10-15", "price": 175.00, "confidence": "verified", "note": "Misafir kahvaltı: 110 TL; 2. geçiş ~175 TL; Kurum dışı 2026: 250 TL" }
+          ]
+        }
+      ]
+    },
+    "bonus_ogrenci_referans": {
+      "label": "Öğrenci Gelir Referansı (KYK Lisans Bursu / Kredisi)",
+      "notes": "Tantuni Endeksi'ndeki asgari ücret kıyaslamasına benzer şekilde öğrencinin alım gücünü ölçmek için.",
+      "items": [
+        {
+          "id": "kyk_lisans_burs",
+          "name": "KYK Lisans Bursu / Kredisi",
+          "unit": "TRY/ay",
+          "observations": [
+            { "date": "2023-01-01", "price": 1250, "confidence": "verified" },
+            { "date": "2024-01-01", "price": 2000, "confidence": "verified" },
+            { "date": "2025-01-01", "price": 3000, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 4000, "confidence": "verified" }
+          ]
+        }
+      ]
+    },
+    "hacettepe_konukevleri": {
+      "label": "Hacettepe Üniversitesi Konukevleri (Öğrenci Aylık, Sıhhiye)",
+      "unit": "TRY/ay",
+      "source": "Hacettepe Üniversitesi SKSDB Barınma Birimleri Yönetim Kurulu",
+      "items": [
+        {
+          "id": "hu_konukevi1_tek_standart",
+          "name": "Konukevi-1 - Standart Tek Kişilik Öğrenci (9.5 m²)",
+          "observations": [
+            { "date": "2023-09-01", "period": "2023-2024", "price": 3680, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 7170, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 9600, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 15000, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_konukevi1_tek_buyuk",
+          "name": "Konukevi-1 - Büyük Tek Kişilik Öğrenci (12.5 m²)",
+          "observations": [
+            { "date": "2023-09-01", "period": "2023-2024", "price": 4110, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 8020, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 10730, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 17000, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_konukevi1_cift",
+          "name": "Konukevi-1 - Çift Kişilik Öğrenci (22.5 m²)",
+          "observations": [
+            { "date": "2023-09-01", "period": "2023-2024", "price": 3275, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 6390, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 8550, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 12000, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_konukevi2_tek",
+          "name": "Konukevi-2 - 1 Kişilik Öğrenci (16.5 m²)",
+          "observations": [
+            { "date": "2023-09-01", "period": "2023-2024", "price": 4475, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 8730, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 11680, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 18000, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_konukevi2_cift",
+          "name": "Konukevi-2 - 2 Kişilik Öğrenci (20 m²)",
+          "observations": [
+            { "date": "2023-09-01", "period": "2023-2024", "price": 3580, "confidence": "verified" },
+            { "date": "2024-09-01", "period": "2024-2025", "price": 6980, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 9340, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 13000, "confidence": "verified" }
+          ]
+        }
+      ]
+    },
+    "hacettepe_atletik_ve_otopark": {
+      "label": "HacettepeAtletik (Olimpik Yüzme Havuzu & Fitness) ve Otopark",
+      "source": "Hacettepe Üniversitesi SKSDB / atletik.hacettepe.edu.tr",
+      "items": [
+        {
+          "id": "hu_atletik_havuz_gunluk",
+          "name": "HacettepeAtletik - HÜ Öğrenci Havuz Günübirlik",
+          "unit": "TRY/giriş",
+          "observations": [
+            { "date": "2024-01-01", "price": 200, "confidence": "verified" },
+            { "date": "2025-01-01", "price": 250, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 400, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_atletik_havuz_3ay",
+          "name": "HacettepeAtletik - HÜ Öğrenci Havuz 3 Aylık",
+          "unit": "TRY/3ay",
+          "observations": [
+            { "date": "2024-01-01", "price": 1150, "confidence": "verified" },
+            { "date": "2025-01-01", "price": 1450, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 2750, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_atletik_havuz_6ay",
+          "name": "HacettepeAtletik - HÜ Öğrenci Havuz 6 Aylık",
+          "unit": "TRY/6ay",
+          "observations": [
+            { "date": "2024-01-01", "price": 1950, "confidence": "verified" },
+            { "date": "2025-01-01", "price": 2600, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 4150, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_atletik_havuz_12ay",
+          "name": "HacettepeAtletik - HÜ Öğrenci Havuz 12 Aylık",
+          "unit": "TRY/yıl",
+          "observations": [
+            { "date": "2024-01-01", "price": 2500, "confidence": "verified" },
+            { "date": "2025-01-01", "price": 4800, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 7700, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_atletik_fitness_3ay",
+          "name": "HacettepeAtletik - HÜ Öğrenci Fitness 3 Aylık",
+          "unit": "TRY/3ay",
+          "observations": [
+            { "date": "2025-01-01", "price": 1950, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 3100, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_atletik_fitness_6ay",
+          "name": "HacettepeAtletik - HÜ Öğrenci Fitness 6 Aylık",
+          "unit": "TRY/6ay",
+          "observations": [
+            { "date": "2025-01-01", "price": 3500, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 4650, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_atletik_fitness_12ay",
+          "name": "HacettepeAtletik - HÜ Öğrenci Fitness 12 Aylık",
+          "unit": "TRY/yıl",
+          "observations": [
+            { "date": "2025-01-01", "price": 6450, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 8700, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_atletik_kombine_2026",
+          "name": "HacettepeAtletik - HÜ Öğrenci Havuz+Fitness Kombine (2026)",
+          "unit": "TRY",
+          "observations": [
+            { "date": "2026-01-01", "price": 13100, "note": "Günlük: 650 TL, 3 Ay: 4.700 TL, 6 Ay: 7.050 TL, 12 Ay: 13.100 TL", "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_atletik_personel_12ay_havuz",
+          "name": "HacettepeAtletik - HÜ Personel/Emekli 12 Aylık Havuz",
+          "unit": "TRY/yıl",
+          "observations": [
+            { "date": "2025-01-01", "price": 12550, "note": "Günlük 350 TL; 12 Ay Fitness 11.200 TL; Kombine 21.400 TL", "confidence": "verified" },
+            { "date": "2026-01-01", "price": 20000, "note": "Günlük 550 TL; 12 Ay Fitness 15.250 TL; Kombine 28.200 TL", "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_atletik_mezun_12ay_havuz",
+          "name": "HacettepeAtletik - HÜ Mezun 12 Aylık Havuz",
+          "unit": "TRY/yıl",
+          "observations": [
+            { "date": "2025-01-01", "price": 19150, "note": "Günlük 500 TL; 12 Ay Fitness 17.150 TL; Kombine 32.650 TL", "confidence": "verified" },
+            { "date": "2026-01-01", "price": 30800, "note": "Günlük 800 TL; 12 Ay Fitness 23.250 TL; Kombine 43.250 TL", "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_sihhiye_otopark_ogrenci",
+          "name": "Sıhhiye 5 Nolu Otopark Öğrenci Yıllık Aboneliği",
+          "unit": "TRY/yıl",
+          "observations": [
+            { "date": "2024-11-26", "period": "2024-2025", "price": 1425, "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 1850, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 2500, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_tasit_tanitim_pulu_ogrenci",
+          "name": "Hacettepe Öğrenci Taşıt Tanıtım Pulu (Araç Sticker)",
+          "unit": "TRY/yıl",
+          "observations": [
+            { "date": "2023-09-01", "period": "2023-2024", "price": 300, "note": "1 Aylık geçici pul: 200 TL", "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 850, "confidence": "verified" }
+          ]
+        }
+      ]
+    },
+    "hacettepe_diger_resmi_ucretler": {
+      "label": "Hacettepe Diğer Resmi Ücretler (Kütüphane, Katkı Payı, TÖMER, Tezsiz YL)",
+      "source": "hacettepe.edu.tr / Resmî Gazete",
+      "notes": "Hacettepe yurtlarında peşin depozito alınmamaktadır (0 TL). Yaz okulu uygulaması Senato kararıyla kaldırılmıştır. Normal süresindeki 1. öğretim T.C. öğrencileri katkı payı ödememektedir.",
+      "items": [
+        {
+          "id": "hu_kutuphane_gecikme",
+          "name": "Hacettepe Kütüphane Günlük Kitap Gecikme Bedeli",
+          "unit": "TRY/gün",
+          "observations": [
+            { "date": "2026-12-19", "price": 1.50, "confidence": "verified", "note": "odeme.hacettepe.edu.tr üzerinden ödenir" }
+          ]
+        },
+        {
+          "id": "hu_katki_payi_muhendislik_uzatmali",
+          "name": "Katkı Payı Tavanı (Normal Süreyi Aşan) - Mühendislik",
+          "unit": "TRY/yıl",
+          "observations": [
+            { "date": "2026-09-01", "period": "2026-2027", "price": 2876, "note": "Dönemlik 1.438 TL (Tıp: 4.386 TL/yıl, Edebiyat: 2.111 TL/yıl)", "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_tomer_sinav_2026",
+          "name": "HÜ-TÖMER Türkçe Yeterlilik Sınavı",
+          "unit": "TRY/sınav",
+          "observations": [
+            { "date": "2026-12-19", "price": 3000, "note": "Yabancılara Türkçe Öğretimi Sertifikası: 7.000 TL; Kabul Mektubu: 14.700 TL", "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "hu_tezsiz_yl_sbe",
+          "name": "Sosyal Bilimler Enstitüsü Tezsiz Yüksek Lisans (Kredi / Paket)",
+          "unit": "TRY",
+          "observations": [
+            { "date": "2024-09-01", "period": "2024-2025", "price": 1800, "note": "Kredi başı (1 ders = 3 kredi): Ulus. İlişkiler 1.600, Bilişim Hukuku 1.800, İktisat 2.200, İKY/Pazarlama 4.000, İşletme MBA 4.250 TL", "confidence": "verified" },
+            { "date": "2025-09-01", "period": "2025-2026", "price": 81000, "note": "Yeni girişli paket ücret örnekleri: Bilişim Hukuku 81.000 TL, Ekonomi & Enerji Hukuku 97.500 TL", "confidence": "verified" }
+          ]
+        }
+      ]
+    },
+    "kampus_ozel_yurtlar": {
+      "label": "Beytepe Kampüsü İçi Özel Yurtlar (Atatepe & Parlar — Reddit Tarihli Arşiv)",
+      "notes": "Her iki yurdun resmi web sitesinde fiyat yayınlanmamaktadır. r/Hacettepe, r/UniversityTR ve r/ankara doğrudan tarihli olarak taranmıştır. 2022-23 ve 2023-24 için Reddit/forumlarda doğrulanabilir somut fiyat paylaşımı bulunmamıştır.",
+      "items": [
+        {
+          "id": "atatepe_3k_aylik",
+          "name": "Atatepe Öğrenci Yaşam Merkezi - 3 Kişilik Oda (Aylık)",
+          "website": "https://www.atatepe.com.tr/",
+          "website_has_prices": false,
+          "unit": "TRY/ay",
+          "observations": [
+            { "date": "2024-09-03", "period": "2024-2025", "price": 19000, "confidence": "community_reported", "source": "r/Hacettepe/comments/1f5tah0 & 1n0tn7e", "note": "2 farklı Reddit kullanıcısı tarafından teyitli (Eyl 2024 & Ağu 2025 geriye dönük); yemek ve çamaşır dahil değil" }
+          ]
+        },
+        {
+          "id": "atatepe_2k_yillik",
+          "name": "Atatepe Öğrenci Yaşam Merkezi - 2 Kişilik Oda (Taksitli Aylık / Yıllık)",
+          "website": "https://www.atatepe.com.tr/",
+          "website_has_prices": false,
+          "unit": "TRY/ay",
+          "observations": [
+            { "date": "2026-06-11", "period": "2026-2027", "price": 41500, "price_min": 41500, "price_max": 44500, "note": "Erken kayıt 10 taksit: Küçük yatak 41.500 TL/ay (415.000 TL; peşin 352.750 TL), Büyük yatak 44.500 TL/ay (445.000 TL; peşin 378.250 TL). Kas 2026'da r/UniversityTR 1xv8yos ile 44.500 TL/ay teyit edildi.", "confidence": "community_reported", "source": "r/Hacettepe/comments/1u3br23 & r/UniversityTR/comments/1xv8yos" }
+          ]
+        },
+        {
+          "id": "atatepe_1k_aylik",
+          "name": "Atatepe Öğrenci Yaşam Merkezi - 1 Kişilik Oda (Taksitli Aylık / Yıllık)",
+          "website": "https://www.atatepe.com.tr/",
+          "website_has_prices": false,
+          "unit": "TRY/ay",
+          "observations": [
+            { "date": "2025-07-27", "period": "2025-2026", "price": 30000, "confidence": "community_estimate", "source": "r/Hacettepe/comments/1mad8n0", "note": "Yalnızca tahmini öğrenci yorumu, kesin tarife değil" },
+            { "date": "2026-06-11", "period": "2026-2027", "price": 59000, "note": "Erken kayıt: Peşin 501.500 TL / 10 Taksit 590.000 TL (59.000 TL/ay); yemek ve çamaşır hariç", "confidence": "community_reported", "source": "r/Hacettepe/comments/1u3br23" }
+          ]
+        },
+        {
+          "id": "parlar_2k_aylik",
+          "name": "Parlar Kız Öğrenci Evi - 2 Kişilik Oda (Aylık)",
+          "website": "https://parlarogrencievi.org.tr/",
+          "website_has_prices": false,
+          "unit": "TRY/ay",
+          "observations": [
+            { "date": "2026-07-30", "period": "2026-2027", "price": 41500, "note": "Standart yeni kayıt: 41.500 TL/ay; 2 yıldır kalan eski öğrenci indirimli tarife: 27.000 TL/ay (1u3br23). Temizlik, çamaşır/kurutma ve yemek kartına 5.000 TL yükleme dahil; yıllık sözleşme zorunlu.", "confidence": "community_reported", "source": "r/Hacettepe/comments/1vayfif & 1u3br23" }
+          ]
+        },
+        {
+          "id": "parlar_1k_aylik",
+          "name": "Parlar Kız Öğrenci Evi - 1 Kişilik Oda (Aylık)",
+          "website": "https://parlarogrencievi.org.tr/",
+          "website_has_prices": false,
+          "unit": "TRY/ay",
+          "observations": [
+            { "date": "2026-07-30", "period": "2026-2027", "price": 60000, "note": "Haz 2026'da 50-60k duyumu (1u5o5n0), Tem 2026'da 60.000 TL/ay teyidi (1vayfif); temizlik, çamaşır/kurutma + 5.000 TL yemek kartı dahil", "confidence": "community_reported", "source": "r/Hacettepe/comments/1vayfif & 1u5o5n0" }
+          ]
+        },
+        {
+          "id": "ankara_ogrenci_ev_arkadasi_kira",
+          "name": "Hacettepe Çevresi / Ankara Öğrenci Ev Arkadaşı Kişi Başı Kira (3+1)",
+          "unit": "TRY/ay",
+          "observations": [
+            { "date": "2024-09-21", "period": "2024-2025", "price": 7050, "price_min": 6600, "price_max": 7500, "confidence": "community_reported", "source": "r/Hacettepe/comments/1flxngx & 1fsuvu7" },
+            { "date": "2025-09-09", "period": "2025-2026", "price": 9000, "price_min": 8000, "price_max": 10000, "confidence": "community_reported", "source": "r/Hacettepe/comments/1ncvjeq" },
+            { "date": "2026-09-13", "period": "2026-2027", "price": 15500, "price_min": 15000, "price_max": 16000, "confidence": "community_reported", "source": "r/Hacettepe/comments/1wffjwl & 1whi335", "note": "Dikimevi/Kızılay 3+1 kişi başı; Konutkent tam daire Tem 2026: 22.000 TL/ay (1vix2he)" }
+          ]
+        }
+      ]
+    },
+    "kampus_kafe_zincir": {
+      "label": "Kampüs İçi Kahve Zincirleri (Coffy BAM, CoffeeLAB, Mackbear)",
+      "source": "Yemeksepeti / Migros Yemek / Resmi Menüler",
+      "items": [
+        {
+          "id": "coffy_filtre_kahve",
+          "name": "Coffy Hacettepe BAM - Filtre Kahve",
+          "unit": "TRY/adet",
+          "observations": [
+            { "date": "2024-11-01", "price": 120, "price_min": 100, "price_max": 140, "confidence": "press_reported", "note": "2024 sonu temel kahve bandı" },
+            { "date": "2026-12-19", "price": 167.5, "price_min": 160, "price_max": 175, "confidence": "verified", "note": "Online platformda 175-218 TL; Americano 165-180 TL; Latte 180-195 TL; Mocha 225 TL; Sandviç 200-245 TL" }
+          ]
+        },
+        {
+          "id": "coffeelab_filtre_kahve",
+          "name": "CoffeeLAB Hacettepe - Filtre Kahve (Küçük Boy)",
+          "unit": "TRY/adet",
+          "observations": [
+            { "date": "2024-06-01", "price": 60, "price_min": 50, "price_max": 70, "confidence": "press_reported", "note": "2024 ortası temel kahve bandı" },
+            { "date": "2025-06-01", "price": 165, "price_min": 150, "price_max": 180, "confidence": "press_reported", "note": "2025 Americano/Filtre bandı" },
+            { "date": "2026-12-19", "price": 180, "price_min": 165, "price_max": 195, "confidence": "verified", "note": "Büyük boy 175-240 TL; Americano 175-208 TL" }
+          ]
+        },
+        {
+          "id": "coffeelab_latte",
+          "name": "CoffeeLAB Hacettepe - Cafe Latte (Küçük Boy)",
+          "unit": "TRY/adet",
+          "observations": [
+            { "date": "2025-06-01", "price": 200, "price_min": 180, "price_max": 220, "confidence": "press_reported" },
+            { "date": "2026-12-19", "price": 220, "price_min": 200, "price_max": 240, "confidence": "verified", "note": "Büyük boy 210-255 TL; Mocha 245-305 TL; Sandviç 255-270 TL; Tatlı 275-385 TL" }
+          ]
+        },
+        {
+          "id": "mackbear_filtre_latte",
+          "name": "Mackbear Coffee Hacettepe BAM - Filtre / Latte (12 oz)",
+          "unit": "TRY/adet",
+          "observations": [
+            { "date": "2026-12-19", "price": 162.5, "price_min": 145, "price_max": 180, "confidence": "verified", "note": "Filtre 12oz 145-180 TL (16oz 165-200 TL); Americano 165-200 TL; Latte 185-230 TL; Mocha 220-275 TL" }
+          ]
+        }
+      ]
+    },
+    "kampus_yeme_icme": {
+      "label": "Beytepe Kampüsü İçi Yeme-İçme İşletmeleri (2026 Güncel Snapshot)",
+      "notes": "Bu işletmelerin internette geçmiş yıllara ait açık fiyat arşivi bulunmamaktadır; 2026 güncel menü/platform fiyatları kaydedilmiştir ve ileriye dönük günlük/haftalık takip için baz (baseline) oluşturur.",
+      "items": [
+        {
+          "id": "parlar_cati_acik_bufe_yemek",
+          "name": "Çatı Açık Büfe (Parlar Yurdu Girişi) - Açık Büfe Yemek (100 g)",
+          "source": "caticafe.com",
+          "unit": "TRY/100g",
+          "observations": [
+            { "date": "2026-12-19", "price": 67.50, "confidence": "verified", "note": "Gram usulü tartım; 400-500 g ortalama tabak 270-337.50 TL" }
+          ]
+        },
+        {
+          "id": "parlar_cati_acik_bufe_brunch",
+          "name": "Çatı Açık Büfe (Parlar Yurdu Girişi) - Açık Büfe Kahvaltı/Brunch (100 g)",
+          "source": "caticafe.com",
+          "unit": "TRY/100g",
+          "observations": [
+            { "date": "2026-12-19", "price": 70.50, "confidence": "verified" }
+          ]
+        },
+        {
+          "id": "pilavita_tavuklu_pilav",
+          "name": "Pilavita (City Center AVM) - Tavuklu Pilav",
+          "source": "qrdos.tr / Yemeksepeti / Migros Yemek",
+          "unit": "TRY/porsiyon",
+          "observations": [
+            { "date": "2026-12-19", "price": 440, "price_min": 390, "price_max": 490, "confidence": "verified", "note": "Nohutlu 336-375 TL; Sporcu 462-575 TL; Kavurmalı 637-850 TL; Kuru Fasulyeli 340-450 TL; Ayran 100-140 TL" }
+          ]
+        },
+        {
+          "id": "chinabox_bento1",
+          "name": "China Box (Hacettepe City Center AVM) - Bento 1 Menü",
+          "source": "chinaboxrestaurant.com / Yemeksepeti",
+          "unit": "TRY/menü",
+          "observations": [
+            { "date": "2026-12-19", "price": 737.5, "price_min": 725, "price_max": 750, "confidence": "verified", "note": "Bento 3: 625-700 TL; Bento 6: 715-775 TL; Bento 2/5: 800-850 TL; Bento 8/9 (Dana): 1.100-1.200 TL; Kola 330ml: ~85 TL" }
+          ]
+        },
+        {
+          "id": "queens_burger_classic_menu",
+          "name": "Queen's Burger (Hacettepe BAM) - Classic Burger Menü",
+          "source": "Yemeksepeti / TGO Yemek",
+          "unit": "TRY/menü",
+          "observations": [
+            { "date": "2026-12-19", "price": 385, "price_min": 360, "price_max": 410, "confidence": "verified", "note": "Tavuk Burger Menü 350-400 TL; Cheese Burger Menü 400-500 TL; Queen's/Tandır Menü 490-560 TL; 3'lü Classic 860-1.080 TL. (Not: İnternette 'Juicy/Cusy Burger' adıyla Hacettepe BAM+City şubesi kaydı bulunamamıştır; BAM'daki burgerci eşleşmeleri Queen's Burger ve qrdos.tr'deki Bam Burger'dir.)" }
+          ]
+        }
+      ]
+    },
+    "kampus_kantin_ve_otomat": {
+      "label": "Hacettepe Fakülte Kantinleri ve Otomatlar",
+      "notes": "SKSDB (sksdb.hacettepe.edu.tr) resmi olarak sadece ana yemekhane öğün ücretlerini yayınlamaktadır; özel işletmeye kiralanan fakülte kantinleri ve otomatlar için merkezi tavan fiyat PDF'si internette yayınlanmamaktadır. Aşağıdaki kantin aralıkları öğrenci/piyasa gözlemleridir.",
+      "otomat_status": {
+        "official_price_list_online": false,
+        "free_water_project": "Hacettepe H2O Suya Erişim Projesi kapsamında kütüphaneler, fakülteler ve yurtlarda soğuk/sıcak arıtmalı içme suyu ücretsizdir (0 TL)."
+      },
+      "items": [
+        {
+          "id": "kantin_cay",
+          "name": "Fakülte Kantini - Çay (Bardak)",
+          "unit": "TRY/adet",
+          "observations": [
+            { "date": "2023-06-01", "price": 6.25, "price_min": 5, "price_max": 7.5, "confidence": "community_estimate" },
+            { "date": "2024-06-01", "price": 12.5, "price_min": 10, "price_max": 15, "confidence": "community_estimate" },
+            { "date": "2025-06-01", "price": 17.5, "price_min": 15, "price_max": 20, "confidence": "community_estimate" },
+            { "date": "2026-12-19", "price": 25, "price_min": 20, "price_max": 30, "confidence": "community_estimate" }
+          ]
+        },
+        {
+          "id": "kantin_su_05l",
+          "name": "Fakülte Kantini - Su (0.5 L)",
+          "unit": "TRY/adet",
+          "observations": [
+            { "date": "2023-06-01", "price": 4, "price_min": 3, "price_max": 5, "confidence": "community_estimate" },
+            { "date": "2024-06-01", "price": 8.75, "price_min": 7.5, "price_max": 10, "confidence": "community_estimate" },
+            { "date": "2025-06-01", "price": 12.5, "price_min": 10, "price_max": 15, "confidence": "community_estimate" },
+            { "date": "2026-12-19", "price": 17.5, "price_min": 15, "price_max": 20, "confidence": "community_estimate" }
+          ]
+        },
+        {
+          "id": "kantin_tost",
+          "name": "Fakülte Kantini - Tost (Kaşarlı/Karışık)",
+          "unit": "TRY/adet",
+          "observations": [
+            { "date": "2023-06-01", "price": 40, "price_min": 30, "price_max": 50, "confidence": "community_estimate" },
+            { "date": "2024-06-01", "price": 62.5, "price_min": 50, "price_max": 75, "confidence": "community_estimate" },
+            { "date": "2025-06-01", "price": 87.5, "price_min": 75, "price_max": 100, "confidence": "community_estimate" },
+            { "date": "2026-12-19", "price": 115, "price_min": 100, "price_max": 130, "confidence": "community_estimate" }
+          ]
+        }
+      ]
+    }
+  }
+}

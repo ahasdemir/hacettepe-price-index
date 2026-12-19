@@ -1,0 +1,67 @@
+{
+  "metadata": {
+    "source_webtufe": "https://www.webtufe.com/ (/sepet-gezgini, /raporlar/2025-02 .. 2026-11, homepage Dec 2026 prelim)",
+    "source_tuik_weights": "TÜİK COICOP-2018 2026 TÜFE Ana Harcama Grupları Ağırlıkları (2025=100)",
+    "fetched_at": "2026-12-19"
+  },
+  "tuik_2026_weights": {
+    "gida_alkolsuz": 24.44,
+    "ulastirma": 16.62,
+    "konut": 11.40,
+    "lokanta_konaklama": 11.13,
+    "eglence_spor_kultur": 4.34,
+    "egitim": 2.02,
+    "covered_total": 69.95,
+    "excluded_groups": [
+      { "name": "Ev eşyası / Mobilya", "weight": 7.92 },
+      { "name": "Giyim ve ayakkabı", "weight": 7.90 },
+      { "name": "Bilgi ve iletişim", "weight": 3.10 },
+      { "name": "Sağlık", "weight": 2.79 },
+      { "name": "Alkollü içecekler ve tütün", "weight": 2.75 },
+      { "name": "Çeşitli mal ve hizmetler + Sigorta ve finansal hizmetler", "weight": 5.59 }
+    ]
+  },
+  "webtufe_monthly": [
+    { "period": "2025-02", "tuik_mom": 2.27, "wt_mom": 3.29, "tuik_yoy": null, "wt_yoy": null, "food_tuik_mom": 3.17, "food_tuik_yoy": 35.11, "food_wt_mom": 3.42, "food_wt_yoy": null },
+    { "period": "2025-03", "tuik_mom": 2.46, "wt_mom": 3.45, "tuik_yoy": null, "wt_yoy": null, "food_tuik_mom": 4.94, "food_tuik_yoy": 37.12, "food_wt_mom": 5.12, "food_wt_yoy": null },
+    { "period": "2025-04", "tuik_mom": 3.00, "wt_mom": 2.34, "tuik_yoy": null, "wt_yoy": null, "food_tuik_mom": 2.01, "food_tuik_yoy": 36.09, "food_wt_mom": 1.79, "food_wt_yoy": null },
+    { "period": "2025-05", "tuik_mom": 1.53, "wt_mom": 1.39, "tuik_yoy": null, "wt_yoy": null, "food_tuik_mom": -0.71, "food_tuik_yoy": 32.87, "food_wt_mom": -0.39, "food_wt_yoy": null },
+    { "period": "2025-06", "tuik_mom": 1.37, "wt_mom": 1.30, "tuik_yoy": null, "wt_yoy": null, "food_tuik_mom": -0.27, "food_tuik_yoy": 30.20, "food_wt_mom": -0.21, "food_wt_yoy": null },
+    { "period": "2025-07", "tuik_mom": 2.06, "wt_mom": 2.31, "tuik_yoy": null, "wt_yoy": null, "food_tuik_mom": 0.07, "food_tuik_yoy": 27.95, "food_wt_mom": 0.70, "food_wt_yoy": null },
+    { "period": "2025-08", "tuik_mom": 2.04, "wt_mom": 1.94, "tuik_yoy": null, "wt_yoy": null, "food_tuik_mom": 3.02, "food_tuik_yoy": 33.28, "food_wt_mom": 2.13, "food_wt_yoy": null },
+    { "period": "2025-09", "tuik_mom": 3.23, "wt_mom": 2.61, "tuik_yoy": 33.29, "wt_yoy": null, "food_tuik_mom": 4.62, "food_tuik_yoy": 36.06, "food_wt_mom": 2.87, "food_wt_yoy": null },
+    { "period": "2025-10", "tuik_mom": 2.55, "wt_mom": 3.09, "tuik_yoy": null, "wt_yoy": null, "food_tuik_mom": 3.41, "food_tuik_yoy": 34.87, "food_wt_mom": 4.21, "food_wt_yoy": null },
+    { "period": "2025-11", "tuik_mom": 0.87, "wt_mom": 1.14, "tuik_yoy": null, "wt_yoy": null, "food_tuik_mom": -0.69, "food_tuik_yoy": 27.44, "food_wt_mom": 1.50, "food_wt_yoy": null },
+    { "period": "2025-12", "tuik_mom": 0.89, "wt_mom": 1.03, "tuik_yoy": 30.89, "wt_yoy": 33.20, "food_tuik_mom": 1.99, "food_tuik_yoy": 28.31, "food_wt_mom": 1.58, "food_wt_yoy": null },
+    { "period": "2026-01", "tuik_mom": 4.84, "wt_mom": 5.14, "tuik_yoy": 30.65, "wt_yoy": 33.11, "food_tuik_mom": 6.59, "food_tuik_yoy": 31.69, "food_wt_mom": 6.73, "food_wt_yoy": 33.43 },
+    { "period": "2026-02", "tuik_mom": 2.96, "wt_mom": 3.20, "tuik_yoy": 31.53, "wt_yoy": 33.01, "food_tuik_mom": 6.89, "food_tuik_yoy": 36.44, "food_wt_mom": 6.99, "food_wt_yoy": 38.06 },
+    { "period": "2026-03", "tuik_mom": 1.94, "wt_mom": 2.47, "tuik_yoy": 30.87, "wt_yoy": 31.74, "food_tuik_mom": 1.80, "food_tuik_yoy": 32.36, "food_wt_mom": 3.05, "food_wt_yoy": 35.33 },
+    { "period": "2026-04", "tuik_mom": 4.18, "wt_mom": 3.32, "tuik_yoy": 32.37, "wt_yoy": 33.01, "food_tuik_mom": 3.70, "food_tuik_yoy": 34.55, "food_wt_mom": 3.33, "food_wt_yoy": 37.38 },
+    { "period": "2026-05", "tuik_mom": 1.71, "wt_mom": 1.54, "tuik_yoy": 32.61, "wt_yoy": 33.21, "food_tuik_mom": -0.48, "food_tuik_yoy": 34.86, "food_wt_mom": -0.90, "food_wt_yoy": 36.67 },
+    { "period": "2026-06", "tuik_mom": 0.99, "wt_mom": 0.92, "tuik_yoy": 32.11, "wt_yoy": 32.70, "food_tuik_mom": 0.17, "food_tuik_yoy": 35.45, "food_wt_mom": -0.57, "food_wt_yoy": 36.18 },
+    { "period": "2026-07", "tuik_mom": 1.78, "wt_mom": 1.95, "tuik_yoy": 31.75, "wt_yoy": 32.24, "food_tuik_mom": 1.61, "food_tuik_yoy": 37.53, "food_wt_mom": 0.41, "food_wt_yoy": 35.79 },
+    { "period": "2026-08", "tuik_mom": 1.84, "wt_mom": 2.04, "tuik_yoy": 31.51, "wt_yoy": 32.37, "food_tuik_mom": 0.22, "food_tuik_yoy": 33.79, "food_wt_mom": 0.48, "food_wt_yoy": 33.60 },
+    { "period": "2026-09", "tuik_mom": 1.84, "wt_mom": 2.29, "tuik_yoy": 29.73, "wt_yoy": 31.95, "food_tuik_mom": -0.20, "food_tuik_yoy": 27.62, "food_wt_mom": 2.37, "food_wt_yoy": 32.95 },
+    { "period": "2026-10", "tuik_mom": 2.58, "wt_mom": 2.63, "tuik_yoy": 29.77, "wt_yoy": 31.36, "food_tuik_mom": 3.50, "food_tuik_yoy": 27.73, "food_wt_mom": 3.10, "food_wt_yoy": 31.53 },
+    { "period": "2026-11", "tuik_mom": 1.11, "wt_mom": 1.12, "tuik_yoy": 30.08, "wt_yoy": 31.34, "food_tuik_mom": 2.24, "food_tuik_yoy": 31.50, "food_wt_mom": 1.91, "food_wt_yoy": 32.06 },
+    { "period": "2026-12", "tuik_mom": null, "wt_mom": 0.60, "tuik_yoy": null, "wt_yoy": 30.78, "food_tuik_mom": null, "food_tuik_yoy": null, "food_wt_mom": 2.63, "food_wt_yoy": 33.43, "prelim": true }
+  ],
+  "webtufe_food_subgroups_dec_2026": [
+    { "name": "Et (taze, soğutulmuş, dondurulmuş)", "weight": 4.1, "mom": 2.88, "yoy": 37.87, "yoy_contrib": 1.57 },
+    { "name": "Ekmek ve unlu mamuller", "weight": 3.8, "mom": 2.26, "yoy": 31.76, "yoy_contrib": 1.22 },
+    { "name": "Peynir", "weight": 1.6, "mom": 3.60, "yoy": 40.04, "yoy_contrib": 0.63 },
+    { "name": "Meyvesi yenen taze sebzeler (domates, biber, salatalık)", "weight": 1.4, "mom": 7.39, "yoy": 102.06, "yoy_contrib": 1.42 },
+    { "name": "Bitkisel sıvı yağlar", "weight": 1.0, "mom": -0.93, "yoy": 14.52, "yoy_contrib": 0.15 },
+    { "name": "Çay ve bitkisel içecekler", "weight": 0.7, "mom": 2.21, "yoy": 45.71, "yoy_contrib": 0.34 },
+    { "name": "Çiğ ve tam yağlı süt", "weight": 0.6, "mom": 3.74, "yoy": 40.73, "yoy_contrib": 0.25 },
+    { "name": "Yumurtalar", "weight": 0.6, "mom": 1.36, "yoy": 16.48, "yoy_contrib": 0.10 },
+    { "name": "Maden ve kaynak suları", "weight": 0.6, "mom": 0.72, "yoy": 36.87, "yoy_contrib": 0.23 },
+    { "name": "Yoğurt ve benzeri ürünler", "weight": 0.5, "mom": 7.14, "yoy": 44.76, "yoy_contrib": 0.23 },
+    { "name": "Tahıllar (pirinç, bulgur vb.)", "weight": 0.5, "mom": 2.23, "yoy": 18.65, "yoy_contrib": 0.09 },
+    { "name": "Tahıl unları", "weight": 0.4, "mom": 7.85, "yoy": 29.08, "yoy_contrib": 0.11 },
+    { "name": "Şeker", "weight": 0.4, "mom": 1.64, "yoy": 26.76, "yoy_contrib": 0.10 },
+    { "name": "Kahve", "weight": 0.3, "mom": -2.86, "yoy": 21.39, "yoy_contrib": 0.08 },
+    { "name": "Makarna, erişte, kuskus", "weight": 0.2, "mom": 2.26, "yoy": 36.00, "yoy_contrib": 0.08 },
+    { "name": "Kuru baklagiller", "weight": 0.2, "mom": 0.22, "yoy": 17.32, "yoy_contrib": 0.04 }
+  ]
+}
