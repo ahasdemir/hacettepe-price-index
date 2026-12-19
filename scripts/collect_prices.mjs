@@ -465,7 +465,216 @@ async function collectCatiAcikBufe() {
 }
 
 // ---------------------------------------------------------------------------
-// Source 3: Hacettepe SKSDB & HacettepeAtletik (PDF tariff change detector)
+// Source 3: Atatepe Cafe — FineDine Live QR Menu
+// (https://qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab)
+// ---------------------------------------------------------------------------
+
+const ATATEPE_MENU_ID = '611e6a2a4559c2001720b5ab';
+const ATATEPE_MENU_URL = `https://qr.finedinemenu.com/atatepe-or-cafe/menu/${ATATEPE_MENU_ID}`;
+
+const ATATEPE_TRACKED_ITEMS = [
+  { key: 'mercimek_corbasi', id: '64df2d304b168d001483f0e3', nameRe: /^mercimek\s+[çc]orba/i, unit: 'TRY/kase' },
+  { key: 'ev_yemegi_tavuk_sote_200g', id: '62446a107a784a0015912b3d', nameRe: /^tavuk\s+sote$/i, unit: 'TRY/200g' },
+  { key: 'pilav_ustu_kurufasulye', id: '62760a0ed78afb00158b5679', nameRe: /pilav\s+[üu]st[üu]\s+kuru/i, unit: 'TRY/tabak' },
+  { key: 'pilav_ustu_tavuk', id: '6229c13d2be06800154f55b8', nameRe: /^pilav\s+[üu]st[üu]\s+tavuk$/i, unit: 'TRY/tabak' },
+  { key: 'hacettepe_crossfit_menu', id: '68b6e4c9bf77ed6a4d836cdf', nameRe: /hacettepe\s+crossfit/i, unit: 'TRY/menü' },
+  { key: 'izgara_tavuk_gogus_200g', id: '68b6e731bd5137d5741bc93a', nameRe: /^izgara\s+tavuk\s+g[öo][ğg][üu]s$/i, unit: 'TRY/200g' },
+  { key: 'tavuk_burger', id: '63dbb738b1643600153a84a5', nameRe: /^tavuk\s+burger$/i, unit: 'TRY/porsiyon' },
+  { key: 'atatepe_hamburger', id: '611fa5f8e6f6140015676d98', nameRe: /^atatepe\s+hamburger$/i, unit: 'TRY/porsiyon' },
+  { key: 'margarita_pizza', id: '6124b4a0ae904600151e46e6', nameRe: /^margarita\s+pizza$/i, unit: 'TRY/adet' },
+  { key: 'lahmacun', id: '6125055ab1ea220015c62e36', nameRe: /^lahmacun/i, unit: 'TRY/adet' },
+  { key: 'kasarli_tost', id: '61250407b1ea220015c62daa', nameRe: /^ka[şs]arl[ıi]\s+tost$/i, unit: 'TRY/adet' },
+  { key: 'sandvic_kasarli_tost', id: '6356c2295b28570015431100', nameRe: /sandvi[çc]\s+ekme[ğg]inde\s+ka[şs]arl[ıi]\s+tost/i, unit: 'TRY/adet' },
+  { key: 'costa_filtre_kahve', id: '611fad2ae6f6140015677ec1', nameRe: /^filter\s+coffee/i, unit: 'TRY/fincan' },
+  { key: 'costa_caffe_latte', id: '611fad3fe6f6140015677ed0', nameRe: /^caff[eé]\s+latte/i, unit: 'TRY/fincan' },
+  { key: 'turk_kahvesi', id: '611fac3be6f6140015677d96', nameRe: /^t[üu]rk\s+kahvesi$/i, unit: 'TRY/fincan' },
+  { key: 'double_cay', id: '611faff6e6f614001567808f', nameRe: /^double\s+[çc]ay$/i, unit: 'TRY/bardak' },
+  { key: 'su_500ml', id: '611faa3ae6f6140015677cff', nameRe: /^su\s+0\.?5\s*lt$/i, unit: 'TRY/0.5L' },
+];
+
+function computeMedian(values) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const med = sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+  return Math.round(med * 100) / 100;
+}
+
+function extractFineDineFlatList(html, menuId) {
+  const chunks = [];
+  const re = /self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g;
+  let match;
+  while ((match = re.exec(html)) !== null) {
+    try {
+      chunks.push(JSON.parse(`"${match[1]}"`));
+    } catch {
+      // Ignore malformed chunk
+    }
+  }
+  const joined = chunks.join('');
+  const lines = joined.split('\n');
+  const targetLine = lines.find((line) => line.includes('flatListState') && line.includes(menuId));
+  if (!targetLine) return null;
+
+  const colonIdx = targetLine.indexOf(':');
+  if (colonIdx < 0) return null;
+
+  let parsed;
+  try {
+    parsed = JSON.parse(targetLine.slice(colonIdx + 1));
+  } catch {
+    return null;
+  }
+
+  // Locate flatListState recursively so Next.js tree depth changes don't break parsing
+  function findFlatList(node) {
+    if (!node || typeof node !== 'object') return null;
+    if (node.flatListState && node.flatListState[menuId]?.data) {
+      return node.flatListState[menuId].data;
+    }
+    if (Array.isArray(node)) {
+      for (const el of node) {
+        const found = findFlatList(el);
+        if (found) return found;
+      }
+      return null;
+    }
+    for (const val of Object.values(node)) {
+      const found = findFlatList(val);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  return findFlatList(parsed);
+}
+
+async function collectAtatepeCafe() {
+  const res = await fetchResource(ATATEPE_MENU_URL);
+
+  if (res.blocked) {
+    return {
+      status: 'blocked',
+      data: { url: res.finalUrl, http_status: res.status, reason: res.error },
+    };
+  }
+
+  if (!res.ok) {
+    return {
+      status: 'error',
+      data: { url: ATATEPE_MENU_URL, http_status: res.status, error: res.error },
+    };
+  }
+
+  const dataMap = extractFineDineFlatList(res.text, ATATEPE_MENU_ID);
+  if (!dataMap || !Array.isArray(dataMap[ATATEPE_MENU_ID])) {
+    return {
+      status: 'partial',
+      data: {
+        url: res.finalUrl,
+        http_status: res.status,
+        page_title: extractTitle(res.text),
+        note: 'FineDine page reachable but flatListState menu payload was not found.',
+      },
+    };
+  }
+
+  const rootNodes = dataMap[ATATEPE_MENU_ID];
+  const allItems = [];
+  const categorySummary = [];
+
+  for (const cat of rootNodes) {
+    const children = dataMap[cat._id];
+    if (!Array.isArray(children) || children.length === 0) continue;
+    const categoryName = (cat.name?.tr || cat.name?.en || '').replace(/\s+/g, ' ').trim();
+    const catPrices = [];
+
+    const collectChildren = (nodes) => {
+      for (const node of nodes) {
+        const subChildren = dataMap[node._id];
+        if (Array.isArray(subChildren) && subChildren.length > 0) {
+          collectChildren(subChildren);
+          continue;
+        }
+        if (node.type !== 'item' || node.published === false) continue;
+        const itemName = (node.name?.tr || node.name?.en || '').replace(/\s+/g, ' ').trim();
+        const prices = Array.isArray(node.prices)
+          ? node.prices
+              .map((p) => ({
+                value: typeof p?.value === 'number' ? p.value : parseTurkishNumber(p?.value),
+                definition: (p?.definition?.tr || p?.definition?.en || '').trim() || null,
+              }))
+              .filter((p) => p.value !== null && p.value > 0)
+          : [];
+
+        if (!itemName || prices.length === 0) continue;
+        const basePrice = prices[0].value;
+        catPrices.push(basePrice);
+        allItems.push({
+          id: node._id,
+          category: categoryName,
+          name: itemName,
+          price_try: basePrice,
+          all_prices: prices,
+          available: node.is_available !== false && !node.soldout,
+        });
+      }
+    };
+
+    collectChildren(children);
+    if (catPrices.length > 0) {
+      const mean = Math.round((catPrices.reduce((a, b) => a + b, 0) / catPrices.length) * 100) / 100;
+      categorySummary.push({
+        category: categoryName,
+        item_count: catPrices.length,
+        median_try: computeMedian(catPrices),
+        mean_try: mean,
+      });
+    }
+  }
+
+  const byId = new Map(allItems.map((it) => [it.id, it]));
+  const trackedItems = {};
+  let trackedMatched = 0;
+
+  for (const spec of ATATEPE_TRACKED_ITEMS) {
+    const found = byId.get(spec.id) || allItems.find((it) => spec.nameRe.test(it.name));
+    if (found) {
+      trackedMatched += 1;
+      trackedItems[spec.key] = {
+        id: found.id,
+        name: found.name,
+        category: found.category,
+        price_try: found.price_try,
+        unit: spec.unit,
+        available: found.available,
+        ...(found.all_prices.length > 1
+          ? { variants: found.all_prices.slice(0, 4).map((p) => ({ value: p.value, label: p.definition })) }
+          : {}),
+      };
+    }
+  }
+
+  const allBasePrices = allItems.map((it) => it.price_try);
+  return {
+    status: allItems.length > 0 && trackedMatched > 0 ? 'ok' : 'partial',
+    data: {
+      url: res.finalUrl,
+      http_status: res.status,
+      menu_id: ATATEPE_MENU_ID,
+      total_categories: categorySummary.length,
+      total_priced_items: allItems.length,
+      overall_median_try: computeMedian(allBasePrices),
+      tracked_matched: trackedMatched,
+      tracked_total: ATATEPE_TRACKED_ITEMS.length,
+      tracked_items: trackedItems,
+      category_summary: categorySummary,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Source 4: Hacettepe SKSDB & HacettepeAtletik (PDF tariff change detector)
 // ---------------------------------------------------------------------------
 
 function extractPdfLinks(html, baseUrl) {
@@ -905,6 +1114,7 @@ async function main() {
   const collectors = [
     ['webtufe', collectWebTufe],
     ['cati_acik_bufe', collectCatiAcikBufe],
+    ['atatepe_cafe', collectAtatepeCafe],
     ['hacettepe_sksdb', collectHacettepeSksdb],
     ['ofisgross', collectOfisgross],
     ['sok_market', collectSokMarket],

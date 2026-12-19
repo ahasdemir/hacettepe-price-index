@@ -113,7 +113,7 @@ npm run preview
 - **Tek hesaplama kaynağı:** Tüm endeks değerleri, aylık/yıllık değişimler ve grup bazlı puan katkıları `src/data/indexEngine.ts` içindeki saf fonksiyonlarla doğrudan `data/*.json` dosyalarından hesaplanır; arayüzde sabitlenmiş (hardcoded) grafik sayısı yoktur.
 - **Basamak tarife yaklaşımı:** Resmi yurt, KYK, yemekhane, EGO, dolmuş ve Hacettepe Atletik tarifeleri yürürlük tarihlerinden bir sonraki zamma kadar sabit taşınan basamak seriler (`step`) olarak modellenir.
 - **Katkıların tam toplamı:** Her harcama grubunun yıllık enflasyona puan katkısı Laspeyres toplam formülüyle hesaplanır; 9 grubun katkıları toplamı manşet yıllık enflasyona eşittir.
-- **2026 baz serilerinin ayrımı:** Geçmiş 3 yıllık arşivi bulunmayan kampüs içi işletmeler (*Atatepe Yurdu*, *Parlar Kız Öğrenci Evi*, *Çatı Açık Büfe*, *Pilavita*, *Queen’s Burger*, *HÜ-TÖMER*) 2023 geriye dönük endeksini bozmamak için endeks dışında **2026 Baz (T0)** olarak Sepet Gezgini’nde sunulur.
+- **2026 baz serilerinin ayrımı:** Geçmiş 3 yıllık arşivi bulunmayan kampüs içi işletmeler (*Atatepe Yurdu*, *Parlar Kız Öğrenci Evi*, *Atatepe Cafe*, *Çatı Açık Büfe*, *Pilavita*, *Queen’s Burger*, *HÜ-TÖMER*) 2023 geriye dönük endeksini bozmamak için endeks dışında **2026 Baz (T0)** olarak Sepet Gezgini’nde sunulur.
 - **Doğrudan yazdırılabilir rapor:** Üst bardaki **Yazdır / PDF** düğmesiyle navigasyon ve filtre kromu gizlenerek temiz PDF çıktısı alınabilir.
 
 ---
@@ -121,7 +121,7 @@ npm run preview
 ## Veri kısıtları ve şeffaflık notları
 
 - **Kapsam dışı TÜİK grupları (%16,30):** Ev eşyası/mobilya (%7,92), sağlık (%2,79) ile sigorta/çeşitli mal ve hizmetler (%5,59) kampüse özgü doğrudan tarife bulunmadığı için hariç tutulmuştur.
-- **Otomatik veri toplama (GitHub Actions):** `.github/workflows/update-prices.yml` her Pazartesi ve Perşembe 07:00 UTC’de (veya manuel `workflow_dispatch` ile) `npm run collect` komutunu çalıştırarak Web TÜFE, Çatı Açık Büfe, Hacettepe SKSDB/Atletik PDF’leri, Ofiss Kırtasiye ve ŞOK Market kaynaklarından anlık görüntüleri `data/automated_snapshots.json` dosyasına ekler ve değişiklik varsa otomatik commit eder.
+- **Otomatik veri toplama (GitHub Actions):** `.github/workflows/update-prices.yml` her Pazartesi ve Perşembe 07:00 UTC’de (veya manuel `workflow_dispatch` ile) `npm run collect` komutunu çalıştırarak Web TÜFE, Atatepe Cafe (FineDine QR menüsü — 29 kategori / 406 ürün), Çatı Açık Büfe, Hacettepe SKSDB/Atletik PDF’leri, Ofiss Kırtasiye ve ŞOK Market kaynaklarından anlık görüntüleri `data/automated_snapshots.json` dosyasına ekler ve değişiklik varsa otomatik commit eder.
 - **ŞOK Market geçmiş arşivi:** Ne `sokmarket.com.tr` ne de TÜBİTAK `marketfiyati.org.tr` kamuya açık tarihsel fiyat arşivi (time-series API) sunmaktadır. Doğrulanmış aktüel katalog noktaları (`okatalog.com`, `akakce.com`, Ocak 2023 fiyat sabitleme) arasındaki boş aylar Web TÜFE Gıda aylık serisiyle zincirlenmiştir.
 - **Özel kampüs yurtları (Atatepe & Parlar):** İki kurum da web sitelerinde ücret tablosu yayınlamamaktadır. Veri setindeki tutarlar `r/Hacettepe` ve `r/UniversityTR` üzerindeki tarihli öğrenci paylaşımlarından derlenmiştir (`community_reported`); 2022–2023 ve 2023–2024 yılları için doğrulanabilir kayıt bulunmadığından tahmini değer uydurulmamıştır.
 - **Fakülte kantinleri ve otomatlar:** SKSDB yalnızca merkezi yemekhane ücretlerini yayınlar; fakülte kantinleri ve otomatlar için resmi tavan fiyat listesi web’de bulunmadığından kantin serisi `community_estimate` etiketiyle işaretlenmiştir.

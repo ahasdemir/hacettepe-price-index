@@ -9,6 +9,7 @@
 
 | İşletme / Kurum | Konum | Güncel Online Menü | 1–3 Yıllık Geçmiş Arşiv | Kaynak / Platform |
 |---|---|---:|---:|---|
+| **Atatepe Cafe** | Atatepe Yaşam Merkezi | ✅ Resmi QR Menü (406 ürün) | 🔄 Cron takibi başladı | `qr.finedinemenu.com/atatepe-or-cafe/...` |
 | **Çatı Açık Büfe (Parlar)** | Parlar Yurdu Girişi | ✅ Resmi site | ❌ Yok | `caticafe.com` |
 | **Pilavita (Hacettepe)** | City Center AVM 32/2 | ✅ QR Menü + YS/MY | ❌ Yok | `qrdos.tr`, Yemeksepeti, Migros Yemek |
 | **CoffeeLAB** | Beytepe 1596. Cad. 27/9 | ✅ YS + menü siteleri | ⚠️ Kısmi (2024–26) | Yemeksepeti, `menufiyati.com.tr` |
@@ -20,7 +21,19 @@
 
 ---
 
-## 1. Parlar'ın Menü Fiyatları — Çatı Açık Büfe (Parlar Yurdu Girişi)
+## 1. Atatepe Cafe — Resmi FineDine QR Menüsü (29 Kategori, 406 Ürün)
+*Kaynak: `https://qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab` — **19 Aralık 2026 canlı çekim** (`scripts/collect_prices.mjs` üzerinden GitHub Actions cron ile haftada 2 kez otomatik takip edilir)*
+- **Ev Yemekleri & Çorba (11:00–21:30):** Mercimek / Mısır Çorbası **100 TL** · Pirinç Pilavı / Tavuk Sote / Nohut / Kuru Fasulye / Taze Fasulye **140 TL (200 g)** / **210 TL (300 g)** / **280 TL (400 g)** *(70 TL / 100 g)*
+- **Pilav Üstü Menüler:** Kuru Fasulye / Nohut / Yeşil Fasulye **240 TL** · Tavuk **250 TL** · Tavuk Sote **270 TL** · Piliç Çevirme **280 TL** · Kavurma Et **590 TL**
+- **Sporcu Menüleri:** Izgara Tavuk Göğüs (200 g) **170 TL** · Tavuk Izgara Sporcu Menü (150 g) **300 TL** · Hindi Izgara Sporcu Menü (150 g) **350 TL** · **Hacettepe Crossfit Menü 360 TL**
+- **Burgerler (Homemade):** Tavuk Burger **270 TL** · Fingers Burger **300 TL** · **Atatepe Hamburger 370 TL** · Cheeseburger **400 TL** · Double Hamburger **600 TL**
+- **Pizza, Pide & Lahmacun:** Lahmacun **195 TL** · Tavuklu Pide **240 TL** · Kaşarlı Pide **250 TL** · Kıymalı Pide **330 TL** · **Margarita Pizza 330 TL** · Sucuklu Pizza **400 TL**
+- **Kahvaltı, Tost & Gözleme:** Sandviç Ekmeğinde Kaşarlı Tost **150 TL** · **Kaşarlı Tost 230 TL** · Karışık Tost **280 TL** · Patatesli/Ispanaklı Gözleme **260 TL** · Menemen Kahvaltı **300 TL**
+- **Costa Coffee & İçecekler:** Su 0,5 L **20 TL** · Küçük Ayran **35 TL** · Double Çay **60 TL** · Coca-Cola **75 TL** · Türk Kahvesi **80 TL** · **Filtre Kahve 150 TL** · Americano **190 TL** · Caffé Latte **225 TL**
+
+---
+
+## 2. Parlar'ın Menü Fiyatları — Çatı Açık Büfe (Parlar Yurdu Girişi)
 *Kaynak: `caticafe.com` (Resmi gram usulü fiyatlandırma — dijital terazi tartımı)*
 - **Açık Büfe Yemek (11:25–20:30):** **67,50 TL / 100 g** *(400–500 g ortalama tabak ≈ 270–337,50 TL)*
 - **Açık Büfe Brunch / Kahvaltı (07:45–11:10):** **70,50 TL / 100 g**
@@ -28,7 +41,7 @@
 
 ---
 
-## 2. Pilavita (Hacettepe City Center AVM 32/2)
+## 3. Pilavita (Hacettepe City Center AVM 32/2)
 *Kaynak: `qrdos.tr` (QR Menü), Yemeksepeti, Migros Yemek — Aralık 2026 güncel:*
 - **Nohutlu Pilav (250–300 g):** 336 – 375 TL
 - **Tavuklu / Tiftik Tavuklu Pilav:** 390 – 490 TL
@@ -41,7 +54,7 @@
 
 ---
 
-## 3. "Juicy / Cusy Burger" (BAM & City Center) Kontrolü
+## 4. "Juicy / Cusy Burger" (BAM & City Center) Kontrolü
 - İnternette **Juicy Burger** veya **Cusy Burger** adıyla Hacettepe BAM ve City Center'da iki şubesi bulunan ayrı bir işletme kaydı veya online menü bulunamamıştır.
 - Kampüs içindeki en yakın burger eşleşmeleri:
   1. **Queen's Burger (Hacettepe BAM — Yemeksepeti / TGO Yemek, Ara 2026):**
@@ -55,7 +68,7 @@
 
 ---
 
-## 4. Kampüs Kahve Zincirleri: CoffeeLAB, Coffy ve Mackbear
+## 5. Kampüs Kahve Zincirleri: CoffeeLAB, Coffy ve Mackbear
 
 ### CoffeeLAB (Hacettepe Beytepe)
 - **Geçmiş seyir:** 2024 başı/ortası temel kahveler ~**50–70 TL** → 2024 sonu **100+ TL** → 2025 Americano/Filtre **150–180 TL**, Latte **180–220 TL**
@@ -70,7 +83,7 @@
 
 ---
 
-## 5. Hacettepe Kantin Fiyatları & SKSDB Kontrolü
+## 6. Hacettepe Kantin Fiyatları & SKSDB Kontrolü
 - **Resmi SKSDB Yayını:** `sksdb.hacettepe.edu.tr` üzerinde **fakülte kantinlerinin ürün bazlı tavan fiyat listesi yayınlanmamaktadır.** SKSDB yalnızca **merkezi yemekhane / kafeterya öğün ücretlerini** resmi olarak yayınlar:
   - Ağu 2023: Kahvaltı 12 TL / Yemek 15 TL
   - Şub 2025: Kahvaltı 28 TL / Yemek 35 TL *(Misafir kahvaltı 95 TL, misafir yemek 150 TL)*
@@ -86,7 +99,7 @@
 
 ---
 
-## 6. Hacettepe Otomat Fiyatları
+## 7. Hacettepe Otomat Fiyatları
 - **Resmi Liste Yok:** Kampüs içindeki çay/kahve/atıştırmalık otomatları 2886 sayılı kanun kapsamında özel firmalara ihale ile kiraya verildiği için `hacettepe.edu.tr` veya `sksdb.hacettepe.edu.tr` üzerinde ürün bazlı otomat fiyat listesi yayınlanmamaktadır.
 - **H2O Ücretsiz Su Projesi:** Üniversite, kütüphaneler, fakülteler ve yurtlara yerleştirilen arıtmalı su dağıtım ünitelerinden soğuk ve sıcak içme suyunu **ücretsiz (0 TL)** sağlamaktadır.
 - **Öneri (Tantuni Endeksi modeli):** Kantin (çay/tost) ve otomat (çay/kahve/su) kalemleri için kampüste haftalık/aylık 1 dakikalık fotoğraf/fiş kaydı tutmak, ileride Türkiye'nin tek gerçek "Hacettepe Kantin & Otomat Enflasyonu" serisini oluşturacaktır.

@@ -211,13 +211,14 @@ export function MethodologySection({
             </li>
             <li>
               <strong className="text-[#FDF5F1]">2026 Baz Gözlemleri:</strong> Atatepe & Parlar,
-              Çatı Açık Büfe, Pilavita, Queen’s Burger ve HÜ-TÖMER 2026 baz noktası
+              Atatepe Cafe (FineDine QR), Çatı Açık Büfe, Pilavita, Queen’s Burger ve HÜ-TÖMER 2026 baz noktası
               olarak Sepet Gezgini’nde yer alır ancak 2023 geriye dönük endeksini bozmaz.
             </li>
             <li>
               <strong className="text-[#FDF5F1]">Otomatik Güncelleme (GitHub Actions):</strong>{' '}
-              Haftada iki kez çalışan cron işiyle Web TÜFE, Çatı Açık Büfe, Hacettepe SKSDB/Atletik
-              PDF’leri, Ofiss Kırtasiye ve ŞOK Market kontrolleri otomatik olarak arşivlenir.
+              Haftada iki kez çalışan cron işiyle Web TÜFE, Atatepe Cafe (406 ürün / FineDine QR),
+              Çatı Açık Büfe, Hacettepe SKSDB/Atletik PDF’leri, Ofiss Kırtasiye ve ŞOK Market kontrolleri
+              otomatik olarak arşivlenir.
             </li>
           </ul>
         </div>

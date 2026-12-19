@@ -866,6 +866,69 @@
           "observations": [
             { "date": "2026-12-19", "price": 385, "price_min": 360, "price_max": 410, "confidence": "verified", "note": "Tavuk Burger Menü 350-400 TL; Cheese Burger Menü 400-500 TL; Queen's/Tandır Menü 490-560 TL; 3'lü Classic 860-1.080 TL. (Not: İnternette 'Juicy/Cusy Burger' adıyla Hacettepe BAM+City şubesi kaydı bulunamamıştır; BAM'daki burgerci eşleşmeleri Queen's Burger ve qrdos.tr'deki Bam Burger'dir.)" }
           ]
+        },
+        {
+          "id": "atatepe_ev_yemegi_200g",
+          "name": "Atatepe Cafe - Ev Yemekleri (200 g: Tavuk Sote / Nohut / Kuru Fasulye / Pilav)",
+          "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
+          "unit": "TRY/200g",
+          "observations": [
+            { "date": "2026-12-19", "price": 140, "confidence": "verified", "note": "Resmi FineDine QR menü (29 kategori, 406 ürün). 200 g 140 TL / 300 g 210 TL / 400 g 280 TL (70 TL/100 g). Mercimek Çorbası 100 TL." }
+          ]
+        },
+        {
+          "id": "atatepe_pilav_ustu_tavuk",
+          "name": "Atatepe Cafe - Pilav Üstü Tavuk",
+          "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
+          "unit": "TRY/tabak",
+          "observations": [
+            { "date": "2026-12-19", "price": 250, "confidence": "verified", "note": "Pilav Üstü Kuru Fasulye/Nohut/Yeşil Fasulye 240 TL; Pilav Üstü Tavuk Sote 270 TL; Piliç Çevirme 280 TL; Kavurma Et 590 TL." }
+          ]
+        },
+        {
+          "id": "atatepe_crossfit_menu",
+          "name": "Atatepe Cafe - Hacettepe Crossfit Sporcu Menü",
+          "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
+          "unit": "TRY/menü",
+          "observations": [
+            { "date": "2026-12-19", "price": 360, "confidence": "verified", "note": "Izgara Tavuk Göğüs 200 g 170 TL; Tavuk Izgara Sporcu Menü (150 g) 300 TL; Hindi Izgara Sporcu Menü (150 g) 350 TL." }
+          ]
+        },
+        {
+          "id": "atatepe_hamburger",
+          "name": "Atatepe Cafe - Atatepe Hamburger (Homemade)",
+          "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
+          "unit": "TRY/porsiyon",
+          "observations": [
+            { "date": "2026-12-19", "price": 370, "confidence": "verified", "note": "Tavuk Burger 270 TL; Cheeseburger 400 TL; Double Atatepe Hamburger 600 TL; İkili Hamburger Seti (+1L Kola) 699 TL." }
+          ]
+        },
+        {
+          "id": "atatepe_margarita_pizza",
+          "name": "Atatepe Cafe - Margarita Pizza (El Açması)",
+          "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
+          "unit": "TRY/adet",
+          "observations": [
+            { "date": "2026-12-19", "price": 330, "confidence": "verified", "note": "Lahmacun 195 TL; Kaşarlı Pide 250 TL; Kıymalı Pide 330 TL; Sucuklu Pizza 400 TL; Ekonomik İkili Pizza Seti 599 TL." }
+          ]
+        },
+        {
+          "id": "atatepe_kasarli_tost",
+          "name": "Atatepe Cafe - Kaşarlı Tost",
+          "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
+          "unit": "TRY/adet",
+          "observations": [
+            { "date": "2026-12-19", "price": 230, "confidence": "verified", "note": "Sandviç Ekmeğinde Kaşarlı Tost 150 TL; Sucuklu Kaşarlı Tost 250 TL; Karışık Tost 280 TL; Patatesli Gözleme 260 TL; Menemen Kahvaltı 300 TL." }
+          ]
+        },
+        {
+          "id": "atatepe_costa_filtre_kahve",
+          "name": "Atatepe Cafe (Costa Coffee) - Filtre Kahve",
+          "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
+          "unit": "TRY/fincan",
+          "observations": [
+            { "date": "2026-12-19", "price": 150, "confidence": "verified", "note": "Türk Kahvesi 80 TL; Espresso 120 TL; Caffé Americano 190 TL; Caffé Latte / Cappuccino 225 TL; Double Çay 60 TL; Su 0,5 L 20 TL; Küçük Ayran 35 TL; Kola 75 TL." }
+          ]
         }
       ]
     },
