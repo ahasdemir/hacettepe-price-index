@@ -11,6 +11,7 @@ import type {
   WeightProfileId,
 } from '../types';
 import { formatPeriodShort } from '../utils/format';
+import { CALIBRATION_WEIGHT_BY_GROUP } from './academicCalibration';
 
 // 48 monthly periods: 2023-01 .. 2026-12
 export const PERIODS: string[] = (() => {
@@ -1339,7 +1340,7 @@ const GROUP_CONFIG: Array<{
     description:
       'Öncelikli olarak Beytepe kampüs içi ŞOK Market temel ürün gözlemleri; boş aylar ve taze gıda alt grupları Web TÜFE Gıda Endeksi ile tamamlanır.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.gida_alkolsuz, // 24.44
-    studentBudgetWeight: 20.0,
+    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.gida, // 17.93 (Cengiz & Saruç, 2023)
   },
   {
     id: 'ulastirma',
@@ -1351,7 +1352,7 @@ const GROUP_CONFIG: Array<{
     description:
       'Ankara EGO aylık sınırsız öğrenci abonmanı, öğrenci/tam tek biniş, Ankara dolmuş tarifeleri ile Hacettepe araç tanıtım pulu ve Sıhhiye otopark ücretleri.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.ulastirma, // 16.62
-    studentBudgetWeight: 10.5,
+    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.ulastirma, // 9.95 (Cengiz & Saruç, 2023)
   },
   {
     id: 'barinma',
@@ -1363,7 +1364,7 @@ const GROUP_CONFIG: Array<{
     description:
       'Hacettepe Beytepe ve Sıhhiye Yurtları, Öğrenci Evleri, Konukevleri, KYK tarifeleri ile BETAM Sahibindex ve Endeksa/Emlakjet Beytepe–Yaşamkent–Koru–Çayyolu–Bilkent–Yapracık kiralık konut endeksleri.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.konut, // 11.40
-    studentBudgetWeight: 31.0,
+    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.barinma, // 29.46 (Cengiz & Saruç, 2023)
   },
   {
     id: 'yemekhane_kafe',
@@ -1375,7 +1376,7 @@ const GROUP_CONFIG: Array<{
     description:
       'Hacettepe Merkez Yemekhane (2021–2026 tüm zamlar), fakülte kantini çay/tost, CoffeeLAB ve Coffy BAM ile 2026 bazlı Atatepe Cafe (FineDine QR), Çatı Açık Büfe, Pilavita ve BAM işletmeleri.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.lokanta_konaklama, // 11.13
-    studentBudgetWeight: 18.0,
+    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.yemekhane_kafe, // 15.96 (Cengiz & Saruç, 2023)
   },
   {
     id: 'giyim',
@@ -1387,7 +1388,7 @@ const GROUP_CONFIG: Array<{
     description:
       'Kampüste giyim mağazası bulunmadığından doğrudan webtufe.com Giyim ve Ayakkabı serisi (Şub 2025 – Ara 2026) ve TÜİK 2023–2024 resmi geri zinciri kullanılır.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.giyim_ayakkabi, // 7.90
-    studentBudgetWeight: 5.5,
+    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.giyim, // 10.29 (Cengiz & Saruç, 2023)
   },
   {
     id: 'spor_kultur',
@@ -1399,7 +1400,7 @@ const GROUP_CONFIG: Array<{
     description:
       'Hacettepe Atletik (Beytepe Olimpik Yüzme Havuzu ve Fitness Merkezi öğrenci paketleri) ve kütüphane kullanım tarifeleri.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.eglence_spor_kultur, // 4.34
-    studentBudgetWeight: 4.0,
+    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.spor_kultur, // 2.52 (Cengiz & Saruç, 2023)
   },
   {
     id: 'bilgi_iletisim',
@@ -1411,7 +1412,7 @@ const GROUP_CONFIG: Array<{
     description:
       'Öğrenci odaklı Turkcell GNÇ, Vodafone FreeZone ve Türk Telekom Selfy mobil paketleri, TurkNet tek fiyat ev/yurt interneti, BTK TKÜ ve Web TÜFE İletişim serisi.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.bilgi_iletisim, // 3.10
-    studentBudgetWeight: 4.0,
+    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.bilgi_iletisim, // 2.87 (Cengiz & Saruç, 2023)
   },
   {
     id: 'alkol_tutun',
@@ -1423,7 +1424,7 @@ const GROUP_CONFIG: Array<{
     description:
       'Philip Morris / JTI / BAT sigara, 50 cl Efes Pilsen & Tuborg Gold bira ve 70 cl Yeni Rakı resmi ÖTV zam tarihçeleri ile Web TÜFE Alkol-Tütün serisi.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.alkol_tutun, // 2.75
-    studentBudgetWeight: 3.5,
+    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.alkol_tutun, // 6.01 (Cengiz & Saruç, 2023)
   },
   {
     id: 'egitim_kampus',
@@ -1435,7 +1436,7 @@ const GROUP_CONFIG: Array<{
     description:
       'Resmî Gazete 2022–2026 devlet üniversitesi katkı payı kararları, Hacettepe Sosyal Bilimler Enstitüsü 2023–2026 tezsiz yüksek lisans kredi/paket tarifeleri ve HÜ-TÖMER.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.egitim, // 2.02
-    studentBudgetWeight: 3.5,
+    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.egitim_kampus, // 5.01 (Cengiz & Saruç, 2023)
   },
 ];
 

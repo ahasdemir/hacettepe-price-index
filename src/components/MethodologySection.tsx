@@ -1,4 +1,5 @@
-import { MoveHorizontal } from 'lucide-react';
+import { BookOpen, MoveHorizontal } from 'lucide-react';
+import { ACADEMIC_CALIBRATION_META } from '../data/academicCalibration';
 import {
   COVERED_TUIK_WEIGHT_TOTAL,
   EXCLUDED_TUIK_GROUPS,
@@ -9,6 +10,7 @@ import { confidenceBadgeMeta, formatNumber, formatPct } from '../utils/format';
 interface MethodologySectionProps {
   report: IndexReport;
   onChangeWeightProfile: (profile: WeightProfileId) => void;
+  onNavigateReferences: () => void;
 }
 
 const CONFIDENCE_ORDER = [
@@ -23,6 +25,7 @@ const CONFIDENCE_ORDER = [
 export function MethodologySection({
   report,
   onChangeWeightProfile,
+  onNavigateReferences,
 }: MethodologySectionProps) {
   return (
     <section
@@ -35,23 +38,33 @@ export function MethodologySection({
             05 · AĞIRLIK YAPISI VE METODOLOJİ
           </p>
           <h2 className="font-display mt-1.5 text-[22px] font-medium leading-tight tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
-            TÜİK 2026 COICOP-2018 Ağırlık Uyumu ve Veri Şeffaflığı
+            Akademik Öğrenci Kalibrasyonu, TÜİK 2026 Uyumu ve Veri Şeffaflığı
           </h2>
         </div>
 
-        <button
-          type="button"
-          onClick={() =>
-            onChangeWeightProfile(
-              report.weightProfile === 'tuik_2026' ? 'student_budget' : 'tuik_2026'
-            )
-          }
-          className="inline-flex shrink-0 self-start items-center rounded-full border border-[#544E4B] bg-transparent px-4 py-2 text-[12.5px] font-medium text-[#FDF5F1] transition-colors hover:border-[#716A66] hover:bg-[#27221E] sm:self-auto"
-        >
-          {report.weightProfile === 'student_budget'
-            ? 'TÜİK 2026 ile Kıyasla →'
-            : 'Öğrenci Sepetine Dön →'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={onNavigateReferences}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#7C4FE8]/60 bg-[#7C4FE8]/15 px-4 py-2 text-[12.5px] font-medium text-[#D4C2FF] transition-colors hover:border-[#8E64F2] hover:bg-[#7C4FE8]/25"
+          >
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            Akademik Referanslar →
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              onChangeWeightProfile(
+                report.weightProfile === 'tuik_2026' ? 'student_budget' : 'tuik_2026'
+              )
+            }
+            className="inline-flex shrink-0 items-center rounded-full border border-[#544E4B] bg-transparent px-4 py-2 text-[12.5px] font-medium text-[#FDF5F1] transition-colors hover:border-[#716A66] hover:bg-[#27221E]"
+          >
+            {report.weightProfile === 'student_budget'
+              ? 'TÜİK 2026 ile Kıyasla →'
+              : 'Öğrenci Sepetine Dön →'}
+          </button>
+        </div>
       </div>
 
       {/* Weights Comparison Table */}
@@ -59,7 +72,7 @@ export function MethodologySection({
         <div className="border-b border-[#352F2C] bg-[#27221E] px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
-              Tablo 1 · Öğrenci Sepeti (Varsayılan) ve TÜİK 2026 Karşılaştırmalı Ağırlıkları
+              Tablo 1 · Öğrenci Sepeti (Cengiz &amp; Saruç, 2023 Kalibrasyonu) ve TÜİK 2026 Ağırlıkları
             </h3>
             <span className="inline-flex items-center gap-1 font-mono-code text-[10.5px] text-[#A19A96] sm:hidden">
               <MoveHorizontal className="h-3 w-3" aria-hidden="true" />
@@ -67,13 +80,28 @@ export function MethodologySection({
             </span>
           </div>
           <p className="mt-1 text-[12px] leading-relaxed text-[#A19A96] sm:text-[12.5px]">
-            HÜ-TÜFE varsayılan olarak <strong className="text-[#FDF5F1]">Öğrenci Sepeti</strong>{' '}
-            ağırlıklarını kullanır. Karşılaştırma için kapsanan {report.groups.length} grubun resmi
-            TÜİK 2026 ağırlıkları (
+            HÜ-TÜFE varsayılan olarak{' '}
+            <strong className="text-[#FDF5F1]">
+              {ACADEMIC_CALIBRATION_META.shortCitation} (Tablo 7, n={ACADEMIC_CALIBRATION_META.sampleSize})
+            </strong>{' '}
+            üniversite öğrencisi tüketim harcaması araştırmasına göre kalibre edilen{' '}
+            <strong className="text-[#FDF5F1]">Öğrenci Sepeti</strong> ağırlıklarını (kapsanan 9
+            COICOP-2018 grubu ={' '}
+            <strong className="font-mono-code tabular-nums text-[#FDF5F1]">
+              %{formatNumber(ACADEMIC_CALIBRATION_META.coveredSharePct, 2)}
+            </strong>{' '}
+            → %100) kullanır. Karşılaştırma için resmi TÜİK 2026 ağırlıkları (
             <strong className="font-mono-code tabular-nums text-[#FDF5F1]">
               %{formatNumber(COVERED_TUIK_WEIGHT_TOTAL, 2)}
             </strong>
-            ) nispi oranları korunarak %100’e ölçeklenmiştir.
+            ) da nispi oranları korunarak %100’e ölçeklenmiştir.{' '}
+            <button
+              type="button"
+              onClick={onNavigateReferences}
+              className="font-medium text-[#B497FF] underline decoration-[#B497FF]/40 underline-offset-4 hover:text-[#D4C2FF]"
+            >
+              Kalibrasyon tablosu ve kaynakçayı inceleyin →
+            </button>
           </p>
         </div>
 
@@ -84,7 +112,7 @@ export function MethodologySection({
                 <th className="sticky left-0 z-10 bg-[#201B18] px-4 py-3 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
                   Harcama Grubu
                 </th>
-                <th className="px-3 py-3 text-right">Öğrenci (Vars.)</th>
+                <th className="px-3 py-3 text-right">Öğrenci (Kalibre)</th>
                 <th className="px-3 py-3 text-right">TÜİK 2026 Norm.</th>
                 <th className="px-3 py-3 text-right">TÜİK 2026 Orij.</th>
                 <th className="px-3 py-3 text-right">Yıllık</th>
@@ -183,7 +211,9 @@ export function MethodologySection({
           </h3>
           <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#A19A96] sm:text-[13px]">
             Kampüse özgü doğrudan tarife veya veri serisi bulunmayan son 3 grup sepet dışında
-            tutulmuş, kapsanan 9 grubun nispi ağırlıkları korunarak %100’e tamamlanmıştır:
+            tutulmuş, kapsanan 9 grubun nispi ağırlıkları korunarak %100’e tamamlanmıştır (Cengiz
+            &amp; Saruç, 2023 kalibrasyonunda da aynı kapsam dışı kalemler %7,83 pay ile simetrik
+            biçimde dışarıda bırakılmıştır):
           </p>
           <ul className="mt-4 space-y-2 text-[12.5px] text-[#CDC6C1] tabular-nums">
             {EXCLUDED_TUIK_GROUPS.map((ex) => (
@@ -219,6 +249,11 @@ export function MethodologySection({
           </div>
           <ul className="mt-4 space-y-2.5 text-[12.5px] leading-relaxed text-[#CDC6C1]">
             <li>
+              <strong className="text-[#FDF5F1]">Akademik Sepet Kalibrasyonu:</strong> Öğrenci
+              Sepeti ağırlıkları, hakemli saha çalışması Cengiz &amp; Saruç (2023) Tablo 7
+              verisinden COICOP-2018 eşleştirmesiyle türetilmiştir.
+            </li>
+            <li>
               <strong className="text-[#FDF5F1]">Resmi Tarifeler (Basamak Seri):</strong> Hacettepe
               SKSDB yurt/öğrenci evi/konukevi/yemekhane/Atletik, GSB KYK, ABB EGO ve Ankara dolmuş
               ücretleri kesin yürürlük tarihleriyle ileri taşınmıştır.
@@ -227,11 +262,6 @@ export function MethodologySection({
               <strong className="text-[#FDF5F1]">ŞOK Market &amp; Web TÜFE Gıda:</strong> Kamuya açık
               günlük ŞOK geçmişi olmadığından doğrulanmış katalog noktaları arasındaki boş aylar Web
               TÜFE Gıda aylık serisiyle zincirlenmiştir.
-            </li>
-            <li>
-              <strong className="text-[#FDF5F1]">2026 Baz Gözlemleri:</strong> Atatepe &amp; Parlar,
-              Atatepe Cafe (FineDine QR), Çatı Açık Büfe, Pilavita, Queen’s Burger ve HÜ-TÖMER 2026
-              baz noktası olarak Sepet Gezgini’nde yer alır ancak 2023 geriye dönük endeksini bozmaz.
             </li>
             <li>
               <strong className="text-[#FDF5F1]">Otomatik Güncelleme (GitHub Actions):</strong>{' '}

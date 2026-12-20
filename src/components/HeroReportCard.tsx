@@ -6,12 +6,14 @@ interface HeroReportCardProps {
   report: IndexReport;
   onSelectGroupInExplorer: (groupId: GroupId) => void;
   onChangeWeightProfile: (profile: WeightProfileId) => void;
+  onNavigateReferences: () => void;
 }
 
 export function HeroReportCard({
   report,
   onSelectGroupInExplorer,
   onChangeWeightProfile,
+  onNavigateReferences,
 }: HeroReportCardProps) {
   const { latestHeadline, groups, weightProfile } = report;
   const yoy = latestHeadline.yoy ?? 0;
@@ -202,9 +204,20 @@ export function HeroReportCard({
         />
         <p>
           <strong className="font-semibold text-[#FDF5F1]">Özet Bulgu:</strong>{' '}
-          {weightProfile === 'tuik_2026'
-            ? 'TÜİK 2026 COICOP-2018 ağırlıklarıyla normalize edilen'
-            : 'Kampüs öğrencisi harcama dağılımıyla ağırlıklandırılan'}{' '}
+          {weightProfile === 'tuik_2026' ? (
+            'TÜİK 2026 COICOP-2018 ağırlıklarıyla normalize edilen'
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={onNavigateReferences}
+                className="font-medium text-[#B497FF] underline decoration-[#B497FF]/40 underline-offset-4 hover:text-[#D4C2FF]"
+              >
+                Cengiz &amp; Saruç (2023)
+              </button>{' '}
+              üniversite öğrencisi tüketim araştırmasına göre kalibre edilen
+            </>
+          )}{' '}
           HÜ-TÜFE, Aralık 2026 itibarıyla yıllık{' '}
           <strong className="tabular-nums text-[#B497FF]">{formatPct(yoy, 2)}</strong> artış
           kaydetmiştir (Web TÜFE manşet: {formatPct(report.webtufeDec2026Annual, 2)}). En yüksek
