@@ -1,3 +1,4 @@
+import { MoveHorizontal } from 'lucide-react';
 import {
   COVERED_TUIK_WEIGHT_TOTAL,
   EXCLUDED_TUIK_GROUPS,
@@ -24,13 +25,16 @@ export function MethodologySection({
   onChangeWeightProfile,
 }: MethodologySectionProps) {
   return (
-    <section id="metodoloji" className="pt-12">
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <section
+      id="metodoloji"
+      className="scroll-mt-[112px] pt-10 sm:pt-12 lg:scroll-mt-[84px]"
+    >
+      <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-6 sm:flex-row sm:items-end sm:gap-4">
         <div>
           <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
             05 · AĞIRLIK YAPISI VE METODOLOJİ
           </p>
-          <h2 className="font-display mt-1.5 text-2xl font-medium tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
+          <h2 className="font-display mt-1.5 text-[22px] font-medium leading-tight tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
             TÜİK 2026 COICOP-2018 Ağırlık Uyumu ve Veri Şeffaflığı
           </h2>
         </div>
@@ -42,7 +46,7 @@ export function MethodologySection({
               report.weightProfile === 'tuik_2026' ? 'student_budget' : 'tuik_2026'
             )
           }
-          className="inline-flex items-center rounded-full border border-[#544E4B] bg-transparent px-4 py-2 text-[12.5px] font-medium text-[#FDF5F1] transition-colors hover:border-[#716A66] hover:bg-[#27221E]"
+          className="inline-flex shrink-0 self-start items-center rounded-full border border-[#544E4B] bg-transparent px-4 py-2 text-[12.5px] font-medium text-[#FDF5F1] transition-colors hover:border-[#716A66] hover:bg-[#27221E] sm:self-auto"
         >
           {report.weightProfile === 'student_budget'
             ? 'TÜİK 2026 ile Kıyasla →'
@@ -52,11 +56,17 @@ export function MethodologySection({
 
       {/* Weights Comparison Table */}
       <div className="zen-card overflow-hidden rounded-[18px]">
-        <div className="border-b border-[#352F2C] bg-[#27221E] px-5 py-4">
-          <h3 className="text-[14.5px] font-semibold text-[#FDF5F1]">
-            Tablo 1 · Öğrenci Sepeti (Varsayılan) ve TÜİK 2026 Karşılaştırmalı Ağırlıkları
-          </h3>
-          <p className="mt-1 text-[12.5px] text-[#A19A96]">
+        <div className="border-b border-[#352F2C] bg-[#27221E] px-4 py-3.5 sm:px-5 sm:py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
+              Tablo 1 · Öğrenci Sepeti (Varsayılan) ve TÜİK 2026 Karşılaştırmalı Ağırlıkları
+            </h3>
+            <span className="inline-flex items-center gap-1 font-mono-code text-[10.5px] text-[#A19A96] sm:hidden">
+              <MoveHorizontal className="h-3 w-3" aria-hidden="true" />
+              Yana kaydırın
+            </span>
+          </div>
+          <p className="mt-1 text-[12px] leading-relaxed text-[#A19A96] sm:text-[12.5px]">
             HÜ-TÜFE varsayılan olarak <strong className="text-[#FDF5F1]">Öğrenci Sepeti</strong>{' '}
             ağırlıklarını kullanır. Karşılaştırma için kapsanan {report.groups.length} grubun resmi
             TÜİK 2026 ağırlıkları (
@@ -67,30 +77,37 @@ export function MethodologySection({
           </p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-[13px]">
+        <div className="chart-scroll overflow-x-auto">
+          <table className="w-full min-w-[540px] text-left text-[12.5px] sm:text-[13px]">
             <thead>
-              <tr className="border-b border-[#2E2824] font-mono-code text-[10.5px] uppercase tracking-[0.06em] text-[#A19A96]">
-                <th className="px-5 py-3">Harcama Grubu</th>
+              <tr className="border-b border-[#2E2824] font-mono-code text-[10px] uppercase tracking-[0.06em] text-[#A19A96] sm:text-[10.5px]">
+                <th className="sticky left-0 z-10 bg-[#201B18] px-4 py-3 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
+                  Harcama Grubu
+                </th>
                 <th className="px-3 py-3 text-right">Öğrenci (Vars.)</th>
                 <th className="px-3 py-3 text-right">TÜİK 2026 Norm.</th>
                 <th className="px-3 py-3 text-right">TÜİK 2026 Orij.</th>
                 <th className="px-3 py-3 text-right">Yıllık</th>
-                <th className="px-5 py-3 text-right">Seri</th>
+                <th className="px-4 py-3 text-right sm:px-5">Seri</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#292320] font-mono-code tabular-nums">
               {report.groups.map((g) => (
                 <tr key={g.id} className="hover:bg-[#27221E]">
-                  <td className="px-5 py-3 font-sans">
-                    <div className="flex items-center gap-2.5">
+                  <td className="sticky left-0 z-10 bg-[#201B18] px-4 py-3 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
+                    <div className="flex items-center gap-2 sm:gap-2.5">
                       <span
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{ backgroundColor: g.color }}
                       />
-                      <div>
-                        <span className="font-semibold text-[#FDF5F1]">{g.name}</span>
-                        <span className="block text-[11px] text-[#A19A96]">
+                      <div className="min-w-0">
+                        <span className="block font-semibold leading-snug text-[#FDF5F1]">
+                          {g.shortName}
+                          <span className="hidden sm:inline">
+                            {g.name !== g.shortName ? ` · ${g.name}` : ''}
+                          </span>
+                        </span>
+                        <span className="hidden text-[11px] text-[#A19A96] sm:block">
                           COICOP-2018: {g.tuikGroupName}
                         </span>
                       </div>
@@ -120,13 +137,15 @@ export function MethodologySection({
                   <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-[#FDF5F1]">
                     {formatPct(g.latestYoY, 2)}
                   </td>
-                  <td className="whitespace-nowrap px-5 py-3 text-right text-[#A19A96]">
+                  <td className="whitespace-nowrap px-4 py-3 text-right text-[#A19A96] sm:px-5">
                     {g.items.filter((i) => i.inIndex).length} / {g.items.length}
                   </td>
                 </tr>
               ))}
               <tr className="bg-[#27221E] font-semibold text-[#FDF5F1]">
-                <td className="px-5 py-3.5 font-sans">Kapsanan {report.groups.length} Ana Grup Toplamı</td>
+                <td className="sticky left-0 z-10 bg-[#27221E] px-4 py-3.5 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:px-5 sm:shadow-none">
+                  Kapsanan {report.groups.length} Ana Grup Toplamı
+                </td>
                 <td
                   className={`whitespace-nowrap px-3 py-3.5 text-right ${
                     report.weightProfile === 'student_budget' ? 'text-[#B497FF]' : ''
@@ -147,7 +166,7 @@ export function MethodologySection({
                 <td className="whitespace-nowrap px-3 py-3.5 text-right text-[#B497FF]">
                   {formatPct(report.latestHeadline.yoy, 2)}
                 </td>
-                <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                <td className="whitespace-nowrap px-4 py-3.5 text-right sm:px-5">
                   {report.indexedSeriesCount} / {report.totalSeriesCount}
                 </td>
               </tr>
@@ -158,11 +177,11 @@ export function MethodologySection({
 
       {/* Excluded Groups & Transparency Notes */}
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <div className="zen-card rounded-[18px] p-5 sm:p-6">
-          <h3 className="text-[14.5px] font-semibold text-[#FDF5F1]">
+        <div className="zen-card rounded-[18px] p-4 sm:p-6">
+          <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
             Kapsam Dışı Bırakılan TÜİK Grupları (%16,30)
           </h3>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[#A19A96]">
+          <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#A19A96] sm:text-[13px]">
             Kampüse özgü doğrudan tarife veya veri serisi bulunmayan son 3 grup sepet dışında
             tutulmuş, kapsanan 9 grubun nispi ağırlıkları korunarak %100’e tamamlanmıştır:
           </p>
@@ -170,10 +189,10 @@ export function MethodologySection({
             {EXCLUDED_TUIK_GROUPS.map((ex) => (
               <li
                 key={ex.name}
-                className="flex items-center justify-between border-b border-[#292320] pb-2 last:border-b-0"
+                className="flex items-center justify-between gap-2 border-b border-[#292320] pb-2 last:border-b-0"
               >
                 <span>{ex.name}</span>
-                <span className="font-mono-code font-medium text-[#A19A96]">
+                <span className="shrink-0 font-mono-code font-medium text-[#A19A96]">
                   %{formatNumber(ex.weight, 2)}
                 </span>
               </li>
@@ -181,8 +200,8 @@ export function MethodologySection({
           </ul>
         </div>
 
-        <div className="zen-card rounded-[18px] p-5 sm:p-6">
-          <h3 className="text-[14.5px] font-semibold text-[#FDF5F1]">
+        <div className="zen-card rounded-[18px] p-4 sm:p-6">
+          <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
             Veri Güven Seviyeleri ve Bilinen Boşluklar
           </h3>
           <div className="mt-3.5 flex flex-wrap gap-1.5">
@@ -205,20 +224,20 @@ export function MethodologySection({
               ücretleri kesin yürürlük tarihleriyle ileri taşınmıştır.
             </li>
             <li>
-              <strong className="text-[#FDF5F1]">ŞOK Market & Web TÜFE Gıda:</strong> Kamuya açık
+              <strong className="text-[#FDF5F1]">ŞOK Market &amp; Web TÜFE Gıda:</strong> Kamuya açık
               günlük ŞOK geçmişi olmadığından doğrulanmış katalog noktaları arasındaki boş aylar Web
               TÜFE Gıda aylık serisiyle zincirlenmiştir.
             </li>
             <li>
-              <strong className="text-[#FDF5F1]">2026 Baz Gözlemleri:</strong> Atatepe & Parlar,
-              Atatepe Cafe (FineDine QR), Çatı Açık Büfe, Pilavita, Queen’s Burger ve HÜ-TÖMER 2026 baz noktası
-              olarak Sepet Gezgini’nde yer alır ancak 2023 geriye dönük endeksini bozmaz.
+              <strong className="text-[#FDF5F1]">2026 Baz Gözlemleri:</strong> Atatepe &amp; Parlar,
+              Atatepe Cafe (FineDine QR), Çatı Açık Büfe, Pilavita, Queen’s Burger ve HÜ-TÖMER 2026
+              baz noktası olarak Sepet Gezgini’nde yer alır ancak 2023 geriye dönük endeksini bozmaz.
             </li>
             <li>
               <strong className="text-[#FDF5F1]">Otomatik Güncelleme (GitHub Actions):</strong>{' '}
               Haftada iki kez çalışan cron işiyle Web TÜFE, Atatepe Cafe (406 ürün / FineDine QR),
-              Çatı Açık Büfe, Hacettepe SKSDB/Atletik PDF’leri, Ofiss Kırtasiye ve ŞOK Market kontrolleri
-              otomatik olarak arşivlenir.
+              Çatı Açık Büfe, Hacettepe SKSDB/Atletik PDF’leri, Ofiss Kırtasiye ve ŞOK Market
+              kontrolleri otomatik olarak arşivlenir.
             </li>
           </ul>
         </div>

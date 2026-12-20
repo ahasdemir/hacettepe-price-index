@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Search } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ChevronDown, ChevronRight, LineChart as LineChartIcon, Search, X } from 'lucide-react';
 import {
   Area,
   AreaChart,
+  Brush,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -18,6 +20,7 @@ import {
   formatPeriodFull,
   formatTRY,
 } from '../utils/format';
+import { InteractiveChartFrame } from './InteractiveChartFrame';
 
 interface BasketExplorerSectionProps {
   report: IndexReport;
@@ -34,6 +37,7 @@ export function BasketExplorerSection({
 }: BasketExplorerSectionProps) {
   const [search, setSearch] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | 'indexed' | 'snapshot'>('all');
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
     gida: true,
     ulastirma: true,
@@ -82,6 +86,28 @@ export function BasketExplorerSection({
       setSelectionId(`group:${focusedGroupId}`);
     }
   }, [focusedGroupId]);
+
+  // Lock body scroll & Escape close for mobile bottom sheet
+  useEffect(() => {
+    if (!mobileSheetOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileSheetOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileSheetOpen]);
+
+  const handleSelectEntry = (nextId: string) => {
+    setSelectionId(nextId);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setMobileSheetOpen(true);
+    }
+  };
 
   const filteredGroups = useMemo(() => {
     const q = search.trim().toLocaleLowerCase('tr-TR');
@@ -138,27 +164,34 @@ export function BasketExplorerSection({
     setExpandedGroups((prev) => ({ ...prev, [gid]: !prev[gid] }));
   };
 
+  const activeSummaryLabel =
+    selection.kind === 'group' ? selection.group.name : selection.item.shortName;
+  const activeSummaryColor = selection.group.color;
+
   return (
-    <section id="sepet-gezgini" className="border-t border-[#2E2824] pt-12">
-      <div className="mb-6">
+    <section
+      id="sepet-gezgini"
+      className="scroll-mt-[112px] border-t border-[#2E2824] pt-10 sm:pt-12 lg:scroll-mt-[84px]"
+    >
+      <div className="mb-5 sm:mb-6">
         <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
           03 · ENFLASYON · SEPETİN KIRILIMI
         </p>
-        <h2 className="font-display mt-1.5 text-2xl font-medium tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
+        <h2 className="font-display mt-1.5 text-[22px] font-medium leading-tight tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
           Sepet Gezgini
         </h2>
-        <p className="mt-1.5 max-w-2xl text-[14px] text-[#CDC6C1]">
-          Tüm harcama gruplarını ve kampüs kalemlerini inceleyin. Bir satıra tıkladığınızda sağdaki
-          inceleme panelinde o kalemin tarihsel grafiği ve kesin gözlem kayıtları açılır.
+        <p className="mt-1.5 max-w-2xl text-[13.5px] leading-relaxed text-[#CDC6C1] sm:text-[14px]">
+          Tüm harcama gruplarını ve kampüs kalemlerini inceleyin. Bir satıra dokunduğunuzda o
+          kalemin yakınlaştırılabilir tarihsel grafiği ve kesin gözlem kayıtları açılır.
         </p>
       </div>
 
       {/* Controls Bar */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-col gap-3 sm:mb-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div
           role="tablist"
           aria-label="Sepet filtresi"
-          className="inline-flex rounded-full border border-[#352F2C] bg-[#221D1A] p-1 text-[12px]"
+          className="no-scrollbar inline-flex max-w-full self-start overflow-x-auto rounded-full border border-[#352F2C] bg-[#221D1A] p-1 text-[11.5px] sm:text-[12px]"
         >
           {(
             [
@@ -173,7 +206,7 @@ export function BasketExplorerSection({
               role="tab"
               aria-selected={filterMode === id}
               onClick={() => setFilterMode(id)}
-              className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 font-medium transition-colors sm:px-3.5 ${
                 filterMode === id
                   ? 'bg-[#FDF5F1] text-[#1D1612]'
                   : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
@@ -200,11 +233,44 @@ export function BasketExplorerSection({
         </div>
       </div>
 
+      {/* Mobile Quick Inspector Bar (< lg) */}
+      <button
+        type="button"
+        onClick={() => setMobileSheetOpen(true)}
+        className="mb-3.5 flex w-full items-center justify-between gap-3 rounded-2xl border border-[#7C4FE8]/40 bg-[#221D1A] px-3.5 py-2.5 text-left transition-colors active:bg-[#2A2420] lg:hidden"
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span
+            className="h-2.5 w-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: activeSummaryColor }}
+          />
+          <div className="min-w-0">
+            <span className="block font-mono-code text-[10px] uppercase tracking-wider text-[#A19A96]">
+              Seçili Kalem · Grafik &amp; Tarihçe
+            </span>
+            <span className="block truncate text-[13px] font-semibold text-[#FDF5F1]">
+              {activeSummaryLabel}
+            </span>
+          </div>
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#7C4FE8] px-3 py-1 text-[11.5px] font-semibold text-white">
+          <LineChartIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          İncele
+        </span>
+      </button>
+
       {/* 2-Column Split Workspace */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        {/* Left: Hierarchical Table */}
+        {/* Left: Responsive Hierarchical Table */}
         <div className="zen-card overflow-hidden rounded-[18px] lg:col-span-7">
-          <div className="grid grid-cols-12 border-b border-[#352F2C] bg-[#27221E] px-4 py-3 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+          {/* Mobile Header (< sm) */}
+          <div className="flex items-center justify-between border-b border-[#352F2C] bg-[#27221E] px-3.5 py-2.5 font-mono-code text-[10px] font-medium uppercase tracking-[0.06em] text-[#A19A96] sm:hidden">
+            <span>Grup / Kalem</span>
+            <span>Güncel · Yıllık</span>
+          </div>
+
+          {/* Desktop / Tablet Header (sm+) */}
+          <div className="hidden grid-cols-12 border-b border-[#352F2C] bg-[#27221E] px-4 py-3 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96] sm:grid">
             <div className="col-span-6">Grup / Kalem</div>
             <div className="col-span-2 text-right">Güncel</div>
             <div className="col-span-2 text-right">Yıllık</div>
@@ -229,9 +295,61 @@ export function BasketExplorerSection({
 
               return (
                 <div key={group.id}>
-                  {/* Group Row */}
+                  {/* Group Row: Mobile (< sm) */}
                   <div
-                    className={`grid grid-cols-12 items-center px-4 py-3 text-[13px] transition-colors ${
+                    className={`flex items-center justify-between gap-2 px-3 py-3 text-[13px] transition-colors sm:hidden ${
+                      isSelectedGroup ? 'bg-[#7C4FE8]/15' : 'bg-[#25201C]'
+                    }`}
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleGroupExpand(group.id)}
+                        aria-label={`${group.name} grubunu aç/kapat`}
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#A19A96] active:bg-white/10"
+                      >
+                        {isOpen ? (
+                          <ChevronDown className="h-4 w-4" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectEntry(`group:${group.id}`)}
+                        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                      >
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: group.color }}
+                        />
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold text-[#FDF5F1]">
+                            {group.name}
+                          </span>
+                          <span className="font-mono-code text-[10.5px] text-[#A19A96] tabular-nums">
+                            Ağırlık %{formatNumber(groupWeight, 1)} · Endeks {formatNumber(group.latestIndex, 1)}
+                          </span>
+                        </span>
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectEntry(`group:${group.id}`)}
+                      className="shrink-0 text-right font-mono-code tabular-nums"
+                    >
+                      <span className="block text-[13px] font-semibold text-[#B497FF]">
+                        {formatPct(group.latestYoY, 1)}
+                      </span>
+                      <span className="block text-[10.5px] text-[#A19A96]">
+                        3Y {formatPct(group.threeYearChange, 0)}
+                      </span>
+                    </button>
+                  </div>
+
+                  {/* Group Row: Desktop / Tablet (sm+) */}
+                  <div
+                    className={`hidden grid-cols-12 items-center px-4 py-3 text-[13px] transition-colors sm:grid ${
                       isSelectedGroup ? 'bg-[#7C4FE8]/15' : 'bg-[#25201C] hover:bg-[#2C2622]'
                     }`}
                   >
@@ -250,7 +368,7 @@ export function BasketExplorerSection({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setSelectionId(`group:${group.id}`)}
+                        onClick={() => handleSelectEntry(`group:${group.id}`)}
                         className="flex items-center gap-2 text-left"
                       >
                         <span
@@ -267,21 +385,21 @@ export function BasketExplorerSection({
                     </div>
                     <button
                       type="button"
-                      onClick={() => setSelectionId(`group:${group.id}`)}
+                      onClick={() => handleSelectEntry(`group:${group.id}`)}
                       className="col-span-2 whitespace-nowrap text-right font-mono-code tabular-nums text-[12px] font-medium text-[#CDC6C1]"
                     >
                       {formatNumber(group.latestIndex, 1)}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setSelectionId(`group:${group.id}`)}
+                      onClick={() => handleSelectEntry(`group:${group.id}`)}
                       className="col-span-2 whitespace-nowrap text-right font-mono-code tabular-nums font-semibold text-[#B497FF]"
                     >
                       {formatPct(group.latestYoY, 1)}
                     </button>
                     <button
                       type="button"
-                      onClick={() => setSelectionId(`group:${group.id}`)}
+                      onClick={() => handleSelectEntry(`group:${group.id}`)}
                       className="col-span-2 whitespace-nowrap text-right font-mono-code tabular-nums text-[12px] font-medium text-[#CDC6C1]"
                     >
                       {formatPct(group.threeYearChange, 0)}
@@ -297,44 +415,65 @@ export function BasketExplorerSection({
                         const yoyVal = item.yoyChange;
                         const barWidth =
                           yoyVal !== null ? Math.min(100, Math.max(6, (yoyVal / 80) * 100)) : 0;
+                        const priceText =
+                          item.seriesMode.startsWith('webtufe_') ||
+                          item.unit.startsWith('Endeks')
+                            ? formatNumber(item.latestPrice, 1)
+                            : formatTRY(item.latestPrice);
+                        const longChangeText =
+                          item.threeYearChange !== null
+                            ? formatPct(item.threeYearChange, 0)
+                            : item.totalChange !== null
+                            ? formatPct(item.totalChange, 0)
+                            : null;
 
                         return (
                           <button
                             key={item.id}
                             type="button"
-                            onClick={() => setSelectionId(`item:${item.id}`)}
-                            className={`grid w-full grid-cols-12 items-center px-4 py-2.5 text-left text-[12.5px] transition-colors ${
+                            onClick={() => handleSelectEntry(`item:${item.id}`)}
+                            className={`block w-full text-left transition-colors ${
                               isSelectedItem
                                 ? 'bg-[#7C4FE8]/15 ring-1 ring-inset ring-[#B497FF]/40'
-                                : 'hover:bg-[#27221E]'
+                                : 'hover:bg-[#27221E] active:bg-[#27221E]'
                             }`}
                           >
-                            <div className="col-span-6 pl-6 pr-2">
-                              <div className="font-medium text-[#E7E0DB]">{item.shortName}</div>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#A19A96]">
-                                <span>{item.sourceLabel}</span>
-                                {!item.inIndex && (
-                                  <span className="rounded-full border border-[#352F2C] bg-[#27221E] px-1.5 py-0.2 font-mono-code text-[9.5px] text-[#CDC6C1]">
-                                    2026 BAZ
-                                  </span>
-                                )}
+                            {/* Mobile Row Layout (< sm): Zero overflow, generous name space */}
+                            <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 sm:hidden">
+                              <div className="min-w-0 flex-1 pl-2">
+                                <div className="text-[13px] font-medium leading-snug text-[#E7E0DB]">
+                                  {item.shortName}
+                                </div>
+                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#A19A96]">
+                                  <span className="truncate">{item.sourceLabel}</span>
+                                  {!item.inIndex && (
+                                    <span className="shrink-0 rounded-full border border-[#352F2C] bg-[#27221E] px-1.5 py-0.2 font-mono-code text-[9.5px] text-[#CDC6C1]">
+                                      2026 BAZ
+                                    </span>
+                                  )}
+                                </div>
                               </div>
-                            </div>
 
-                            <div className="col-span-2 whitespace-nowrap text-right font-mono-code tabular-nums font-medium text-[#FDF5F1]">
-                              {item.seriesMode.startsWith('webtufe_') ||
-                              item.unit.startsWith('Endeks')
-                                ? formatNumber(item.latestPrice, 1)
-                                : formatTRY(item.latestPrice)}
-                            </div>
-
-                            <div className="col-span-2 pl-2 text-right font-mono-code tabular-nums">
-                              {yoyVal !== null ? (
-                                <div>
-                                  <span className="font-semibold text-[#FDF5F1]">
-                                    {formatPct(yoyVal, 1)}
-                                  </span>
-                                  <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#2E2824]">
+                              <div className="shrink-0 text-right font-mono-code tabular-nums">
+                                <div className="whitespace-nowrap text-[13px] font-semibold text-[#FDF5F1]">
+                                  {priceText}
+                                </div>
+                                <div className="mt-0.5 flex items-center justify-end gap-1.5 text-[11px]">
+                                  {yoyVal !== null ? (
+                                    <span className="font-semibold text-[#B497FF]">
+                                      {formatPct(yoyVal, 1)}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[#544E4B]">—</span>
+                                  )}
+                                  {longChangeText && (
+                                    <span className="text-[10px] text-[#8D8580]">
+                                      · 3Y {longChangeText}
+                                    </span>
+                                  )}
+                                </div>
+                                {yoyVal !== null && (
+                                  <div className="ml-auto mt-1 h-1 w-16 overflow-hidden rounded-full bg-[#2E2824]">
                                     <div
                                       className="h-full rounded-full"
                                       style={{
@@ -343,18 +482,52 @@ export function BasketExplorerSection({
                                       }}
                                     />
                                   </div>
-                                </div>
-                              ) : (
-                                <span className="text-[#544E4B]">—</span>
-                              )}
+                                )}
+                              </div>
                             </div>
 
-                            <div className="col-span-2 whitespace-nowrap text-right font-mono-code tabular-nums text-[12px] text-[#A19A96]">
-                              {item.threeYearChange !== null
-                                ? formatPct(item.threeYearChange, 0)
-                                : item.totalChange !== null
-                                ? formatPct(item.totalChange, 0)
-                                : '—'}
+                            {/* Desktop / Tablet Row Layout (sm+) */}
+                            <div className="hidden grid-cols-12 items-center px-4 py-2.5 text-[12.5px] sm:grid">
+                              <div className="col-span-6 pl-6 pr-2">
+                                <div className="font-medium text-[#E7E0DB]">{item.shortName}</div>
+                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#A19A96]">
+                                  <span>{item.sourceLabel}</span>
+                                  {!item.inIndex && (
+                                    <span className="rounded-full border border-[#352F2C] bg-[#27221E] px-1.5 py-0.2 font-mono-code text-[9.5px] text-[#CDC6C1]">
+                                      2026 BAZ
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="col-span-2 whitespace-nowrap text-right font-mono-code tabular-nums font-medium text-[#FDF5F1]">
+                                {priceText}
+                              </div>
+
+                              <div className="col-span-2 pl-2 text-right font-mono-code tabular-nums">
+                                {yoyVal !== null ? (
+                                  <div>
+                                    <span className="font-semibold text-[#FDF5F1]">
+                                      {formatPct(yoyVal, 1)}
+                                    </span>
+                                    <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#2E2824]">
+                                      <div
+                                        className="h-full rounded-full"
+                                        style={{
+                                          width: `${barWidth}%`,
+                                          backgroundColor: group.color,
+                                        }}
+                                      />
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <span className="text-[#544E4B]">—</span>
+                                )}
+                              </div>
+
+                              <div className="col-span-2 whitespace-nowrap text-right font-mono-code tabular-nums text-[12px] text-[#A19A96]">
+                                {longChangeText ?? '—'}
+                              </div>
                             </div>
                           </button>
                         );
@@ -367,8 +540,8 @@ export function BasketExplorerSection({
           </div>
         </div>
 
-        {/* Right: Sticky Inspector Card (ZenRows dark terminal/panel feel) */}
-        <aside className="zen-card rounded-[18px] p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-5">
+        {/* Right: Sticky Inspector Card (Desktop lg+) */}
+        <aside className="zen-card hidden rounded-[18px] p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-5 lg:block">
           {selection.kind === 'group' ? (
             <GroupInspector
               group={selection.group}
@@ -384,6 +557,57 @@ export function BasketExplorerSection({
           )}
         </aside>
       </div>
+
+      {/* Mobile Bottom Sheet Inspector (< lg) */}
+      {mobileSheetOpen &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Sepet kalemi detay inceleme"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm lg:hidden"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setMobileSheetOpen(false);
+            }}
+          >
+            <div className="flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-t-[22px] border-t border-[#3D3632] bg-[#1E1916] shadow-2xl">
+              {/* Sheet Drag Handle & Header */}
+              <div className="flex shrink-0 items-center justify-between border-b border-[#2E2824] px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <span className="h-1.5 w-8 rounded-full bg-[#463F3B]" aria-hidden="true" />
+                  <span className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+                    Kalem Detayı &amp; Grafik
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileSheetOpen(false)}
+                  aria-label="Detay panelini kapat"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#352F2C] bg-[#27221E] text-[#CDC6C1]"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="overflow-y-auto px-4 pt-4 pb-6">
+                {selection.kind === 'group' ? (
+                  <GroupInspector
+                    group={selection.group}
+                    report={report}
+                    chartData={inspectorChartData}
+                  />
+                ) : (
+                  <ItemInspector
+                    item={selection.item}
+                    group={selection.group}
+                    chartData={inspectorChartData}
+                  />
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </section>
   );
 }
@@ -407,7 +631,7 @@ function GroupInspector({
     <div>
       <div className="flex items-center gap-2">
         <span
-          className="h-2.5 w-2.5 rounded-full"
+          className="h-2.5 w-2.5 shrink-0 rounded-full"
           style={{ backgroundColor: group.color }}
         />
         <span className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
@@ -456,49 +680,69 @@ function GroupInspector({
         <p className="mb-2 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
           GRUP ENDEKS SEYRİ (OCA 2023 = 100)
         </p>
-        <div className="h-[190px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 6, right: 8, left: -16, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 10, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
-                tickLine={false}
-                axisLine={{ stroke: '#352F2C' }}
-                minTickGap={28}
-              />
-              <YAxis
-                tick={{ fontSize: 10, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
-                tickLine={false}
-                axisLine={false}
-              />
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (!active || !payload?.length) return null;
-                  const pt = payload[0].payload;
-                  return (
-                    <div className="rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-1.5 text-[12px] tabular-nums">
-                      <p className="font-mono-code text-[10.5px] text-[#A19A96]">
-                        {formatPeriodFull(pt.period)}
-                      </p>
-                      <p className="font-semibold text-[#FDF5F1]">
-                        {formatNumber(pt.value, 1)}
-                      </p>
-                    </div>
-                  );
-                }}
-              />
-              <Area
-                type="monotone"
-                dataKey="value"
-                stroke={group.color}
-                strokeWidth={2}
-                fill={group.color}
-                fillOpacity={0.16}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
+        <InteractiveChartFrame
+          title={`${group.name} · Grup Endeks Seyri (Oca 2023 = 100)`}
+          subtitle={`COICOP-2018: ${group.tuikGroupName}`}
+          pointCount={chartData.length}
+          heightClass="h-[195px]"
+          minPointPx={24}
+          compact={true}
+        >
+          {({ isExpanded, tickGap, yAxisWidth }) => (
+            <ResponsiveContainer width="100%" height="100%" debounce={40}>
+              <AreaChart data={chartData} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 10, fill: '#A19A96' }}
+                  tickLine={false}
+                  axisLine={{ stroke: '#352F2C' }}
+                  minTickGap={tickGap}
+                />
+                <YAxis
+                  tick={{ fontSize: 10, fill: '#A19A96' }}
+                  tickLine={false}
+                  axisLine={false}
+                  width={yAxisWidth}
+                />
+                <Tooltip
+                  allowEscapeViewBox={{ x: false, y: false }}
+                  content={({ active, payload }) => {
+                    if (!active || !payload?.length) return null;
+                    const pt = payload[0].payload;
+                    return (
+                      <div className="rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-1.5 text-[12px] tabular-nums">
+                        <p className="font-mono-code text-[10.5px] text-[#A19A96]">
+                          {formatPeriodFull(pt.period)}
+                        </p>
+                        <p className="font-semibold text-[#FDF5F1]">
+                          {formatNumber(pt.value, 1)}
+                        </p>
+                      </div>
+                    );
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="value"
+                  stroke={group.color}
+                  strokeWidth={2}
+                  fill={group.color}
+                  fillOpacity={0.16}
+                />
+                {isExpanded && chartData.length > 6 && (
+                  <Brush
+                    dataKey="label"
+                    height={24}
+                    stroke="#7C4FE8"
+                    fill="#16120F"
+                    travellerWidth={10}
+                  />
+                )}
+              </AreaChart>
+            </ResponsiveContainer>
+          )}
+        </InteractiveChartFrame>
       </div>
 
       <div className="mt-4 border-t border-[#2E2824] pt-3 text-[12px] text-[#A19A96]">
@@ -582,49 +826,69 @@ function ItemInspector({
           <p className="mb-2 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
             FİYAT / ENDEKS TARİHÇESİ ({item.unit})
           </p>
-          <div className="h-[175px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 6, right: 8, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fontSize: 10, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
-                  tickLine={false}
-                  axisLine={{ stroke: '#352F2C' }}
-                  minTickGap={26}
-                />
-                <YAxis
-                  tick={{ fontSize: 10, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
-                  tickLine={false}
-                  axisLine={false}
-                />
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (!active || !payload?.length) return null;
-                    const pt = payload[0].payload;
-                    return (
-                      <div className="rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-1.5 text-[12px] tabular-nums">
-                        <p className="font-mono-code text-[10.5px] text-[#A19A96]">
-                          {pt.period.length === 7 ? formatPeriodFull(pt.period) : pt.label}
-                        </p>
-                        <p className="font-semibold text-[#B497FF]">
-                          {isIndexUnit ? formatNumber(pt.value, 2) : formatTRY(pt.value)}
-                        </p>
-                      </div>
-                    );
-                  }}
-                />
-                <Area
-                  type={item.seriesMode === 'step' ? 'stepAfter' : 'monotone'}
-                  dataKey="value"
-                  stroke={group.color}
-                  strokeWidth={2}
-                  fill={group.color}
-                  fillOpacity={0.16}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+          <InteractiveChartFrame
+            title={`${item.name}`}
+            subtitle={`${item.sourceLabel} · Birim: ${item.unit}`}
+            pointCount={chartData.length}
+            heightClass="h-[185px]"
+            minPointPx={24}
+            compact={true}
+          >
+            {({ isExpanded, tickGap, yAxisWidth }) => (
+              <ResponsiveContainer width="100%" height="100%" debounce={40}>
+                <AreaChart data={chartData} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 10, fill: '#A19A96' }}
+                    tickLine={false}
+                    axisLine={{ stroke: '#352F2C' }}
+                    minTickGap={tickGap}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 10, fill: '#A19A96' }}
+                    tickLine={false}
+                    axisLine={false}
+                    width={yAxisWidth + 4}
+                  />
+                  <Tooltip
+                    allowEscapeViewBox={{ x: false, y: false }}
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+                      const pt = payload[0].payload;
+                      return (
+                        <div className="rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-1.5 text-[12px] tabular-nums">
+                          <p className="font-mono-code text-[10.5px] text-[#A19A96]">
+                            {pt.period.length === 7 ? formatPeriodFull(pt.period) : pt.label}
+                          </p>
+                          <p className="font-semibold text-[#B497FF]">
+                            {isIndexUnit ? formatNumber(pt.value, 2) : formatTRY(pt.value)}
+                          </p>
+                        </div>
+                      );
+                    }}
+                  />
+                  <Area
+                    type={item.seriesMode === 'step' ? 'stepAfter' : 'monotone'}
+                    dataKey="value"
+                    stroke={group.color}
+                    strokeWidth={2}
+                    fill={group.color}
+                    fillOpacity={0.16}
+                  />
+                  {isExpanded && chartData.length > 6 && (
+                    <Brush
+                      dataKey="label"
+                      height={24}
+                      stroke="#7C4FE8"
+                      fill="#16120F"
+                      travellerWidth={10}
+                    />
+                  )}
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
+          </InteractiveChartFrame>
         </div>
       )}
 
@@ -644,7 +908,7 @@ function ItemInspector({
                   {obs.period ? `${obs.period} · ` : ''}
                   {formatDateTR(obs.date)}
                 </span>
-                <strong className="text-[#FDF5F1]">
+                <strong className="shrink-0 text-[#FDF5F1]">
                   {isIndexUnit ? formatNumber(obs.price, 2) : formatTRY(obs.price)}
                 </strong>
               </div>

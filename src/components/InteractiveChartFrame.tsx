@@ -1,0 +1,561 @@
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  MoveHorizontal,
+  RotateCcw,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+
+export interface ChartLegendItem {
+  label: string;
+  color: string;
+  dashed?: boolean;
+}
+
+export interface InteractiveChartRenderContext {
+  zoom: number;
+  isExpanded: boolean;
+  isCompactViewport: boolean;
+  /** Suggested minTickGap for XAxis based on zoom level so ticks never overlap */
+  tickGap: number;
+  /** Suggested YAxis width so labels never clip on mobile */
+  yAxisWidth: number;
+}
+
+interface InteractiveChartFrameProps {
+  title: string;
+  subtitle?: string;
+  pointCount: number;
+  heightClass?: string;
+  minPointPx?: number;
+  legendItems?: ChartLegendItem[];
+  enableFullscreen?: boolean;
+  compact?: boolean;
+  children: (ctx: InteractiveChartRenderContext) => ReactNode;
+}
+
+const ZOOM_STEPS = [1, 1.5, 2, 3, 4] as const;
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 4;
+
+function clampZoom(value: number): number {
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 20) / 20));
+}
+
+function nextZoomStep(current: number, direction: 1 | -1): number {
+  if (direction > 0) {
+    for (const step of ZOOM_STEPS) {
+      if (step > current + 0.05) return step;
+    }
+    return MAX_ZOOM;
+  }
+  for (let i = ZOOM_STEPS.length - 1; i >= 0; i--) {
+    if (ZOOM_STEPS[i] < current - 0.05) return ZOOM_STEPS[i];
+  }
+  return MIN_ZOOM;
+}
+
+function InteractiveCanvas({
+  pointCount,
+  heightClass,
+  minPointPx,
+  isExpanded,
+  compact,
+  legendItems,
+  onRequestExpand,
+  children,
+}: {
+  pointCount: number;
+  heightClass: string;
+  minPointPx: number;
+  isExpanded: boolean;
+  compact: boolean;
+  legendItems?: ChartLegendItem[];
+  onRequestExpand?: () => void;
+  children: (ctx: InteractiveChartRenderContext) => ReactNode;
+}) {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [containerWidth, setContainerWidth] = useState(340);
+  const [zoom, setZoom] = useState<number>(1);
+  const [scrollState, setScrollState] = useState({
+    ratio: 0,
+    thumbPct: 100,
+    canLeft: false,
+    canRight: false,
+  });
+
+  // Mouse drag-to-pan state
+  const dragRef = useRef<{ active: boolean; startX: number; startScrollLeft: number }>({
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+  });
+  const [isDragging, setIsDragging] = useState(false);
+
+  // Two-finger pinch-to-zoom state
+  const pinchRef = useRef<{ active: boolean; startDist: number; startZoom: number }>({
+    active: false,
+    startDist: 0,
+    startZoom: 1,
+  });
+
+  const prevZoomRef = useRef(1);
+  const zoomRef = useRef(1);
+  zoomRef.current = zoom;
+
+  // Measure visible viewport width
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.clientWidth;
+      if (w > 0) setContainerWidth(w);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const isCompactViewport = containerWidth < 520;
+
+  // Calculate inner canvas width when zoomed
+  const contentWidth =
+    zoom <= 1.01
+      ? containerWidth
+      : Math.max(
+          Math.round(containerWidth * zoom),
+          Math.round(pointCount * minPointPx * Math.max(1, zoom / 1.5))
+        );
+  const isScrollable = zoom > 1.01 && contentWidth > containerWidth + 4;
+
+  // Keep scroll progress indicator synced
+  const syncScrollState = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    if (maxScroll <= 2) {
+      setScrollState({ ratio: 0, thumbPct: 100, canLeft: false, canRight: false });
+      return;
+    }
+    const thumbPct = Math.max(14, Math.min(100, (el.clientWidth / el.scrollWidth) * 100));
+    setScrollState({
+      ratio: el.scrollLeft / maxScroll,
+      thumbPct,
+      canLeft: el.scrollLeft > 4,
+      canRight: el.scrollLeft < maxScroll - 4,
+    });
+  }, []);
+
+  // Adjust scroll position smoothly when zoom changes
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const prevZoom = prevZoomRef.current;
+    prevZoomRef.current = zoom;
+
+    const raf = requestAnimationFrame(() => {
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      if (zoom <= 1.01) {
+        el.scrollLeft = 0;
+      } else if (prevZoom <= 1.01) {
+        // First zoom-in: jump to the most recent data (right edge) so user sees latest months immediately
+        el.scrollLeft = maxScroll;
+      } else {
+        // Maintain center focal point
+        const centerRatio = (el.scrollLeft + el.clientWidth / 2) / Math.max(1, el.scrollWidth);
+        el.scrollLeft = Math.max(
+          0,
+          Math.min(maxScroll, centerRatio * el.scrollWidth - el.clientWidth / 2)
+        );
+      }
+      syncScrollState();
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [zoom, contentWidth, syncScrollState]);
+
+  // Attach native non-passive touch listeners for pinch-to-zoom
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const getTouchDist = (t1: Touch, t2: Touch) =>
+      Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        pinchRef.current = {
+          active: true,
+          startDist: Math.max(10, getTouchDist(e.touches[0], e.touches[1])),
+          startZoom: zoomRef.current,
+        };
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (pinchRef.current.active && e.touches.length === 2) {
+        e.preventDefault();
+        const dist = getTouchDist(e.touches[0], e.touches[1]);
+        const scale = dist / pinchRef.current.startDist;
+        setZoom(clampZoom(pinchRef.current.startZoom * scale));
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) {
+        pinchRef.current.active = false;
+      }
+    };
+
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', onTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+    return () => {
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, []);
+
+  const handleMouseDown = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (!isScrollable || !scrollRef.current) return;
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScrollLeft: scrollRef.current.scrollLeft,
+    };
+    setIsDragging(true);
+  };
+
+  const handleMouseMove = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active || !scrollRef.current) return;
+    const dx = e.clientX - dragRef.current.startX;
+    scrollRef.current.scrollLeft = dragRef.current.startScrollLeft - dx;
+  };
+
+  const endMouseDrag = () => {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    setIsDragging(false);
+  };
+
+  const panBy = (direction: -1 | 1) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const step = Math.round(el.clientWidth * 0.65);
+    el.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
+
+  const handleZoomOut = () => setZoom((z) => nextZoomStep(z, -1));
+  const handleZoomIn = () => setZoom((z) => nextZoomStep(z, 1));
+  const handleResetZoom = () => setZoom(1);
+
+  const formattedZoom = Number.isInteger(zoom) ? `${zoom}x` : `${zoom.toFixed(1).replace('.', ',')}x`;
+  const tickGap = zoom >= 2.5 ? 10 : zoom >= 1.5 ? 18 : isCompactViewport ? 28 : 24;
+  const yAxisWidth = isCompactViewport ? 38 : 48;
+
+  return (
+    <div className={isExpanded ? 'flex min-h-0 flex-1 flex-col' : ''}>
+      {/* Top Toolbar: Custom Legend + Zoom & Detail Controls */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+          {legendItems && legendItems.length > 0 ? (
+            legendItems.map((item) => (
+              <span
+                key={item.label}
+                className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#CDC6C1]"
+              >
+                {item.dashed ? (
+                  <span
+                    className="inline-block h-0.5 w-3.5 border-t-2 border-dashed"
+                    style={{ borderColor: item.color }}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <span
+                    className="inline-block h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: item.color }}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="whitespace-nowrap">{item.label}</span>
+              </span>
+            ))
+          ) : (
+            <span className="inline-flex items-center gap-1.5 font-mono-code text-[10.5px] text-[#8D8580]">
+              <MoveHorizontal className="h-3 w-3 shrink-0" aria-hidden="true" />
+              {isScrollable ? 'Yana kaydırarak inceleyin' : 'Yakınlaştırıp yana kaydırabilirsiniz'}
+            </span>
+          )}
+        </div>
+
+        {/* Interactive Zoom & Fullscreen Controls */}
+        <div
+          className="ml-auto flex shrink-0 items-center gap-1"
+          role="group"
+          aria-label="Grafik yakınlaştırma kontrolleri"
+        >
+          <div className="inline-flex items-center rounded-full border border-[#352F2C] bg-[#1A1512] p-0.5">
+            <button
+              type="button"
+              onClick={handleZoomOut}
+              disabled={zoom <= MIN_ZOOM + 0.01}
+              aria-label="Grafiği uzaklaştır"
+              title="Uzaklaştır"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#CDC6C1] transition-colors hover:bg-[#2B2521] hover:text-[#FDF5F1] disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setZoom((z) => (z > 1.05 ? 1 : 2))}
+              aria-label={zoom > 1.05 ? 'Yakınlaştırmayı sıfırla' : '2x yakınlaştır'}
+              title={zoom > 1.05 ? 'Sıfırla (1x)' : '2x Yakınlaştır'}
+              className={`min-w-[38px] rounded-full px-1.5 py-0.5 text-center font-mono-code text-[11px] font-semibold tabular-nums transition-colors ${
+                zoom > 1.05
+                  ? 'bg-[#7C4FE8]/25 text-[#B497FF]'
+                  : 'text-[#A19A96] hover:text-[#FDF5F1]'
+              }`}
+            >
+              {formattedZoom}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleZoomIn}
+              disabled={zoom >= MAX_ZOOM - 0.01}
+              aria-label="Grafiği yakınlaştır"
+              title="Yakınlaştır"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#CDC6C1] transition-colors hover:bg-[#2B2521] hover:text-[#FDF5F1] disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+
+          {zoom > 1.05 && (
+            <button
+              type="button"
+              onClick={handleResetZoom}
+              aria-label="Görünümü sıfırla"
+              title="Sıfırla"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#352F2C] bg-[#1A1512] text-[#A19A96] transition-colors hover:border-[#544E4B] hover:text-[#FDF5F1]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+
+          {onRequestExpand && !isExpanded && (
+            <button
+              type="button"
+              onClick={onRequestExpand}
+              aria-label="Grafiği tam ekranda detaylı incele"
+              title="Detaylı Görünüm"
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-[#352F2C] bg-[#1A1512] text-[11.5px] font-medium text-[#CDC6C1] transition-colors hover:border-[#7C4FE8]/60 hover:bg-[#27221E] hover:text-[#FDF5F1] ${
+                compact ? 'w-8 justify-center' : 'px-2.5'
+              }`}
+            >
+              <Maximize2 className="h-3.5 w-3.5 text-[#B497FF]" aria-hidden="true" />
+              {!compact && <span className="hidden xs:inline sm:inline">Detay</span>}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Scrollable & Pinch-Zoomable Chart Viewport */}
+      <div className={`relative ${isExpanded ? 'min-h-[280px] flex-1' : ''}`}>
+        {/* Subtle edge fades when horizontally scrollable */}
+        {isScrollable && scrollState.canLeft && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-[#201B18] to-transparent"
+          />
+        )}
+        {isScrollable && scrollState.canRight && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-[#201B18] to-transparent"
+          />
+        )}
+
+        <div
+          ref={scrollRef}
+          onScroll={syncScrollState}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={endMouseDrag}
+          onMouseLeave={endMouseDrag}
+          className={`chart-scroll w-full overflow-x-auto overflow-y-hidden ${
+            isExpanded ? 'h-full' : ''
+          } ${isScrollable ? (isDragging ? 'cursor-grabbing select-none' : 'cursor-grab') : ''}`}
+          style={{ touchAction: 'pan-x pan-y' }}
+        >
+          <div
+            className={isExpanded ? 'h-full' : heightClass}
+            style={{
+              width: zoom > 1.01 ? `${contentWidth}px` : '100%',
+              minWidth: '100%',
+            }}
+          >
+            {children({
+              zoom,
+              isExpanded,
+              isCompactViewport,
+              tickGap,
+              yAxisWidth,
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Horizontal Pan Bar & Scroll Indicator when Zoomed */}
+      {isScrollable && (
+        <div className="mt-2.5 flex items-center gap-2 text-[11px] text-[#A19A96]">
+          <button
+            type="button"
+            onClick={() => panBy(-1)}
+            disabled={!scrollState.canLeft}
+            aria-label="Grafiği sola kaydır"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#352F2C] bg-[#1A1512] text-[#CDC6C1] transition-colors hover:bg-[#27221E] disabled:opacity-30"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+
+          <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-[#2B2521]">
+            <div
+              className="absolute top-0 h-full rounded-full bg-[#7C4FE8] transition-[left] duration-75"
+              style={{
+                width: `${scrollState.thumbPct}%`,
+                left: `${scrollState.ratio * (100 - scrollState.thumbPct)}%`,
+              }}
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => panBy(1)}
+            disabled={!scrollState.canRight}
+            aria-label="Grafiği sağa kaydır"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#352F2C] bg-[#1A1512] text-[#CDC6C1] transition-colors hover:bg-[#27221E] disabled:opacity-30"
+          >
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function InteractiveChartFrame({
+  title,
+  subtitle,
+  pointCount,
+  heightClass = 'h-[280px] sm:h-[340px]',
+  minPointPx = 28,
+  legendItems,
+  enableFullscreen = true,
+  compact = false,
+  children,
+}: InteractiveChartFrameProps) {
+  const [expanded, setExpanded] = useState(false);
+
+  // Lock page scroll & handle Escape key when detailed modal is open
+  useEffect(() => {
+    if (!expanded) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExpanded(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [expanded]);
+
+  return (
+    <>
+      <InteractiveCanvas
+        pointCount={pointCount}
+        heightClass={heightClass}
+        minPointPx={minPointPx}
+        isExpanded={false}
+        compact={compact}
+        legendItems={legendItems}
+        onRequestExpand={enableFullscreen ? () => setExpanded(true) : undefined}
+      >
+        {children}
+      </InteractiveCanvas>
+
+      {expanded &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2.5 backdrop-blur-sm sm:p-5"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setExpanded(false);
+            }}
+          >
+            <div className="flex h-[88dvh] max-h-[760px] w-full max-w-5xl flex-col rounded-[20px] border border-[#3D3632] bg-[#1A1512] p-4 shadow-2xl sm:p-6">
+              <div className="mb-3 flex items-start justify-between gap-3 border-b border-[#2E2824] pb-3">
+                <div className="min-w-0">
+                  <p className="font-mono-code text-[10px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
+                    DETAYLI GRAFİK İNCELEME · YAKINLAŞTIR &amp; YANA KAYDIR
+                  </p>
+                  <h3 className="mt-0.5 text-[15px] font-semibold leading-snug text-[#FDF5F1] sm:text-[17px]">
+                    {title}
+                  </h3>
+                  {subtitle && (
+                    <p className="mt-0.5 text-[12px] text-[#A19A96]">{subtitle}</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setExpanded(false)}
+                  aria-label="Detaylı görünümü kapat"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#352F2C] bg-[#221D1A] text-[#CDC6C1] transition-colors hover:border-[#544E4B] hover:text-white"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <InteractiveCanvas
+                pointCount={pointCount}
+                heightClass="h-full"
+                minPointPx={minPointPx + 6}
+                isExpanded={true}
+                compact={false}
+                legendItems={legendItems}
+              >
+                {children}
+              </InteractiveCanvas>
+
+              <p className="mt-2.5 text-center font-mono-code text-[10.5px] text-[#8D8580]">
+                İpucu: İki parmakla yakınlaştırabilir, + / − düğmeleriyle büyütebilir ve alt aralık
+                çubuğundan dönem seçebilirsiniz.
+              </p>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
+  );
+}

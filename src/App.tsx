@@ -30,7 +30,7 @@ export default function App() {
       />
 
       <main>
-        <div className="mx-auto max-w-[1220px] space-y-12 px-4 pb-14 sm:px-6">
+        <div className="mx-auto max-w-[1220px] space-y-10 px-3.5 pb-12 sm:space-y-12 sm:px-6 sm:pb-14">
           <HeroReportCard
             report={report}
             onSelectGroupInExplorer={handleSelectGroupInExplorer}
@@ -47,10 +47,10 @@ export default function App() {
           />
         </div>
 
-        {/* Full-Bleed ZenRows Ice-Teal Contrast Band */}
+        {/* Full-Bleed Contrast Band */}
         <FoodIntegrationSection report={report} />
 
-        <div className="mx-auto max-w-[1220px] px-4 sm:px-6">
+        <div className="mx-auto max-w-[1220px] px-3.5 sm:px-6">
           <MethodologySection
             report={report}
             onChangeWeightProfile={setWeightProfile}

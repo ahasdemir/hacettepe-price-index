@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   Bar,
   BarChart,
+  Brush,
   CartesianGrid,
   Cell,
   Line,
@@ -13,6 +14,7 @@ import {
 } from 'recharts';
 import type { GroupId, IndexReport } from '../types';
 import { formatNumber, formatPct, formatPeriodFull, formatPoints } from '../utils/format';
+import { InteractiveChartFrame } from './InteractiveChartFrame';
 
 interface GroupComparisonSectionProps {
   report: IndexReport;
@@ -85,13 +87,16 @@ export function GroupComparisonSection({
   }, [report.timeline]);
 
   return (
-    <section id="harcama-gruplari" className="border-t border-[#2E2824] pt-12">
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <section
+      id="harcama-gruplari"
+      className="scroll-mt-[112px] border-t border-[#2E2824] pt-10 sm:pt-12 lg:scroll-mt-[84px]"
+    >
+      <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-6 sm:flex-row sm:items-end sm:gap-4">
         <div>
           <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
             02 · HARCAMA GRUPLARI ANALİZİ
           </p>
-          <h2 className="font-display mt-1.5 text-2xl font-medium tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
+          <h2 className="font-display mt-1.5 text-[22px] font-medium leading-tight tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
             Harcama Gruplarına Göre Tarihsel Gelişim ve Enflasyona Katkı
           </h2>
         </div>
@@ -99,14 +104,14 @@ export function GroupComparisonSection({
         <div
           role="tablist"
           aria-label="Harcama grubu metriği"
-          className="inline-flex rounded-full border border-[#352F2C] bg-[#221D1A] p-1 text-[12px]"
+          className="inline-flex self-start rounded-full border border-[#352F2C] bg-[#221D1A] p-1 text-[11.5px] sm:self-auto sm:text-[12px]"
         >
           <button
             type="button"
             role="tab"
             aria-selected={metric === 'index'}
             onClick={() => setMetric('index')}
-            className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
+            className={`whitespace-nowrap rounded-full px-3 py-1.5 font-medium transition-colors sm:px-3.5 ${
               metric === 'index'
                 ? 'bg-[#FDF5F1] text-[#1D1612]'
                 : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
@@ -119,7 +124,7 @@ export function GroupComparisonSection({
             role="tab"
             aria-selected={metric === 'yoy'}
             onClick={() => setMetric('yoy')}
-            className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
+            className={`whitespace-nowrap rounded-full px-3 py-1.5 font-medium transition-colors sm:px-3.5 ${
               metric === 'yoy'
                 ? 'bg-[#FDF5F1] text-[#1D1612]'
                 : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
@@ -131,27 +136,40 @@ export function GroupComparisonSection({
       </div>
 
       {/* Main Multi-Group Historical Chart */}
-      <div className="zen-card rounded-[18px] p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#2E2824] pb-3.5">
+      <div className="zen-card rounded-[18px] p-4 sm:p-6">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#2E2824] pb-3 sm:mb-4 sm:pb-3.5">
           <div>
-            <h3 className="text-[14.5px] font-semibold text-[#FDF5F1]">
+            <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
               Şekil 2 · {report.groups.length} Ana Harcama Grubunun Tarihsel Karşılaştırması
             </h3>
-            <p className="mt-0.5 text-[12.5px] text-[#A19A96]">
-              Grupları filtrelemek için aşağıdaki etiketlere tıklayın.
+            <p className="mt-0.5 text-[12px] text-[#A19A96] sm:text-[12.5px]">
+              Grupları filtrelemek için aşağıdaki etiketlere dokunun.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setSelectedGroups(report.groups.map((g) => g.id))}
-            className="font-mono-code text-[11.5px] font-medium text-[#B497FF] hover:underline"
-          >
-            Tümünü Göster
-          </button>
+          <div className="flex items-center gap-3">
+            {selectedGroups.length > 3 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedGroups(['gida', 'barinma', 'ulastirma', 'yemekhane_kafe'])
+                }
+                className="font-mono-code text-[11px] font-medium text-[#A19A96] hover:text-[#FDF5F1] sm:text-[11.5px]"
+              >
+                Ana 4 Grup
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelectedGroups(report.groups.map((g) => g.id))}
+              className="font-mono-code text-[11px] font-medium text-[#B497FF] hover:underline sm:text-[11.5px]"
+            >
+              Tümünü Göster
+            </button>
+          </div>
         </div>
 
         {/* Interactive Group Filter Chips */}
-        <div className="mb-5 flex flex-wrap gap-2">
+        <div className="mb-4 flex flex-wrap gap-1.5 sm:mb-5 sm:gap-2">
           {report.groups.map((g) => {
             const active = selectedGroups.includes(g.id);
             return (
@@ -160,19 +178,19 @@ export function GroupComparisonSection({
                 type="button"
                 onClick={() => toggleGroup(g.id)}
                 aria-pressed={active}
-                className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-[12px] ${
                   active
                     ? 'border-[#544E4B] bg-[#27221E] text-[#FDF5F1]'
                     : 'border-[#2E2824] bg-transparent text-[#716A66]'
                 }`}
               >
                 <span
-                  className="h-2 w-2 rounded-full"
+                  className="h-2 w-2 shrink-0 rounded-full"
                   style={{ backgroundColor: active ? g.color : '#544E4B' }}
                   aria-hidden="true"
                 />
                 <span>{g.shortName}</span>
-                <span className="font-mono-code tabular-nums text-[11px] text-[#A19A96]">
+                <span className="font-mono-code tabular-nums text-[10.5px] text-[#A19A96] sm:text-[11px]">
                   {formatPct(g.latestYoY, 1)}
                 </span>
               </button>
@@ -180,86 +198,118 @@ export function GroupComparisonSection({
           })}
         </div>
 
-        <div className="h-[340px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={multiSeriesData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 11, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
-                tickLine={false}
-                axisLine={{ stroke: '#352F2C' }}
-                minTickGap={22}
-              />
-              <YAxis
-                tick={{ fontSize: 11, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={(v) => (metric === 'yoy' ? `%${v}` : String(v))}
-                width={50}
-              />
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (!active || !payload?.length) return null;
-                  const period = payload[0].payload.period as string;
-                  const sorted = [...payload].sort(
-                    (a, b) => Number(b.value ?? 0) - Number(a.value ?? 0)
-                  );
-                  return (
-                    <div className="rounded-xl border border-[#3D3632] bg-[#16120E]/95 px-3.5 py-2.5 text-[12px] shadow-xl">
-                      <p className="mb-1.5 font-mono-code text-[11px] font-semibold uppercase text-[#A19A96]">
-                        {formatPeriodFull(period)}
-                      </p>
-                      <div className="space-y-1 tabular-nums">
-                        {sorted.map((entry) => (
-                          <p
-                            key={String(entry.dataKey)}
-                            className="flex items-center justify-between gap-5"
-                          >
-                            <span className="inline-flex items-center gap-1.5 text-[#CDC6C1]">
-                              <span
-                                className="h-2 w-2 rounded-full"
-                                style={{ backgroundColor: entry.color }}
-                              />
-                              {entry.name}
-                            </span>
-                            <strong className="text-[#FDF5F1]">
-                              {metric === 'yoy'
-                                ? formatPct(Number(entry.value), 1)
-                                : formatNumber(Number(entry.value), 1)}
-                            </strong>
-                          </p>
-                        ))}
+        <InteractiveChartFrame
+          title={`Şekil 2 · ${report.groups.length} Ana Harcama Grubunun Tarihsel Karşılaştırması`}
+          subtitle={
+            metric === 'index'
+              ? 'Ocak 2023 = 100 bazında aylık harcama grubu endeksleri.'
+              : 'Grupların yıllık yüzde değişim (%) serileri.'
+          }
+          pointCount={multiSeriesData.length}
+          heightClass="h-[290px] sm:h-[340px]"
+          minPointPx={26}
+        >
+          {({ isExpanded, isCompactViewport, tickGap, yAxisWidth }) => (
+            <ResponsiveContainer width="100%" height="100%" debounce={40}>
+              <LineChart
+                data={multiSeriesData}
+                margin={{ top: 8, right: isCompactViewport ? 10 : 16, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: isCompactViewport ? 10 : 11, fill: '#A19A96' }}
+                  tickLine={false}
+                  axisLine={{ stroke: '#352F2C' }}
+                  minTickGap={tickGap}
+                />
+                <YAxis
+                  tick={{ fontSize: isCompactViewport ? 10 : 11, fill: '#A19A96' }}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v) => (metric === 'yoy' ? `%${v}` : String(v))}
+                  width={yAxisWidth + (metric === 'yoy' ? 2 : 0)}
+                />
+                <Tooltip
+                  allowEscapeViewBox={{ x: false, y: false }}
+                  content={({ active, payload }) => {
+                    if (!active || !payload?.length) return null;
+                    const period = payload[0].payload.period as string;
+                    const sorted = [...payload].sort(
+                      (a, b) => Number(b.value ?? 0) - Number(a.value ?? 0)
+                    );
+                    const compactGrid = isCompactViewport && sorted.length > 5;
+                    return (
+                      <div className="max-w-[260px] rounded-xl border border-[#3D3632] bg-[#16120E]/95 px-2.5 py-2 text-[11px] shadow-xl sm:max-w-none sm:px-3.5 sm:py-2.5 sm:text-[12px]">
+                        <p className="mb-1.5 font-mono-code text-[10.5px] font-semibold uppercase text-[#A19A96] sm:text-[11px]">
+                          {formatPeriodFull(period)}
+                        </p>
+                        <div
+                          className={
+                            compactGrid
+                              ? 'grid grid-cols-2 gap-x-3 gap-y-1 tabular-nums'
+                              : 'space-y-1 tabular-nums'
+                          }
+                        >
+                          {sorted.map((entry) => (
+                            <p
+                              key={String(entry.dataKey)}
+                              className="flex items-center justify-between gap-2 sm:gap-5"
+                            >
+                              <span className="inline-flex min-w-0 items-center gap-1.5 text-[#CDC6C1]">
+                                <span
+                                  className="h-2 w-2 shrink-0 rounded-full"
+                                  style={{ backgroundColor: entry.color }}
+                                />
+                                <span className="truncate">{entry.name}</span>
+                              </span>
+                              <strong className="shrink-0 text-[#FDF5F1]">
+                                {metric === 'yoy'
+                                  ? formatPct(Number(entry.value), 1)
+                                  : formatNumber(Number(entry.value), 1)}
+                              </strong>
+                            </p>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  );
-                }}
-              />
-              {report.groups
-                .filter((g) => selectedGroups.includes(g.id))
-                .map((g) => (
-                  <Line
-                    key={g.id}
-                    type="monotone"
-                    dataKey={g.id}
-                    name={g.shortName}
-                    stroke={g.color}
-                    strokeWidth={2.2}
-                    dot={false}
-                    activeDot={{ r: 4 }}
+                    );
+                  }}
+                />
+                {report.groups
+                  .filter((g) => selectedGroups.includes(g.id))
+                  .map((g) => (
+                    <Line
+                      key={g.id}
+                      type="monotone"
+                      dataKey={g.id}
+                      name={g.shortName}
+                      stroke={g.color}
+                      strokeWidth={2.2}
+                      dot={false}
+                      activeDot={{ r: 4 }}
+                    />
+                  ))}
+                {isExpanded && multiSeriesData.length > 6 && (
+                  <Brush
+                    dataKey="label"
+                    height={26}
+                    stroke="#7C4FE8"
+                    fill="#16120F"
+                    travellerWidth={10}
                   />
-                ))}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+                )}
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+        </InteractiveChartFrame>
       </div>
 
       {/* Secondary 2-Column Figures */}
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Şekil 3: Contribution Bars */}
-        <div className="zen-card rounded-[18px] p-5 sm:p-6">
+        <div className="zen-card rounded-[18px] p-4 sm:p-6">
           <div className="mb-4 border-b border-[#2E2824] pb-3.5">
-            <h3 className="text-[14.5px] font-semibold text-[#FDF5F1]">
+            <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
               Şekil 3 · Yıllık Enflasyona Puan Katkısı (Aralık 2026)
             </h3>
             <p className="mt-0.5 text-[12px] text-[#A19A96]">
@@ -268,7 +318,7 @@ export function GroupComparisonSection({
             </p>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5 sm:space-y-3">
             {contributionData.map((row) => {
               const maxContrib = Math.max(...contributionData.map((d) => d.contrib), 1);
               const pctWidth = Math.max(4, (row.contrib / maxContrib) * 100);
@@ -279,15 +329,20 @@ export function GroupComparisonSection({
                   onClick={() => onSelectGroupInExplorer(row.id)}
                   className="group block w-full rounded-xl p-2 text-left transition-colors hover:bg-[#27221E]"
                 >
-                  <div className="flex items-baseline justify-between gap-2 text-[13px]">
-                    <span className="font-medium text-[#E7E0DB] group-hover:text-[#B497FF]">
-                      {row.fullName}
-                    </span>
+                  <div className="flex items-start justify-between gap-2 text-[12.5px] sm:items-baseline sm:text-[13px]">
+                    <div className="min-w-0">
+                      <span className="block font-medium leading-snug text-[#E7E0DB] group-hover:text-[#B497FF]">
+                        {row.fullName}
+                      </span>
+                      <span className="mt-0.5 block font-mono-code text-[10.5px] text-[#A19A96] tabular-nums sm:hidden">
+                        Ağırlık %{formatNumber(row.weight, 1)} · Yıllık {formatPct(row.yoy, 1)}
+                      </span>
+                    </div>
                     <div className="flex shrink-0 items-center gap-3 tabular-nums">
                       <span className="hidden font-mono-code text-[11px] text-[#A19A96] sm:inline">
                         w:%{formatNumber(row.weight, 1)} · {formatPct(row.yoy, 1)}
                       </span>
-                      <span className="min-w-[88px] whitespace-nowrap text-right font-mono-code font-semibold text-[#FDF5F1]">
+                      <span className="whitespace-nowrap text-right font-mono-code font-semibold text-[#FDF5F1] sm:min-w-[88px]">
                         {formatPoints(row.contrib, 2)}
                       </span>
                     </div>
@@ -305,9 +360,9 @@ export function GroupComparisonSection({
         </div>
 
         {/* Şekil 4: Monthly Shocks */}
-        <div className="zen-card rounded-[18px] p-5 sm:p-6">
+        <div className="zen-card rounded-[18px] p-4 sm:p-6">
           <div className="mb-4 border-b border-[#2E2824] pb-3.5">
-            <h3 className="text-[14.5px] font-semibold text-[#FDF5F1]">
+            <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
               Şekil 4 · Aylık Enflasyon Şok Takvimi (Son 24 Ay, %)
             </h3>
             <p className="mt-0.5 text-[12px] text-[#A19A96]">
@@ -316,64 +371,88 @@ export function GroupComparisonSection({
             </p>
           </div>
 
-          <div className="h-[260px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={monthlyShockData}
-                margin={{ top: 8, right: 8, left: -10, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fontSize: 10, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
-                  tickLine={false}
-                  axisLine={{ stroke: '#352F2C' }}
-                  interval={2}
-                />
-                <YAxis
-                  tick={{ fontSize: 11, fill: '#A19A96', fontFamily: 'IBM Plex Mono' }}
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={(v) => `%${v}`}
-                />
-                <Tooltip
-                  cursor={{ fill: 'rgba(255,255,255,0.03)' }}
-                  content={({ active, payload }) => {
-                    if (!active || !payload?.length) return null;
-                    const pt = payload[0].payload;
-                    return (
-                      <div className="rounded-xl border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[12px] shadow-xl tabular-nums">
-                        <p className="font-mono-code text-[11px] uppercase text-[#A19A96]">
-                          {formatPeriodFull(pt.period)}
-                        </p>
-                        <p className="mt-0.5 font-semibold text-[#B497FF]">
-                          Aylık: {formatPct(pt.mom, 2, true)}
-                        </p>
-                      </div>
-                    );
-                  }}
-                />
-                <Bar dataKey="mom" radius={[4, 4, 0, 0]}>
-                  {monthlyShockData.map((entry, idx) => {
-                    const isLatest = idx === monthlyShockData.length - 1;
-                    const isSpike = entry.mom >= 4.0;
-                    return (
-                      <Cell
-                        key={entry.period}
-                        fill={
-                          isLatest
-                            ? '#B497FF'
-                            : isSpike
-                            ? '#F56665'
-                            : 'rgba(155, 114, 255, 0.36)'
-                        }
-                      />
-                    );
-                  })}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <InteractiveChartFrame
+            title="Şekil 4 · Aylık Enflasyon Şok Takvimi (Son 24 Ay, %)"
+            subtitle="Mercan renkli sütunlar ≥ %4,0 aylık şok dönemlerini, lila son ayı gösterir."
+            pointCount={monthlyShockData.length}
+            heightClass="h-[245px] sm:h-[265px]"
+            minPointPx={32}
+            legendItems={[
+              { label: 'Son Ay', color: '#B497FF' },
+              { label: 'Şok (≥%4)', color: '#F56665' },
+              { label: 'Normal', color: 'rgba(155, 114, 255, 0.55)' },
+            ]}
+          >
+            {({ isExpanded, isCompactViewport, tickGap, yAxisWidth }) => (
+              <ResponsiveContainer width="100%" height="100%" debounce={40}>
+                <BarChart
+                  data={monthlyShockData}
+                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 10, fill: '#A19A96' }}
+                    tickLine={false}
+                    axisLine={{ stroke: '#352F2C' }}
+                    minTickGap={tickGap}
+                  />
+                  <YAxis
+                    tick={{ fontSize: isCompactViewport ? 10 : 11, fill: '#A19A96' }}
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(v) => `%${v}`}
+                    width={yAxisWidth}
+                  />
+                  <Tooltip
+                    allowEscapeViewBox={{ x: false, y: false }}
+                    cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null;
+                      const pt = payload[0].payload;
+                      return (
+                        <div className="rounded-xl border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[12px] shadow-xl tabular-nums">
+                          <p className="font-mono-code text-[11px] uppercase text-[#A19A96]">
+                            {formatPeriodFull(pt.period)}
+                          </p>
+                          <p className="mt-0.5 font-semibold text-[#B497FF]">
+                            Aylık: {formatPct(pt.mom, 2, true)}
+                          </p>
+                        </div>
+                      );
+                    }}
+                  />
+                  <Bar dataKey="mom" radius={[4, 4, 0, 0]} maxBarSize={28}>
+                    {monthlyShockData.map((entry, idx) => {
+                      const isLatest = idx === monthlyShockData.length - 1;
+                      const isSpike = entry.mom >= 4.0;
+                      return (
+                        <Cell
+                          key={entry.period}
+                          fill={
+                            isLatest
+                              ? '#B497FF'
+                              : isSpike
+                              ? '#F56665'
+                              : 'rgba(155, 114, 255, 0.4)'
+                          }
+                        />
+                      );
+                    })}
+                  </Bar>
+                  {isExpanded && (
+                    <Brush
+                      dataKey="label"
+                      height={26}
+                      stroke="#7C4FE8"
+                      fill="#16120F"
+                      travellerWidth={10}
+                    />
+                  )}
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </InteractiveChartFrame>
         </div>
       </div>
     </section>

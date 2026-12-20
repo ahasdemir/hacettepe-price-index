@@ -16,14 +16,14 @@ const NAV_LINKS = [
 
 export function Header({ weightProfile, onChangeWeightProfile }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-40 border-b border-[#352F2C] bg-[#1A1512]/90 backdrop-blur-md no-print">
-      <div className="mx-auto flex h-[72px] max-w-[1220px] items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-[#352F2C] bg-[#1A1512]/92 backdrop-blur-md no-print">
+      <div className="mx-auto flex h-14 max-w-[1220px] items-center justify-between gap-2 px-3.5 sm:h-[72px] sm:gap-4 sm:px-6">
         <a
           href="#top"
-          className="flex items-center gap-2.5 focus:outline-none"
+          className="flex shrink-0 items-center gap-2 focus:outline-none sm:gap-2.5"
           aria-label="HÜ-TÜFE Ana Sayfa"
         >
-          <span className="font-display text-[22px] font-bold tracking-[-0.04em] text-[#FDF5F1]">
+          <span className="font-display text-[20px] font-bold tracking-[-0.04em] text-[#FDF5F1] sm:text-[22px]">
             hü<span className="text-[#B497FF]">tüfe</span>
           </span>
           <span className="hidden rounded-full border border-[#352F2C] bg-[#221D1A] px-2 py-0.5 font-mono-code text-[10px] uppercase tracking-[0.06em] text-[#A19A96] sm:inline-block">
@@ -43,7 +43,7 @@ export function Header({ weightProfile, onChangeWeightProfile }: HeaderProps) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
           <a
             href="https://github.com/ahasdemir/hacettepe-price-index"
             target="_blank"
@@ -66,13 +66,13 @@ export function Header({ weightProfile, onChangeWeightProfile }: HeaderProps) {
           <div
             role="group"
             aria-label="Ağırlık profili seçimi"
-            className="inline-flex items-center rounded-full border border-[#352F2C] bg-[#221D1A] p-0.5 text-[12px]"
+            className="inline-flex items-center rounded-full border border-[#352F2C] bg-[#221D1A] p-0.5 text-[11.5px] sm:text-[12px]"
           >
             <button
               type="button"
               onClick={() => onChangeWeightProfile('student_budget')}
               aria-pressed={weightProfile === 'student_budget'}
-              className={`rounded-full px-3 py-1.5 font-semibold transition-colors ${
+              className={`whitespace-nowrap rounded-full px-2.5 py-1 font-semibold transition-colors sm:px-3 sm:py-1.5 ${
                 weightProfile === 'student_budget'
                   ? 'bg-[#7C4FE8] text-white'
                   : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
@@ -84,7 +84,7 @@ export function Header({ weightProfile, onChangeWeightProfile }: HeaderProps) {
               type="button"
               onClick={() => onChangeWeightProfile('tuik_2026')}
               aria-pressed={weightProfile === 'tuik_2026'}
-              className={`rounded-full px-3 py-1.5 font-semibold transition-colors ${
+              className={`whitespace-nowrap rounded-full px-2.5 py-1 font-semibold transition-colors sm:px-3 sm:py-1.5 ${
                 weightProfile === 'tuik_2026'
                   ? 'bg-[#7C4FE8] text-white'
                   : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
@@ -96,19 +96,23 @@ export function Header({ weightProfile, onChangeWeightProfile }: HeaderProps) {
         </div>
       </div>
 
-      {/* Mobile horizontal nav */}
-      <div className="border-t border-[#2B2521] bg-[#1A1512] px-4 py-2 lg:hidden">
-        <div className="flex items-center gap-1.5 overflow-x-auto text-[12px]">
+      {/* Mobile horizontal nav with clean fade edge */}
+      <div className="relative border-t border-[#2B2521] bg-[#1A1512] lg:hidden">
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3.5 py-2 text-[12px] sm:px-6">
           {NAV_LINKS.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="shrink-0 rounded-full border border-[#352F2C] bg-[#221D1A] px-3 py-1 font-medium text-[#CDC6C1]"
+              className="shrink-0 whitespace-nowrap rounded-full border border-[#352F2C] bg-[#221D1A] px-3 py-1 font-medium text-[#CDC6C1] transition-colors active:bg-[#2E2824]"
             >
               {link.label}
             </a>
           ))}
         </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#1A1512] to-transparent"
+        />
       </div>
     </header>
   );

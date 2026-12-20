@@ -68,41 +68,41 @@ export function HeroReportCard({
     {
       groupId: 'gida',
       title: 'Beytepe ŞOK Market öz markaları ve Web TÜFE Gıda serisi 48 aylık sepeti sürüklüyor.',
-      meta: `Gıda & Alkolsüz İçecekler · Yıllık ${formatPct(foodGroup.latestYoY, 1)}`,
+      meta: `Gıda & İçecek · Yıllık ${formatPct(foodGroup.latestYoY, 1)}`,
       tag: '+%33,43 · Web TÜFE Gıda',
       tagColor: 'text-[#B497FF]',
     },
   ];
 
   return (
-    <section id="top" className="relative pt-6 pb-4 sm:pt-12 sm:pb-6">
+    <section id="top" className="relative scroll-mt-[112px] pt-5 pb-3 sm:pt-12 sm:pb-6 lg:scroll-mt-[84px]">
       {/* Subtle ZenRows right-margin dot scatter */}
       <div
         aria-hidden="true"
         className="zen-dot-field pointer-events-none absolute -right-4 top-6 hidden h-[420px] w-[320px] opacity-55 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] lg:block"
       />
 
-      <div className="relative grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
-        {/* Left Column: ZenRows Display Typography + Dual Pills + 3-Metric Strip */}
+      <div className="relative grid grid-cols-1 items-center gap-9 sm:gap-12 lg:grid-cols-12 lg:gap-10">
+        {/* Left Column: Display Typography + Dual Pills + 3-Metric Strip */}
         <div className="lg:col-span-7">
-          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
+          <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#B497FF] sm:text-[11px]">
             HACETTEPE FİYAT ENDEKSİ · ARALIK 2026 RAPORU
           </p>
 
-          <h1 className="font-display mt-4 text-[38px] font-medium leading-[1.06] tracking-[-0.03em] text-[#FDF5F1] sm:text-[52px] lg:text-[58px]">
+          <h1 className="font-display mt-3 text-[32px] font-medium leading-[1.08] tracking-[-0.03em] text-[#FDF5F1] sm:mt-4 sm:text-[52px] lg:text-[58px]">
             Hacettepe’de hayat pahalılığı, verinin tam kendisi.
           </h1>
 
-          <p className="mt-5 max-w-[540px] text-[16px] leading-[1.6] text-[#CDC6C1] sm:text-[17px]">
+          <p className="mt-4 max-w-[540px] text-[15px] leading-[1.6] text-[#CDC6C1] sm:mt-5 sm:text-[17px]">
             SKSDB yurt, yemekhane ve spor tarifeleri, Ankara EGO/dolmuş verileri, Beytepe ŞOK
             Market gözlemleri ve Web TÜFE gıda serisiyle 48 aylık açık enflasyon raporu.
           </p>
 
           {/* Dual Pill CTAs */}
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-col gap-2.5 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <a
               href="#sepet-gezgini"
-              className="inline-flex items-center gap-2 rounded-full bg-[#7C4FE8] px-6 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-[#8E64F2]"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#7C4FE8] px-6 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-[#8E64F2] sm:w-auto"
             >
               Sepet Gezginini Aç
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -114,7 +114,7 @@ export function HeroReportCard({
                   weightProfile === 'tuik_2026' ? 'student_budget' : 'tuik_2026'
                 )
               }
-              className="inline-flex items-center gap-2 rounded-full border border-[#544E4B] bg-transparent px-5 py-3 text-[14px] font-medium text-[#FDF5F1] transition-colors hover:border-[#716A66] hover:bg-[#27221E]"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#544E4B] bg-transparent px-5 py-3 text-[14px] font-medium text-[#FDF5F1] transition-colors hover:border-[#716A66] hover:bg-[#27221E] sm:w-auto"
             >
               {weightProfile === 'student_budget'
                 ? 'TÜİK 2026 ile Kıyasla'
@@ -122,34 +122,34 @@ export function HeroReportCard({
             </button>
           </div>
 
-          <p className="mt-3.5 font-mono-code text-[11.5px] text-[#A19A96]">
+          <p className="mt-3.5 font-mono-code text-[11px] leading-relaxed text-[#A19A96] sm:text-[11.5px]">
             Oca 2023 – Ara 2026 (48 ay) · {report.groups.length} harcama grubu ·{' '}
             {report.totalSeriesCount} seri · {report.totalObservationCount} gözlem
           </p>
 
-          {/* Bottom 3-Column Metric Strip (ZenRows signature) */}
-          <div className="mt-10 grid grid-cols-3 gap-5 border-t border-[#2E2824] pt-7 sm:gap-8">
-            <div>
-              <p className="font-display tabular-nums text-[28px] font-medium tracking-[-0.02em] text-[#FDF5F1] sm:text-[34px]">
+          {/* Bottom 3-Column Metric Strip */}
+          <div className="mt-7 grid grid-cols-3 gap-3 border-t border-[#2E2824] pt-6 sm:mt-10 sm:gap-8 sm:pt-7">
+            <div className="min-w-0">
+              <p className="font-display whitespace-nowrap tabular-nums text-[22px] font-medium tracking-[-0.025em] text-[#FDF5F1] sm:text-[34px]">
                 {formatPct(yoy, 2)}
               </p>
-              <p className="mt-1 text-[12px] leading-snug text-[#A19A96]">
+              <p className="mt-1 text-[11px] leading-snug text-[#A19A96] sm:text-[12px]">
                 Yıllık enflasyon (Ara 25 → Ara 26)
               </p>
             </div>
-            <div>
-              <p className="font-display tabular-nums text-[28px] font-medium tracking-[-0.02em] text-[#FDF5F1] sm:text-[34px]">
+            <div className="min-w-0">
+              <p className="font-display whitespace-nowrap tabular-nums text-[22px] font-medium tracking-[-0.025em] text-[#FDF5F1] sm:text-[34px]">
                 {formatPct(threeYearCum, 1)}
               </p>
-              <p className="mt-1 text-[12px] leading-snug text-[#A19A96]">
+              <p className="mt-1 text-[11px] leading-snug text-[#A19A96] sm:text-[12px]">
                 3 yıllık kümülatif (Endeks {formatNumber(latestHeadline.index2023, 1)})
               </p>
             </div>
-            <div>
-              <p className="font-display whitespace-nowrap tabular-nums text-[24px] font-medium tracking-[-0.02em] text-[#B497FF] sm:text-[34px]">
+            <div className="min-w-0">
+              <p className="font-display whitespace-nowrap tabular-nums text-[22px] font-medium tracking-[-0.025em] text-[#B497FF] sm:text-[34px]">
                 {formatPoints(spreadVsWebTufe, 2).replace(' puan', ' p')}
               </p>
-              <p className="mt-1 text-[12px] leading-snug text-[#A19A96]">
+              <p className="mt-1 text-[11px] leading-snug text-[#A19A96] sm:text-[12px]">
                 Web TÜFE ({formatPct(report.webtufeDec2026Annual, 2)}) ile fark
               </p>
             </div>
@@ -167,20 +167,20 @@ export function HeroReportCard({
             </span>
           </div>
 
-          <div className="relative space-y-3">
+          <div className="relative space-y-2.5 sm:space-y-3">
             {feedCards.map((card) => (
               <button
                 key={card.groupId}
                 type="button"
                 onClick={() => onSelectGroupInExplorer(card.groupId)}
-                className={`group block w-full rounded-[14px] border border-[#352F2C] bg-[#201B18]/90 p-4 text-left transition-all hover:border-[#544E4B] hover:bg-[#27221E] ${
-                  card.mutedTop ? 'opacity-85 hover:opacity-100' : ''
+                className={`group block w-full rounded-[14px] border border-[#352F2C] bg-[#201B18]/90 p-3.5 text-left transition-all hover:border-[#544E4B] hover:bg-[#27221E] sm:p-4 ${
+                  card.mutedTop ? 'opacity-90 hover:opacity-100' : ''
                 }`}
               >
-                <p className="text-[14px] font-medium leading-[1.48] tracking-[-0.01em] text-[#EFE9E4] group-hover:text-white">
+                <p className="text-[13.5px] font-medium leading-[1.48] tracking-[-0.01em] text-[#EFE9E4] group-hover:text-white sm:text-[14px]">
                   {card.title}
                 </p>
-                <div className="mt-3 flex items-center justify-between gap-2 text-[12px]">
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[11.5px] sm:mt-3 sm:text-[12px]">
                   <span className="text-[#A19A96]">{card.meta}</span>
                   <span
                     className={`shrink-0 rounded-md bg-white/[0.04] px-2 py-0.5 font-semibold tabular-nums ${card.tagColor}`}
@@ -195,7 +195,7 @@ export function HeroReportCard({
       </div>
 
       {/* Executive Summary Bar */}
-      <div className="mt-10 flex items-start gap-3 rounded-xl border border-[#352F2C] bg-[#201B18] px-4 py-3.5 text-[13px] leading-relaxed text-[#CDC6C1]">
+      <div className="mt-8 flex items-start gap-3 rounded-xl border border-[#352F2C] bg-[#201B18] px-3.5 py-3 text-[12.5px] leading-relaxed text-[#CDC6C1] sm:mt-10 sm:px-4 sm:py-3.5 sm:text-[13px]">
         <span
           className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#B497FF]"
           aria-hidden="true"

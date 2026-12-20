@@ -24,11 +24,14 @@
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     scroll-behavior: smooth;
     color-scheme: dark;
+    overflow-x: clip;
   }
 
   body {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
@@ -37,7 +40,7 @@
 }
 
 .font-mono-code {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -54,6 +57,39 @@
 .zen-dot-field {
   background-image: radial-gradient(rgba(180, 151, 255, 0.25) 1px, transparent 1px);
   background-size: 22px 22px;
+}
+
+/* Hide scrollbars cleanly for horizontal pill rails */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle slim scrollbar for horizontally pannable charts & tables */
+.chart-scroll {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #463F3B transparent;
+}
+.chart-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+.chart-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.chart-scroll::-webkit-scrollbar-thumb {
+  background-color: #463F3B;
+  border-radius: 9999px;
+}
+
+/* Prevent Recharts focus box outline flashing on touch tap */
+.recharts-wrapper,
+.recharts-surface,
+.recharts-wrapper *:focus {
+  outline: none;
 }
 
 @media print {
