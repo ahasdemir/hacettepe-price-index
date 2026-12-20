@@ -1,4 +1,4 @@
-import { BookOpen, Github, Printer } from 'lucide-react';
+import { Github, Printer } from 'lucide-react';
 import type { AppPage } from '../App';
 import type { WeightProfileId } from '../types';
 
@@ -9,14 +9,6 @@ interface HeaderProps {
   onNavigateHome: (sectionHash?: string) => void;
   onNavigateReferences: () => void;
 }
-
-const HOME_NAV_LINKS = [
-  { href: '#ozet', label: 'Genel Rapor' },
-  { href: '#harcama-gruplari', label: 'Harcama Grupları' },
-  { href: '#sepet-gezgini', label: 'Sepet Gezgini' },
-  { href: '#gida-webtufe', label: 'Gıda & Web TÜFE' },
-  { href: '#metodoloji', label: 'Metodoloji' },
-];
 
 export function Header({
   activePage,
@@ -52,33 +44,34 @@ export function Header({
           <span className="font-display text-[20px] font-bold tracking-[-0.04em] text-[#FDF5F1] sm:text-[22px]">
             hü<span className="text-[#B497FF]">tüfe</span>
           </span>
-          <span className="hidden rounded-full border border-[#352F2C] bg-[#221D1A] px-2 py-0.5 font-mono-code text-[10px] uppercase tracking-[0.06em] text-[#A19A96] xl:inline-block">
+          <span className="hidden rounded-full border border-[#352F2C] bg-[#221D1A] px-2 py-0.5 font-mono-code text-[10px] uppercase tracking-[0.06em] text-[#A19A96] sm:inline-block">
             ARA 2026
           </span>
         </a>
 
-        <nav aria-label="Bölüm gezintisi" className="hidden items-center gap-0.5 lg:flex">
-          {HOME_NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={`/${link.href}`}
-              onClick={(e) => handleHomeLinkClick(e, link.href)}
-              className="whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12.5px] font-medium text-[#CDC6C1] transition-colors hover:bg-[#27221E] hover:text-[#FDF5F1] xl:px-3 xl:text-[13px]"
-            >
-              {link.label}
-            </a>
-          ))}
+        <nav aria-label="Sayfa gezintisi" className="hidden items-center gap-1 md:flex">
+          <a
+            href="/"
+            onClick={(e) => handleHomeLinkClick(e)}
+            aria-current={activePage === 'home' ? 'page' : undefined}
+            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+              activePage === 'home'
+                ? 'bg-[#27221E] text-[#FDF5F1]'
+                : 'text-[#CDC6C1] hover:bg-[#27221E] hover:text-[#FDF5F1]'
+            }`}
+          >
+            Genel Rapor
+          </a>
           <a
             href="/referanslar"
             onClick={handleReferencesClick}
             aria-current={activePage === 'references' ? 'page' : undefined}
-            className={`ml-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors xl:text-[13px] ${
+            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
               activePage === 'references'
-                ? 'border-[#7C4FE8]/70 bg-[#7C4FE8]/20 text-[#D4C2FF]'
-                : 'border-[#352F2C] bg-[#221D1A] text-[#E7E0DB] hover:border-[#544E4B] hover:bg-[#27221E] hover:text-[#FDF5F1]'
+                ? 'bg-[#27221E] text-[#FDF5F1]'
+                : 'text-[#CDC6C1] hover:bg-[#27221E] hover:text-[#FDF5F1]'
             }`}
           >
-            <BookOpen className="h-3.5 w-3.5 text-[#B497FF]" aria-hidden="true" />
             Referanslar
           </a>
         </nav>
@@ -136,38 +129,38 @@ export function Header({
         </div>
       </div>
 
-      {/* Mobile horizontal nav with clean fade edge */}
-      <div className="relative border-t border-[#2B2521] bg-[#1A1512] lg:hidden">
-        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3.5 py-2 text-[12px] sm:px-6">
-          {HOME_NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={`/${link.href}`}
-              onClick={(e) => handleHomeLinkClick(e, link.href)}
-              className="shrink-0 whitespace-nowrap rounded-full border border-[#352F2C] bg-[#221D1A] px-3 py-1 font-medium text-[#CDC6C1] transition-colors active:bg-[#2E2824]"
-            >
-              {link.label}
-            </a>
-          ))}
+      {/* Mobile page switcher */}
+      <nav
+        aria-label="Mobil sayfa gezintisi"
+        className="border-t border-[#2B2521] bg-[#1A1512] md:hidden"
+      >
+        <div className="flex items-center gap-1 px-3.5 py-1.5 text-[12px] sm:px-6">
+          <a
+            href="/"
+            onClick={(e) => handleHomeLinkClick(e)}
+            aria-current={activePage === 'home' ? 'page' : undefined}
+            className={`whitespace-nowrap rounded-full px-3 py-1 font-medium transition-colors ${
+              activePage === 'home'
+                ? 'bg-[#27221E] text-[#FDF5F1]'
+                : 'text-[#A19A96] active:bg-[#27221E] active:text-[#FDF5F1]'
+            }`}
+          >
+            Genel Rapor
+          </a>
           <a
             href="/referanslar"
             onClick={handleReferencesClick}
             aria-current={activePage === 'references' ? 'page' : undefined}
-            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1 font-medium transition-colors ${
+            className={`whitespace-nowrap rounded-full px-3 py-1 font-medium transition-colors ${
               activePage === 'references'
-                ? 'border-[#7C4FE8] bg-[#7C4FE8]/25 text-[#D4C2FF]'
-                : 'border-[#4A3B73] bg-[#251E2B] text-[#D4C2FF] active:bg-[#31263B]'
+                ? 'bg-[#27221E] text-[#FDF5F1]'
+                : 'text-[#A19A96] active:bg-[#27221E] active:text-[#FDF5F1]'
             }`}
           >
-            <BookOpen className="h-3 w-3" aria-hidden="true" />
             Referanslar
           </a>
         </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#1A1512] to-transparent"
-        />
-      </div>
+      </nav>
     </header>
   );
 }

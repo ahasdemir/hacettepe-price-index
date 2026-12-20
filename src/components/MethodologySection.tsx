@@ -1,4 +1,4 @@
-import { BookOpen, MoveHorizontal } from 'lucide-react';
+import { MoveHorizontal } from 'lucide-react';
 import { ACADEMIC_CALIBRATION_META } from '../data/academicCalibration';
 import {
   COVERED_TUIK_WEIGHT_TOTAL,
@@ -46,10 +46,9 @@ export function MethodologySection({
           <button
             type="button"
             onClick={onNavigateReferences}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#7C4FE8]/60 bg-[#7C4FE8]/15 px-4 py-2 text-[12.5px] font-medium text-[#D4C2FF] transition-colors hover:border-[#8E64F2] hover:bg-[#7C4FE8]/25"
+            className="inline-flex shrink-0 items-center rounded-full border border-[#352F2C] bg-[#221D1A] px-4 py-2 text-[12.5px] font-medium text-[#E7E0DB] transition-colors hover:border-[#544E4B] hover:bg-[#27221E] hover:text-[#FDF5F1]"
           >
-            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-            Akademik Referanslar →
+            Referanslar &amp; Kaynakça →
           </button>
           <button
             type="button"
