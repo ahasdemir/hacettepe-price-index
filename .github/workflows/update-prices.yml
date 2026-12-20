@@ -1,57 +1,226 @@
-name: Update Automated Price Snapshots
+name: Autonomous Data & Site Update
 
 on:
   schedule:
-    # Mondays and Thursdays at 07:00 UTC (10:00 TRT)
-    - cron: '0 7 * * 1,4'
+    # Daily at 07:00 UTC (10:00 TRT)
+    - cron: '0 7 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Run collector without writing or committing snapshot changes'
+        description: 'Run full pipeline without committing or deploying'
+        required: false
+        default: false
+        type: boolean
+      force_deploy:
+        description: 'Trigger production deploy even if only snapshot metadata changed'
         required: false
         default: false
         type: boolean
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
-  group: update-prices
+  group: autonomous-data-update
   cancel-in-progress: false
 
 jobs:
-  collect-prices:
+  update-and-deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: 'npm'
 
-      - name: Run price collector
+      - name: Collect live web prices & Web TÜFE series
+        env:
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: |
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "$DRY_RUN" = "true" ]; then
             node scripts/collect_prices.mjs --dry-run
           else
             node scripts/collect_prices.mjs
           fi
 
-      - name: Validate automated snapshots JSON
-        run: >
-          node -e "const fs = require('node:fs'); const d = JSON.parse(fs.readFileSync('data/automated_snapshots.json', 'utf8')); if (!Array.isArray(d.runs)) { throw new Error('Invalid schema: runs must be an array'); } console.log('Validated data/automated_snapshots.json (' + d.runs.length + ' runs)');"
-
-      - name: Commit and push updated snapshot
-        if: inputs.dry_run != true
+      - name: Sync snapshots into prices.json & webtufe_and_weights.json
+        id: sync
+        env:
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: |
-          git diff --quiet data/automated_snapshots.json || (
-            git config user.name "github-actions[bot]" &&
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com" &&
-            git add data/automated_snapshots.json &&
-            git commit -m "chore(data): automated price snapshot $(date -u +%Y-%m-%d)" &&
-            git push
+          if [ "$DRY_RUN" = "true" ]; then
+            node scripts/sync_snapshots_to_prices.mjs --dry-run --report-json /tmp/sync-report.json
+          else
+            node scripts/sync_snapshots_to_prices.mjs --report-json /tmp/sync-report.json
+          fi
+          node -e "
+            const fs = require('node:fs');
+            const r = JSON.parse(fs.readFileSync('/tmp/sync-report.json', 'utf8'));
+            const out = process.env.GITHUB_OUTPUT;
+            if (out) {
+              fs.appendFileSync(out, 'site_data_changed=' + Boolean(r.site_data_changed) + '\n');
+              fs.appendFileSync(out, 'prices_changed=' + Boolean(r.prices_changed) + '\n');
+              fs.appendFileSync(out, 'webtufe_changed=' + Boolean(r.webtufe_changed) + '\n');
+              fs.appendFileSync(out, 'tariff_alerts_count=' + (r.tariff_alerts?.length || 0) + '\n');
+            }
+          "
+
+      - name: Validate dataset schemas & invariants
+        run: node scripts/validate_data.mjs
+
+      - name: Install dependencies & verify production build gate
+        run: |
+          npm ci
+          npm run build
+
+      - name: Commit and push updated datasets
+        id: commit
+        if: inputs.dry_run != true
+        env:
+          SITE_DATA_CHANGED: ${{ steps.sync.outputs.site_data_changed || 'false' }}
+        run: |
+          if git diff --quiet data/automated_snapshots.json data/prices.json data/webtufe_and_weights.json; then
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            echo "No dataset changes to commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/automated_snapshots.json data/prices.json data/webtufe_and_weights.json
+
+          MSG="chore(data): autonomous price & index sync $(date -u +%Y-%m-%d)"
+          if [ "$SITE_DATA_CHANGED" = "true" ]; then
+            MSG="chore(data): update prices & Web TÜFE series $(date -u +%Y-%m-%d)"
+          fi
+
+          git commit -m "$MSG"
+          git pull --rebase --autostash origin main
+          git push origin HEAD:main
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger autonomous production deploy (Vercel)
+        id: deploy
+        if: >-
+          inputs.dry_run != true && (
+            steps.sync.outputs.site_data_changed == 'true' ||
+            inputs.force_deploy == true
           )
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -n "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            echo "Triggering Vercel production rebuild via Deploy Hook..."
+            curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL"
+            echo "method=deploy_hook" >> "$GITHUB_OUTPUT"
+          elif [ -n "$VERCEL_TOKEN" ]; then
+            echo "Deploying directly via Vercel CLI..."
+            export VERCEL_ORG_ID="${VERCEL_ORG_ID:-team_QHY14AR8NV5Ycclz3yYaqYw7}"
+            export VERCEL_PROJECT_ID="${VERCEL_PROJECT_ID:-prj_BAScO6RDI6RQHeM3ONBZ8ljqzRs3}"
+            npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN"
+            echo "method=vercel_cli" >> "$GITHUB_OUTPUT"
+          else
+            echo "No VERCEL_DEPLOY_HOOK_URL or VERCEL_TOKEN secret configured; relying on Vercel Git integration on main push."
+            echo "method=git_push_only" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: File GitHub Issue alert if official SKSDB/Atletik tariff PDF changed
+        if: inputs.dry_run != true && steps.sync.outputs.tariff_alerts_count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node <<'EOF'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const r = JSON.parse(fs.readFileSync('/tmp/sync-report.json', 'utf8'));
+          const alerts = r.tariff_alerts || [];
+          if (alerts.length === 0) process.exit(0);
+
+          const today = new Date().toISOString().slice(0, 10);
+          const title = `[Tarife Uyarısı] Hacettepe SKSDB / Atletik PDF değişikliği (${today})`;
+          const lines = [
+            'Otonom tarife izleyicisi resmi Hacettepe SKSDB / Atletik sayfalarında yeni veya güncellenmiş PDF dosyası tespit etti:',
+            '',
+            ...alerts.map((a) =>
+              `- **${a.type}**: ${a.url}${a.label ? ` (${a.label})` : ''}${a.changes ? `\n  - ${a.changes.join('\n  - ')}` : ''}`
+            ),
+            '',
+            '> Yeni resmi yurt/yemekhane/spor tarifelerini kontrol edip `data/prices.json` dosyasına işleyebilirsiniz.',
+          ];
+          execFileSync('gh', ['issue', 'create', '--title', title, '--body', lines.join('\n')], { stdio: 'inherit' });
+          EOF
+
+      - name: Write workflow job summary
+        if: always()
+        env:
+          SUMMARY_DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          SUMMARY_SITE_DATA_CHANGED: ${{ steps.sync.outputs.site_data_changed || 'false' }}
+          SUMMARY_GIT_PUSHED: ${{ steps.commit.outputs.pushed || 'false' }}
+          SUMMARY_DEPLOY_METHOD: ${{ steps.deploy.outputs.method || 'skipped (no site data diff)' }}
+        run: |
+          node <<'EOF'
+          const fs = require('node:fs');
+          const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+          if (!summaryPath) process.exit(0);
+
+          let report = null;
+          try {
+            report = JSON.parse(fs.readFileSync('/tmp/sync-report.json', 'utf8'));
+          } catch {}
+
+          let latestSnap = null;
+          try {
+            const snaps = JSON.parse(fs.readFileSync('data/automated_snapshots.json', 'utf8'));
+            latestSnap = snaps.runs?.[snaps.runs.length - 1] || null;
+          } catch {}
+
+          const lines = [
+            '## HÜ-TÜFE · Autonomous Update Summary',
+            '',
+            `- **Run date (UTC):** ${new Date().toISOString().slice(0, 10)}`,
+            `- **Dry run:** ${process.env.SUMMARY_DRY_RUN}`,
+            `- **Site data changed:** ${process.env.SUMMARY_SITE_DATA_CHANGED}`,
+            `- **Git pushed:** ${process.env.SUMMARY_GIT_PUSHED}`,
+            `- **Deploy method:** ${process.env.SUMMARY_DEPLOY_METHOD}`,
+            '',
+          ];
+
+          if (latestSnap?.sources) {
+            lines.push('### Source Collection Status', '', '| Source | Status | Duration |', '|---|---|---:|');
+            for (const [k, v] of Object.entries(latestSnap.sources)) {
+              lines.push(`| \`${k}\` | \`${v.status}\` | ${v.duration_ms} ms |`);
+            }
+            lines.push('');
+          }
+
+          if (report) {
+            lines.push(
+              '### Sync Results',
+              `- **prices.json:** +${report.prices.inserted.length} inserted, ~${report.prices.updated.length} updated, ${report.prices.anomalies.length} anomalies skipped`,
+              `- **webtufe_and_weights.json:** +${report.webtufe.periods_added?.length || 0} months added, ~${report.webtufe.periods_updated?.length || 0} months updated, food subgroups refreshed: ${Boolean(report.webtufe.food_subgroups_updated)}`,
+              `- **Official PDF tariff alerts:** ${report.tariff_alerts?.length || 0}`,
+              ''
+            );
+            if (report.prices.inserted.length > 0) {
+              lines.push('#### Newly Recorded Price Observations', '');
+              for (const ins of report.prices.inserted) {
+                lines.push(`- \`${ins.date}\` **${ins.itemId}**: ${ins.price} TL (\`${ins.kind}\`)`);
+              }
+              lines.push('');
+            }
+          }
+
+          fs.appendFileSync(summaryPath, lines.join('\n'));
+          EOF

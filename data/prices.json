@@ -1,7 +1,7 @@
 {
   "metadata": {
     "project": "hacettepe-price-index",
-    "generated_at": "2026-12-19",
+    "generated_at": "2026-12-20",
     "currency": "TRY",
     "coverage": "2022-09 to 2026-12",
     "notes": "Resmi tarifeler (Hacettepe SKSDB, GSB/KYK, ABB EGO/UKOME, Ankara Dolmuş Esnafı) kesin yürürlük tarihleriyle derlenmiştir. ŞOK Market için kamuya açık günlük geçmiş fiyat arşivi bulunmadığından doğrulanmış katalog gözlemleri ve Aralık 2026 güncel Cepte Şok fiyatları ayrı işaretlenmiştir."
@@ -252,11 +252,11 @@
           "unit": "TRY/biniş",
           "observations": [
             { "date": "2023-01-15", "price": 4.75, "confidence": "verified" },
-            { "date": "2023-07-24", "price": 7.50, "confidence": "verified" },
-            { "date": "2024-08-01", "price": 10.50, "confidence": "verified" },
-            { "date": "2025-02-16", "price": 13.00, "confidence": "verified" },
-            { "date": "2026-01-01", "price": 17.50, "confidence": "verified" },
-            { "date": "2026-08-23", "price": 20.00, "confidence": "verified" }
+            { "date": "2023-07-24", "price": 7.5, "confidence": "verified" },
+            { "date": "2024-08-01", "price": 10.5, "confidence": "verified" },
+            { "date": "2025-02-16", "price": 13, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 17.5, "confidence": "verified" },
+            { "date": "2026-08-23", "price": 20, "confidence": "verified" }
           ]
         },
         {
@@ -264,12 +264,12 @@
           "name": "Tam Tek Biniş (Otobüs / Metro / Ankaray)",
           "unit": "TRY/biniş",
           "observations": [
-            { "date": "2023-01-15", "price": 9.50, "confidence": "verified" },
-            { "date": "2023-07-24", "price": 15.00, "confidence": "verified" },
-            { "date": "2024-08-01", "price": 21.00, "confidence": "verified" },
-            { "date": "2025-02-16", "price": 26.00, "confidence": "verified" },
-            { "date": "2026-01-01", "price": 35.00, "confidence": "verified" },
-            { "date": "2026-08-23", "price": 40.00, "confidence": "verified" }
+            { "date": "2023-01-15", "price": 9.5, "confidence": "verified" },
+            { "date": "2023-07-24", "price": 15, "confidence": "verified" },
+            { "date": "2024-08-01", "price": 21, "confidence": "verified" },
+            { "date": "2025-02-16", "price": 26, "confidence": "verified" },
+            { "date": "2026-01-01", "price": 35, "confidence": "verified" },
+            { "date": "2026-08-23", "price": 40, "confidence": "verified" }
           ]
         }
       ]
@@ -327,51 +327,52 @@
           "id": "sok_evin_aycicek_1l",
           "name": "Evin Ayçiçek Yağı 1 L",
           "observations": [
-            { "date": "2024-05-01", "price": 39.90, "confidence": "catalog_archive", "source": "akakce.com" },
-            { "date": "2024-06-01", "price": 42.90, "confidence": "catalog_archive", "source": "akakce.com" },
-            { "date": "2024-12-01", "price": 48.00, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2024-05-01", "price": 39.9, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2024-06-01", "price": 42.9, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2024-12-01", "price": 48, "confidence": "catalog_archive", "source": "akakce.com" },
             { "date": "2025-08-01", "price": 63.75, "confidence": "catalog_archive", "source": "akakce.com" },
-            { "date": "2026-12-19", "price": 125.00, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2026-12-19", "price": 125, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
         {
           "id": "sok_evin_aycicek_5l",
           "name": "Evin Ayçiçek Yağı Pet 5 L",
           "observations": [
-            { "date": "2023-01-01", "price": 149.50, "confidence": "catalog_archive", "source": "Ocak 2023 ŞOK Fiyat Sabitleme / Takvim" },
-            { "date": "2023-07-15", "price": 139.50, "confidence": "press_reported", "source": "haber1965.com", "note": "Temmuz–Ağustos 2023 ŞOK ayçiçek yağı listesi" },
-            { "date": "2023-11-05", "price": 165.00, "confidence": "press_reported", "source": "kaleninsesi.com", "note": "Kasım 2023 zincir market sıvı yağ listesi" },
-            { "date": "2024-02-15", "price": 187.00, "price_min": 179.50, "price_max": 194.50, "confidence": "press_reported", "source": "samsungazetesi.com", "note": "2024 1. çeyrek ŞOK sıvı yağ bandı" },
-            { "date": "2024-04-01", "price": 194.50, "confidence": "press_reported", "source": "onedio.com / aydinlik.com.tr", "note": "Mart–Nisan 2024 ŞOK Ramazan/aktüel broşürü" },
-            { "date": "2024-09-04", "price": 219.00, "confidence": "catalog_archive", "source": "takvim.com.tr", "note": "4–10 Eylül 2024 ŞOK Aktüel Kataloğu" },
-            { "date": "2025-05-15", "price": 308.50, "confidence": "press_reported", "source": "aydinlik.com.tr / sikayetvar.com", "note": "Mayıs 2025 Kurban Bayramı dönemi" },
-            { "date": "2025-07-15", "price": 349.00, "confidence": "press_reported", "source": "aydinlik.com.tr / bursadabugun.com", "note": "2025 yaz dönemi ŞOK raf fiyatı" },
-            { "date": "2025-10-15", "price": 385.00, "confidence": "press_reported", "source": "yerkoygazetesi.com.tr / antalyahakkinda.com / sikayetvar.com", "note": "Ekim 2025 zincir market sıvı yağ listesi" },
-            { "date": "2026-12-19", "price": 454.00, "price_min": 429.00, "price_max": 479.00, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2023-01-01", "price": 149.5, "confidence": "catalog_archive", "source": "Ocak 2023 ŞOK Fiyat Sabitleme / Takvim" },
+            { "date": "2023-07-15", "price": 139.5, "confidence": "press_reported", "source": "haber1965.com", "note": "Temmuz–Ağustos 2023 ŞOK ayçiçek yağı listesi" },
+            { "date": "2023-11-05", "price": 165, "confidence": "press_reported", "source": "kaleninsesi.com", "note": "Kasım 2023 zincir market sıvı yağ listesi" },
+            { "date": "2024-02-15", "price": 187, "price_min": 179.5, "price_max": 194.5, "confidence": "press_reported", "source": "samsungazetesi.com", "note": "2024 1. çeyrek ŞOK sıvı yağ bandı" },
+            { "date": "2024-04-01", "price": 194.5, "confidence": "press_reported", "source": "onedio.com / aydinlik.com.tr", "note": "Mart–Nisan 2024 ŞOK Ramazan/aktüel broşürü" },
+            { "date": "2024-09-04", "price": 219, "confidence": "catalog_archive", "source": "takvim.com.tr", "note": "4–10 Eylül 2024 ŞOK Aktüel Kataloğu" },
+            { "date": "2025-05-15", "price": 308.5, "confidence": "press_reported", "source": "aydinlik.com.tr / sikayetvar.com", "note": "Mayıs 2025 Kurban Bayramı dönemi" },
+            { "date": "2025-07-15", "price": 349, "confidence": "press_reported", "source": "aydinlik.com.tr / bursadabugun.com", "note": "2025 yaz dönemi ŞOK raf fiyatı" },
+            { "date": "2025-10-15", "price": 385, "confidence": "press_reported", "source": "yerkoygazetesi.com.tr / antalyahakkinda.com / sikayetvar.com", "note": "Ekim 2025 zincir market sıvı yağ listesi" },
+            { "date": "2026-12-19", "price": 454, "price_min": 429, "price_max": 479, "confidence": "verified", "source": "sokmarket.com.tr" },
+            { "date": "2026-12-20", "price": 429, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 454 TL -> 429 TL (%-5,51) · Evin Ayçiçek Yağı Pet 5 L", "source": "https://www.sokmarket.com.tr/evin-aycicek-yagi-pet-5-l-p-6486" }
           ]
         },
         {
           "id": "sok_deren_harman_cay_1kg",
           "name": "Deren Harman Siyah Çay 1 kg",
           "observations": [
-            { "date": "2024-01-03", "price": 74.50, "confidence": "catalog_archive", "source": "okatalog.com", "note": "3–9 Ocak 2024 ŞOK kataloğu" },
-            { "date": "2024-12-04", "price": 89.00, "confidence": "catalog_archive", "source": "okatalog.com", "note": "4–10 Aralık 2024 ŞOK kataloğu" },
-            { "date": "2025-08-01", "price": 110.00, "confidence": "catalog_archive", "source": "okatalog.com" },
-            { "date": "2026-01-01", "price": 149.00, "confidence": "catalog_archive", "source": "okatalog.com" },
-            { "date": "2026-12-19", "price": 279.00, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2024-01-03", "price": 74.5, "confidence": "catalog_archive", "source": "okatalog.com", "note": "3–9 Ocak 2024 ŞOK kataloğu" },
+            { "date": "2024-12-04", "price": 89, "confidence": "catalog_archive", "source": "okatalog.com", "note": "4–10 Aralık 2024 ŞOK kataloğu" },
+            { "date": "2025-08-01", "price": 110, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2026-01-01", "price": 149, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2026-12-19", "price": 279, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
         {
           "id": "sok_deren_rize_cay_1kg",
           "name": "Deren Rize Siyah Çay 1 kg",
           "observations": [
-            { "date": "2024-01-10", "price": 78.50, "confidence": "catalog_archive", "source": "okatalog.com", "note": "10–16 Ocak 2024 ŞOK kataloğu" },
-            { "date": "2024-11-13", "price": 99.00, "confidence": "catalog_archive", "source": "okatalog.com", "note": "13–19 Kasım 2024 ŞOK kataloğu" },
-            { "date": "2025-01-22", "price": 99.00, "price_min": 99.00, "price_max": 100.00, "confidence": "catalog_archive", "source": "okatalog.com", "note": "22–28 Ocak 2025 ŞOK kataloğu" },
-            { "date": "2025-04-23", "price": 100.00, "confidence": "catalog_archive", "source": "okatalog.com", "note": "23–29 Nisan 2025 ŞOK kataloğu" },
-            { "date": "2025-09-10", "price": 135.00, "confidence": "catalog_archive", "source": "okatalog.com", "note": "10–16 Eylül 2025 ŞOK kataloğu" },
-            { "date": "2026-01-01", "price": 159.00, "confidence": "catalog_archive", "source": "okatalog.com" },
-            { "date": "2026-12-19", "price": 289.00, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2024-01-10", "price": 78.5, "confidence": "catalog_archive", "source": "okatalog.com", "note": "10–16 Ocak 2024 ŞOK kataloğu" },
+            { "date": "2024-11-13", "price": 99, "confidence": "catalog_archive", "source": "okatalog.com", "note": "13–19 Kasım 2024 ŞOK kataloğu" },
+            { "date": "2025-01-22", "price": 99, "price_min": 99, "price_max": 100, "confidence": "catalog_archive", "source": "okatalog.com", "note": "22–28 Ocak 2025 ŞOK kataloğu" },
+            { "date": "2025-04-23", "price": 100, "confidence": "catalog_archive", "source": "okatalog.com", "note": "23–29 Nisan 2025 ŞOK kataloğu" },
+            { "date": "2025-09-10", "price": 135, "confidence": "catalog_archive", "source": "okatalog.com", "note": "10–16 Eylül 2025 ŞOK kataloğu" },
+            { "date": "2026-01-01", "price": 159, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2026-12-19", "price": 289, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
         {
@@ -379,11 +380,11 @@
           "name": "Piyale Makarna 500 g (Standart Çeşitler)",
           "observations": [
             { "date": "2023-01-01", "price": 7.25, "confidence": "catalog_archive", "source": "takvim.com.tr", "note": "Ocak 2023 ŞOK 1.000 üründe fiyat sabitleme" },
-            { "date": "2024-03-15", "price": 10.50, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2024-03-15", "price": 10.5, "confidence": "catalog_archive", "source": "akakce.com" },
             { "date": "2024-05-15", "price": 9.37, "price_min": 8.99, "price_max": 9.75, "confidence": "catalog_archive", "source": "akakce.com" },
             { "date": "2024-07-15", "price": 9.45, "confidence": "catalog_archive", "source": "akakce.com" },
-            { "date": "2025-02-19", "price": 11.50, "confidence": "catalog_archive", "source": "okatalog.com", "note": "19.02–04.03.2025 ŞOK kataloğu" },
-            { "date": "2025-07-15", "price": 9.90, "confidence": "catalog_archive", "source": "markampanya.com", "note": "Temmuz 2025 Haftanın Fırsatları kampanya fiyatı" },
+            { "date": "2025-02-19", "price": 11.5, "confidence": "catalog_archive", "source": "okatalog.com", "note": "19.02–04.03.2025 ŞOK kataloğu" },
+            { "date": "2025-07-15", "price": 9.9, "confidence": "catalog_archive", "source": "markampanya.com", "note": "Temmuz 2025 Haftanın Fırsatları kampanya fiyatı" },
             { "date": "2026-12-19", "price": 19.75, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
@@ -391,18 +392,18 @@
           "id": "sok_mis_bakraclik_sut_1l",
           "name": "Mis Bakraçlık Tam Yağlı Süt 1 L",
           "observations": [
-            { "date": "2025-07-15", "price": 35.50, "confidence": "catalog_archive", "source": "okatalog.com" },
-            { "date": "2025-09-24", "price": 39.90, "confidence": "catalog_archive", "source": "okatalog.com", "note": "24–30 Eylül 2025 ŞOK kataloğu" },
-            { "date": "2025-11-26", "price": 42.90, "confidence": "catalog_archive", "source": "okatalog.com", "note": "26 Kasım–2 Aralık 2025 ŞOK kataloğu" },
-            { "date": "2026-12-19", "price": 72.50, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2025-07-15", "price": 35.5, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2025-09-24", "price": 39.9, "confidence": "catalog_archive", "source": "okatalog.com", "note": "24–30 Eylül 2025 ŞOK kataloğu" },
+            { "date": "2025-11-26", "price": 42.9, "confidence": "catalog_archive", "source": "okatalog.com", "note": "26 Kasım–2 Aralık 2025 ŞOK kataloğu" },
+            { "date": "2026-12-19", "price": 72.5, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
         {
           "id": "sok_mis_uht_yarim_yagli_sut_1l",
           "name": "Mis UHT Yarım Yağlı Süt 1 L",
           "observations": [
-            { "date": "2025-06-01", "price": 24.25, "price_min": 24.00, "price_max": 24.50, "confidence": "catalog_archive", "source": "okatalog.com", "note": "Nisan–Ağustos 2025 ŞOK aktüel katalogları" },
-            { "date": "2026-12-19", "price": 48.50, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2025-06-01", "price": 24.25, "price_min": 24, "price_max": 24.5, "confidence": "catalog_archive", "source": "okatalog.com", "note": "Nisan–Ağustos 2025 ŞOK aktüel katalogları" },
+            { "date": "2026-12-19", "price": 48.5, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
         {
@@ -410,61 +411,63 @@
           "name": "Mis UHT Tam Yağlı Süt (%3.1) 1 L",
           "observations": [
             { "date": "2024-12-01", "price": 25.95, "confidence": "catalog_archive", "source": "okatalog.com", "note": "Aralık 2024 başı ŞOK aktüel broşürü" },
-            { "date": "2026-12-19", "price": 58.50, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2026-12-19", "price": 58.5, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
         {
           "id": "sok_anadolu_pilavlik_bulgur_1kg",
           "name": "Anadolu Mutfağı Pilavlık Bulgur 1 kg",
           "observations": [
-            { "date": "2023-01-01", "price": 15.50, "confidence": "catalog_archive", "source": "takvim.com.tr", "note": "Ocak 2023 ŞOK fiyat sabitleme" },
+            { "date": "2023-01-01", "price": 15.5, "confidence": "catalog_archive", "source": "takvim.com.tr", "note": "Ocak 2023 ŞOK fiyat sabitleme" },
             { "date": "2023-06-15", "price": 13.95, "confidence": "catalog_archive", "source": "okatalog.com" },
-            { "date": "2023-10-15", "price": 15.10, "price_min": 13.90, "price_max": 16.25, "confidence": "catalog_archive", "source": "okatalog.com", "note": "Temmuz–Aralık 2023 ŞOK katalogları" },
-            { "date": "2024-03-15", "price": 19.70, "price_min": 19.50, "price_max": 19.90, "confidence": "catalog_archive", "source": "akakce.com" },
-            { "date": "2024-07-15", "price": 18.25, "price_min": 17.99, "price_max": 18.50, "confidence": "catalog_archive", "source": "akakce.com" },
-            { "date": "2025-01-15", "price": 18.90, "confidence": "catalog_archive", "source": "akakce.com" },
-            { "date": "2025-03-15", "price": 21.00, "confidence": "catalog_archive", "source": "okatalog.com" },
-            { "date": "2025-07-15", "price": 22.50, "confidence": "catalog_archive", "source": "okatalog.com / akakce.com" },
-            { "date": "2025-09-15", "price": 24.90, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2023-10-15", "price": 15.1, "price_min": 13.9, "price_max": 16.25, "confidence": "catalog_archive", "source": "okatalog.com", "note": "Temmuz–Aralık 2023 ŞOK katalogları" },
+            { "date": "2024-03-15", "price": 19.7, "price_min": 19.5, "price_max": 19.9, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2024-07-15", "price": 18.25, "price_min": 17.99, "price_max": 18.5, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2025-01-15", "price": 18.9, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2025-03-15", "price": 21, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2025-07-15", "price": 22.5, "confidence": "catalog_archive", "source": "okatalog.com / akakce.com" },
+            { "date": "2025-09-15", "price": 24.9, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2025-11-15", "price": 27.75, "confidence": "catalog_archive", "source": "okatalog.com" },
-            { "date": "2026-12-19", "price": 38.00, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2026-12-19", "price": 38, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
         {
           "id": "sok_anadolu_osmancik_pirinc_1kg",
           "name": "Anadolu Mutfağı Osmancık Pirinç 1 kg",
           "observations": [
-            { "date": "2026-12-19", "price": 75.50, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2026-12-19", "price": 75.5, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
         {
           "id": "sok_anadolu_kirmizi_mercimek_1kg",
           "name": "Anadolu Mutfağı Kırmızı Mercimek 1 kg",
           "observations": [
-            { "date": "2026-12-19", "price": 49.50, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2026-12-19", "price": 49.5, "confidence": "verified", "source": "sokmarket.com.tr" }
           ]
         },
         {
           "id": "sok_yumurta_15_l",
           "name": "Anadolu Çiftliği 15'li L Boy Yumurta",
           "observations": [
-            { "date": "2024-07-01", "price": 43.20, "price_min": 36.50, "price_max": 49.90, "confidence": "catalog_archive", "source": "akakce.com" },
-            { "date": "2025-11-01", "price": 82.45, "price_min": 75.00, "price_max": 89.90, "confidence": "catalog_archive", "source": "akakce.com" },
-            { "date": "2026-12-19", "price": 79.90, "price_min": 70.00, "price_max": 80.00, "confidence": "verified", "source": "akakce.com / fiyatbilgisi.net" }
+            { "date": "2024-07-01", "price": 43.2, "price_min": 36.5, "price_max": 49.9, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2025-11-01", "price": 82.45, "price_min": 75, "price_max": 89.9, "confidence": "catalog_archive", "source": "akakce.com" },
+            { "date": "2026-12-19", "price": 79.9, "price_min": 70, "price_max": 80, "confidence": "verified", "source": "akakce.com / fiyatbilgisi.net" },
+            { "date": "2026-12-20", "price": 105, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 79,90 TL -> 105 TL (+%31,41) · Anadolu Çiftliği L Yumurta 15'li (63-72 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821" }
           ]
         },
         {
           "id": "sok_yumurta_30_m",
           "name": "Anadolu Çiftliği 30'lu M Boy Yumurta",
           "observations": [
-            { "date": "2023-01-15", "price": 59.50, "confidence": "press_reported", "source": "karar.com", "note": "Ocak 2023 ŞOK kampanya listesi" },
-            { "date": "2023-05-15", "price": 61.50, "confidence": "press_reported", "source": "haber1965.com" },
-            { "date": "2023-09-15", "price": 87.50, "confidence": "press_reported", "source": "yalovahayat.com" },
-            { "date": "2024-05-15", "price": 79.00, "confidence": "press_reported", "source": "milligazete.com.tr" },
-            { "date": "2024-12-15", "price": 129.00, "confidence": "community_reported", "source": "YouTube ŞOK aktüel arşivi", "note": "Aralık 2024 indirim fiyatı" },
-            { "date": "2025-04-15", "price": 169.00, "confidence": "catalog_archive", "source": "okatalog.com" },
-            { "date": "2025-06-01", "price": 169.00, "confidence": "catalog_archive", "source": "okatalog.com" },
-            { "date": "2026-12-19", "price": 154.00, "price_min": 139.00, "price_max": 169.00, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2023-01-15", "price": 59.5, "confidence": "press_reported", "source": "karar.com", "note": "Ocak 2023 ŞOK kampanya listesi" },
+            { "date": "2023-05-15", "price": 61.5, "confidence": "press_reported", "source": "haber1965.com" },
+            { "date": "2023-09-15", "price": 87.5, "confidence": "press_reported", "source": "yalovahayat.com" },
+            { "date": "2024-05-15", "price": 79, "confidence": "press_reported", "source": "milligazete.com.tr" },
+            { "date": "2024-12-15", "price": 129, "confidence": "community_reported", "source": "YouTube ŞOK aktüel arşivi", "note": "Aralık 2024 indirim fiyatı" },
+            { "date": "2025-04-15", "price": 169, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2025-06-01", "price": 169, "confidence": "catalog_archive", "source": "okatalog.com" },
+            { "date": "2026-12-19", "price": 154, "price_min": 139, "price_max": 169, "confidence": "verified", "source": "sokmarket.com.tr" },
+            { "date": "2026-12-20", "price": 139, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 154 TL -> 139 TL (%-9,74) · Anadolu Çiftliği M Yumurta 30'lu (53-63 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-m-yumurta-30-lu-53-63-g-p-4948" }
           ]
         }
       ]
@@ -480,43 +483,43 @@
           "observations": [
             { "date": "2021-12-01", "price": 2.85, "confidence": "verified", "note": "27 Ocak 2022 zammı öncesi" },
             { "date": "2022-01-27", "price": 4.25, "confidence": "verified", "note": "27 Ocak 2022 Senato kararı (+%49)" },
-            { "date": "2023-01-15", "price": 8.50, "confidence": "verified", "note": "Ağustos 2023 öncesi tarife (r/Hacettepe 15geaxr teyitli)" },
-            { "date": "2023-08-31", "price": 15.00, "confidence": "verified", "note": "31 Ağustos 2023 zammı (+%76)" },
-            { "date": "2024-02-01", "price": 20.00, "confidence": "community_reported", "note": "Ağustos 2024 zammı öncesi (r/Hacettepe 1ew6jm5)" },
-            { "date": "2024-08-19", "price": 30.00, "confidence": "verified", "note": "19 Ağustos 2024 SKSDB +%50 zam tablosu (r/Hacettepe 1ew6jm5)" },
-            { "date": "2025-02-17", "price": 35.00, "confidence": "verified", "note": "13 Şubat 2025 tarihli 2025-263 sayılı YK kararı (r/Hacettepe 1itv0rv)" },
-            { "date": "2025-10-15", "price": 40.00, "confidence": "verified", "note": "Rezervasyon sistemi başlangıcı" },
-            { "date": "2026-09-04", "price": 50.00, "confidence": "community_reported", "note": "Eylül 2026 (2026-27) zammı: rezervasyonlu 50 TL (r/Hacettepe 1wben96)" }
+            { "date": "2023-01-15", "price": 8.5, "confidence": "verified", "note": "Ağustos 2023 öncesi tarife (r/Hacettepe 15geaxr teyitli)" },
+            { "date": "2023-08-31", "price": 15, "confidence": "verified", "note": "31 Ağustos 2023 zammı (+%76)" },
+            { "date": "2024-02-01", "price": 20, "confidence": "community_reported", "note": "Ağustos 2024 zammı öncesi (r/Hacettepe 1ew6jm5)" },
+            { "date": "2024-08-19", "price": 30, "confidence": "verified", "note": "19 Ağustos 2024 SKSDB +%50 zam tablosu (r/Hacettepe 1ew6jm5)" },
+            { "date": "2025-02-17", "price": 35, "confidence": "verified", "note": "13 Şubat 2025 tarihli 2025-263 sayılı YK kararı (r/Hacettepe 1itv0rv)" },
+            { "date": "2025-10-15", "price": 40, "confidence": "verified", "note": "Rezervasyon sistemi başlangıcı" },
+            { "date": "2026-09-04", "price": 50, "confidence": "community_reported", "note": "Eylül 2026 (2026-27) zammı: rezervasyonlu 50 TL (r/Hacettepe 1wben96)" }
           ]
         },
         {
           "id": "hu_yemekhane_ogun_rezervasyonsuz",
           "name": "Öğrenci Öğle / Akşam Yemeği (Rezervasyonsuz)",
           "observations": [
-            { "date": "2025-10-15", "price": 50.00, "confidence": "verified", "note": "15 Ekim 2025 rezervasyon sistemi başlangıcı" },
-            { "date": "2026-09-04", "price": 70.00, "confidence": "community_reported", "note": "Eylül 2026 zammı (r/Hacettepe 1w71598 & 1wben96); Yapı Kredi World PAY ile günlük ilk öğünde 14 TL iade -> 56 TL" }
+            { "date": "2025-10-15", "price": 50, "confidence": "verified", "note": "15 Ekim 2025 rezervasyon sistemi başlangıcı" },
+            { "date": "2026-09-04", "price": 70, "confidence": "community_reported", "note": "Eylül 2026 zammı (r/Hacettepe 1w71598 & 1wben96); Yapı Kredi World PAY ile günlük ilk öğünde 14 TL iade -> 56 TL" }
           ]
         },
         {
           "id": "hu_yemekhane_kahvalti_ogrenci",
           "name": "Öğrenci Kahvaltı",
           "observations": [
-            { "date": "2021-12-01", "price": 2.30, "confidence": "verified", "note": "27 Ocak 2022 öncesi (2.30-2.35 TL)" },
+            { "date": "2021-12-01", "price": 2.3, "confidence": "verified", "note": "27 Ocak 2022 öncesi (2.30-2.35 TL)" },
             { "date": "2022-01-27", "price": 3.45, "confidence": "verified" },
-            { "date": "2023-01-15", "price": 7.50, "confidence": "verified", "note": "Ağustos 2023 öncesi (r/Hacettepe 15geaxr)" },
-            { "date": "2023-08-31", "price": 12.00, "confidence": "verified" },
-            { "date": "2024-08-19", "price": 24.00, "confidence": "verified", "note": "19 Ağustos 2024 SKSDB tablosu (r/Hacettepe 1ew6jm5)" },
-            { "date": "2025-02-17", "price": 28.00, "confidence": "verified", "note": "13 Şubat 2025 YK 2025-263 (r/Hacettepe 1itv0rv)" },
-            { "date": "2025-10-15", "price": 32.00, "confidence": "verified" }
+            { "date": "2023-01-15", "price": 7.5, "confidence": "verified", "note": "Ağustos 2023 öncesi (r/Hacettepe 15geaxr)" },
+            { "date": "2023-08-31", "price": 12, "confidence": "verified" },
+            { "date": "2024-08-19", "price": 24, "confidence": "verified", "note": "19 Ağustos 2024 SKSDB tablosu (r/Hacettepe 1ew6jm5)" },
+            { "date": "2025-02-17", "price": 28, "confidence": "verified", "note": "13 Şubat 2025 YK 2025-263 (r/Hacettepe 1itv0rv)" },
+            { "date": "2025-10-15", "price": 32, "confidence": "verified" }
           ]
         },
         {
           "id": "hu_yemekhane_misafir_ogun",
           "name": "Misafir / Mezun Öğrenci Öğle-Akşam Yemeği",
           "observations": [
-            { "date": "2024-08-19", "price": 130.00, "confidence": "verified", "note": "Misafir kahvaltı: 80 TL (r/Hacettepe 1ew6jm5)" },
-            { "date": "2025-02-17", "price": 150.00, "confidence": "verified", "note": "Misafir kahvaltı: 95 TL (r/Hacettepe 1itv0rv)" },
-            { "date": "2025-10-15", "price": 175.00, "confidence": "verified", "note": "Misafir/Mezun kahvaltı: 110 TL; Misafir/Mezun yemek: 175 TL; Kurum dışı / 2. geçiş yemek: 200 TL (sksdb.hacettepe.edu.tr)" }
+            { "date": "2024-08-19", "price": 130, "confidence": "verified", "note": "Misafir kahvaltı: 80 TL (r/Hacettepe 1ew6jm5)" },
+            { "date": "2025-02-17", "price": 150, "confidence": "verified", "note": "Misafir kahvaltı: 95 TL (r/Hacettepe 1itv0rv)" },
+            { "date": "2025-10-15", "price": 175, "confidence": "verified", "note": "Misafir/Mezun kahvaltı: 110 TL; Misafir/Mezun yemek: 175 TL; Kurum dışı / 2. geçiş yemek: 200 TL (sksdb.hacettepe.edu.tr)" }
           ]
         }
       ]
@@ -728,7 +731,7 @@
           "name": "Hacettepe Kütüphane Günlük Kitap Gecikme Bedeli (Öğrenci)",
           "unit": "TRY/gün",
           "observations": [
-            { "date": "2026-12-19", "price": 1.00, "confidence": "verified", "note": "library.hacettepe.edu.tr resmi tarife: Öğrenci 1,00 TL/gün; Akademik/Personel/Özel 1,50 TL/gün; Rezerv 1,50 TL/saat; eski tarihsiz kılavuz 0,50 TL" }
+            { "date": "2026-12-19", "price": 1, "confidence": "verified", "note": "library.hacettepe.edu.tr resmi tarife: Öğrenci 1,00 TL/gün; Akademik/Personel/Özel 1,50 TL/gün; Rezerv 1,50 TL/saat; eski tarihsiz kılavuz 0,50 TL" }
           ]
         },
         {
@@ -844,23 +847,23 @@
           "name": "BETAM Sahibindex — Ankara Kiralık Konut İlan Birim Fiyatı",
           "unit": "TRY/m²",
           "observations": [
-            { "date": "2023-01-15", "price": 49.0, "price_min": 47.0, "price_max": 51.0, "confidence": "verified", "source": "betam.bahcesehir.edu.tr" },
+            { "date": "2023-01-15", "price": 49, "price_min": 47, "price_max": 51, "confidence": "verified", "source": "betam.bahcesehir.edu.tr" },
             { "date": "2023-04-15", "price": 84.6, "confidence": "press_reported", "source": "BETAM / emsal.com" },
-            { "date": "2023-08-15", "price": 111.0, "confidence": "verified", "source": "betam.bahcesehir.edu.tr" },
+            { "date": "2023-08-15", "price": 111, "confidence": "verified", "source": "betam.bahcesehir.edu.tr" },
             { "date": "2023-11-15", "price": 116.7, "confidence": "press_reported", "source": "BETAM / emlakrotasi.com.tr" },
-            { "date": "2024-02-15", "price": 128.0, "price_min": 125.0, "price_max": 131.0, "confidence": "verified", "source": "betam.bahcesehir.edu.tr" },
-            { "date": "2024-05-15", "price": 163.0, "confidence": "press_reported", "source": "BETAM / emlakmedya.com", "note": "Yıllık +%73,4" },
+            { "date": "2024-02-15", "price": 128, "price_min": 125, "price_max": 131, "confidence": "verified", "source": "betam.bahcesehir.edu.tr" },
+            { "date": "2024-05-15", "price": 163, "confidence": "press_reported", "source": "BETAM / emlakmedya.com", "note": "Yıllık +%73,4" },
             { "date": "2024-08-15", "price": 176.9, "confidence": "verified", "source": "betam.bahcesehir.edu.tr" },
             { "date": "2024-09-15", "price": 177.3, "confidence": "verified", "source": "sahibinden.com / BETAM" },
             { "date": "2024-10-15", "price": 176.5, "confidence": "press_reported", "source": "BETAM / emlakmedya.com", "note": "Yıllık +%51,3" },
-            { "date": "2025-05-15", "price": 218.0, "price_min": 212.0, "price_max": 224.0, "confidence": "verified", "source": "betam.bahcesehir.edu.tr" },
-            { "date": "2025-08-15", "price": 248.0, "confidence": "press_reported", "source": "BETAM / foreks.com", "note": "Yıllık +%37,8" },
-            { "date": "2025-10-15", "price": 240.0, "confidence": "verified", "source": "betam.bahcesehir.edu.tr", "note": "Yıllık +%36,0" },
+            { "date": "2025-05-15", "price": 218, "price_min": 212, "price_max": 224, "confidence": "verified", "source": "betam.bahcesehir.edu.tr" },
+            { "date": "2025-08-15", "price": 248, "confidence": "press_reported", "source": "BETAM / foreks.com", "note": "Yıllık +%37,8" },
+            { "date": "2025-10-15", "price": 240, "confidence": "verified", "source": "betam.bahcesehir.edu.tr", "note": "Yıllık +%36,0" },
             { "date": "2025-11-15", "price": 240.9, "confidence": "press_reported", "source": "BETAM / birgun.net", "note": "Yıllık +%35,9" },
             { "date": "2026-01-15", "price": 248.2, "confidence": "press_reported", "source": "BETAM / paratic.com" },
-            { "date": "2026-02-15", "price": 252.0, "confidence": "verified", "source": "betam.bahcesehir.edu.tr", "note": "Yıllık +%29,7" },
+            { "date": "2026-02-15", "price": 252, "confidence": "verified", "source": "betam.bahcesehir.edu.tr", "note": "Yıllık +%29,7" },
             { "date": "2026-07-15", "price": 294.1, "confidence": "press_reported", "source": "BETAM / paraanaliz.com" },
-            { "date": "2026-08-15", "price": 300.0, "confidence": "verified", "source": "sahibinden.com / BETAM", "note": "Yıllık +%21,0" },
+            { "date": "2026-08-15", "price": 300, "confidence": "verified", "source": "sahibinden.com / BETAM", "note": "Yıllık +%21,0" },
             { "date": "2026-09-15", "price": 294.7, "confidence": "verified", "source": "betam.bahcesehir.edu.tr", "note": "Yıllık +%20,6" },
             { "date": "2026-10-15", "price": 292.3, "confidence": "verified", "source": "sahibinden.com / betam.bahcesehir.edu.tr", "note": "Yıllık +%21,8 (100 m² eşdeğeri ~29.230 TL/ay)" }
           ]
@@ -870,9 +873,9 @@
           "name": "Endeksa — Çankaya İlçesi Kiralık Konut (Beytepe–Yaşamkent–Çayyolu–Koru–Bilkent)",
           "unit": "TRY/m²",
           "observations": [
-            { "date": "2023-03-15", "price": 92.0, "confidence": "verified", "source": "endeksa.com", "note": "Ağu 2023 Çankaya ortalama daire kirası: 16.016 TL" },
+            { "date": "2023-03-15", "price": 92, "confidence": "verified", "source": "endeksa.com", "note": "Ağu 2023 Çankaya ortalama daire kirası: 16.016 TL" },
             { "date": "2024-12-15", "price": 376.8, "confidence": "press_reported", "source": "Endeksa / endeks24.com", "note": "100 m² bazlı ortalama kira: 37.681 TL" },
-            { "date": "2026-12-15", "price": 406.0, "price_min": 406.0, "price_max": 441.0, "confidence": "verified", "source": "endeksa.com / hepsiemlak.com", "note": "İlçe ort. 406 TL/m² (ort. kira 46.400 TL, ~114 m², yıllık ~+%26)" }
+            { "date": "2026-12-15", "price": 406, "price_min": 406, "price_max": 441, "confidence": "verified", "source": "endeksa.com / hepsiemlak.com", "note": "İlçe ort. 406 TL/m² (ort. kira 46.400 TL, ~114 m², yıllık ~+%26)" }
           ]
         },
         {
@@ -880,9 +883,9 @@
           "name": "Endeksa — Etimesgut İlçesi Kiralık Konut (Yapracık & Atayurt TOKİ Aksı)",
           "unit": "TRY/m²",
           "observations": [
-            { "date": "2023-03-15", "price": 71.0, "confidence": "verified", "source": "endeksa.com" },
+            { "date": "2023-03-15", "price": 71, "confidence": "verified", "source": "endeksa.com" },
             { "date": "2024-12-15", "price": 279.6, "confidence": "press_reported", "source": "Endeksa / endeks24.com", "note": "100 m² bazlı ortalama kira: 27.956 TL" },
-            { "date": "2026-12-15", "price": 314.0, "confidence": "verified", "source": "endeksa.com / hepsiemlak.com", "note": "İlçe ort. 314 TL/m² (ort. kira 34.508 TL, ~110 m², yıllık +%18,58)" }
+            { "date": "2026-12-15", "price": 314, "confidence": "verified", "source": "endeksa.com / hepsiemlak.com", "note": "İlçe ort. 314 TL/m² (ort. kira 34.508 TL, ~110 m², yıllık +%18,58)" }
           ]
         },
         {
@@ -890,7 +893,7 @@
           "name": "Yaşamkent (Çankaya) — Kiralık Konut Birim Fiyatı",
           "unit": "TRY/m²",
           "observations": [
-            { "date": "2026-12-15", "price": 574.5, "price_min": 563.0, "price_max": 586.0, "confidence": "verified", "source": "endeksa.com / emlakjet.com / hepsiemlak.com", "note": "Ortalama kira ~35.000 TL; 1+1 eşyalı rezidanslar 32.500–39.000 TL; 3+1/4+1 daireler 55.000–60.000+ TL" }
+            { "date": "2026-12-15", "price": 574.5, "price_min": 563, "price_max": 586, "confidence": "verified", "source": "endeksa.com / emlakjet.com / hepsiemlak.com", "note": "Ortalama kira ~35.000 TL; 1+1 eşyalı rezidanslar 32.500–39.000 TL; 3+1/4+1 daireler 55.000–60.000+ TL" }
           ]
         },
         {
@@ -898,7 +901,7 @@
           "name": "Konutkent (Çankaya) — Kiralık Konut Birim Fiyatı",
           "unit": "TRY/m²",
           "observations": [
-            { "date": "2026-12-15", "price": 647.0, "price_min": 638.0, "price_max": 656.0, "confidence": "verified", "source": "endeksa.com / emlakjet.com", "note": "Ortalama brüt 56 m² (1+1/2+1 rezidans ağırlıklı), ortalama kira 35.730–37.100 TL; yıllık ~+%25" }
+            { "date": "2026-12-15", "price": 647, "price_min": 638, "price_max": 656, "confidence": "verified", "source": "endeksa.com / emlakjet.com", "note": "Ortalama brüt 56 m² (1+1/2+1 rezidans ağırlıklı), ortalama kira 35.730–37.100 TL; yıllık ~+%25" }
           ]
         },
         {
@@ -906,7 +909,7 @@
           "name": "Koru (Çankaya) — Kiralık Konut Birim Fiyatı",
           "unit": "TRY/m²",
           "observations": [
-            { "date": "2026-12-15", "price": 448.0, "price_min": 436.0, "price_max": 460.0, "confidence": "verified", "source": "endeksa.com / emlakjet.com", "note": "Mesa Koru ve site ağırlıklı (ort. ~130–135 m²), ortalama kira 58.800–59.100 TL; yıllık ~+%20" }
+            { "date": "2026-12-15", "price": 448, "price_min": 436, "price_max": 460, "confidence": "verified", "source": "endeksa.com / emlakjet.com", "note": "Mesa Koru ve site ağırlıklı (ort. ~130–135 m²), ortalama kira 58.800–59.100 TL; yıllık ~+%20" }
           ]
         },
         {
@@ -914,7 +917,7 @@
           "name": "Çayyolu (Çankaya) — Kiralık Konut Birim Fiyatı",
           "unit": "TRY/m²",
           "observations": [
-            { "date": "2026-12-15", "price": 418.5, "price_min": 418.0, "price_max": 419.0, "confidence": "verified", "source": "endeksa.com / emlakjet.com", "note": "Büyük daire ve villa ağırlıklı (ort. ~200 m²), ortalama kira 74.263–83.506 TL" }
+            { "date": "2026-12-15", "price": 418.5, "price_min": 418, "price_max": 419, "confidence": "verified", "source": "endeksa.com / emlakjet.com", "note": "Büyük daire ve villa ağırlıklı (ort. ~200 m²), ortalama kira 74.263–83.506 TL" }
           ]
         },
         {
@@ -922,7 +925,7 @@
           "name": "Beytepe (Çankaya) — Kiralık Konut Birim Fiyatı",
           "unit": "TRY/m²",
           "observations": [
-            { "date": "2026-12-15", "price": 515.5, "price_min": 513.0, "price_max": 518.0, "confidence": "verified", "source": "endeksa.com / emlakjet.com / hepsiemlak.com", "note": "1+1/2+1 rezidanslar 45.000–55.000 TL; büyük daireler nedeniyle genel ortalama 96.800–102.500 TL (~185–200 m²)" }
+            { "date": "2026-12-15", "price": 515.5, "price_min": 513, "price_max": 518, "confidence": "verified", "source": "endeksa.com / emlakjet.com / hepsiemlak.com", "note": "1+1/2+1 rezidanslar 45.000–55.000 TL; büyük daireler nedeniyle genel ortalama 96.800–102.500 TL (~185–200 m²)" }
           ]
         },
         {
@@ -930,7 +933,7 @@
           "name": "Üniversiteler / Bilkent (Çankaya) — Kiralık Konut Birim Fiyatı",
           "unit": "TRY/m²",
           "observations": [
-            { "date": "2026-12-15", "price": 502.5, "price_min": 500.0, "price_max": 505.0, "confidence": "verified", "source": "endeksa.com / emlakjet.com / hepsiemlak.com", "note": "Bilkent 2 / Bilkent Park aksı (ort. ~140 m²), 2+1/3+1 siteler 50.000–70.000+ TL, genel ort. 68.952–70.729 TL" }
+            { "date": "2026-12-15", "price": 502.5, "price_min": 500, "price_max": 505, "confidence": "verified", "source": "endeksa.com / emlakjet.com / hepsiemlak.com", "note": "Bilkent 2 / Bilkent Park aksı (ort. ~140 m²), 2+1/3+1 siteler 50.000–70.000+ TL, genel ort. 68.952–70.729 TL" }
           ]
         },
         {
@@ -938,7 +941,7 @@
           "name": "Yapracık & Atayurt TOKİ (Etimesgut) — Kiralık Konut Birim Fiyatı",
           "unit": "TRY/m²",
           "observations": [
-            { "date": "2026-12-15", "price": 249.0, "price_min": 244.0, "price_max": 253.0, "confidence": "verified", "source": "emlakjet.com / hepsiemlak.com / hurriyet.com.tr", "note": "Atayurt 244–245 TL/m², Yapracık 253 TL/m²; eşyasız 2+1 TOKİ 18.000–22.000 TL, eşyalı 25.000–32.000 TL, ort. 23.300–24.300 TL (yıllık ~+%20). 2023-24 basın ref.: 14.000–20.000 TL." }
+            { "date": "2026-12-15", "price": 249, "price_min": 244, "price_max": 253, "confidence": "verified", "source": "emlakjet.com / hepsiemlak.com / hurriyet.com.tr", "note": "Atayurt 244–245 TL/m², Yapracık 253 TL/m²; eşyasız 2+1 TOKİ 18.000–22.000 TL, eşyalı 25.000–32.000 TL, ort. 23.300–24.300 TL (yıllık ~+%20). 2023-24 basın ref.: 14.000–20.000 TL." }
           ]
         }
       ]
@@ -997,7 +1000,7 @@
           "source": "caticafe.com",
           "unit": "TRY/100g",
           "observations": [
-            { "date": "2026-12-19", "price": 67.50, "confidence": "verified", "note": "Gram usulü tartım; 400-500 g ortalama tabak 270-337.50 TL" }
+            { "date": "2026-12-19", "price": 67.5, "confidence": "verified", "note": "Gram usulü tartım; 400-500 g ortalama tabak 270-337.50 TL" }
           ]
         },
         {
@@ -1006,7 +1009,7 @@
           "source": "caticafe.com",
           "unit": "TRY/100g",
           "observations": [
-            { "date": "2026-12-19", "price": 70.50, "confidence": "verified" }
+            { "date": "2026-12-19", "price": 70.5, "confidence": "verified" }
           ]
         },
         {
@@ -1200,12 +1203,12 @@
           "name": "TurkNet Özgür İletişim (Tek Fiyat Ev/Yurt İnterneti)",
           "unit": "TRY/ay",
           "observations": [
-            { "date": "2023-01-01", "price": 249.90, "confidence": "verified", "source": "turk.net" },
-            { "date": "2023-08-21", "price": 299.90, "confidence": "verified", "source": "shiftdelete.net / turk.net", "note": "+%20,0 zam" },
-            { "date": "2024-02-01", "price": 399.90, "confidence": "verified", "source": "shiftdelete.net", "note": "+%33,3 zam" },
-            { "date": "2024-07-15", "price": 499.90, "confidence": "verified", "source": "donanimhaber.com", "note": "+%25,0 zam" },
-            { "date": "2025-08-01", "price": 699.90, "confidence": "verified", "source": "cozumpark.com", "note": "+%40,0 zam" },
-            { "date": "2026-06-19", "price": 949.90, "confidence": "verified", "source": "log.com.tr / turk.net", "note": "+%35,7 zam (1 Oca 2027'den itibaren TT altyapısı 1.199 TL)" }
+            { "date": "2023-01-01", "price": 249.9, "confidence": "verified", "source": "turk.net" },
+            { "date": "2023-08-21", "price": 299.9, "confidence": "verified", "source": "shiftdelete.net / turk.net", "note": "+%20,0 zam" },
+            { "date": "2024-02-01", "price": 399.9, "confidence": "verified", "source": "shiftdelete.net", "note": "+%33,3 zam" },
+            { "date": "2024-07-15", "price": 499.9, "confidence": "verified", "source": "donanimhaber.com", "note": "+%25,0 zam" },
+            { "date": "2025-08-01", "price": 699.9, "confidence": "verified", "source": "cozumpark.com", "note": "+%40,0 zam" },
+            { "date": "2026-06-19", "price": 949.9, "confidence": "verified", "source": "log.com.tr / turk.net", "note": "+%35,7 zam (1 Oca 2027'den itibaren TT altyapısı 1.199 TL)" }
           ]
         },
         {
@@ -1215,7 +1218,7 @@
           "observations": [
             { "date": "2023-01-01", "price": 9.43, "confidence": "verified", "source": "BTK / pttcell.com.tr" },
             { "date": "2024-01-01", "price": 14.94, "confidence": "verified", "source": "BTK / tbmm.gov.tr" },
-            { "date": "2025-01-01", "price": 21.50, "confidence": "verified", "source": "BTK / teknosacell.com" },
+            { "date": "2025-01-01", "price": 21.5, "confidence": "verified", "source": "BTK / teknosacell.com" },
             { "date": "2026-01-01", "price": 26.98, "confidence": "verified", "source": "BTK / turkcell.com.tr" }
           ]
         }

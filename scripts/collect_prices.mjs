@@ -198,6 +198,38 @@ function extractNextData(html) {
   }
 }
 
+function extractNextFlightLines(html) {
+  if (!html) return [];
+  const chunks = [];
+  const re = /self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g;
+  let match;
+  while ((match = re.exec(html)) !== null) {
+    try {
+      chunks.push(JSON.parse(`"${match[1]}"`));
+    } catch {
+      // Ignore malformed flight chunk
+    }
+  }
+  return chunks.join('').split('\n');
+}
+
+function findInTree(node, predicate) {
+  if (!node || typeof node !== 'object') return null;
+  if (predicate(node)) return node;
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const found = findInTree(item, predicate);
+      if (found) return found;
+    }
+    return null;
+  }
+  for (const val of Object.values(node)) {
+    const found = findInTree(val, predicate);
+    if (found) return found;
+  }
+  return null;
+}
+
 function extractProductsFromJsonLd(blocks, baseUrl) {
   const products = [];
   const seen = new Set();
@@ -253,18 +285,41 @@ function extractProductsFromJsonLd(blocks, baseUrl) {
 // Source 1: Web TÜFE (https://www.webtufe.com/ & /sepet-gezgini)
 // ---------------------------------------------------------------------------
 
+const MONTHS_TR_FULL = [
+  'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+];
+
+function formatPeriodLabelTr(ym) {
+  if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return null;
+  const [y, m] = ym.split('-');
+  const idx = Number.parseInt(m, 10) - 1;
+  return idx >= 0 && idx < 12 ? `${MONTHS_TR_FULL[idx]} ${y}` : ym;
+}
+
+function round2(v) {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : null;
+}
+
 function extractPercentNear(text, keywordRe, minVal, maxVal) {
   const globalRe = new RegExp(keywordRe.source, keywordRe.flags.includes('g') ? keywordRe.flags : `${keywordRe.flags}g`);
+  const pctRe = /(?:%\s*([+-]?\d{1,3}(?:[.,]\d{1,2})?)|([+-]?\d{1,3}(?:[.,]\d{1,2})?)\s*%)/g;
   let match;
   while ((match = globalRe.exec(text)) !== null) {
-    const start = Math.max(0, match.index - 40);
-    const end = Math.min(text.length, match.index + match[0].length + 90);
-    const windowText = text.slice(start, end);
-    const pctMatch =
-      windowText.match(/%\s*([+-]?\d{1,3}(?:[.,]\d{1,2})?)/) ||
-      windowText.match(/([+-]?\d{1,3}(?:[.,]\d{1,2})?)\s*%/);
-    if (pctMatch) {
-      const val = parseTurkishNumber(pctMatch[1], { isPercentage: true });
+    const forward = text.slice(
+      match.index + match[0].length,
+      Math.min(text.length, match.index + match[0].length + 55)
+    );
+    for (const pm of forward.matchAll(pctRe)) {
+      const val = parseTurkishNumber(pm[1] ?? pm[2], { isPercentage: true });
+      if (val !== null && val >= minVal && val <= maxVal) {
+        return val;
+      }
+    }
+
+    const backward = text.slice(Math.max(0, match.index - 35), match.index);
+    for (const pm of [...backward.matchAll(pctRe)].reverse()) {
+      const val = parseTurkishNumber(pm[1] ?? pm[2], { isPercentage: true });
       if (val !== null && val >= minVal && val <= maxVal) {
         return val;
       }
@@ -273,27 +328,84 @@ function extractPercentNear(text, keywordRe, minVal, maxVal) {
   return null;
 }
 
-function extractMainGroupsFromText(text) {
-  const groups = [];
-  for (const group of COICOP_GROUP_PATTERNS) {
-    const m = text.match(group.re);
-    if (!m || m.index === undefined) continue;
-    const snippet = text.slice(m.index, Math.min(text.length, m.index + 160));
-    const pctMatches = [...snippet.matchAll(/(?:%\s*([+-]?\d{1,3}(?:[.,]\d{1,2})?)|([+-]?\d{1,3}(?:[.,]\d{1,2})?)\s*%)/g)];
-    const values = pctMatches
-      .map((pm) => parseTurkishNumber(pm[1] ?? pm[2], { isPercentage: true }))
-      .filter((v) => v !== null && v >= -50 && v <= 300);
+function mapCoicopKey(groupName) {
+  const matched = COICOP_GROUP_PATTERNS.find((g) => g.re.test(groupName || ''));
+  if (matched) return matched.key;
+  if (/sigorta/i.test(groupName || '')) return 'sigorta_finans';
+  if (/mobilya/i.test(groupName || '')) return 'ev_esyasi';
+  if (/ki[şs]isel|çe[şs]itli/i.test(groupName || '')) return 'cesitli';
+  return String(groupName || 'diger')
+    .toLocaleLowerCase('tr-TR')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+}
 
-    if (values.length > 0) {
-      groups.push({
-        key: group.key,
-        name: group.label,
-        mom_pct: values[0] ?? null,
-        yoy_pct: values[1] ?? null,
-      });
+function extractWebTufeBasketPayload(html) {
+  const lines = extractNextFlightLines(html);
+  for (const line of lines) {
+    if (!line.includes('"kok"') || !line.includes('"aylar"')) continue;
+    const colon = line.indexOf(':');
+    if (colon < 0) continue;
+    try {
+      const parsed = JSON.parse(line.slice(colon + 1));
+      const root = findInTree(parsed, (n) => Array.isArray(n.aylar) && n.kok && Array.isArray(n.kok.alt));
+      if (root) return root;
+    } catch {
+      // keep scanning
     }
   }
-  return groups;
+  return null;
+}
+
+function extractWebTufeTuikComparison(html) {
+  const lines = extractNextFlightLines(html);
+  for (const line of lines) {
+    if (!line.includes('tuikComparison')) continue;
+    const colon = line.indexOf(':');
+    if (colon < 0) continue;
+    try {
+      const parsed = JSON.parse(line.slice(colon + 1));
+      const holder = findInTree(parsed, (n) => Array.isArray(n.tuikComparison));
+      if (holder) return holder.tuikComparison;
+    } catch {
+      // keep scanning
+    }
+  }
+  return null;
+}
+
+function computeTuikMonthlyFromComparison(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) return new Map();
+  // Keep latest non-null TÜİK index value for each YYYY-MM
+  const byMonth = new Map();
+  for (const r of rows) {
+    if (!r || typeof r.date !== 'string') continue;
+    const val = r['TÜİK'];
+    if (typeof val === 'number' && Number.isFinite(val) && val > 0) {
+      byMonth.set(r.date.slice(0, 7), val);
+    }
+  }
+
+  const months = [...byMonth.keys()].sort();
+  const result = new Map();
+  for (const ym of months) {
+    const [yStr, mStr] = ym.split('-');
+    const y = Number.parseInt(yStr, 10);
+    const m = Number.parseInt(mStr, 10);
+    const prevYm = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+    const prevYearYm = `${y - 1}-${mStr}`;
+
+    const cur = byMonth.get(ym);
+    const prev = byMonth.get(prevYm);
+    const prevYear = byMonth.get(prevYearYm);
+
+    const tuikMom = prev ? round2(((cur / prev) - 1) * 100) : null;
+    const tuikYoy = prevYear ? round2(((cur / prevYear) - 1) * 100) : null;
+    if (tuikMom !== null || tuikYoy !== null) {
+      result.set(ym, { tuik_mom: tuikMom, tuik_yoy: tuikYoy });
+    }
+  }
+  return result;
 }
 
 async function collectWebTufe() {
@@ -327,37 +439,103 @@ async function collectWebTufe() {
     };
   }
 
-  const combinedHtml = [homeRes.ok ? homeRes.text : '', basketRes.ok ? basketRes.text : ''].join('\n');
-  const homeText = homeRes.ok ? stripHtml(homeRes.text) : '';
-  const basketText = basketRes.ok ? stripHtml(basketRes.text) : '';
-  const combinedText = `${homeText} ${basketText}`.trim();
+  const pageTitle = extractTitle(homeRes.text) || extractTitle(basketRes.text);
+  const basketPayload = basketRes.ok ? extractWebTufeBasketPayload(basketRes.text) : null;
+  const tuikRows = homeRes.ok ? extractWebTufeTuikComparison(homeRes.text) : null;
+  const tuikMonthlyMap = computeTuikMonthlyFromComparison(tuikRows);
 
-  // Period detection (e.g. "Aralık 2026" or "2026-12")
-  const periodMatch =
-    combinedText.match(
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const currentYm = todayIso.slice(0, 7);
+
+  let period = null;
+  let periodYm = null;
+  let monthlyPct = null;
+  let annualPct = null;
+  let mainGroups = [];
+  let monthlySeries = [];
+  let foodSubgroups = [];
+
+  if (basketPayload && Array.isArray(basketPayload.aylar) && basketPayload.kok) {
+    const aylar = basketPayload.aylar;
+    const periodsYm = aylar.map((d) => String(d).slice(0, 7));
+    const kok = basketPayload.kok;
+    const groupsRaw = Array.isArray(kok.alt) ? kok.alt : [];
+
+    periodYm = periodsYm[periodsYm.length - 1] ?? null;
+    period = formatPeriodLabelTr(periodYm);
+    monthlyPct = round2(kok.aylik);
+    annualPct = round2(kok.yillik);
+
+    mainGroups = groupsRaw.map((g) => ({
+      key: mapCoicopKey(g.ad),
+      name: g.ad,
+      weight: round2(g.agirlik),
+      mom_pct: round2(g.aylik),
+      yoy_pct: round2(g.yillik),
+    }));
+
+    const findGroup = (re) => groupsRaw.find((g) => re.test(g.ad || ''));
+    const gFood = findGroup(/g[ıi]da\s+ve\s+alkols[üu]z/i);
+    const gApparel = findGroup(/giyim\s+ve\s+ayakkab[ıi]/i);
+    const gComms = findGroup(/bilgi\s+ve\s+ileti[şs]im|haberle[şs]me/i);
+    const gAlcTob = findGroup(/alkoll[üu]\s+i[çc]ecek/i);
+
+    monthlySeries = periodsYm.map((ym, idx) => {
+      const tuik = tuikMonthlyMap.get(ym);
+      const entry = {
+        period: ym,
+        wt_mom: round2(kok.a?.[idx]),
+        wt_yoy: round2(kok.y?.[idx]),
+        tuik_mom: tuik?.tuik_mom ?? null,
+        tuik_yoy: tuik?.tuik_yoy ?? null,
+        food_wt_mom: round2(gFood?.a?.[idx]),
+        food_wt_yoy: round2(gFood?.y?.[idx]),
+        apparel_wt_mom: round2(gApparel?.a?.[idx]),
+        apparel_wt_yoy: round2(gApparel?.y?.[idx]),
+        comms_wt_mom: round2(gComms?.a?.[idx]),
+        comms_wt_yoy: round2(gComms?.y?.[idx]),
+        alctob_wt_mom: round2(gAlcTob?.a?.[idx]),
+        alctob_wt_yoy: round2(gAlcTob?.y?.[idx]),
+      };
+      if (ym === currentYm && entry.tuik_mom === null) {
+        entry.prelim = true;
+      }
+      return entry;
+    });
+
+    if (Array.isArray(gFood?.alt)) {
+      foodSubgroups = gFood.alt
+        .filter((s) => s && typeof s.ad === 'string' && typeof s.agirlik === 'number')
+        .sort((a, b) => (b.agirlik ?? 0) - (a.agirlik ?? 0))
+        .slice(0, 16)
+        .map((s) => ({
+          name: s.ad,
+          weight: round2(s.agirlik),
+          mom: round2(s.aylik),
+          yoy: round2(s.yillik),
+          yoy_contrib: round2(s.katkiY),
+        }));
+    }
+  } else {
+    // Graceful HTML/title fallback if RSC payload layout ever changes
+    const homeText = homeRes.ok ? stripHtml(homeRes.text) : '';
+    const basketText = basketRes.ok ? stripHtml(basketRes.text) : '';
+    const combinedText = `${homeText} ${basketText}`.trim();
+
+    const periodMatch = combinedText.match(
       /\b(Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık)\s+(202\d)\b/i
-    ) || combinedHtml.match(/\b(202\d-(?:0[1-9]|1[0-2]))\b/);
-  const period = periodMatch ? (periodMatch[2] ? `${periodMatch[1]} ${periodMatch[2]}` : periodMatch[1]) : null;
+    );
+    period = periodMatch ? `${periodMatch[1]} ${periodMatch[2]}` : null;
 
-  let monthlyPct = extractPercentNear(combinedText, /ayl[ıi]k(?:\s+enflasyon|\s+t[üu]fe|\s+de[ğg]i[şs]im)?/i, -20, 50);
-  let annualPct = extractPercentNear(combinedText, /y[ıi]ll[ıi]k(?:\s+enflasyon|\s+t[üu]fe|\s+de[ğg]i[şs]im)?/i, -30, 300);
-
-  // Also inspect embedded Next.js data payload if present
-  const nextData = extractNextData(homeRes.text) || extractNextData(basketRes.text);
-  if (nextData) {
-    const serialized = JSON.stringify(nextData);
-    if (monthlyPct === null) {
-      const m = serialized.match(/"(?:monthly|mom|aylik|wt_mom)"\s*:\s*([+-]?\d+(?:\.\d+)?)/i);
-      if (m) monthlyPct = parseTurkishNumber(m[1], { isPercentage: true });
-    }
-    if (annualPct === null) {
-      const y = serialized.match(/"(?:annual|yoy|yillik|wt_yoy)"\s*:\s*([+-]?\d+(?:\.\d+)?)/i);
-      if (y) annualPct = parseTurkishNumber(y[1], { isPercentage: true });
-    }
+    monthlyPct =
+      (pageTitle && extractPercentNear(pageTitle, /ayl[ıi]k(?:\s+enflasyon|\s+t[üu]fe)?/i, -20, 50)) ??
+      extractPercentNear(combinedText, /ayl[ıi]k(?:\s+enflasyon|\s+t[üu]fe)?/i, -20, 50);
+    annualPct =
+      (pageTitle && extractPercentNear(pageTitle, /y[ıi]ll[ıi]k(?:\s+enflasyon|\s+t[üu]fe)?/i, -30, 300)) ??
+      extractPercentNear(combinedText, /y[ıi]ll[ıi]k(?:\s+enflasyon|\s+t[üu]fe)?/i, -30, 300);
   }
 
-  const mainGroups = extractMainGroupsFromText(basketText || combinedText);
-  const hasParsedMetrics = monthlyPct !== null || annualPct !== null || mainGroups.length > 0;
+  const hasParsedMetrics = monthlyPct !== null || annualPct !== null || monthlySeries.length > 0;
 
   return {
     status: hasParsedMetrics ? 'ok' : 'partial',
@@ -365,13 +543,18 @@ async function collectWebTufe() {
       urls_checked: urls,
       http_status: httpStatus,
       last_modified: homeRes.headers.lastModified || basketRes.headers.lastModified,
-      page_title: extractTitle(homeRes.text) || extractTitle(basketRes.text),
+      page_title: pageTitle,
+      parser_mode: basketPayload ? 'next_rsc_json' : 'html_fallback',
       headline: {
         period,
+        period_ym: periodYm,
         monthly_pct: monthlyPct,
         annual_pct: annualPct,
+        prelim: periodYm === currentYm && !tuikMonthlyMap.has(periodYm),
       },
       main_groups: mainGroups,
+      monthly_series: monthlySeries,
+      food_subgroups: foodSubgroups,
       note: hasParsedMetrics
         ? null
         : 'Page reachable but headline figures may be client-side rendered; check payload selectors.',
@@ -380,19 +563,18 @@ async function collectWebTufe() {
 }
 
 // ---------------------------------------------------------------------------
-// Source 2: Çatı Açık Büfe — Parlar (https://www.caticafe.com/)
+// Source 2: Çatı Açık Büfe — Hacettepe / Parlar (https://www.caticafe.com/hacettepe/)
 // ---------------------------------------------------------------------------
 
 function extractPriceNearKeyword(text, keywordRe, minPrice = 15, maxPrice = 500) {
   const globalRe = new RegExp(keywordRe.source, keywordRe.flags.includes('g') ? keywordRe.flags : `${keywordRe.flags}g`);
   let match;
   while ((match = globalRe.exec(text)) !== null) {
-    const start = Math.max(0, match.index - 50);
-    const end = Math.min(text.length, match.index + match[0].length + 140);
-    const windowText = text.slice(start, end);
+    // Prefer prices right after the keyword (e.g. "Açık büfe yemek fiyatları 100 gr 67,50 TL")
+    const forward = text.slice(match.index, Math.min(text.length, match.index + match[0].length + 90));
     const priceMatch =
-      windowText.match(/(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:TL|₺)/i) ||
-      windowText.match(/(?:TL|₺)\s*(\d{2,3}(?:[.,]\d{1,2})?)/i);
+      forward.match(/(\d{2,3}(?:[.,]\d{1,2})?)\s*(?:TL|₺)/i) ||
+      forward.match(/(?:TL|₺)\s*(\d{2,3}(?:[.,]\d{1,2})?)/i);
     if (priceMatch) {
       const val = parseTurkishNumber(priceMatch[1]);
       if (val !== null && val >= minPrice && val <= maxPrice) {
@@ -404,16 +586,55 @@ function extractPriceNearKeyword(text, keywordRe, minPrice = 15, maxPrice = 500)
 }
 
 async function collectCatiAcikBufe() {
-  const candidates = ['https://www.caticafe.com/', 'https://caticafe.com/'];
+  const candidates = [
+    'https://www.caticafe.com/hacettepe/',
+    'https://caticafe.com/hacettepe/',
+    'https://www.caticafe.com/',
+  ];
   let res = null;
+  let parsedData = null;
   const errors = [];
 
   for (const url of candidates) {
     const attempt = await fetchResource(url);
     res = attempt;
-    if (attempt.ok) break;
-    errors.push(`${url}: ${attempt.error}`);
     if (attempt.blocked) break;
+    if (!attempt.ok) {
+      errors.push(`${url}: ${attempt.error}`);
+      continue;
+    }
+
+    const text = stripHtml(attempt.text);
+    const mealPrice =
+      extractPriceNearKeyword(text, /a[çc][ıi]k\s+b[üu]fe\s+yemek\s+fiyatlar[ıi]?/i) ??
+      extractPriceNearKeyword(text, /(?:a[çc][ıi]k\s+b[üu]fe\s+yemek|yemek\s+fiyat)/i);
+    const brunchPrice =
+      extractPriceNearKeyword(text, /a[çc][ıi]k\s+b[üu]fe\s+brunch\s+fiyatlar[ıi]?/i) ??
+      extractPriceNearKeyword(text, /(?:brunch\s+fiyat|kahvalt[ıi]\s+fiyat|brunch)/i);
+
+    const priceMentions = [];
+    const seenMentions = new Set();
+    const mentionRe = /(.{0,40}(?:\d{2,3}(?:[.,]\d{1,2})?\s*(?:TL|₺)|(?:TL|₺)\s*\d{2,3}(?:[.,]\d{1,2})?).{0,35})/gi;
+    let m;
+    while ((m = mentionRe.exec(text)) !== null && priceMentions.length < 8) {
+      const snippet = m[1].replace(/\s+/g, ' ').trim();
+      if (!seenMentions.has(snippet)) {
+        seenMentions.add(snippet);
+        priceMentions.push(snippet);
+      }
+    }
+
+    parsedData = {
+      url: attempt.finalUrl,
+      http_status: attempt.status,
+      last_modified: attempt.headers.lastModified,
+      unit: 'TRY/100g',
+      meal_100g_try: mealPrice,
+      brunch_100g_try: brunchPrice,
+      price_mentions: priceMentions,
+    };
+
+    if (mealPrice !== null || brunchPrice !== null) break;
   }
 
   if (res?.blocked) {
@@ -423,44 +644,17 @@ async function collectCatiAcikBufe() {
     };
   }
 
-  if (!res?.ok) {
+  if (!parsedData) {
     return {
       status: 'error',
       data: { urls_tried: candidates, http_status: res?.status ?? null, errors },
     };
   }
 
-  const text = stripHtml(res.text);
-  const mealPrice =
-    extractPriceNearKeyword(text, /(?:a[çc][ıi]k\s+b[üu]fe\s+yemek|yemek\s+men[üu]|yemek|11[:.]25)/i) ??
-    extractPriceNearKeyword(text, /100\s*g(?:r|ram)?/i);
-  const brunchPrice = extractPriceNearKeyword(text, /(?:brunch|kahvalt[ıi]|07[:.]45)/i);
-
-  // Capture raw TL mentions (bounded) for auditability if menu wording changes
-  const priceMentions = [];
-  const seenMentions = new Set();
-  const mentionRe = /(.{0,35}(?:\d{2,3}(?:[.,]\d{1,2})?\s*(?:TL|₺)|(?:TL|₺)\s*\d{2,3}(?:[.,]\d{1,2})?).{0,35})/gi;
-  let m;
-  while ((m = mentionRe.exec(text)) !== null && priceMentions.length < 8) {
-    const snippet = m[1].replace(/\s+/g, ' ').trim();
-    if (!seenMentions.has(snippet)) {
-      seenMentions.add(snippet);
-      priceMentions.push(snippet);
-    }
-  }
-
-  const parsedAny = mealPrice !== null || brunchPrice !== null;
+  const parsedAny = parsedData.meal_100g_try !== null || parsedData.brunch_100g_try !== null;
   return {
     status: parsedAny ? 'ok' : 'partial',
-    data: {
-      url: res.finalUrl,
-      http_status: res.status,
-      last_modified: res.headers.lastModified,
-      unit: 'TRY/100g',
-      meal_100g_try: mealPrice,
-      brunch_100g_try: brunchPrice,
-      price_mentions: priceMentions,
-    },
+    data: parsedData,
   };
 }
 
@@ -950,63 +1144,106 @@ async function collectOfisgross() {
 // Source 5: ŞOK Market (https://www.sokmarket.com.tr/)
 // ---------------------------------------------------------------------------
 
-function extractSokProductsFromNextData(nextData, baseUrl, limit = 5) {
-  if (!nextData) return [];
+const SOK_SEARCH_QUERIES = [
+  'evin aycicek',
+  'deren cay',
+  'piyale makarna',
+  'mis sut',
+  'anadolu bulgur',
+  'anadolu pirinc',
+  'anadolu mercimek',
+  'yumurta',
+];
+
+const SOK_TRACKED_SPECS = [
+  { itemId: 'sok_evin_aycicek_1l', re: /evin.*ay[çc]i[çc]ek.*\b1\s*(?:l|lt|litre)\b/i },
+  { itemId: 'sok_evin_aycicek_5l', re: /evin.*ay[çc]i[çc]ek.*\b5\s*(?:l|lt|litre)\b/i },
+  { itemId: 'sok_deren_harman_cay_1kg', re: /deren.*harman.*(?:1\s*kg|1000\s*g)/i },
+  { itemId: 'sok_deren_rize_cay_1kg', re: /deren.*rize.*(?:1\s*kg|1000\s*g)/i },
+  {
+    itemId: 'sok_piyale_makarna_500g',
+    re: /piyale.*(?:burgu|spagetti|boncuk|kelebek|fiyonk|y[üu]ks[üu]k|ince\s+uzun).*500\s*g/i,
+    excludeRe: /sos|mac&cheese|haz[ıi]r|bulyon/i,
+  },
+  { itemId: 'sok_mis_bakraclik_sut_1l', re: /mis.*bakra[çc]l[ıi]k.*s[üu]t.*1\s*(?:l|lt)/i },
+  { itemId: 'sok_mis_uht_yarim_yagli_sut_1l', re: /mis.*yar[ıi]m\s+ya[ğg]l[ıi].*1\s*(?:l|lt)/i },
+  { itemId: 'sok_mis_uht_tam_yagli_sut_1l', re: /mis.*uht.*(?:tam\s+ya[ğg]l[ıi]|%3[.,]1).*1\s*(?:l|lt)/i },
+  {
+    itemId: 'sok_anadolu_pilavlik_bulgur_1kg',
+    re: /anadolu\s+mutfa[ğg][ıi].*pilavl[ıi]k\s+bulgur.*(?:1\s*kg|1000\s*g)/i,
+    excludeRe: /esmer|iri/i,
+  },
+  { itemId: 'sok_anadolu_osmancik_pirinc_1kg', re: /anadolu\s+mutfa[ğg][ıi].*osmanc[ıi]k\s+pirin[çc].*(?:1\s*kg|1000\s*g)/i },
+  { itemId: 'sok_anadolu_kirmizi_mercimek_1kg', re: /anadolu\s+mutfa[ğg][ıi].*k[ıi]rm[ıi]z[ıi]\s+mercimek.*(?:1\s*kg|1000\s*g)/i },
+  { itemId: 'sok_yumurta_15_l', re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*15/i },
+  { itemId: 'sok_yumurta_30_m', re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*30/i },
+];
+
+function extractSokProductsFromFlight(html, baseUrl) {
+  const lines = extractNextFlightLines(html);
   const products = [];
   const seen = new Set();
 
-  function visit(node) {
-    if (products.length >= limit || !node || typeof node !== 'object') return;
-    if (Array.isArray(node)) {
-      for (const item of node) visit(item);
-      return;
+  for (const line of lines) {
+    if (!line.includes('initialSearchResult')) continue;
+    const colon = line.indexOf(':');
+    if (colon < 0) continue;
+    let parsed;
+    try {
+      parsed = JSON.parse(line.slice(colon + 1));
+    } catch {
+      continue;
     }
 
-    const name = node.productName || node.title || node.name;
-    const rawPrice =
-      node.discountedPrice ?? node.salePrice ?? node.price?.discounted ?? node.price?.original ?? node.price;
-    if (typeof name === 'string' && name.length >= 3 && (typeof rawPrice === 'number' || typeof rawPrice === 'string')) {
-      const price = parseTurkishNumber(rawPrice);
-      if (price !== null && price > 1 && price < 10_000) {
-        const cleanName = name.replace(/\s+/g, ' ').trim();
-        const key = `${cleanName.toLowerCase()}|${price}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          products.push({
-            name: cleanName,
-            price_try: price,
-            currency: 'TRY',
-            url: node.slug ? new URL(String(node.slug).replace(/^\/?/, '/'), baseUrl).href : baseUrl,
-          });
+    const holder = findInTree(parsed, (n) => Array.isArray(n.initialSearchResult?.results));
+    if (!holder) continue;
+
+    for (const r of holder.initialSearchResult.results) {
+      const name = typeof r?.product?.name === 'string' ? r.product.name.replace(/\s+/g, ' ').trim() : null;
+      const discounted = r?.prices?.discounted?.value;
+      const original = r?.prices?.original?.value;
+      const price = parseTurkishNumber(discounted ?? original);
+      if (!name || price === null || price <= 0 || price > 20_000) continue;
+      const key = `${name.toLowerCase()}|${price}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      let url = baseUrl;
+      if (r?.product?.path) {
+        try {
+          url = new URL(`/${String(r.product.path).replace(/^\/+/, '')}`, 'https://www.sokmarket.com.tr').href;
+        } catch {
+          url = baseUrl;
         }
       }
-    }
 
-    for (const val of Object.values(node)) {
-      if (val && typeof val === 'object') visit(val);
+      products.push({
+        id: r?.product?.id ? String(r.product.id) : null,
+        name,
+        price_try: price,
+        original_price_try: parseTurkishNumber(original) ?? price,
+        in_stock: r?.hasStock !== false,
+        currency: 'TRY',
+        url,
+      });
     }
   }
 
-  visit(nextData);
   return products;
 }
 
 async function collectSokMarket() {
-  const targets = [
-    'https://www.sokmarket.com.tr/',
-    'https://www.sokmarket.com.tr/arama?q=piyale',
-  ];
-
-  const sampledProducts = [];
+  const allProducts = [];
   const seen = new Set();
   const checked = [];
   let blockedCount = 0;
   let okCount = 0;
   let lastError = null;
 
-  for (const url of targets) {
+  for (const q of SOK_SEARCH_QUERIES) {
+    const url = `https://www.sokmarket.com.tr/arama?q=${encodeURIComponent(q)}`;
     const res = await fetchResource(url);
-    checked.push({ url: res.finalUrl, http_status: res.status, blocked: res.blocked });
+    checked.push({ query: q, url: res.finalUrl, http_status: res.status, blocked: res.blocked });
 
     if (res.blocked) {
       blockedCount += 1;
@@ -1021,26 +1258,25 @@ async function collectSokMarket() {
     }
 
     okCount += 1;
-    const fromHtml = extractEcommerceProductsFromHtml(res.text, res.finalUrl, 5);
-    const fromNext = extractSokProductsFromNextData(extractNextData(res.text), res.finalUrl, 5);
-
-    for (const item of [...fromHtml, ...fromNext]) {
+    const found = extractSokProductsFromFlight(res.text, res.finalUrl);
+    for (const item of found) {
       const key = `${item.name.toLowerCase()}|${item.price_try}`;
-      if (!seen.has(key) && sampledProducts.length < 5) {
+      if (!seen.has(key)) {
         seen.add(key);
-        sampledProducts.push(item);
+        allProducts.push(item);
       }
     }
-
-    if (sampledProducts.length >= 2) break;
   }
 
-  if (blockedCount > 0 && sampledProducts.length === 0) {
+  if (blockedCount > 0 && allProducts.length === 0) {
     return {
       status: 'blocked',
       data: {
         checked,
         reason: lastError || 'Blocked by bot/WAF protection',
+        tracked_matched: 0,
+        tracked_total: SOK_TRACKED_SPECS.length,
+        tracked_items: {},
         sampled_products: [],
       },
     };
@@ -1052,17 +1288,45 @@ async function collectSokMarket() {
       data: {
         checked,
         error: lastError || 'All requests failed',
+        tracked_matched: 0,
+        tracked_total: SOK_TRACKED_SPECS.length,
+        tracked_items: {},
         sampled_products: [],
       },
     };
   }
 
+  const trackedItems = {};
+  let trackedMatched = 0;
+  for (const spec of SOK_TRACKED_SPECS) {
+    const match = allProducts.find(
+      (p) => spec.re.test(p.name) && (!spec.excludeRe || !spec.excludeRe.test(p.name))
+    );
+    if (match) {
+      trackedMatched += 1;
+      trackedItems[spec.itemId] = {
+        id: match.id,
+        name: match.name,
+        price_try: match.price_try,
+        original_price_try: match.original_price_try,
+        in_stock: match.in_stock,
+        currency: 'TRY',
+        url: match.url,
+      };
+    }
+  }
+
   return {
-    status: sampledProducts.length > 0 ? 'ok' : 'partial',
+    status: trackedMatched > 0 || allProducts.length > 0 ? 'ok' : 'partial',
     data: {
       checked,
-      product_count: sampledProducts.length,
-      sampled_products: sampledProducts,
+      total_parsed_products: allProducts.length,
+      tracked_matched: trackedMatched,
+      tracked_total: SOK_TRACKED_SPECS.length,
+      tracked_items: trackedItems,
+      sampled_products: Object.values(trackedItems).length > 0
+        ? Object.values(trackedItems)
+        : allProducts.slice(0, 10),
     },
   };
 }

@@ -40,7 +40,7 @@ export interface TrackedItem {
   dataOrigin: 'hacettepe' | 'webtufe' | 'ankara_resmi';
   /** Weight within its parent expenditure group (sums to 100 within indexed items of a group; 0 for 2026-baseline-only items) */
   intraGroupWeight: number;
-  /** Whether item enters the 2023-2026 historical Laspeyres index */
+  /** Whether item enters the historical Laspeyres index */
   inIndex: boolean;
   /** 'step' carries last observed tariff forward; 'webtufe_food_chain' uses monthly Web TÜFE food chain; 'interpolated_chain' chains sparse snapshots with Web TÜFE food MoM */
   seriesMode:
@@ -110,6 +110,10 @@ export interface HeadlinePoint {
 export interface IndexReport {
   periods: string[];
   latestPeriod: string;
+  previousYearPeriod: string;
+  lastDataUpdated: string; // YYYY-MM-DD
+  latestWebTufePeriod: string;
+  latestWebTufeIsPrelim: boolean;
   weightProfile: WeightProfileId;
   groups: ExpenditureGroup[];
   timeline: HeadlinePoint[];
@@ -121,5 +125,6 @@ export interface IndexReport {
   webtufeFoodDec2026Monthly: number;
   totalSeriesCount: number;
   indexedSeriesCount: number;
+  pendingBaselineCount: number;
   totalObservationCount: number;
 }

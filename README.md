@@ -2,13 +2,13 @@
 
 Hacettepe Üniversitesi öğrencilerinin barınma, ulaşım, beslenme, spor ve eğitim harcamalarındaki tarihsel fiyat değişimlerini **TÜİK 2026 COICOP-2018** ağırlık yapısına uyumlu biçimde ölçen ve **Web TÜFE** formatında raporlayan açık veri projesi ve web uygulaması.
 
-Resmi tarife geçmişleri (Hacettepe SKSDB yurt/öğrenci evi/konukevi/yemekhane/Atletik, GSB KYK, ABB EGO, Ankara dolmuş), kampüs içi işletme gözlemleri ve **webtufe.com** gıda serileri tek bir Laspeyres endeks motorunda birleştirilerek Ocak 2023 – Aralık 2026 (48 ay) boyunca takip edilir.
+Resmi tarife geçmişleri (Hacettepe SKSDB yurt/öğrenci evi/konukevi/yemekhane/Atletik, GSB KYK, ABB EGO, Ankara dolmuş), kampüs içi işletme gözlemleri ve **webtufe.com** gıda serileri tek bir Laspeyres endeks motorunda birleştirilerek Ocak 2023'ten günümüze dinamik olarak takip edilir.
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Recharts](https://img.shields.io/badge/Charts-Recharts-961D29)
-![Veri](https://img.shields.io/badge/Kapsam-2023--2026_(48_Ay)-D97706)
+![Veri](https://img.shields.io/badge/Kapsam-2023--Güncel_(Otonom)-7C4FE8)
 ![Lisans](https://img.shields.io/badge/Lisans-MIT-green)
 
 ---
@@ -23,7 +23,7 @@ Resmi tarife geçmişleri (Hacettepe SKSDB yurt/öğrenci evi/konukevi/yemekhane
 
 Çoğu fiyat takibi tek bir ürün üzerinden alım gücü kıyaslaması yapar; HÜ-TÜFE ise bir öğrencinin kampüs içi ve Ankara ölçeğindeki gerçek sepetini **kurumsal enflasyon raporu** disiplininde ölçmeyi amaçlar:
 
-- **Harcama grubu bazlı tarihsel analiz:** Manşet endeksin yanında **9 ana harcama grubunun** (Gıda, Ulaştırma, Konut & Barınma, Yemekhane & Kafe, Giyim & Ayakkabı, Spor & Kültür, Bilgi & İletişim, Alkollü İçecekler & Tütün, Eğitim) 48 aylık seyrini, yıllık enflasyona puan katkılarını ve aylık zam şoklarını ayrı ayrı gösterir.
+- **Harcama grubu bazlı tarihsel analiz:** Manşet endeksin yanında **9 ana harcama grubunun** (Gıda, Ulaştırma, Konut & Barınma, Yemekhane & Kafe, Giyim & Ayakkabı, Spor & Kültür, Bilgi & İletişim, Alkollü İçecekler & Tütün, Eğitim) tüm aylardaki seyrini, yıllık enflasyona puan katkılarını ve aylık zam şoklarını ayrı ayrı gösterir.
 - **Öğrenci Sepeti varsayılan + TÜİK 2026 kıyaslama:** Varsayılan hesaplamada Hacettepe öğrencisinin gerçek bütçe dağılımını yansıtan **Öğrenci Sepeti** ağırlıkları kullanılır; istenirse tek tıkla resmi **TÜİK 2026 COICOP-2018** normalize ağırlıklarıyla kıyaslanabilir.
 - **Hacettepe öncelikli + Web TÜFE tamamlayıcı gıda serisi:** Beslenme ve market grubunda birincil veri kaynağı olarak Hacettepe Merkez Yemekhane ve Beytepe ŞOK Market gözlemleri kullanılır; günlük geçmişi kamuya açık olmayan taze gıda kalemleri ve ara aylar `webtufe.com` Gıda ve Alkolsüz İçecekler aylık serisiyle zincirlenir.
 - **Sepet Gezgini (Basket Explorer):** Tüm gruplar ve alt kalemler aranabilir bir ağaç yapısında listelenir; seçilen herhangi bir kalemin (ör. *EGO Öğrenci Abonmanı*, *Beytepe 4K Yurt*, *Hacettepe Yemekhane*, *KYK Tip 6*, *Atatepe / Parlar Yurdu*) tarihsel grafiği ve kaynaklı zam tarihçesi sağdaki inceleme panelinde açılır.
@@ -36,29 +36,31 @@ Resmi tarife geçmişleri (Hacettepe SKSDB yurt/öğrenci evi/konukevi/yemekhane
 ```text
 hacettepe-price-index/
 ├── .github/workflows/
-│   └── update-prices.yml               # Haftalık otomatik fiyat anlık görüntüsü (GitHub Actions cron)
+│   └── update-prices.yml               # Günlük otonom veri toplama, doğrulama, build ve Vercel deploy
 ├── scripts/
-│   └── collect_prices.mjs              # Bağımlılıksız Node.js canlı web fiyat toplayıcısı
+│   ├── collect_prices.mjs              # Bağımlılıksız Node.js canlı web fiyat & Web TÜFE toplayıcısı
+│   ├── sync_snapshots_to_prices.mjs    # prices.json + webtufe_and_weights.json senkronizer & PDF uyarıcısı
+│   └── validate_data.mjs               # Yayın öncesi veri şeması ve tutarlılık doğrulayıcısı
 ├── data/
-│   ├── prices.json                     # 17 kategori, 87 seri, 300+ tarihli fiyat gözlemi
-│   ├── webtufe_and_weights.json        # Web TÜFE 2025–2026 4 grup serisi & TÜİK 2026 ağırlıkları
-│   ├── automated_snapshots.json        # Cron işinin ürettiği tarihli anlık görüntüler
+│   ├── prices.json                     # 17 kategori, 100+ seri, 400+ tarihli fiyat gözlemi
+│   ├── webtufe_and_weights.json        # Web TÜFE aylık 4 grup serisi, alt gruplar & TÜİK 2026 ağırlıkları
+│   ├── automated_snapshots.json        # Günlük cron işinin ürettiği tarihli anlık görüntüler
 │   ├── DATA_SUMMARY.md                 # Tüm resmi tarifeler ve özet tablolar
 │   └── CAMPUS_BUSINESSES_REPORT.md     # Kampüs işletmeleri, kantin ve otomat araştırması
 ├── src/
 │   ├── data/
 │   │   ├── academicCalibration.ts      # Cengiz & Saruç (2023) kalibrasyonu ve APA 7 kaynakça
-│   │   └── indexEngine.ts              # Saf TypeScript Laspeyres endeks ve katkı motoru
+│   │   └── indexEngine.ts              # Saf TypeScript dinamik Laspeyres endeks ve katkı motoru
 │   ├── components/
 │   │   ├── Header.tsx                  # Sabit üst bar, ağırlık profili seçici ve PDF yazdırma
 │   │   ├── HeroReportCard.tsx          # Manşet enflasyon kartı ve özet bulgu şeridi
 │   │   ├── HeadlineChartSection.tsx    # Bölüm 01: Genel endeks ve Web TÜFE / TÜİK kıyaslaması
-│   │   ├── GroupComparisonSection.tsx  # Bölüm 02: 6 grup karşılaştırma, puan katkısı, zam şokları
+│   │   ├── GroupComparisonSection.tsx  # Bölüm 02: Grup karşılaştırma, puan katkısı, zam şokları
 │   │   ├── BasketExplorerSection.tsx   # Bölüm 03: 2 sütunlu Sepet Gezgini ve inceleme paneli
 │   │   ├── FoodIntegrationSection.tsx  # Bölüm 04: Hacettepe + Web TÜFE gıda entegrasyonu
 │   │   ├── MethodologySection.tsx      # Bölüm 05: Akademik kalibrasyon, TÜİK 2026 tablosu ve metodoloji
 │   │   ├── ReferencesPage.tsx          # /referanslar: Z kuşağı analizi, kalibrasyon tablosu ve APA 7 kaynakça
-│   │   └── Footer.tsx                  # Kaynaklar ve yasal uyarı
+│   │   └── Footer.tsx                  # Kaynaklar, son güncelleme tarihi ve yasal uyarı
 │   ├── types/index.ts                  # Veri ve endeks şemaları
 │   ├── utils/format.ts                 # Türkçe sayı, tarih ve güven etiketi biçimlendiriciler
 │   └── App.tsx                         # Ana rapor düzeni
@@ -79,7 +81,7 @@ Kapsanan **9 ana grup**, resmi **TÜİK 2026 COICOP-2018** sepetinin **%83,70**�
 | `02` | **Ulaştırma** | **%9,95** | %19,86 | %16,62 | EGO öğrenci abonman & bilet, Ankara dolmuş, HÜ araç pulu & otopark |
 | `03` | **Konut ve Barınma** | **%29,46** | %13,62 | %11,40 | HÜ Yurtları & Öğrenci Evleri, Konukevleri, Beytepe KYK Tip 6, genel KYK, kira |
 | `04` | **Yemekhane, Lokanta ve Kafe** | **%15,96** | %13,30 | %11,13 | HÜ Merkez Yemekhane (2021–2026), fakülte kantini, CoffeeLAB, Coffy BAM, 2026 bazları |
-| `05` | **Giyim ve Ayakkabı** | **%10,29** | %9,44 | %7,90 | Doğrudan Web TÜFE Giyim & Ayakkabı (23 ay kesin + TÜİK 2023–24) |
+| `05` | **Giyim ve Ayakkabı** | **%10,29** | %9,44 | %7,90 | Doğrudan Web TÜFE Giyim & Ayakkabı (kesin + ön veri & TÜİK 2023–24) |
 | `06` | **Spor, Dinlence ve Kültür** | **%2,52** | %5,19 | %4,34 | Hacettepe Atletik (Beytepe Olimpik Havuz & Fitness öğrenci paketleri), kütüphane |
 | `07` | **Bilgi ve İletişim** | **%2,87** | %3,70 | %3,10 | Turkcell GNÇ, Vodafone FreeZone, TT Selfy öğrenci paketleri, TurkNet, BTK TKÜ, Web TÜFE |
 | `08` | **Alkollü İçecekler ve Tütün** | **%6,01** | %3,29 | %2,75 | Sigara (PM/JTI/BAT), Bira 50 cl (Efes/Tuborg), Yeni Rakı 70 cl resmi ÖTV + Web TÜFE |
@@ -101,18 +103,34 @@ npm run dev
 
 Uygulama varsayılan olarak `http://localhost:5173` adresinde açılır.
 
-Üretim derlemesi ve tip kontrolü için:
+Üretim derlemesi, veri güncelleme ve doğrulama komutları:
 
 ```bash
-npm run build
+npm run update-data   # Canlı toplama + prices.json & webtufe senkronizasyonu + şema doğrulama
+npm run validate-data # Yalnızca veri bütünlüğü ve şema kontrolü
+npm run build         # TypeScript tip kontrolü + Vite üretim derlemesi
 npm run preview
 ```
 
 ---
 
+## Otonom veri ve site güncelleme mimarisi
+
+[`.github/workflows/update-prices.yml`](.github/workflows/update-prices.yml) her gün **07:00 UTC (10:00 TRT)**'de (veya manuel `workflow_dispatch` ile) uçtan uca otonom boru hattını çalıştırır:
+
+1. **Canlı Veri Toplama (`scripts/collect_prices.mjs`):** Web TÜFE (`webtufe.com/sepet-gezgini` + ana sayfa TÜİK kıyaslaması), ŞOK Market (Next.js RSC canlı ürün fiyatları — 13 kalem), Atatepe Cafe (FineDine QR menüsü — 400+ ürün), Çatı Açık Büfe (`caticafe.com/hacettepe`), Hacettepe SKSDB/Atletik PDF bağlantıları ve OfisGross verilerini toplar.
+2. **Zaman Serisi & Endeks Senkronizasyonu (`scripts/sync_snapshots_to_prices.mjs`):**
+   - Doğrulanan ve `[0.4x, 2.5x]` anomali filtresinden geçen kampüs/market fiyatlarını `data/prices.json` zaman serisine işler (manuel girişleri korur, tekrarlı çalışmalarda idempotenttir).
+   - Web TÜFE aylık endekslerini, yeni ay açılışlarını (2027+), açıklanan resmi TÜİK değerlerini (`prelim` bayrağını kaldırarak) ve gıda alt gruplarını `data/webtufe_and_weights.json` dosyasına işler.
+3. **Veri & Build Kapısı (`scripts/validate_data.mjs` + `npm run build`):** Tüm JSON şemaları doğrulanır ve TypeScript + Vite üretim derlemesi geçmeden hiçbir değişiklik `main` dalına gönderilmez.
+4. **Otomatik Yayın (Vercel):** Üretim verisinde değişiklik olduğunda (veya `force_deploy=true` verildiğinde) repo gizli anahtarı (`VERCEL_DEPLOY_HOOK_URL` veya `VERCEL_TOKEN`) üzerinden Vercel canlı dağıtımı tetiklenir; aksi halde Vercel Git entegrasyonunun `main` push'u ile yeniden derlemesi beklenir.
+5. **Resmi PDF Tarife Uyarısı:** Hacettepe SKSDB / Atletik sayfalarında yeni veya güncellenmiş bir PDF dosyası (ETag / Last-Modified değişikliği) tespit edildiğinde otomatik olarak bir GitHub Issue açılır.
+
+---
+
 ## Tasarım ve metodoloji notları
 
-- **Tek hesaplama kaynağı:** Tüm endeks değerleri, aylık/yıllık değişimler ve grup bazlı puan katkıları `src/data/indexEngine.ts` içindeki saf fonksiyonlarla doğrudan `data/*.json` dosyalarından hesaplanır; arayüzde sabitlenmiş (hardcoded) grafik sayısı yoktur.
+- **Tek hesaplama kaynağı ve dinamik dönem ufku:** Tüm endeks değerleri, aylık/yıllık değişimler, dönem etiketleri ve grup bazlı puan katkıları `src/data/indexEngine.ts` içindeki saf fonksiyonlarla doğrudan `data/*.json` dosyalarından hesaplanır; yeni bir ay eklendiğinde arayüz kod değişikliği olmadan otomatik genişler.
 - **Basamak tarife yaklaşımı:** Resmi yurt, KYK, yemekhane, EGO, dolmuş ve Hacettepe Atletik tarifeleri yürürlük tarihlerinden bir sonraki zamma kadar sabit taşınan basamak seriler (`step`) olarak modellenir.
 - **Katkıların tam toplamı:** Her harcama grubunun yıllık enflasyona puan katkısı Laspeyres toplam formülüyle hesaplanır; 9 grubun katkıları toplamı manşet yıllık enflasyona eşittir.
 - **2026 baz serilerinin ayrımı:** Geçmiş 3 yıllık arşivi bulunmayan kampüs içi işletmeler (*Atatepe Yurdu*, *Parlar Kız Öğrenci Evi*, *Atatepe Cafe*, *Çatı Açık Büfe*, *Pilavita*, *Queen’s Burger*, *HÜ-TÖMER*) 2023 geriye dönük endeksini bozmamak için endeks dışında **2026 Baz (T0)** olarak Sepet Gezgini’nde sunulur.
@@ -123,8 +141,7 @@ npm run preview
 ## Veri kısıtları ve şeffaflık notları
 
 - **Kapsam dışı TÜİK grupları (%16,30):** Ev eşyası/mobilya (%7,92), sağlık (%2,79) ile sigorta/çeşitli mal ve hizmetler (%5,59) kampüse özgü doğrudan tarife bulunmadığı için hariç tutulmuştur.
-- **Otomatik veri toplama (GitHub Actions):** `.github/workflows/update-prices.yml` her Pazartesi ve Perşembe 07:00 UTC’de (veya manuel `workflow_dispatch` ile) `npm run collect` komutunu çalıştırarak Web TÜFE, Atatepe Cafe (FineDine QR menüsü — 29 kategori / 406 ürün), Çatı Açık Büfe, Hacettepe SKSDB/Atletik PDF’leri, Ofiss Kırtasiye ve ŞOK Market kaynaklarından anlık görüntüleri `data/automated_snapshots.json` dosyasına ekler ve değişiklik varsa otomatik commit eder.
-- **ŞOK Market geçmiş arşivi:** Ne `sokmarket.com.tr` ne de TÜBİTAK `marketfiyati.org.tr` kamuya açık tarihsel fiyat arşivi (time-series API) sunmaktadır. Doğrulanmış aktüel katalog noktaları (`okatalog.com`, `akakce.com`, Ocak 2023 fiyat sabitleme) arasındaki boş aylar Web TÜFE Gıda aylık serisiyle zincirlenmiştir.
+- **ŞOK Market geçmiş arşivi:** Ne `sokmarket.com.tr` ne de TÜBİTAK `marketfiyati.org.tr` kamuya açık tarihsel fiyat arşivi (time-series API) sunmaktadır. Doğrulanmış aktüel katalog noktaları (`okatalog.com`, `akakce.com`, Ocak 2023 fiyat sabitleme) arasındaki boş aylar Web TÜFE Gıda aylık serisiyle zincirlenmiştir; güncel gözlemler günlük olarak doğrudan `sokmarket.com.tr` üzerinden otomatik işlenir.
 - **Özel kampüs yurtları (Atatepe & Parlar):** İki kurum da web sitelerinde ücret tablosu yayınlamamaktadır. Veri setindeki tutarlar `r/Hacettepe` ve `r/UniversityTR` üzerindeki tarihli öğrenci paylaşımlarından derlenmiştir (`community_reported`); 2022–2023 ve 2023–2024 yılları için doğrulanabilir kayıt bulunmadığından tahmini değer uydurulmamıştır.
 - **Fakülte kantinleri ve otomatlar:** SKSDB yalnızca merkezi yemekhane ücretlerini yayınlar; fakülte kantinleri ve otomatlar için resmi tavan fiyat listesi web’de bulunmadığından kantin serisi `community_estimate` etiketiyle işaretlenmiştir.
 - **Kurumsal bağımsızlık:** Bu çalışma bağımsız bir açık veri ve iktisat projesidir; Hacettepe Üniversitesi ile resmi kurumsal bağı yoktur.
@@ -133,8 +150,9 @@ npm run preview
 
 ## Yol haritası
 
-- [x] GitHub Actions cron işiyle Web TÜFE, Çatı Açık Büfe, Hacettepe SKSDB/Atletik PDF, Ofiss Kırtasiye ve ŞOK Market için otomatik fiyat arşivleyici (`scripts/collect_prices.mjs`)
-- [ ] Toplanan `automated_snapshots.json` verilerinin otomatik olarak ana `prices.json` zaman serisine işlenmesi
+- [x] GitHub Actions cron işiyle Web TÜFE, Çatı Açık Büfe, Hacettepe SKSDB/Atletik PDF, OfisGross ve ŞOK Market için otomatik fiyat arşivleyici (`scripts/collect_prices.mjs`)
+- [x] Toplanan `automated_snapshots.json` verilerinin otomatik olarak `prices.json` ve `webtufe_and_weights.json` dosyalarına işlenmesi (`scripts/sync_snapshots_to_prices.mjs`)
+- [x] Yayın öncesi şema doğrulama kapısı, 100% dinamik arayüz ve otonom Vercel dağıtım hattı (`scripts/validate_data.mjs`, `.github/workflows/update-prices.yml`)
 - [ ] Kampüs içi fakülte kantini ve otomat fiyatları için doğrulanmış fiş/fotoğraf tabanlı öğrenci katkı formu
 - [ ] Harcama grubu bazlı CSV / JSON dışa aktarım ve karşılaştırmalı kişisel enflasyon hesaplayıcısı
 

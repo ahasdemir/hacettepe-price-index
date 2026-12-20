@@ -144,7 +144,7 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
   };
 
   return (
-    <div className="mx-auto max-w-[1220px] space-y-10 px-3.5 pt-5 pb-14 sm:space-y-12 sm:px-6 sm:pt-12">
+    <div className="mx-auto max-w-[1220px] space-y-12 px-3.5 pt-7 pb-14 sm:space-y-16 sm:px-6 sm:pt-14">
       {/* Hero — Asymmetric 12-col layout mirroring Home HeroReportCard proportions */}
       <section className="relative pb-2 sm:pb-4">
         <div
@@ -152,7 +152,7 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
           className="zen-dot-field pointer-events-none absolute -right-4 top-6 hidden h-[400px] w-[320px] opacity-55 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] lg:block"
         />
 
-        <div className="relative grid grid-cols-1 items-center gap-9 sm:gap-12 lg:grid-cols-12 lg:gap-10">
+        <div className="relative grid grid-cols-1 items-center gap-9 sm:gap-12 lg:grid-cols-12 lg:gap-12">
           {/* Left Column: Editorial Headline + Dual Pills + 3-Metric Strip */}
           <div className="lg:col-span-7">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.08em] sm:text-[11px]">
@@ -170,11 +170,11 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
               <span className="text-[#B497FF]">AKADEMİK KAYNAKÇA VE KALİBRASYON</span>
             </div>
 
-            <h1 className="font-display mt-3 text-[32px] font-medium leading-[1.08] tracking-[-0.03em] text-[#FDF5F1] sm:mt-4 sm:text-[50px] lg:text-[56px]">
+            <h1 className="font-display mt-3.5 text-[34px] font-medium leading-[1.06] tracking-[-0.028em] text-[#FDF5F1] sm:mt-4 sm:text-[50px] lg:text-[58px]">
               Öğrenci sepetinin ampirik temeli ve kaynakçası.
             </h1>
 
-            <p className="mt-4 max-w-[540px] text-[15px] leading-[1.6] text-[#CDC6C1] sm:mt-5 sm:text-[16.5px]">
+            <p className="mt-4 max-w-[540px] text-[15.5px] leading-[1.6] text-[#CDC6C1] sm:mt-5 sm:text-[17px]">
               HÜ-TÜFE ağırlıkları hakemli{' '}
               <strong className="font-semibold text-[#FDF5F1]">
                 {ACADEMIC_CALIBRATION_META.shortCitation}
@@ -185,32 +185,32 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
               çerçevesiyle birleştirilmiştir.
             </p>
 
-            {/* Dual Pill CTAs matching HeroReportCard */}
-            <div className="mt-6 flex flex-col gap-2.5 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            {/* Dual Pill CTAs matching ZenRows .btn-marketing */}
+            <div className="mt-7 flex flex-col gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
               <a
                 href="#kaynakca"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#7C4FE8] px-6 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-[#8E64F2] sm:w-auto"
+                className="zen-btn-primary inline-flex h-12 w-full items-center justify-center gap-2 px-7 text-[14.5px] sm:w-auto"
               >
                 Kaynakçaya Git
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
               <a
                 href="#kalibrasyon-tablosu"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#544E4B] bg-transparent px-5 py-3 text-[14px] font-medium text-[#FDF5F1] transition-colors hover:border-[#716A66] hover:bg-[#27221E] sm:w-auto"
+                className="zen-btn-secondary inline-flex h-12 w-full items-center justify-center gap-2 px-6 text-[14.5px] sm:w-auto"
               >
                 Kalibrasyon Tablosu
               </a>
             </div>
 
-            <p className="mt-3.5 font-mono-code text-[11px] leading-relaxed text-[#A19A96] sm:text-[11.5px]">
+            <p className="mt-4 font-mono-code text-[11px] leading-relaxed text-[#A19A96] sm:text-[11.5px]">
               Maliye Çalışmaları Dergisi (69), 31–47 · DOI: {ACADEMIC_CALIBRATION_META.doi} · APA
               7. Baskı
             </p>
 
             {/* Bottom 3-Column Metric Strip */}
-            <div className="mt-7 grid grid-cols-3 gap-3 border-t border-[#2E2824] pt-6 sm:mt-10 sm:gap-8 sm:pt-7">
+            <div className="mt-8 grid grid-cols-3 gap-3 border-t border-[#352F2C] pt-6 sm:mt-10 sm:gap-8 sm:pt-7">
               <div className="min-w-0">
-                <p className="font-display whitespace-nowrap tabular-nums text-[22px] font-medium tracking-[-0.025em] text-[#FDF5F1] sm:text-[34px]">
+                <p className="font-display whitespace-nowrap tabular-nums text-[22px] font-medium tracking-[-0.026em] text-[#FDF5F1] sm:text-[34px]">
                   n={ACADEMIC_CALIBRATION_META.sampleSize}
                 </p>
                 <p className="mt-1 text-[11px] leading-snug text-[#A19A96] sm:text-[12px]">
@@ -218,7 +218,7 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
                 </p>
               </div>
               <div className="min-w-0">
-                <p className="font-display whitespace-nowrap tabular-nums text-[22px] font-medium tracking-[-0.025em] text-[#FDF5F1] sm:text-[34px]">
+                <p className="font-display whitespace-nowrap tabular-nums text-[22px] font-medium tracking-[-0.026em] text-[#FDF5F1] sm:text-[34px]">
                   %{formatNumber(ACADEMIC_CALIBRATION_META.coveredSharePct, 2)}
                 </p>
                 <p className="mt-1 text-[11px] leading-snug text-[#A19A96] sm:text-[12px]">
@@ -226,7 +226,7 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
                 </p>
               </div>
               <div className="min-w-0">
-                <p className="font-display whitespace-nowrap tabular-nums text-[22px] font-medium tracking-[-0.025em] text-[#B497FF] sm:text-[34px]">
+                <p className="font-display whitespace-nowrap tabular-nums text-[22px] font-medium tracking-[-0.026em] text-[#B497FF] sm:text-[34px]">
                   {ACADEMIC_REFERENCES.length} kaynak
                 </p>
                 <p className="mt-1 text-[11px] leading-snug text-[#A19A96] sm:text-[12px]">
@@ -236,10 +236,10 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
             </div>
           </div>
 
-          {/* Right Column: Compact Stacked Hairline Feed Cards mirroring HeroReportCard */}
+          {/* Right Column: Compact Stacked Hairline Feed Cards */}
           <div className="lg:col-span-5">
             <div className="mb-3 flex items-center justify-between">
-              <span className="text-[12px] font-semibold tracking-wide text-[#A19A96]">
+              <span className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                 Z kuşağı sepet ayrışması
               </span>
               <span className="text-[11.5px] text-[#716A66]">Öğrenci vs. TÜİK 2026</span>
@@ -250,17 +250,17 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
                 <a
                   key={card.id}
                   href="#kalibrasyon-tablosu"
-                  className={`group block w-full rounded-[14px] border border-[#352F2C] bg-[#201B18]/90 p-3.5 text-left transition-all hover:border-[#544E4B] hover:bg-[#27221E] sm:p-4 ${
+                  className={`group block w-full rounded-[14px] border border-[#352F2C] bg-white/[0.015] p-3.5 text-left transition-all hover:border-white/25 hover:bg-white/[0.04] sm:p-4 ${
                     'mutedTop' in card && card.mutedTop ? 'opacity-90 hover:opacity-100' : ''
                   }`}
                 >
-                  <p className="text-[13.5px] font-medium leading-[1.48] tracking-[-0.01em] text-[#EFE9E4] group-hover:text-white sm:text-[14px]">
+                  <p className="text-[13.5px] font-medium leading-[1.5] tracking-[-0.01em] text-[#EFE9E4] group-hover:text-white sm:text-[14px]">
                     {card.headline}
                   </p>
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[11.5px] sm:mt-3 sm:text-[12px]">
                     <span className="text-[#A19A96]">{card.meta}</span>
                     <span
-                      className={`shrink-0 rounded-md bg-white/[0.04] px-2 py-0.5 font-semibold tabular-nums ${card.deltaTone}`}
+                      className={`shrink-0 rounded-full bg-white/[0.04] px-2.5 py-0.5 font-mono-code text-[11px] font-medium tabular-nums ${card.deltaTone}`}
                     >
                       {card.delta}
                     </span>
@@ -275,14 +275,14 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
       {/* Section 01: Empirical Weight Comparison + Calibration Table */}
       <section
         id="kalibrasyon-tablosu"
-        className="scroll-mt-[112px] border-t border-[#2E2824] pt-8 sm:pt-10 lg:scroll-mt-[84px]"
+        className="scroll-mt-[112px] border-t border-[#352F2C] pt-11 sm:pt-14 lg:scroll-mt-[84px]"
       >
-        <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-6 sm:flex-row sm:items-end">
+        <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-7 sm:flex-row sm:items-end">
           <div>
             <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
               01 · AMPİRİK KALİBRASYON VE AĞIRLIK YAPISI
             </p>
-            <h2 className="font-display mt-1.5 text-[22px] font-medium leading-tight tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
+            <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[34px]">
               Cengiz &amp; Saruç (2023, Tablo 7) → HÜ-TÜFE Ağırlık Dönüşümü
             </h2>
           </div>
@@ -290,7 +290,7 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
           <button
             type="button"
             onClick={() => onNavigateHome('#metodoloji')}
-            className="inline-flex shrink-0 self-start items-center rounded-full border border-[#544E4B] bg-transparent px-4 py-2 text-[12.5px] font-medium text-[#FDF5F1] transition-colors hover:border-[#716A66] hover:bg-[#27221E] sm:self-auto"
+            className="zen-btn-secondary inline-flex h-10 shrink-0 self-start items-center px-4 text-[12.5px] sm:self-auto"
           >
             Endeks Metodolojisine Git →
           </button>
@@ -300,7 +300,7 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
         <div className="zen-card mb-5 rounded-[18px] p-4 sm:p-6">
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3 border-b border-[#2E2824] pb-3.5">
             <div>
-              <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
+              <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
                 Şekil R1 · Sepet Ağırlığı Karşılaştırması: Öğrenci Sepeti vs. TÜİK 2026 (%)
               </h3>
               <p className="mt-0.5 text-[12px] text-[#A19A96]">
@@ -378,7 +378,7 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
             })}
           </div>
 
-          {/* Editorial Structural Notes (flat hairline-divided, zero nested cards) */}
+          {/* Editorial Structural Notes */}
           <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-4 border-t border-[#2E2824] pt-5 md:grid-cols-2">
             {STRUCTURAL_DIVERGENCE_HIGHLIGHTS.map((item) => (
               <div key={item.id}>
@@ -396,11 +396,11 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
           </div>
         </div>
 
-        {/* Calibration Mapping Table (mirrors Home Tablo 1) */}
+        {/* Calibration Mapping Table */}
         <div className="zen-card overflow-hidden rounded-[18px]">
-          <div className="border-b border-[#352F2C] bg-[#27221E] px-4 py-3.5 sm:px-5 sm:py-4">
+          <div className="zen-panel-bar px-4 py-3.5 sm:px-5 sm:py-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
+              <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
                 Tablo R1 · 9 COICOP-2018 Harcama Grubunun Akademik Kalibrasyonu (n = 393)
               </h3>
               <span className="inline-flex items-center gap-1 font-mono-code text-[10.5px] text-[#A19A96] sm:hidden">
@@ -422,7 +422,7 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
             <table className="w-full min-w-[720px] text-left text-[12.5px] sm:text-[13px]">
               <thead>
                 <tr className="border-b border-[#2E2824] font-mono-code text-[10px] uppercase tracking-[0.06em] text-[#A19A96] sm:text-[10.5px]">
-                  <th className="sticky left-0 z-10 bg-[#201B18] px-4 py-3 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
+                  <th className="sticky left-0 z-10 bg-[#1D1815] px-4 py-3 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
                     HÜ-TÜFE Grubu
                   </th>
                   <th className="px-3 py-3">Cengiz &amp; Saruç (2023) Kalemi</th>
@@ -439,8 +439,8 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
                   if (!group) return null;
                   const diff = row.normalizedWeight - group.tuik2026NormalizedWeight;
                   return (
-                    <tr key={row.groupId} className="hover:bg-[#27221E]">
-                      <td className="sticky left-0 z-10 bg-[#201B18] px-4 py-3 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
+                    <tr key={row.groupId} className="hover:bg-white/[0.03]">
+                      <td className="sticky left-0 z-10 bg-[#1D1815] px-4 py-3 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
                         <div className="flex items-center gap-2">
                           <span
                             className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -478,8 +478,8 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
                     </tr>
                   );
                 })}
-                <tr className="bg-[#27221E] font-semibold text-[#FDF5F1]">
-                  <td className="sticky left-0 z-10 bg-[#27221E] px-4 py-3.5 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:px-5 sm:shadow-none">
+                <tr className="bg-white/[0.03] font-semibold text-[#FDF5F1]">
+                  <td className="sticky left-0 z-10 bg-[#231E1A] px-4 py-3.5 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
                     Kapsanan 9 Grup Toplamı
                   </td>
                   <td className="px-3 py-3.5 font-sans text-[12px] font-normal text-[#A19A96]">
@@ -503,7 +503,7 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
             </table>
           </div>
 
-          <div className="border-t border-[#2E2824] bg-[#1D1815] px-4 py-3.5 text-[12px] leading-relaxed text-[#A19A96] sm:px-5">
+          <div className="border-t border-[#2E2824] bg-[#1A1512] px-4 py-3.5 text-[12px] leading-relaxed text-[#A19A96] sm:px-5">
             <strong className="text-[#FDF5F1]">Kalibrasyon Dışı Bırakılan Kalemler (246 ₺ · %7,83):</strong>{' '}
             {EXCLUDED_CALIBRATION_ITEMS.map(
               (item) => `${item.name} (${item.rawTry} ₺, %${formatNumber(item.rawSharePct, 2)})`
@@ -515,17 +515,17 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
         </div>
       </section>
 
-      {/* Section 02: Academic Bibliography (Single clean editorial container, Home-style tabs) */}
+      {/* Section 02: Academic Bibliography */}
       <section
         id="kaynakca"
-        className="scroll-mt-[112px] border-t border-[#2E2824] pt-8 sm:pt-10 lg:scroll-mt-[84px]"
+        className="scroll-mt-[112px] border-t border-[#352F2C] pt-11 sm:pt-14 lg:scroll-mt-[84px]"
       >
-        <div className="mb-5 flex flex-col justify-between gap-4 sm:mb-6 lg:flex-row lg:items-end">
+        <div className="mb-5 flex flex-col justify-between gap-4 sm:mb-7 lg:flex-row lg:items-end">
           <div>
             <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
               02 · AKADEMİK KAYNAKÇA (APA 7. BASKI)
             </p>
-            <h2 className="font-display mt-1.5 text-[22px] font-medium leading-tight tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
+            <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[34px]">
               Kaynakça ve Veri Platformları
             </h2>
             <p className="mt-1.5 text-[13px] text-[#A19A96]">
@@ -534,11 +534,11 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
             </p>
           </div>
 
-          {/* Segmented Tab Switcher matching Home Page cream active tab */}
+          {/* ZenRows .seg-control switcher */}
           <div
             role="tablist"
             aria-label="Kaynak kategorisi filtresi"
-            className="no-scrollbar inline-flex max-w-full self-start overflow-x-auto rounded-full border border-[#352F2C] bg-[#221D1A] p-1 text-[11.5px] sm:text-[12px] lg:self-auto"
+            className="zen-seg no-scrollbar inline-flex max-w-full gap-0.5 self-start overflow-x-auto text-[11.5px] sm:text-[12.5px] lg:self-auto"
           >
             {(
               [
@@ -556,10 +556,10 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
                   role="tab"
                   aria-selected={active}
                   onClick={() => setFilter(tab.id)}
-                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 font-medium transition-colors sm:px-3.5 ${
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 font-semibold transition-colors sm:px-4 ${
                     active
-                      ? 'bg-[#FDF5F1] text-[#1D1612]'
-                      : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
+                      ? 'bg-white text-[#1D1612]'
+                      : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
                   }`}
                 >
                   {tab.label}
@@ -570,7 +570,7 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
         </div>
 
         <div className="zen-card overflow-hidden rounded-[18px]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#352F2C] bg-[#27221E] px-4 py-3 sm:px-6">
+          <div className="zen-panel-bar flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
             <span className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
               APA 7. Baskı Kaynak Dizini
             </span>
@@ -586,7 +586,7 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
               return (
                 <li
                   key={ref.id}
-                  className="px-4 py-4 transition-colors hover:bg-[#241F1B] sm:px-6 sm:py-5"
+                  className="px-4 py-4 transition-colors hover:bg-white/[0.02] sm:px-6 sm:py-5"
                 >
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
                     <div className="flex flex-wrap items-center gap-2 font-mono-code text-[11px]">
@@ -655,18 +655,18 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
       </section>
 
       {/* Section 03: Friendly Collegial Note on Neighboring METU MEPI */}
-      <section className="border-t border-[#2E2824] pt-8 sm:pt-10">
-        <div className="mb-5 sm:mb-6">
+      <section className="border-t border-[#352F2C] pt-11 sm:pt-14">
+        <div className="mb-5 sm:mb-7">
           <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
             03 · {MEPI_COLLEGIAL_NOTE.eyebrow}
           </p>
-          <h2 className="font-display mt-1.5 text-[22px] font-medium leading-tight tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
+          <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[34px]">
             {MEPI_COLLEGIAL_NOTE.title}
           </h2>
         </div>
 
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
-          {/* Left: Clean editorial prose without heavy callout box */}
+          {/* Left: Clean editorial prose */}
           <div className="space-y-3.5 text-[14px] leading-[1.75] text-[#CDC6C1] sm:text-[14.5px] lg:col-span-7">
             {MEPI_COLLEGIAL_NOTE.paragraphs.map((paragraph, index) => (
               <p key={index}>{paragraph}</p>
@@ -678,7 +678,7 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
 
           {/* Right: Compact hairline comparison card */}
           <div className="zen-card overflow-hidden rounded-[18px] lg:col-span-5">
-            <div className="border-b border-[#352F2C] bg-[#27221E] px-4 py-3 sm:px-5">
+            <div className="zen-panel-bar px-4 py-3 sm:px-5">
               <h3 className="text-[13.5px] font-semibold text-[#FDF5F1]">
                 Metodolojik Ayrım Özeti
               </h3>
@@ -707,7 +707,7 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
       </section>
 
       {/* Section 04: How to Cite HÜ-TÜFE */}
-      <section className="border-t border-[#2E2824] pt-8 sm:pt-10">
+      <section className="border-t border-[#352F2C] pt-11 sm:pt-14">
         <div className="zen-card rounded-[18px] p-5 sm:p-6">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
@@ -721,7 +721,7 @@ export function ReferencesPage({ report, onNavigateHome }: ReferencesPageProps) 
             <button
               type="button"
               onClick={() => handleCopy('self-citation', HUTUFE_SELF_CITATION_APA)}
-              className="inline-flex shrink-0 self-start items-center gap-1.5 rounded-full border border-[#544E4B] bg-transparent px-4 py-2 text-[12.5px] font-medium text-[#FDF5F1] transition-colors hover:border-[#716A66] hover:bg-[#27221E] sm:self-auto no-print"
+              className="zen-btn-secondary inline-flex h-10 shrink-0 self-start items-center gap-1.5 px-4 text-[12.5px] sm:self-auto no-print"
             >
               {copiedId === 'self-citation' ? (
                 <>

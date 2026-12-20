@@ -171,10 +171,8 @@ function InteractiveCanvas({
       if (zoom <= 1.01) {
         el.scrollLeft = 0;
       } else if (prevZoom <= 1.01) {
-        // First zoom-in: jump to the most recent data (right edge) so user sees latest months immediately
         el.scrollLeft = maxScroll;
       } else {
-        // Maintain center focal point
         const centerRatio = (el.scrollLeft + el.clientWidth / 2) / Math.max(1, el.scrollWidth);
         el.scrollLeft = Math.max(
           0,
@@ -317,7 +315,7 @@ function InteractiveCanvas({
               disabled={zoom <= MIN_ZOOM + 0.01}
               aria-label="Grafiği uzaklaştır"
               title="Uzaklaştır"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#CDC6C1] transition-colors hover:bg-[#2B2521] hover:text-[#FDF5F1] disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#CDC6C1] transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -342,7 +340,7 @@ function InteractiveCanvas({
               disabled={zoom >= MAX_ZOOM - 0.01}
               aria-label="Grafiği yakınlaştır"
               title="Yakınlaştır"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#CDC6C1] transition-colors hover:bg-[#2B2521] hover:text-[#FDF5F1] disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#CDC6C1] transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -354,7 +352,7 @@ function InteractiveCanvas({
               onClick={handleResetZoom}
               aria-label="Görünümü sıfırla"
               title="Sıfırla"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#352F2C] bg-[#1A1512] text-[#A19A96] transition-colors hover:border-[#544E4B] hover:text-[#FDF5F1]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#352F2C] bg-[#1A1512] text-[#A19A96] transition-colors hover:border-white/30 hover:text-[#FDF5F1]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -366,7 +364,7 @@ function InteractiveCanvas({
               onClick={onRequestExpand}
               aria-label="Grafiği tam ekranda detaylı incele"
               title="Detaylı Görünüm"
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-[#352F2C] bg-[#1A1512] text-[11.5px] font-medium text-[#CDC6C1] transition-colors hover:border-[#7C4FE8]/60 hover:bg-[#27221E] hover:text-[#FDF5F1] ${
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-[#352F2C] bg-[#1A1512] text-[11.5px] font-medium text-[#CDC6C1] transition-colors hover:border-[#7C4FE8]/60 hover:bg-white/[0.04] hover:text-[#FDF5F1] ${
                 compact ? 'w-8 justify-center' : 'px-2.5'
               }`}
             >
@@ -379,17 +377,16 @@ function InteractiveCanvas({
 
       {/* Scrollable & Pinch-Zoomable Chart Viewport */}
       <div className={`relative ${isExpanded ? 'min-h-[280px] flex-1' : ''}`}>
-        {/* Subtle edge fades when horizontally scrollable */}
         {isScrollable && scrollState.canLeft && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-[#201B18] to-transparent"
+            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-[#1D1815] to-transparent"
           />
         )}
         {isScrollable && scrollState.canRight && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-[#201B18] to-transparent"
+            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-[#1D1815] to-transparent"
           />
         )}
 
@@ -431,7 +428,7 @@ function InteractiveCanvas({
             onClick={() => panBy(-1)}
             disabled={!scrollState.canLeft}
             aria-label="Grafiği sola kaydır"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#352F2C] bg-[#1A1512] text-[#CDC6C1] transition-colors hover:bg-[#27221E] disabled:opacity-30"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#352F2C] bg-[#1A1512] text-[#CDC6C1] transition-colors hover:bg-white/[0.06] disabled:opacity-30"
           >
             <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -451,7 +448,7 @@ function InteractiveCanvas({
             onClick={() => panBy(1)}
             disabled={!scrollState.canRight}
             aria-label="Grafiği sağa kaydır"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#352F2C] bg-[#1A1512] text-[#CDC6C1] transition-colors hover:bg-[#27221E] disabled:opacity-30"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#352F2C] bg-[#1A1512] text-[#CDC6C1] transition-colors hover:bg-white/[0.06] disabled:opacity-30"
           >
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -474,7 +471,6 @@ export function InteractiveChartFrame({
 }: InteractiveChartFrameProps) {
   const [expanded, setExpanded] = useState(false);
 
-  // Lock page scroll & handle Escape key when detailed modal is open
   useEffect(() => {
     if (!expanded) return;
     const prevOverflow = document.body.style.overflow;
@@ -514,7 +510,7 @@ export function InteractiveChartFrame({
               if (e.target === e.currentTarget) setExpanded(false);
             }}
           >
-            <div className="flex h-[88dvh] max-h-[760px] w-full max-w-5xl flex-col rounded-[20px] border border-[#3D3632] bg-[#1A1512] p-4 shadow-2xl sm:p-6">
+            <div className="flex h-[88dvh] max-h-[760px] w-full max-w-5xl flex-col rounded-[20px] border border-[#352F2C] bg-[#1A1512] p-4 shadow-2xl sm:p-6">
               <div className="mb-3 flex items-start justify-between gap-3 border-b border-[#2E2824] pb-3">
                 <div className="min-w-0">
                   <p className="font-mono-code text-[10px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
@@ -531,7 +527,7 @@ export function InteractiveChartFrame({
                   type="button"
                   onClick={() => setExpanded(false)}
                   aria-label="Detaylı görünümü kapat"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#352F2C] bg-[#221D1A] text-[#CDC6C1] transition-colors hover:border-[#544E4B] hover:text-white"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#352F2C] bg-white/[0.04] text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-white"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>

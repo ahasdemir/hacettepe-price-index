@@ -33,18 +33,19 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#352F2C] bg-[#1A1512]/92 backdrop-blur-md no-print">
+    <header className="sticky top-0 z-40 border-b border-[#352F2C] bg-[#1A1512]/88 backdrop-blur-md no-print">
       <div className="mx-auto flex h-14 max-w-[1220px] items-center justify-between gap-2 px-3.5 sm:h-[72px] sm:gap-3 sm:px-6">
         <a
           href="/"
           onClick={(e) => handleHomeLinkClick(e)}
-          className="flex shrink-0 items-center gap-2 focus:outline-none sm:gap-2.5"
+          className="flex shrink-0 items-center gap-2 focus:outline-none sm:gap-3"
           aria-label="HÜ-TÜFE Ana Sayfa"
         >
-          <span className="font-display text-[20px] font-bold tracking-[-0.04em] text-[#FDF5F1] sm:text-[22px]">
+          <span className="font-display text-[20px] font-semibold tracking-[-0.04em] text-[#FDF5F1] sm:text-[22px]">
             hü<span className="text-[#B497FF]">tüfe</span>
           </span>
-          <span className="hidden rounded-full border border-[#352F2C] bg-[#221D1A] px-2 py-0.5 font-mono-code text-[10px] uppercase tracking-[0.06em] text-[#A19A96] sm:inline-block">
+          <span className="hidden items-center gap-1.5 rounded-full border border-[#352F2C] bg-white/[0.03] px-2.5 py-1 font-mono-code text-[10.5px] uppercase tracking-[0.04em] text-[#B6AFAB] sm:inline-flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#B497FF]" aria-hidden="true" />
             ARA 2026
           </span>
         </a>
@@ -56,8 +57,8 @@ export function Header({
             aria-current={activePage === 'home' ? 'page' : undefined}
             className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
               activePage === 'home'
-                ? 'bg-[#27221E] text-[#FDF5F1]'
-                : 'text-[#CDC6C1] hover:bg-[#27221E] hover:text-[#FDF5F1]'
+                ? 'bg-white/[0.08] text-[#FDF5F1]'
+                : 'text-white/75 hover:bg-white/[0.05] hover:text-[#FDF5F1]'
             }`}
           >
             Genel Rapor
@@ -68,21 +69,21 @@ export function Header({
             aria-current={activePage === 'references' ? 'page' : undefined}
             className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
               activePage === 'references'
-                ? 'bg-[#27221E] text-[#FDF5F1]'
-                : 'text-[#CDC6C1] hover:bg-[#27221E] hover:text-[#FDF5F1]'
+                ? 'bg-white/[0.08] text-[#FDF5F1]'
+                : 'text-white/75 hover:bg-white/[0.05] hover:text-[#FDF5F1]'
             }`}
           >
             Referanslar
           </a>
         </nav>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <a
             href="https://github.com/ahasdemir/hacettepe-price-index"
             target="_blank"
             rel="noreferrer"
             aria-label="GitHub Deposu"
-            className="hidden h-9 w-9 items-center justify-center rounded-full text-[#CDC6C1] transition-colors hover:bg-[#27221E] hover:text-[#FDF5F1] sm:inline-flex"
+            className="hidden h-9 w-9 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1] sm:inline-flex"
           >
             <Github className="h-4 w-4" aria-hidden="true" />
           </a>
@@ -90,25 +91,25 @@ export function Header({
           <button
             type="button"
             onClick={() => window.print()}
-            className="hidden items-center gap-1.5 whitespace-nowrap rounded-full border border-[#544E4B] bg-transparent px-3.5 py-2 text-[12px] font-medium text-[#FDF5F1] transition-colors hover:border-[#716A66] hover:bg-[#27221E] md:inline-flex"
+            className="zen-btn-secondary hidden h-9 items-center gap-1.5 whitespace-nowrap px-4 text-[12.5px] md:inline-flex"
           >
-            <Printer className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
+            <Printer className="h-3.5 w-3.5 text-[#B6AFAB]" aria-hidden="true" />
             PDF
           </button>
 
           <div
             role="group"
             aria-label="Ağırlık profili seçimi"
-            className="inline-flex items-center rounded-full border border-[#352F2C] bg-[#221D1A] p-0.5 text-[11.5px] sm:text-[12px]"
+            className="zen-seg inline-flex items-center gap-0.5 text-[11.5px] sm:text-[12px]"
           >
             <button
               type="button"
               onClick={() => onChangeWeightProfile('student_budget')}
               aria-pressed={weightProfile === 'student_budget'}
-              className={`whitespace-nowrap rounded-full px-2.5 py-1 font-semibold transition-colors sm:px-3 sm:py-1.5 ${
+              className={`whitespace-nowrap rounded-full px-2.5 py-1 font-semibold transition-colors sm:px-3.5 sm:py-1.5 ${
                 weightProfile === 'student_budget'
-                  ? 'bg-[#7C4FE8] text-white'
-                  : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
+                  ? 'bg-white text-[#1D1612]'
+                  : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
               }`}
             >
               Öğrenci
@@ -117,10 +118,10 @@ export function Header({
               type="button"
               onClick={() => onChangeWeightProfile('tuik_2026')}
               aria-pressed={weightProfile === 'tuik_2026'}
-              className={`whitespace-nowrap rounded-full px-2.5 py-1 font-semibold transition-colors sm:px-3 sm:py-1.5 ${
+              className={`whitespace-nowrap rounded-full px-2.5 py-1 font-semibold transition-colors sm:px-3.5 sm:py-1.5 ${
                 weightProfile === 'tuik_2026'
-                  ? 'bg-[#7C4FE8] text-white'
-                  : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
+                  ? 'bg-white text-[#1D1612]'
+                  : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
               }`}
             >
               TÜİK 2026
@@ -141,8 +142,8 @@ export function Header({
             aria-current={activePage === 'home' ? 'page' : undefined}
             className={`whitespace-nowrap rounded-full px-3 py-1 font-medium transition-colors ${
               activePage === 'home'
-                ? 'bg-[#27221E] text-[#FDF5F1]'
-                : 'text-[#A19A96] active:bg-[#27221E] active:text-[#FDF5F1]'
+                ? 'bg-white/[0.08] text-[#FDF5F1]'
+                : 'text-[#A19A96] active:bg-white/[0.06] active:text-[#FDF5F1]'
             }`}
           >
             Genel Rapor
@@ -153,8 +154,8 @@ export function Header({
             aria-current={activePage === 'references' ? 'page' : undefined}
             className={`whitespace-nowrap rounded-full px-3 py-1 font-medium transition-colors ${
               activePage === 'references'
-                ? 'bg-[#27221E] text-[#FDF5F1]'
-                : 'text-[#A19A96] active:bg-[#27221E] active:text-[#FDF5F1]'
+                ? 'bg-white/[0.08] text-[#FDF5F1]'
+                : 'text-[#A19A96] active:bg-white/[0.06] active:text-[#FDF5F1]'
             }`}
           >
             Referanslar

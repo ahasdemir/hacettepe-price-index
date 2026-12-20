@@ -3,16 +3,20 @@
 @layer base {
   :root {
     --bg-canvas: #1A1512;
-    --bg-surface: #221D1A;
-    --bg-elevated: #2B2521;
-    --bg-glass: rgba(22, 18, 14, 0.92);
+    --bg-surface: #1E1916;
+    --bg-elevated: #27221E;
+    --bg-glass: rgba(26, 21, 18, 0.88);
     --border-subtle: #352F2C;
-    --border-default: #544E4B;
+    --border-default: rgba(255, 255, 255, 0.22);
+    --border-hover: rgba(255, 255, 255, 0.45);
     --accent-primary: #7C4FE8;
     --accent-primary-hover: #8E64F2;
+    --accent-primary-active: #6B43D1;
     --accent-soft: #B497FF;
+    --ink-on-accent: #FFFFFF;
     --zen-coral: #F56665;
     --zen-amber: #F5B971;
+    --zen-teal: #5EEAD4;
     --text-primary: #FDF5F1;
     --text-secondary: #CDC6C1;
     --text-tertiary: #B6AFAB;
@@ -20,8 +24,7 @@
   }
 
   html {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     scroll-behavior: smooth;
     color-scheme: dark;
     overflow-x: clip;
@@ -36,11 +39,11 @@
 }
 
 .font-display {
-  font-family: 'DM Sans', 'Inter', -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Manrope', -apple-system, sans-serif;
 }
 
 .font-mono-code {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -48,10 +51,64 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ZenRows flat hairline dark surface card */
 .zen-card {
-  background-color: #201B18;
+  background-color: #1D1815;
   border: 1px solid #352F2C;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+}
+
+.zen-panel-bar {
+  background-color: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid #352F2C;
+}
+
+/* ZenRows primary (purple variant) & secondary pill buttons */
+.zen-btn-primary {
+  background-color: #7C4FE8;
+  color: #FFFFFF;
+  border-radius: 999px;
+  font-weight: 500;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+.zen-btn-primary:hover {
+  background-color: #8E64F2;
+}
+.zen-btn-primary:active {
+  background-color: #6B43D1;
+  transform: scale(0.985);
+}
+.zen-btn-primary:focus-visible {
+  outline: 2px solid #B497FF;
+  outline-offset: 2px;
+}
+
+.zen-btn-secondary {
+  background-color: transparent;
+  color: #FDF5F1;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  font-weight: 500;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+.zen-btn-secondary:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+.zen-btn-secondary:active {
+  background-color: rgba(255, 255, 255, 0.1);
+  transform: scale(0.985);
+}
+.zen-btn-secondary:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.55);
+  outline-offset: 2px;
+}
+
+/* ZenRows pill segmented control */
+.zen-seg {
+  border: 1px solid #352F2C;
+  background-color: rgba(255, 255, 255, 0.04);
+  border-radius: 999px;
+  padding: 4px;
 }
 
 .zen-dot-field {

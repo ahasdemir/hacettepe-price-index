@@ -102,7 +102,7 @@ export default function App() {
           <ReferencesPage report={report} onNavigateHome={navigateToHome} />
         ) : (
           <>
-            <div className="mx-auto max-w-[1220px] space-y-10 px-3.5 pb-12 sm:space-y-12 sm:px-6 sm:pb-14">
+            <div className="mx-auto max-w-[1220px] space-y-12 px-3.5 pb-14 sm:space-y-16 sm:px-6 sm:pb-16">
               <HeroReportCard
                 report={report}
                 onSelectGroupInExplorer={handleSelectGroupInExplorer}
@@ -120,7 +120,7 @@ export default function App() {
               />
             </div>
 
-            {/* Full-Bleed Contrast Band */}
+            {/* Full-Bleed Hacettepe Royal Purple Contrast Band */}
             <FoodIntegrationSection report={report} />
 
             <div className="mx-auto max-w-[1220px] px-3.5 sm:px-6">
@@ -136,6 +136,8 @@ export default function App() {
 
       <Footer
         activePage={page}
+        latestPeriod={report.latestPeriod}
+        lastDataUpdated={report.lastDataUpdated}
         onNavigateHome={navigateToHome}
         onNavigateReferences={navigateToReferences}
       />

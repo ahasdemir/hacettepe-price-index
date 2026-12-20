@@ -30,14 +30,14 @@ export function MethodologySection({
   return (
     <section
       id="metodoloji"
-      className="scroll-mt-[112px] pt-10 sm:pt-12 lg:scroll-mt-[84px]"
+      className="scroll-mt-[112px] pt-12 sm:pt-16 lg:scroll-mt-[84px]"
     >
-      <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-6 sm:flex-row sm:items-end sm:gap-4">
+      <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-7 sm:flex-row sm:items-end sm:gap-4">
         <div>
           <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
             05 · AĞIRLIK YAPISI VE METODOLOJİ
           </p>
-          <h2 className="font-display mt-1.5 text-[22px] font-medium leading-tight tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
+          <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[34px]">
             Akademik Öğrenci Kalibrasyonu, TÜİK 2026 Uyumu ve Veri Şeffaflığı
           </h2>
         </div>
@@ -46,7 +46,7 @@ export function MethodologySection({
           <button
             type="button"
             onClick={onNavigateReferences}
-            className="inline-flex shrink-0 items-center rounded-full border border-[#352F2C] bg-[#221D1A] px-4 py-2 text-[12.5px] font-medium text-[#E7E0DB] transition-colors hover:border-[#544E4B] hover:bg-[#27221E] hover:text-[#FDF5F1]"
+            className="zen-btn-secondary inline-flex h-10 shrink-0 items-center px-4 text-[12.5px]"
           >
             Referanslar &amp; Kaynakça →
           </button>
@@ -57,7 +57,7 @@ export function MethodologySection({
                 report.weightProfile === 'tuik_2026' ? 'student_budget' : 'tuik_2026'
               )
             }
-            className="inline-flex shrink-0 items-center rounded-full border border-[#544E4B] bg-transparent px-4 py-2 text-[12.5px] font-medium text-[#FDF5F1] transition-colors hover:border-[#716A66] hover:bg-[#27221E]"
+            className="zen-btn-primary inline-flex h-10 shrink-0 items-center px-4 text-[12.5px]"
           >
             {report.weightProfile === 'student_budget'
               ? 'TÜİK 2026 ile Kıyasla →'
@@ -68,9 +68,9 @@ export function MethodologySection({
 
       {/* Weights Comparison Table */}
       <div className="zen-card overflow-hidden rounded-[18px]">
-        <div className="border-b border-[#352F2C] bg-[#27221E] px-4 py-3.5 sm:px-5 sm:py-4">
+        <div className="zen-panel-bar px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
+            <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
               Tablo 1 · Öğrenci Sepeti (Cengiz &amp; Saruç, 2023 Kalibrasyonu) ve TÜİK 2026 Ağırlıkları
             </h3>
             <span className="inline-flex items-center gap-1 font-mono-code text-[10.5px] text-[#A19A96] sm:hidden">
@@ -97,7 +97,7 @@ export function MethodologySection({
             <button
               type="button"
               onClick={onNavigateReferences}
-              className="font-medium text-[#B497FF] underline decoration-[#B497FF]/40 underline-offset-4 hover:text-[#D4C2FF]"
+              className="font-medium text-[#B497FF] underline decoration-[#B497FF]/40 underline-offset-4 transition-colors hover:text-[#D4C2FF]"
             >
               Kalibrasyon tablosu ve kaynakçayı inceleyin →
             </button>
@@ -108,7 +108,7 @@ export function MethodologySection({
           <table className="w-full min-w-[540px] text-left text-[12.5px] sm:text-[13px]">
             <thead>
               <tr className="border-b border-[#2E2824] font-mono-code text-[10px] uppercase tracking-[0.06em] text-[#A19A96] sm:text-[10.5px]">
-                <th className="sticky left-0 z-10 bg-[#201B18] px-4 py-3 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
+                <th className="sticky left-0 z-10 bg-[#1D1815] px-4 py-3 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
                   Harcama Grubu
                 </th>
                 <th className="px-3 py-3 text-right">Öğrenci (Kalibre)</th>
@@ -120,8 +120,8 @@ export function MethodologySection({
             </thead>
             <tbody className="divide-y divide-[#292320] font-mono-code tabular-nums">
               {report.groups.map((g) => (
-                <tr key={g.id} className="hover:bg-[#27221E]">
-                  <td className="sticky left-0 z-10 bg-[#201B18] px-4 py-3 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
+                <tr key={g.id} className="hover:bg-white/[0.03]">
+                  <td className="sticky left-0 z-10 bg-[#1D1815] px-4 py-3 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
                     <div className="flex items-center gap-2 sm:gap-2.5">
                       <span
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -169,8 +169,8 @@ export function MethodologySection({
                   </td>
                 </tr>
               ))}
-              <tr className="bg-[#27221E] font-semibold text-[#FDF5F1]">
-                <td className="sticky left-0 z-10 bg-[#27221E] px-4 py-3.5 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:px-5 sm:shadow-none">
+              <tr className="bg-white/[0.03] font-semibold text-[#FDF5F1]">
+                <td className="sticky left-0 z-10 bg-[#231E1A] px-4 py-3.5 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
                   Kapsanan {report.groups.length} Ana Grup Toplamı
                 </td>
                 <td
@@ -205,7 +205,7 @@ export function MethodologySection({
       {/* Excluded Groups & Transparency Notes */}
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="zen-card rounded-[18px] p-4 sm:p-6">
-          <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
+          <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
             Kapsam Dışı Bırakılan TÜİK Grupları (%16,30)
           </h3>
           <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#A19A96] sm:text-[13px]">
@@ -230,7 +230,7 @@ export function MethodologySection({
         </div>
 
         <div className="zen-card rounded-[18px] p-4 sm:p-6">
-          <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
+          <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
             Veri Güven Seviyeleri ve Bilinen Boşluklar
           </h3>
           <div className="mt-3.5 flex flex-wrap gap-1.5">
@@ -266,7 +266,8 @@ export function MethodologySection({
               <strong className="text-[#FDF5F1]">Otomatik Güncelleme (GitHub Actions):</strong>{' '}
               Haftada iki kez çalışan cron işiyle Web TÜFE, Atatepe Cafe (406 ürün / FineDine QR),
               Çatı Açık Büfe, Hacettepe SKSDB/Atletik PDF’leri, Ofiss Kırtasiye ve ŞOK Market
-              kontrolleri otomatik olarak arşivlenir.
+              kontrolleri otomatik olarak arşivlenir; yalnızca baz kaydı bulunan yeni kalemler, ilk
+              fiyat güncellemeleri geldikçe sitede otomatik görünür hale gelir.
             </li>
           </ul>
         </div>

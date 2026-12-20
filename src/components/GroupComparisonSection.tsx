@@ -89,14 +89,14 @@ export function GroupComparisonSection({
   return (
     <section
       id="harcama-gruplari"
-      className="scroll-mt-[112px] border-t border-[#2E2824] pt-10 sm:pt-12 lg:scroll-mt-[84px]"
+      className="scroll-mt-[112px] border-t border-[#352F2C] pt-11 sm:pt-14 lg:scroll-mt-[84px]"
     >
-      <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-6 sm:flex-row sm:items-end sm:gap-4">
+      <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-7 sm:flex-row sm:items-end sm:gap-4">
         <div>
           <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
             02 · HARCAMA GRUPLARI ANALİZİ
           </p>
-          <h2 className="font-display mt-1.5 text-[22px] font-medium leading-tight tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
+          <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[34px]">
             Harcama Gruplarına Göre Tarihsel Gelişim ve Enflasyona Katkı
           </h2>
         </div>
@@ -104,17 +104,17 @@ export function GroupComparisonSection({
         <div
           role="tablist"
           aria-label="Harcama grubu metriği"
-          className="inline-flex self-start rounded-full border border-[#352F2C] bg-[#221D1A] p-1 text-[11.5px] sm:self-auto sm:text-[12px]"
+          className="zen-seg inline-flex gap-0.5 self-start text-[11.5px] sm:self-auto sm:text-[12.5px]"
         >
           <button
             type="button"
             role="tab"
             aria-selected={metric === 'index'}
             onClick={() => setMetric('index')}
-            className={`whitespace-nowrap rounded-full px-3 py-1.5 font-medium transition-colors sm:px-3.5 ${
+            className={`whitespace-nowrap rounded-full px-3 py-1.5 font-semibold transition-colors sm:px-4 ${
               metric === 'index'
-                ? 'bg-[#FDF5F1] text-[#1D1612]'
-                : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
+                ? 'bg-white text-[#1D1612]'
+                : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
             }`}
           >
             Endeks (2023=100)
@@ -124,10 +124,10 @@ export function GroupComparisonSection({
             role="tab"
             aria-selected={metric === 'yoy'}
             onClick={() => setMetric('yoy')}
-            className={`whitespace-nowrap rounded-full px-3 py-1.5 font-medium transition-colors sm:px-3.5 ${
+            className={`whitespace-nowrap rounded-full px-3 py-1.5 font-semibold transition-colors sm:px-4 ${
               metric === 'yoy'
-                ? 'bg-[#FDF5F1] text-[#1D1612]'
-                : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
+                ? 'bg-white text-[#1D1612]'
+                : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
             }`}
           >
             Yıllık Değişim (%)
@@ -139,7 +139,7 @@ export function GroupComparisonSection({
       <div className="zen-card rounded-[18px] p-4 sm:p-6">
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#2E2824] pb-3 sm:mb-4 sm:pb-3.5">
           <div>
-            <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
+            <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
               Şekil 2 · {report.groups.length} Ana Harcama Grubunun Tarihsel Karşılaştırması
             </h3>
             <p className="mt-0.5 text-[12px] text-[#A19A96] sm:text-[12.5px]">
@@ -180,8 +180,8 @@ export function GroupComparisonSection({
                 aria-pressed={active}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-[12px] ${
                   active
-                    ? 'border-[#544E4B] bg-[#27221E] text-[#FDF5F1]'
-                    : 'border-[#2E2824] bg-transparent text-[#716A66]'
+                    ? 'border-white/22 bg-white/[0.05] text-[#FDF5F1]'
+                    : 'border-[#2E2824] bg-transparent text-[#716A66] hover:border-[#352F2C] hover:text-[#A19A96]'
                 }`}
               >
                 <span
@@ -247,8 +247,8 @@ export function GroupComparisonSection({
                         <div
                           className={
                             compactGrid
-                              ? 'grid grid-cols-2 gap-x-3 gap-y-1 tabular-nums'
-                              : 'space-y-1 tabular-nums'
+                              ? 'grid grid-cols-2 gap-x-3 gap-y-1 font-mono-code tabular-nums'
+                              : 'space-y-1 font-mono-code tabular-nums'
                           }
                         >
                           {sorted.map((entry) => (
@@ -256,7 +256,7 @@ export function GroupComparisonSection({
                               key={String(entry.dataKey)}
                               className="flex items-center justify-between gap-2 sm:gap-5"
                             >
-                              <span className="inline-flex min-w-0 items-center gap-1.5 text-[#CDC6C1]">
+                              <span className="inline-flex min-w-0 items-center gap-1.5 font-sans text-[#CDC6C1]">
                                 <span
                                   className="h-2 w-2 shrink-0 rounded-full"
                                   style={{ backgroundColor: entry.color }}
@@ -309,8 +309,8 @@ export function GroupComparisonSection({
         {/* Şekil 3: Contribution Bars */}
         <div className="zen-card rounded-[18px] p-4 sm:p-6">
           <div className="mb-4 border-b border-[#2E2824] pb-3.5">
-            <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
-              Şekil 3 · Yıllık Enflasyona Puan Katkısı (Aralık 2026)
+            <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
+              Şekil 3 · Yıllık Enflasyona Puan Katkısı ({formatPeriodFull(report.latestPeriod)})
             </h3>
             <p className="mt-0.5 text-[12px] text-[#A19A96]">
               Tüm grupların katkıları toplamı manşet yıllık enflasyona (
@@ -327,11 +327,11 @@ export function GroupComparisonSection({
                   key={row.id}
                   type="button"
                   onClick={() => onSelectGroupInExplorer(row.id)}
-                  className="group block w-full rounded-xl p-2 text-left transition-colors hover:bg-[#27221E]"
+                  className="group block w-full rounded-xl p-2 text-left transition-colors hover:bg-white/[0.04]"
                 >
                   <div className="flex items-start justify-between gap-2 text-[12.5px] sm:items-baseline sm:text-[13px]">
                     <div className="min-w-0">
-                      <span className="block font-medium leading-snug text-[#E7E0DB] group-hover:text-[#B497FF]">
+                      <span className="block font-medium leading-snug text-[#E7E0DB] transition-colors group-hover:text-[#B497FF]">
                         {row.fullName}
                       </span>
                       <span className="mt-0.5 block font-mono-code text-[10.5px] text-[#A19A96] tabular-nums sm:hidden">
@@ -362,7 +362,7 @@ export function GroupComparisonSection({
         {/* Şekil 4: Monthly Shocks */}
         <div className="zen-card rounded-[18px] p-4 sm:p-6">
           <div className="mb-4 border-b border-[#2E2824] pb-3.5">
-            <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
+            <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
               Şekil 4 · Aylık Enflasyon Şok Takvimi (Son 24 Ay, %)
             </h3>
             <p className="mt-0.5 text-[12px] text-[#A19A96]">
@@ -415,7 +415,7 @@ export function GroupComparisonSection({
                           <p className="font-mono-code text-[11px] uppercase text-[#A19A96]">
                             {formatPeriodFull(pt.period)}
                           </p>
-                          <p className="mt-0.5 font-semibold text-[#B497FF]">
+                          <p className="mt-0.5 font-mono-code font-semibold text-[#B497FF]">
                             Aylık: {formatPct(pt.mom, 2, true)}
                           </p>
                         </div>

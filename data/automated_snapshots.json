@@ -3,7 +3,7 @@
   "project": "hacettepe-price-index",
   "description": "Automated scheduled web price & tariff snapshots collected via GitHub Actions.",
   "max_runs": 365,
-  "last_updated_utc": "2026-12-19T19:45:41.236Z",
+  "last_updated_utc": "2026-12-20T12:34:31.730Z",
   "runs": [
     {
       "date": "2026-12-19",
@@ -690,6 +690,1303 @@
             ],
             "product_count": 0,
             "sampled_products": []
+          }
+        }
+      }
+    },
+    {
+      "date": "2026-12-20",
+      "timestamp_utc": "2026-12-20T12:34:31.730Z",
+      "summary": {
+        "ok": 6,
+        "partial": 0,
+        "blocked": 0,
+        "error": 0
+      },
+      "sources": {
+        "webtufe": {
+          "status": "ok",
+          "duration_ms": 1871,
+          "data": {
+            "urls_checked": [
+              "https://www.webtufe.com/",
+              "https://www.webtufe.com/sepet-gezgini"
+            ],
+            "http_status": {
+              "homepage": 200,
+              "sepet_gezgini": 200
+            },
+            "last_modified": null,
+            "page_title": "Güncel Enflasyon: Aralık 2026 yıllık %30,76, aylık %0,58 | Web TÜFE",
+            "parser_mode": "next_rsc_json",
+            "headline": {
+              "period": "Aralık 2026",
+              "period_ym": "2026-12",
+              "monthly_pct": 0.58,
+              "annual_pct": 30.76,
+              "prelim": true
+            },
+            "main_groups": [
+              {
+                "key": "alkol_tutun",
+                "name": "Alkollü içecekler,tütün ve tütün ürünleri",
+                "weight": 2.87,
+                "mom_pct": 2.07,
+                "yoy_pct": 27.96
+              },
+              {
+                "key": "haberlesme",
+                "name": "Bilgi ve iletişim",
+                "weight": 2.43,
+                "mom_pct": 3.15,
+                "yoy_pct": 35.61
+              },
+              {
+                "key": "egitim",
+                "name": "Eğitim hizmetleri",
+                "weight": 1.86,
+                "mom_pct": 0,
+                "yoy_pct": 48.95
+              },
+              {
+                "key": "eglence_kultur",
+                "name": "Eğlence,spor ve kültür",
+                "weight": 3.86,
+                "mom_pct": 1.54,
+                "yoy_pct": 17.09
+              },
+              {
+                "key": "gida_alkolsuz",
+                "name": "Gıda ve alkolsüz içecekler",
+                "weight": 25.78,
+                "mom_pct": 2.65,
+                "yoy_pct": 33.45
+              },
+              {
+                "key": "giyim_ayakkabi",
+                "name": "Giyim ve ayakkabı",
+                "weight": 8.06,
+                "mom_pct": -2.53,
+                "yoy_pct": 18.06
+              },
+              {
+                "key": "cesitli",
+                "name": "Kişisel bakım,sosyal koruma ve çeşitli mal ve hizmetler",
+                "weight": 5.02,
+                "mom_pct": 1.89,
+                "yoy_pct": 21.51
+              },
+              {
+                "key": "konut",
+                "name": "Konut,Su,Elektrik,Gaz ve Diğer Yakıtlar",
+                "weight": 10.63,
+                "mom_pct": 1.39,
+                "yoy_pct": 39.6
+              },
+              {
+                "key": "lokanta_oteller",
+                "name": "Lokantalar ve konaklama hizmetleri",
+                "weight": 11.05,
+                "mom_pct": 0.8,
+                "yoy_pct": 30.48
+              },
+              {
+                "key": "ev_esyasi",
+                "name": "Mobilya,mefruşat ve evde kullanılan ekipmanlar ile rutin ev bakım ve onarımı",
+                "weight": 8.17,
+                "mom_pct": 2.1,
+                "yoy_pct": 20.13
+              },
+              {
+                "key": "saglik",
+                "name": "Sağlık",
+                "weight": 3.16,
+                "mom_pct": 0.4,
+                "yoy_pct": 34.31
+              },
+              {
+                "key": "sigorta_finans",
+                "name": "Sigorta ve finansal hizmetler",
+                "weight": 0.62,
+                "mom_pct": 0.03,
+                "yoy_pct": 43.72
+              },
+              {
+                "key": "ulastirma",
+                "name": "Ulaştırma",
+                "weight": 16.49,
+                "mom_pct": -3.41,
+                "yoy_pct": 34.82
+              }
+            ],
+            "monthly_series": [
+              {
+                "period": "2025-12",
+                "wt_mom": 1.03,
+                "wt_yoy": null,
+                "tuik_mom": 0.89,
+                "tuik_yoy": 30.89,
+                "food_wt_mom": 1.58,
+                "food_wt_yoy": null,
+                "apparel_wt_mom": 0.56,
+                "apparel_wt_yoy": null,
+                "comms_wt_mom": 3.03,
+                "comms_wt_yoy": null,
+                "alctob_wt_mom": null,
+                "alctob_wt_yoy": null
+              },
+              {
+                "period": "2026-01",
+                "wt_mom": 5.14,
+                "wt_yoy": 33.11,
+                "tuik_mom": 4.84,
+                "tuik_yoy": 30.65,
+                "food_wt_mom": 6.73,
+                "food_wt_yoy": 33.43,
+                "apparel_wt_mom": 2.31,
+                "apparel_wt_yoy": 26.87,
+                "comms_wt_mom": 3.73,
+                "comms_wt_yoy": 8.71,
+                "alctob_wt_mom": 2,
+                "alctob_wt_yoy": 32.82
+              },
+              {
+                "period": "2026-02",
+                "wt_mom": 3.2,
+                "wt_yoy": 33.01,
+                "tuik_mom": 2.96,
+                "tuik_yoy": 31.53,
+                "food_wt_mom": 6.99,
+                "food_wt_yoy": 38.06,
+                "apparel_wt_mom": -5.98,
+                "apparel_wt_yoy": 14.18,
+                "comms_wt_mom": 3.03,
+                "comms_wt_yoy": 12.95,
+                "alctob_wt_mom": 2.44,
+                "alctob_wt_yoy": 35.97
+              },
+              {
+                "period": "2026-03",
+                "wt_mom": 2.47,
+                "wt_yoy": 31.74,
+                "tuik_mom": 1.94,
+                "tuik_yoy": 30.87,
+                "food_wt_mom": 3.05,
+                "food_wt_yoy": 35.33,
+                "apparel_wt_mom": -2.24,
+                "apparel_wt_yoy": 4.74,
+                "comms_wt_mom": 2.64,
+                "comms_wt_yoy": 17.34,
+                "alctob_wt_mom": 5.25,
+                "alctob_wt_yoy": 30.29
+              },
+              {
+                "period": "2026-04",
+                "wt_mom": 3.32,
+                "wt_yoy": 33.01,
+                "tuik_mom": 4.18,
+                "tuik_yoy": 32.37,
+                "food_wt_mom": 3.33,
+                "food_wt_yoy": 37.38,
+                "apparel_wt_mom": 5.04,
+                "apparel_wt_yoy": 8.83,
+                "comms_wt_mom": 1.1,
+                "comms_wt_yoy": 20.37,
+                "alctob_wt_mom": 0.08,
+                "alctob_wt_yoy": 30.4
+              },
+              {
+                "period": "2026-05",
+                "wt_mom": 1.54,
+                "wt_yoy": 33.21,
+                "tuik_mom": 1.71,
+                "tuik_yoy": 32.61,
+                "food_wt_mom": -0.9,
+                "food_wt_yoy": 36.67,
+                "apparel_wt_mom": 7.05,
+                "apparel_wt_yoy": 16.52,
+                "comms_wt_mom": 1.72,
+                "comms_wt_yoy": 21.93,
+                "alctob_wt_mom": 0.02,
+                "alctob_wt_yoy": 30.42
+              },
+              {
+                "period": "2026-06",
+                "wt_mom": 0.92,
+                "wt_yoy": 32.7,
+                "tuik_mom": 0.99,
+                "tuik_yoy": 32.11,
+                "food_wt_mom": -0.57,
+                "food_wt_yoy": 36.18,
+                "apparel_wt_mom": 1.55,
+                "apparel_wt_yoy": 17.8,
+                "comms_wt_mom": 1.9,
+                "comms_wt_yoy": 24.33,
+                "alctob_wt_mom": 3.18,
+                "alctob_wt_yoy": 34.56
+              },
+              {
+                "period": "2026-07",
+                "wt_mom": 1.95,
+                "wt_yoy": 32.24,
+                "tuik_mom": 1.78,
+                "tuik_yoy": 31.75,
+                "food_wt_mom": 0.41,
+                "food_wt_yoy": 35.79,
+                "apparel_wt_mom": -4.27,
+                "apparel_wt_yoy": 12.11,
+                "comms_wt_mom": 5.61,
+                "comms_wt_yoy": 30.87,
+                "alctob_wt_mom": 2.82,
+                "alctob_wt_yoy": 31.56
+              },
+              {
+                "period": "2026-08",
+                "wt_mom": 2.04,
+                "wt_yoy": 32.37,
+                "tuik_mom": 1.84,
+                "tuik_yoy": 31.51,
+                "food_wt_mom": 0.48,
+                "food_wt_yoy": 33.6,
+                "apparel_wt_mom": -0.04,
+                "apparel_wt_yoy": 16.42,
+                "comms_wt_mom": 1.99,
+                "comms_wt_yoy": 31.42,
+                "alctob_wt_mom": 6.25,
+                "alctob_wt_yoy": 31.07
+              },
+              {
+                "period": "2026-09",
+                "wt_mom": 2.28,
+                "wt_yoy": 31.94,
+                "tuik_mom": 1.84,
+                "tuik_yoy": 29.73,
+                "food_wt_mom": 2.37,
+                "food_wt_yoy": 32.95,
+                "apparel_wt_mom": 4.07,
+                "apparel_wt_yoy": 19.48,
+                "comms_wt_mom": 3.97,
+                "comms_wt_yoy": 34.31,
+                "alctob_wt_mom": 1.03,
+                "alctob_wt_yoy": 31.99
+              },
+              {
+                "period": "2026-10",
+                "wt_mom": 2.64,
+                "wt_yoy": 31.37,
+                "tuik_mom": 2.58,
+                "tuik_yoy": 29.77,
+                "food_wt_mom": 3.1,
+                "food_wt_yoy": 31.53,
+                "apparel_wt_mom": 12.4,
+                "apparel_wt_yoy": 19.66,
+                "comms_wt_mom": 1.82,
+                "comms_wt_yoy": 36.47,
+                "alctob_wt_mom": 0,
+                "alctob_wt_yoy": 29.69
+              },
+              {
+                "period": "2026-11",
+                "wt_mom": 1.12,
+                "wt_yoy": 31.34,
+                "tuik_mom": 1.11,
+                "tuik_yoy": 30.08,
+                "food_wt_mom": 1.91,
+                "food_wt_yoy": 32.06,
+                "apparel_wt_mom": 0.78,
+                "apparel_wt_yoy": 21.81,
+                "comms_wt_mom": 0.28,
+                "comms_wt_yoy": 35.45,
+                "alctob_wt_mom": 0,
+                "alctob_wt_yoy": 25.36
+              },
+              {
+                "period": "2026-12",
+                "wt_mom": 0.58,
+                "wt_yoy": 30.76,
+                "tuik_mom": null,
+                "tuik_yoy": null,
+                "food_wt_mom": 2.65,
+                "food_wt_yoy": 33.45,
+                "apparel_wt_mom": -2.53,
+                "apparel_wt_yoy": 18.06,
+                "comms_wt_mom": 3.15,
+                "comms_wt_yoy": 35.61,
+                "alctob_wt_mom": 2.07,
+                "alctob_wt_yoy": 27.96,
+                "prelim": true
+              }
+            ],
+            "food_subgroups": [
+              {
+                "name": "Et, taze, soğutulmuş veya dondurulmuş",
+                "weight": 4.14,
+                "mom": 2.87,
+                "yoy": 37.86,
+                "yoy_contrib": 1.57
+              },
+              {
+                "name": "Ekmek ve unlu mamuller",
+                "weight": 3.81,
+                "mom": 2.29,
+                "yoy": 31.8,
+                "yoy_contrib": 1.22
+              },
+              {
+                "name": "Peynir",
+                "weight": 1.56,
+                "mom": 3.69,
+                "yoy": 40.17,
+                "yoy_contrib": 0.63
+              },
+              {
+                "name": "Meyvesi yenen sebzeler, taze veya soğutulmuş (domates, biber, salatalık, kabak vb.)",
+                "weight": 1.39,
+                "mom": 8.62,
+                "yoy": 111.45,
+                "yoy_contrib": 1.55
+              },
+              {
+                "name": "Bitkisel sıvı yağlar",
+                "weight": 1.04,
+                "mom": -1,
+                "yoy": 14.45,
+                "yoy_contrib": 0.15
+              },
+              {
+                "name": "Diğer sebzeler, taze veya soğutulmuş (soğan, sarımsak, havuç, mantar, zeytin vb.)",
+                "weight": 0.82,
+                "mom": 3.16,
+                "yoy": 40.31,
+                "yoy_contrib": 0.33
+              },
+              {
+                "name": "Sert kabuklu meyveler, kabuklu veya kabuksuz",
+                "weight": 0.78,
+                "mom": -1.09,
+                "yoy": 7.53,
+                "yoy_contrib": 0.06
+              },
+              {
+                "name": "Çay ve demlenerek hazırlanan diğer bitkisel ürünler",
+                "weight": 0.73,
+                "mom": 2.23,
+                "yoy": 45.74,
+                "yoy_contrib": 0.34
+              },
+              {
+                "name": "Et, kurutulmuş, tuzlanmış, salamura edilmiş veya tütsülenmiş",
+                "weight": 0.64,
+                "mom": 0.04,
+                "yoy": 22.34,
+                "yoy_contrib": 0.14
+              },
+              {
+                "name": "Yumurtalar",
+                "weight": 0.63,
+                "mom": 1.27,
+                "yoy": 16.37,
+                "yoy_contrib": 0.1
+              },
+              {
+                "name": "Maden suları ve kaynak suları",
+                "weight": 0.62,
+                "mom": 0.73,
+                "yoy": 36.87,
+                "yoy_contrib": 0.23
+              },
+              {
+                "name": "Çiğ ve tam yağlı süt",
+                "weight": 0.6,
+                "mom": 3.67,
+                "yoy": 40.64,
+                "yoy_contrib": 0.24
+              },
+              {
+                "name": "Sert çekirdekli ve yumuşak çekirdekli meyveler, taze",
+                "weight": 0.53,
+                "mom": -0.21,
+                "yoy": -18.62,
+                "yoy_contrib": -0.1
+              },
+              {
+                "name": "Yoğurt ve benzeri ürünler",
+                "weight": 0.51,
+                "mom": 7.22,
+                "yoy": 44.86,
+                "yoy_contrib": 0.23
+              },
+              {
+                "name": "Tahıllar",
+                "weight": 0.49,
+                "mom": 2.25,
+                "yoy": 18.68,
+                "yoy_contrib": 0.09
+              },
+              {
+                "name": "Konserve edilmiş veya işlenmiş sebze içerikli ürünler (salça, turşu, zeytin vb.)",
+                "weight": 0.46,
+                "mom": 0.35,
+                "yoy": 25.47,
+                "yoy_contrib": 0.12
+              }
+            ],
+            "note": null
+          }
+        },
+        "cati_acik_bufe": {
+          "status": "ok",
+          "duration_ms": 629,
+          "data": {
+            "url": "https://www.caticafe.com/hacettepe/",
+            "http_status": 200,
+            "last_modified": null,
+            "unit": "TRY/100g",
+            "meal_100g_try": 67.5,
+            "brunch_100g_try": 70.5,
+            "price_mentions": [
+              "rımız Açık büfe brunch fiyatları 100 gr 70,50 TL Açık büfe yemek fiyatları 100 gr 6",
+              "7,50 TL ’dir. Tabağınıza büfeden istediğin"
+            ]
+          }
+        },
+        "atatepe_cafe": {
+          "status": "ok",
+          "duration_ms": 1336,
+          "data": {
+            "url": "https://qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
+            "http_status": 200,
+            "menu_id": "611e6a2a4559c2001720b5ab",
+            "total_categories": 29,
+            "total_priced_items": 406,
+            "overall_median_try": 180,
+            "per_kg_summary": {
+              "ev_yemegi_acik_bufe_kg_try": 700,
+              "ev_yemegi_gram_samples": 102,
+              "meze_zeytinyagli_kg_try": 600,
+              "meze_gram_samples": 77,
+              "izgara_tavuk_gogus_max_tier": {
+                "grams": 500,
+                "price_try": 350,
+                "per_kg_try": 700
+              },
+              "izgara_hindi_gogus_max_tier": {
+                "grams": 450,
+                "price_try": 440,
+                "per_kg_try": 977.78
+              }
+            },
+            "tracked_matched": 19,
+            "tracked_total": 19,
+            "tracked_items": {
+              "mercimek_corbasi": {
+                "id": "64df2d304b168d001483f0e3",
+                "name": "MERCİMEK ÇORBA",
+                "category": "Ev Yemekleri",
+                "price_try": 100,
+                "unit": "TRY/kase",
+                "available": true
+              },
+              "ev_yemegi_tavuk_sote_200g": {
+                "id": "62446a107a784a0015912b3d",
+                "name": "Tavuk Sote",
+                "category": "Ev Yemekleri",
+                "price_try": 140,
+                "unit": "TRY/200g",
+                "available": true,
+                "variants": [
+                  {
+                    "value": 140,
+                    "label": "200 GR"
+                  },
+                  {
+                    "value": 210,
+                    "label": "300 GR"
+                  },
+                  {
+                    "value": 280,
+                    "label": "400 gr"
+                  }
+                ]
+              },
+              "meze_rus_salatasi_200g": {
+                "id": "6143753fd0041a0015e259f9",
+                "name": "Rus Salatası",
+                "category": "Meze ve Zeytinyağlılar",
+                "price_try": 120,
+                "unit": "TRY/200g",
+                "available": true,
+                "variants": [
+                  {
+                    "value": 120,
+                    "label": "200 Gr"
+                  },
+                  {
+                    "value": 180,
+                    "label": "300 Gr"
+                  }
+                ]
+              },
+              "pilav_ustu_kurufasulye": {
+                "id": "62760a0ed78afb00158b5679",
+                "name": "Pilav Üstü Kurufasülye",
+                "category": "Pilav Üstü Menüler",
+                "price_try": 240,
+                "unit": "TRY/tabak",
+                "available": true
+              },
+              "pilav_ustu_tavuk": {
+                "id": "6229c13d2be06800154f55b8",
+                "name": "Pilav üstü Tavuk",
+                "category": "Pilav Üstü Menüler",
+                "price_try": 250,
+                "unit": "TRY/tabak",
+                "available": true
+              },
+              "hacettepe_crossfit_menu": {
+                "id": "68b6e4c9bf77ed6a4d836cdf",
+                "name": "Hacettepe Crossfit Menü",
+                "category": "Sporcu Menüler",
+                "price_try": 360,
+                "unit": "TRY/menü",
+                "available": true
+              },
+              "izgara_tavuk_gogus_200g": {
+                "id": "68b6e731bd5137d5741bc93a",
+                "name": "Izgara Tavuk Göğüs",
+                "category": "Sporcu Menüler",
+                "price_try": 170,
+                "unit": "TRY/200g",
+                "available": true,
+                "variants": [
+                  {
+                    "value": 170,
+                    "label": "200 gr"
+                  },
+                  {
+                    "value": 200,
+                    "label": "250 gr"
+                  },
+                  {
+                    "value": 230,
+                    "label": "300 gr"
+                  },
+                  {
+                    "value": 260,
+                    "label": "350 gr"
+                  }
+                ]
+              },
+              "izgara_hindi_gogus_150g": {
+                "id": "68b6e7c3b2953811d1053fa3",
+                "name": "Izgara Hindi Göğüs",
+                "category": "Sporcu Menüler",
+                "price_try": 200,
+                "unit": "TRY/150g",
+                "available": true,
+                "variants": [
+                  {
+                    "value": 200,
+                    "label": "150 gr"
+                  },
+                  {
+                    "value": 240,
+                    "label": "200 gr"
+                  },
+                  {
+                    "value": 280,
+                    "label": "250 gr"
+                  },
+                  {
+                    "value": 320,
+                    "label": "300 gr"
+                  }
+                ]
+              },
+              "tavuk_burger": {
+                "id": "63dbb738b1643600153a84a5",
+                "name": "Tavuk Burger",
+                "category": "Burgerler (Homemade)",
+                "price_try": 270,
+                "unit": "TRY/porsiyon",
+                "available": true
+              },
+              "atatepe_hamburger": {
+                "id": "611fa5f8e6f6140015676d98",
+                "name": "Atatepe Hamburger",
+                "category": "Burgerler (Homemade)",
+                "price_try": 370,
+                "unit": "TRY/porsiyon",
+                "available": true
+              },
+              "margarita_pizza": {
+                "id": "6124b4a0ae904600151e46e6",
+                "name": "Margarita Pizza",
+                "category": "Pizza ( 1-2 Kişiliktir)",
+                "price_try": 330,
+                "unit": "TRY/adet",
+                "available": true
+              },
+              "lahmacun": {
+                "id": "6125055ab1ea220015c62e36",
+                "name": "Lahmacun Acısız/Acılı",
+                "category": "Pide Lahmacun",
+                "price_try": 195,
+                "unit": "TRY/adet",
+                "available": true
+              },
+              "kasarli_tost": {
+                "id": "61250407b1ea220015c62daa",
+                "name": "Kaşarlı Tost",
+                "category": "Tostlar",
+                "price_try": 230,
+                "unit": "TRY/adet",
+                "available": true
+              },
+              "sandvic_kasarli_tost": {
+                "id": "6356c2295b28570015431100",
+                "name": "Sandviç Ekmeğinde Kaşarlı Tost",
+                "category": "Tostlar",
+                "price_try": 150,
+                "unit": "TRY/adet",
+                "available": true
+              },
+              "costa_filtre_kahve": {
+                "id": "611fad2ae6f6140015677ec1",
+                "name": "Filter Coffee (Hot or İce)",
+                "category": "COSTA COFFEE",
+                "price_try": 150,
+                "unit": "TRY/fincan",
+                "available": true
+              },
+              "costa_caffe_latte": {
+                "id": "611fad3fe6f6140015677ed0",
+                "name": "Caffé Latte (Hot or İce)",
+                "category": "COSTA COFFEE",
+                "price_try": 225,
+                "unit": "TRY/fincan",
+                "available": true
+              },
+              "turk_kahvesi": {
+                "id": "611fac3be6f6140015677d96",
+                "name": "Türk Kahvesi",
+                "category": "COSTA COFFEE",
+                "price_try": 80,
+                "unit": "TRY/fincan",
+                "available": true
+              },
+              "double_cay": {
+                "id": "611faff6e6f614001567808f",
+                "name": "Double Çay",
+                "category": "İçecekler",
+                "price_try": 60,
+                "unit": "TRY/bardak",
+                "available": true
+              },
+              "su_500ml": {
+                "id": "611faa3ae6f6140015677cff",
+                "name": "Su 0.5 LT",
+                "category": "İçecekler",
+                "price_try": 20,
+                "unit": "TRY/0.5L",
+                "available": true
+              }
+            },
+            "category_summary": [
+              {
+                "category": "İçecek Hediyeli Hamburger Setleri (GEL-AL VEYA PAKET SERVİSE ÖZELDİR.)",
+                "item_count": 9,
+                "median_try": 949,
+                "mean_try": 941.22
+              },
+              {
+                "category": "İçecek Hediyeli Pizza Setleri (GEL-AL VEYA PAKET SERVİSE ÖZELDİR.)",
+                "item_count": 9,
+                "median_try": 1069,
+                "mean_try": 1043.44
+              },
+              {
+                "category": "Pizza + Hamburger Setleri (GEL-AL VEYA PAKET SERVİSE ÖZELDİR.)",
+                "item_count": 3,
+                "median_try": 999,
+                "mean_try": 1032.33
+              },
+              {
+                "category": "Kampanyalı Lahmacun İçecekli Set Menüler",
+                "item_count": 4,
+                "median_try": 670,
+                "mean_try": 677.5
+              },
+              {
+                "category": "COSTA COFFEE",
+                "item_count": 24,
+                "median_try": 235,
+                "mean_try": 220
+              },
+              {
+                "category": "Sular",
+                "item_count": 5,
+                "median_try": 175,
+                "mean_try": 165
+              },
+              {
+                "category": "Pilav Üstü Menüler",
+                "item_count": 7,
+                "median_try": 250,
+                "mean_try": 301.43
+              },
+              {
+                "category": "Beyaz Etler",
+                "item_count": 13,
+                "median_try": 375,
+                "mean_try": 379.62
+              },
+              {
+                "category": "Sporcu Menüler",
+                "item_count": 5,
+                "median_try": 300,
+                "mean_try": 276
+              },
+              {
+                "category": "Kırmızı Etler",
+                "item_count": 6,
+                "median_try": 580,
+                "mean_try": 566.67
+              },
+              {
+                "category": "Burgerler (Homemade)",
+                "item_count": 8,
+                "median_try": 390,
+                "mean_try": 421.25
+              },
+              {
+                "category": "Bowl",
+                "item_count": 7,
+                "median_try": 450,
+                "mean_try": 470.71
+              },
+              {
+                "category": "Kovada Pilav",
+                "item_count": 11,
+                "median_try": 300,
+                "mean_try": 311.82
+              },
+              {
+                "category": "Pizza ( 1-2 Kişiliktir)",
+                "item_count": 15,
+                "median_try": 420,
+                "mean_try": 428.67
+              },
+              {
+                "category": "Pide Lahmacun",
+                "item_count": 12,
+                "median_try": 305,
+                "mean_try": 338.75
+              },
+              {
+                "category": "Wrap & Bazlama",
+                "item_count": 7,
+                "median_try": 380,
+                "mean_try": 410.71
+              },
+              {
+                "category": "İçecekler",
+                "item_count": 76,
+                "median_try": 107.5,
+                "mean_try": 118.72
+              },
+              {
+                "category": "Makarnalar",
+                "item_count": 9,
+                "median_try": 320,
+                "mean_try": 318.89
+              },
+              {
+                "category": "Salatalar",
+                "item_count": 7,
+                "median_try": 370,
+                "mean_try": 362.14
+              },
+              {
+                "category": "Atıştırmalıklar",
+                "item_count": 12,
+                "median_try": 255,
+                "mean_try": 234.58
+              },
+              {
+                "category": "Kahvaltılıklar",
+                "item_count": 3,
+                "median_try": 320,
+                "mean_try": 336.67
+              },
+              {
+                "category": "Sahan Çeşitleri",
+                "item_count": 8,
+                "median_try": 175,
+                "mean_try": 156.25
+              },
+              {
+                "category": "Tostlar",
+                "item_count": 10,
+                "median_try": 235,
+                "mean_try": 228
+              },
+              {
+                "category": "Gözlemeler",
+                "item_count": 6,
+                "median_try": 287.5,
+                "mean_try": 302.5
+              },
+              {
+                "category": "Simit&Poğaça",
+                "item_count": 8,
+                "median_try": 14.5,
+                "mean_try": 47.81
+              },
+              {
+                "category": "Tatlılar",
+                "item_count": 20,
+                "median_try": 175,
+                "mean_try": 152.98
+              },
+              {
+                "category": "Soslar",
+                "item_count": 4,
+                "median_try": 12,
+                "mean_try": 12
+              },
+              {
+                "category": "Ev Yemekleri",
+                "item_count": 51,
+                "median_try": 140,
+                "mean_try": 140
+              },
+              {
+                "category": "Meze ve Zeytinyağlılar",
+                "item_count": 47,
+                "median_try": 120,
+                "mean_try": 105.32
+              }
+            ]
+          }
+        },
+        "hacettepe_sksdb": {
+          "status": "ok",
+          "duration_ms": 1375,
+          "data": {
+            "pages": {
+              "barinma_ucretleri": {
+                "url": "https://sksdb.hacettepe.edu.tr/bidbnew/post.php?id=15&title=barinma-birimleri-ucretleri",
+                "http_status": 200,
+                "title": "Hacettepe Üniversitesi Sağlık, Kültür ve Spor Daire Başkanlığı",
+                "last_modified": null,
+                "etag": null,
+                "academic_years_found": [
+                  "2024-2025",
+                  "2025-2026"
+                ],
+                "dates_found": [],
+                "pdf_links": [
+                  {
+                    "url": "https://sksdb.hacettepe.edu.tr/files/sks-yonetmelik-131072724730420884.pdf",
+                    "text": "SKS Yönetmelik"
+                  },
+                  {
+                    "url": "https://sksdb.hacettepe.edu.tr/files/SKSDB_Kalite_Komisyonu.pdf",
+                    "text": "Kalite Komisyonu"
+                  },
+                  {
+                    "url": "https://sksdb.hacettepe.edu.tr/files/GSS25_1.pdf",
+                    "text": "Genel Sağlık Sigortası"
+                  },
+                  {
+                    "url": "https://sksdb.hacettepe.edu.tr/files/2024_2025_Destek.pdf",
+                    "text": "2024-2025 EĞİTİM ÖĞRETİM YILI ÖĞRENCİ DESTEKLERİ"
+                  },
+                  {
+                    "url": "https://sksdb.hacettepe.edu.tr/files/2025_2026_Destek.pdf",
+                    "text": "2025-2026 EĞİTİM ÖĞRETİM YILI ÖĞRENCİ DESTEKLERİ"
+                  },
+                  {
+                    "url": "https://sksdb.hacettepe.edu.tr/bidbnew/bar%C4%B1nma_ucretleri_2026.pdf",
+                    "text": "tıklayınız."
+                  },
+                  {
+                    "url": "https://sksdb.hacettepe.edu.tr/files/Sorumluluk-siniri-pdf-131375103339890610.pdf",
+                    "text": "Sorumluluk Sınırı"
+                  },
+                  {
+                    "url": "https://sksdb.hacettepe.edu.tr/files/KVK.pdf",
+                    "text": "Kişisel Verilerin Korunması Kanunu kapsamındaki bilgilendirme metnini okumak için lütfen tıklayın"
+                  }
+                ]
+              },
+              "atletik": {
+                "url": "https://atletik.hacettepe.edu.tr/",
+                "http_status": 200,
+                "title": "Hacettepe Atletik",
+                "last_modified": null,
+                "etag": null,
+                "academic_years_found": [],
+                "dates_found": [],
+                "pdf_links": []
+              }
+            },
+            "pdf_metadata": [
+              {
+                "url": "https://sksdb.hacettepe.edu.tr/files/2024_2025_Destek.pdf",
+                "text": "2024-2025 EĞİTİM ÖĞRETİM YILI ÖĞRENCİ DESTEKLERİ",
+                "http_status": 200,
+                "last_modified": "Thu, 16 Oct 2025 09:02:28 GMT",
+                "content_length": 9932611,
+                "etag": "\"978f43-64142e05be786\""
+              },
+              {
+                "url": "https://sksdb.hacettepe.edu.tr/files/2025_2026_Destek.pdf",
+                "text": "2025-2026 EĞİTİM ÖĞRETİM YILI ÖĞRENCİ DESTEKLERİ",
+                "http_status": 200,
+                "last_modified": "Thu, 16 Oct 2025 09:02:26 GMT",
+                "content_length": 2182063,
+                "etag": "\"214baf-64142e049c6d0\""
+              },
+              {
+                "url": "https://sksdb.hacettepe.edu.tr/bidbnew/bar%C4%B1nma_ucretleri_2026.pdf",
+                "text": "tıklayınız.",
+                "http_status": 200,
+                "last_modified": "Thu, 20 Aug 2026 07:34:29 GMT",
+                "content_length": 429383,
+                "etag": "\"68d47-659758cdbb107\""
+              },
+              {
+                "url": "https://sksdb.hacettepe.edu.tr/files/sks-yonetmelik-131072724730420884.pdf",
+                "text": "SKS Yönetmelik",
+                "http_status": 200,
+                "last_modified": "Mon, 23 Jan 2023 08:21:30 GMT",
+                "content_length": 360790,
+                "etag": "\"58156-5f2ea161dfc32\""
+              }
+            ]
+          }
+        },
+        "ofisgross": {
+          "status": "ok",
+          "duration_ms": 1285,
+          "data": {
+            "url": "https://www.ofisgross.com.tr/",
+            "http_status": 200,
+            "page_title": "OfisGross-Ofis Kırtasiye Baskı Teknoloji-İşyerinizin Tedarik Merkezi Güvenli Alışveriş Hemen Tıkla",
+            "product_count": 5,
+            "sampled_products": [
+              {
+                "name": "ARTDECO 3619 BEYAZ AKRİLİK BOYA 500ML",
+                "price_try": 260,
+                "currency": "TRY",
+                "url": "https://www.ofisgross.com.tr/urun/artdeco-3619-beyaz-akrilik-boya-500ml"
+              },
+              {
+                "name": "ARTDECO 3618 SİYAH AKRİLİK BOYA 500ML",
+                "price_try": 260,
+                "currency": "TRY",
+                "url": "https://www.ofisgross.com.tr/urun/artdeco-3618-siyah-akrilik-boya-500ml"
+              },
+              {
+                "name": "ARTDECO 3612 YEŞİL AKRİLİK BOYA 500ML",
+                "price_try": 260,
+                "currency": "TRY",
+                "url": "https://www.ofisgross.com.tr/urun/artdeco-3612-yesil-akrilik-boya-500ml"
+              },
+              {
+                "name": "ARTDECO 3610 MAVİ AKRİLİK BOYA 500ML",
+                "price_try": 260,
+                "currency": "TRY",
+                "url": "https://www.ofisgross.com.tr/urun/artdeco-3610-mavi-akrilik-boya-500ml"
+              },
+              {
+                "name": "ARTDECO 3603 TURUNCU AKRİLİK BOYA 500ML",
+                "price_try": 260,
+                "currency": "TRY",
+                "url": "https://www.ofisgross.com.tr/urun/artdeco-3603-turuncu-akrilik-boya-500ml"
+              }
+            ]
+          }
+        },
+        "sok_market": {
+          "status": "ok",
+          "duration_ms": 3933,
+          "data": {
+            "checked": [
+              {
+                "query": "evin aycicek",
+                "url": "https://www.sokmarket.com.tr/arama?q=evin%20aycicek",
+                "http_status": 200,
+                "blocked": false
+              },
+              {
+                "query": "deren cay",
+                "url": "https://www.sokmarket.com.tr/arama?q=deren%20cay",
+                "http_status": 200,
+                "blocked": false
+              },
+              {
+                "query": "piyale makarna",
+                "url": "https://www.sokmarket.com.tr/arama?q=piyale%20makarna",
+                "http_status": 200,
+                "blocked": false
+              },
+              {
+                "query": "mis sut",
+                "url": "https://www.sokmarket.com.tr/arama?q=mis%20sut",
+                "http_status": 200,
+                "blocked": false
+              },
+              {
+                "query": "anadolu bulgur",
+                "url": "https://www.sokmarket.com.tr/arama?q=anadolu%20bulgur",
+                "http_status": 200,
+                "blocked": false
+              },
+              {
+                "query": "anadolu pirinc",
+                "url": "https://www.sokmarket.com.tr/arama?q=anadolu%20pirinc",
+                "http_status": 200,
+                "blocked": false
+              },
+              {
+                "query": "anadolu mercimek",
+                "url": "https://www.sokmarket.com.tr/arama?q=anadolu%20mercimek",
+                "http_status": 200,
+                "blocked": false
+              },
+              {
+                "query": "yumurta",
+                "url": "https://www.sokmarket.com.tr/arama?q=yumurta",
+                "http_status": 200,
+                "blocked": false
+              }
+            ],
+            "total_parsed_products": 119,
+            "tracked_matched": 12,
+            "tracked_total": 13,
+            "tracked_items": {
+              "sok_evin_aycicek_1l": {
+                "id": "8747",
+                "name": "Evin Ayçiçek Yağı 1 L",
+                "price_try": 125,
+                "original_price_try": 125,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/evin-aycicek-yagi-1-l-p-8747"
+              },
+              "sok_evin_aycicek_5l": {
+                "id": "6486",
+                "name": "Evin Ayçiçek Yağı Pet 5 L",
+                "price_try": 429,
+                "original_price_try": 479,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/evin-aycicek-yagi-pet-5-l-p-6486"
+              },
+              "sok_deren_harman_cay_1kg": {
+                "id": "8786",
+                "name": "Deren Harman Çay 1000 g",
+                "price_try": 279,
+                "original_price_try": 279,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/deren-harman-cay-1000-g-p-8786"
+              },
+              "sok_deren_rize_cay_1kg": {
+                "id": "5924",
+                "name": "Deren Rize Çay 1000 g",
+                "price_try": 289,
+                "original_price_try": 289,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/deren-rize-cay-1000-g-p-5924"
+              },
+              "sok_piyale_makarna_500g": {
+                "id": "5641",
+                "name": "Piyale Spagetti 500 g",
+                "price_try": 19.75,
+                "original_price_try": 19.75,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/piyale-spagetti-500-g-p-5641"
+              },
+              "sok_mis_bakraclik_sut_1l": {
+                "id": "7501",
+                "name": "Mis Bakraçlık Süt Tam Yağlı 1 L",
+                "price_try": 72.5,
+                "original_price_try": 72.5,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/mis-bakraclik-sut-tam-yagli-1-l-p-7501"
+              },
+              "sok_mis_uht_yarim_yagli_sut_1l": {
+                "id": "5834",
+                "name": "Mis Uht Süt Yarım Yağlı 1 L",
+                "price_try": 48.5,
+                "original_price_try": 48.5,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/mis-uht-sut-yarim-yagli-1-l-p-5834"
+              },
+              "sok_mis_uht_tam_yagli_sut_1l": {
+                "id": "8533",
+                "name": "Mis Uht Süt %3.1 Yağlı 1 L",
+                "price_try": 58.5,
+                "original_price_try": 58.5,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/mis-uht-sut-3-1-yagli-1-l-p-8533"
+              },
+              "sok_anadolu_pilavlik_bulgur_1kg": {
+                "id": "5325",
+                "name": "Anadolu Mutfağı Pilavlık Bulgur 1 kg",
+                "price_try": 38,
+                "original_price_try": 38,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/anadolu-mutfagi-pilavlik-bulgur-1-kg-p-5325"
+              },
+              "sok_anadolu_osmancik_pirinc_1kg": {
+                "id": "8374",
+                "name": "Anadolu Mutfağı Osmancık Pirinç 1 kg",
+                "price_try": 75.5,
+                "original_price_try": 75.5,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/anadolu-mutfagi-osmancik-pirinc-1-kg-p-8374"
+              },
+              "sok_yumurta_15_l": {
+                "id": "4821",
+                "name": "Anadolu Çiftliği L Yumurta 15'li (63-72 g)",
+                "price_try": 105,
+                "original_price_try": 105,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821"
+              },
+              "sok_yumurta_30_m": {
+                "id": "4948",
+                "name": "Anadolu Çiftliği M Yumurta 30'lu (53-63 g)",
+                "price_try": 139,
+                "original_price_try": 179,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/anadolu-ciftligi-m-yumurta-30-lu-53-63-g-p-4948"
+              }
+            },
+            "sampled_products": [
+              {
+                "id": "8747",
+                "name": "Evin Ayçiçek Yağı 1 L",
+                "price_try": 125,
+                "original_price_try": 125,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/evin-aycicek-yagi-1-l-p-8747"
+              },
+              {
+                "id": "6486",
+                "name": "Evin Ayçiçek Yağı Pet 5 L",
+                "price_try": 429,
+                "original_price_try": 479,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/evin-aycicek-yagi-pet-5-l-p-6486"
+              },
+              {
+                "id": "8786",
+                "name": "Deren Harman Çay 1000 g",
+                "price_try": 279,
+                "original_price_try": 279,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/deren-harman-cay-1000-g-p-8786"
+              },
+              {
+                "id": "5924",
+                "name": "Deren Rize Çay 1000 g",
+                "price_try": 289,
+                "original_price_try": 289,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/deren-rize-cay-1000-g-p-5924"
+              },
+              {
+                "id": "5641",
+                "name": "Piyale Spagetti 500 g",
+                "price_try": 19.75,
+                "original_price_try": 19.75,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/piyale-spagetti-500-g-p-5641"
+              },
+              {
+                "id": "7501",
+                "name": "Mis Bakraçlık Süt Tam Yağlı 1 L",
+                "price_try": 72.5,
+                "original_price_try": 72.5,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/mis-bakraclik-sut-tam-yagli-1-l-p-7501"
+              },
+              {
+                "id": "5834",
+                "name": "Mis Uht Süt Yarım Yağlı 1 L",
+                "price_try": 48.5,
+                "original_price_try": 48.5,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/mis-uht-sut-yarim-yagli-1-l-p-5834"
+              },
+              {
+                "id": "8533",
+                "name": "Mis Uht Süt %3.1 Yağlı 1 L",
+                "price_try": 58.5,
+                "original_price_try": 58.5,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/mis-uht-sut-3-1-yagli-1-l-p-8533"
+              },
+              {
+                "id": "5325",
+                "name": "Anadolu Mutfağı Pilavlık Bulgur 1 kg",
+                "price_try": 38,
+                "original_price_try": 38,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/anadolu-mutfagi-pilavlik-bulgur-1-kg-p-5325"
+              },
+              {
+                "id": "8374",
+                "name": "Anadolu Mutfağı Osmancık Pirinç 1 kg",
+                "price_try": 75.5,
+                "original_price_try": 75.5,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/anadolu-mutfagi-osmancik-pirinc-1-kg-p-8374"
+              },
+              {
+                "id": "4821",
+                "name": "Anadolu Çiftliği L Yumurta 15'li (63-72 g)",
+                "price_try": 105,
+                "original_price_try": 105,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821"
+              },
+              {
+                "id": "4948",
+                "name": "Anadolu Çiftliği M Yumurta 30'lu (53-63 g)",
+                "price_try": 139,
+                "original_price_try": 179,
+                "in_stock": true,
+                "currency": "TRY",
+                "url": "https://www.sokmarket.com.tr/anadolu-ciftligi-m-yumurta-30-lu-53-63-g-p-4948"
+              }
+            ]
           }
         }
       }

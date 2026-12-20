@@ -13,16 +13,53 @@ import type {
 import { formatPeriodShort } from '../utils/format';
 import { CALIBRATION_WEIGHT_BY_GROUP } from './academicCalibration';
 
-// 48 monthly periods: 2023-01 .. 2026-12
+// Dynamic monthly periods: 2023-01 .. latest available period in datasets (min 2026-12)
+function detectLatestPeriod(): string {
+  let maxPeriod = '2026-12';
+  for (const row of webtufeJson.webtufe_monthly) {
+    if (typeof row.period === 'string' && /^\d{4}-\d{2}$/.test(row.period) && row.period > maxPeriod) {
+      maxPeriod = row.period;
+    }
+  }
+  const categories = pricesJson.categories as Record<string, { items?: Array<{ observations?: Array<{ date: string }> }> }>;
+  for (const cat of Object.values(categories)) {
+    for (const item of cat.items ?? []) {
+      for (const obs of item.observations ?? []) {
+        const ym = typeof obs.date === 'string' ? obs.date.slice(0, 7) : '';
+        if (/^\d{4}-\d{2}$/.test(ym) && ym > maxPeriod) {
+          maxPeriod = ym;
+        }
+      }
+    }
+  }
+  return maxPeriod;
+}
+
+function detectLastDataUpdated(): string {
+  const candidates = [
+    pricesJson.metadata?.generated_at,
+    webtufeJson.metadata?.fetched_at,
+  ].filter((d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d));
+  candidates.sort();
+  return candidates[candidates.length - 1] ?? '2026-12-19';
+}
+
 export const PERIODS: string[] = (() => {
+  const latest = detectLatestPeriod();
+  const [endYear, endMonth] = latest.split('-').map((n) => parseInt(n, 10));
   const list: string[] = [];
-  for (let year = 2023; year <= 2026; year++) {
-    for (let month = 1; month <= 12; month++) {
+  for (let year = 2023; year <= endYear; year++) {
+    const maxM = year === endYear ? endMonth : 12;
+    for (let month = 1; month <= maxM; month++) {
       list.push(`${year}-${String(month).padStart(2, '0')}`);
     }
   }
   return list;
 })();
+
+const LATEST_PERIOD = PERIODS[PERIODS.length - 1];
+const PREV_YEAR_PERIOD = PERIODS.length >= 13 ? PERIODS[PERIODS.length - 13] : '2025-12';
+const LAST_DATA_UPDATED = detectLastDataUpdated();
 
 const BASE_PERIOD = '2023-01';
 const WT_BASE_PERIOD = '2025-01';
@@ -74,7 +111,7 @@ function buildWebTufeGroupIndex(
       current = current * (1 + jan2025BridgeMoM);
     } else if (p.startsWith('2023-')) {
       current = current * (1 + m2023);
-    } else {
+    } else if (p.startsWith('2024-')) {
       current = current * (1 + m2024);
     }
     idx[p] = current;
@@ -184,8 +221,8 @@ function buildItemSeries(
 
   if (mode === 'snapshot_only') {
     const latest = observations[observations.length - 1];
-    monthlyPrice['2026-12'] = latest.price;
-    monthlyIndex['2026-12'] = 100;
+    monthlyPrice[LATEST_PERIOD] = latest.price;
+    monthlyIndex[LATEST_PERIOD] = 100;
     return { monthlyPrice, monthlyIndex };
   }
 
@@ -274,25 +311,25 @@ function makeItem(config: {
   const latestObs = config.observations[config.observations.length - 1];
   const isWtChain = config.seriesMode.startsWith('webtufe_');
   const latestPrice = isWtChain
-    ? Number(monthlyIndex['2026-12'].toFixed(1))
+    ? Number((monthlyIndex[LATEST_PERIOD] ?? 100).toFixed(1))
     : latestObs.price;
 
   let yoyChange: number | null = null;
   let threeYearChange: number | null = null;
   let totalChange: number | null = null;
 
-  if (config.inIndex && monthlyIndex['2026-12'] && monthlyIndex['2025-12']) {
-    yoyChange = ((monthlyIndex['2026-12'] / monthlyIndex['2025-12']) - 1) * 100;
+  if (config.inIndex && monthlyIndex[LATEST_PERIOD] && monthlyIndex[PREV_YEAR_PERIOD]) {
+    yoyChange = ((monthlyIndex[LATEST_PERIOD] / monthlyIndex[PREV_YEAR_PERIOD]) - 1) * 100;
   }
-  if (config.inIndex && monthlyIndex['2026-12'] && monthlyIndex['2023-12']) {
-    threeYearChange = ((monthlyIndex['2026-12'] / monthlyIndex['2023-12']) - 1) * 100;
+  if (config.inIndex && monthlyIndex[LATEST_PERIOD] && monthlyIndex['2023-12']) {
+    threeYearChange = ((monthlyIndex[LATEST_PERIOD] / monthlyIndex['2023-12']) - 1) * 100;
   }
   if (config.observations.length >= 2) {
     const first = config.observations[0].price;
     const last = config.observations[config.observations.length - 1].price;
     if (first > 0) totalChange = ((last / first) - 1) * 100;
   } else if (isWtChain) {
-    totalChange = monthlyIndex['2026-12'] - 100;
+    totalChange = (monthlyIndex[LATEST_PERIOD] ?? 100) - 100;
   }
 
   return {
@@ -300,7 +337,7 @@ function makeItem(config: {
     monthlyIndex,
     monthlyPrice,
     latestPrice,
-    latestDate: latestObs ? latestObs.date : '2026-12-19',
+    latestDate: latestObs ? latestObs.date : LAST_DATA_UPDATED,
     yoyChange,
     threeYearChange,
     totalChange,
@@ -499,7 +536,7 @@ function buildAllItems(): TrackedItem[] {
       groupId: 'gida',
       shortName: 'Anadolu Mutfağı Osmancık Pirinç 1 kg (ŞOK)',
       unit: '₺/kg',
-      sourceLabel: 'Cepte Şok (Ara 2026 Baz)',
+      sourceLabel: 'Cepte Şok · Otomatik Takip',
       dataOrigin: 'hacettepe',
       intraGroupWeight: 0,
       inIndex: false,
@@ -509,7 +546,7 @@ function buildAllItems(): TrackedItem[] {
       groupId: 'gida',
       shortName: 'Anadolu Mutfağı Kırmızı Mercimek 1 kg (ŞOK)',
       unit: '₺/kg',
-      sourceLabel: 'Cepte Şok (Ara 2026 Baz)',
+      sourceLabel: 'Cepte Şok · Otomatik Takip',
       dataOrigin: 'hacettepe',
       intraGroupWeight: 0,
       inIndex: false,
@@ -931,7 +968,7 @@ function buildAllItems(): TrackedItem[] {
       groupId: 'yemekhane_kafe',
       shortName: 'Çatı Açık Büfe — Parlar (100 g Yemek)',
       unit: '₺/100g',
-      sourceLabel: 'caticafe.com (Ara 2026 Baz)',
+      sourceLabel: 'caticafe.com · Otomatik Cron',
       dataOrigin: 'hacettepe',
       intraGroupWeight: 0,
       inIndex: false,
@@ -1362,7 +1399,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Konut, su, elektrik, gaz',
     color: '#5EEAD4',
     description:
-      'Hacettepe Beytepe ve Sıhhiye Yurtları, Öğrenci Evleri, Konukevleri, KYK tarifeleri ile BETAM Sahibindex ve Endeksa/Emlakjet Beytepe–Yaşamkent–Koru–Çayyolu–Bilkent–Yapracık kiralık konut endeksleri.',
+      'Hacettepe Beytepe ve Sıhhiye Yurtları, Öğrenci Evleri, Konukevleri, KYK tarifeleri ile BETAM Sahibindex ve Endeksa Beytepe–Çankaya–Etimesgut kiralık konut endeksleri.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.konut, // 11.40
     studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.barinma, // 29.46 (Cengiz & Saruç, 2023)
   },
@@ -1374,7 +1411,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Lokantalar ve konaklama hizmetleri',
     color: '#F56665',
     description:
-      'Hacettepe Merkez Yemekhane (2021–2026 tüm zamlar), fakülte kantini çay/tost, CoffeeLAB ve Coffy BAM ile 2026 bazlı Atatepe Cafe (FineDine QR), Çatı Açık Büfe, Pilavita ve BAM işletmeleri.',
+      'Hacettepe Merkez Yemekhane (2021–2026 tüm zamlar), fakülte kantini çay/tost, CoffeeLAB ve Coffy BAM; takibe alınan diğer kampüs işletmeleri fiyat güncellemeleri geldikçe sepete eklenir.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.lokanta_konaklama, // 11.13
     studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.yemekhane_kafe, // 15.96 (Cengiz & Saruç, 2023)
   },
@@ -1442,11 +1479,30 @@ const GROUP_CONFIG: Array<{
 
 const COVERED_TUIK_SUM = GROUP_CONFIG.reduce((acc, g) => acc + g.tuik2026OriginalWeight, 0);
 
+/**
+ * Determines whether a tracked series has enough dated observations to appear
+ * publicly on the website.
+ *
+ * - Indexed series (`inIndex: true`) are always shown.
+ * - Non-indexed / 2026-baseline series remain hidden while they only hold a
+ *   single baseline snapshot, and automatically appear once a subsequent dated
+ *   price observation is recorded in `data/prices.json`.
+ */
+export function isVisibleSeries(
+  item: Pick<TrackedItem, 'inIndex' | 'observations'>
+): boolean {
+  if (item.inIndex) return true;
+  if (item.observations.length < 2) return false;
+  const distinctDates = new Set(item.observations.map((o) => o.date));
+  return distinctDates.size >= 2;
+}
+
 const ALL_ITEMS_CACHE = buildAllItems();
+const VISIBLE_ITEMS_CACHE = ALL_ITEMS_CACHE.filter(isVisibleSeries);
 
 export function computeIndexReport(weightProfile: WeightProfileId = 'student_budget'): IndexReport {
   const groups: ExpenditureGroup[] = GROUP_CONFIG.map((cfg) => {
-    const items = ALL_ITEMS_CACHE.filter((i) => i.groupId === cfg.id);
+    const items = VISIBLE_ITEMS_CACHE.filter((i) => i.groupId === cfg.id);
     const indexedItems = items.filter((i) => i.inIndex && i.intraGroupWeight > 0);
     const totalIntraWeight = indexedItems.reduce((s, i) => s + i.intraGroupWeight, 0);
 
@@ -1565,25 +1621,35 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
     };
   });
 
-  const totalObservationCount = ALL_ITEMS_CACHE.reduce(
+  const totalObservationCount = VISIBLE_ITEMS_CACHE.reduce(
     (acc, item) => acc + item.observations.length,
     0
   );
 
+  const latestWtRow = [...webtufeJson.webtufe_monthly]
+    .filter((r) => r.wt_mom !== null && r.wt_mom !== undefined)
+    .sort((a, b) => a.period.localeCompare(b.period))
+    .at(-1);
+
   return {
     periods: PERIODS,
-    latestPeriod: PERIODS[PERIODS.length - 1],
+    latestPeriod: LATEST_PERIOD,
+    previousYearPeriod: PREV_YEAR_PERIOD,
+    lastDataUpdated: LAST_DATA_UPDATED,
+    latestWebTufePeriod: latestWtRow?.period ?? LATEST_PERIOD,
+    latestWebTufeIsPrelim: Boolean((latestWtRow as { prelim?: boolean } | undefined)?.prelim),
     weightProfile,
     groups,
     timeline,
     latestHeadline: timeline[timeline.length - 1],
     previousHeadline: timeline[timeline.length - 2],
-    webtufeDec2026Annual: 30.78,
-    webtufeDec2026Monthly: 0.60,
-    webtufeFoodDec2026Annual: 33.43,
-    webtufeFoodDec2026Monthly: 2.63,
-    totalSeriesCount: ALL_ITEMS_CACHE.length,
-    indexedSeriesCount: ALL_ITEMS_CACHE.filter((i) => i.inIndex).length,
+    webtufeDec2026Annual: latestWtRow?.wt_yoy ?? 30.78,
+    webtufeDec2026Monthly: latestWtRow?.wt_mom ?? 0.60,
+    webtufeFoodDec2026Annual: latestWtRow?.food_wt_yoy ?? 33.43,
+    webtufeFoodDec2026Monthly: latestWtRow?.food_wt_mom ?? 2.63,
+    totalSeriesCount: VISIBLE_ITEMS_CACHE.length,
+    indexedSeriesCount: VISIBLE_ITEMS_CACHE.filter((i) => i.inIndex).length,
+    pendingBaselineCount: ALL_ITEMS_CACHE.length - VISIBLE_ITEMS_CACHE.length,
     totalObservationCount,
   };
 }

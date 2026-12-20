@@ -10,7 +10,7 @@ import {
 } from 'recharts';
 import { WEB_TUFE_FOOD_SUBGROUPS_DEC_2026 } from '../data/indexEngine';
 import type { IndexReport } from '../types';
-import { formatNumber, formatPct, formatPeriodFull, formatTRY } from '../utils/format';
+import { formatNumber, formatPct, formatPeriodFull, formatPeriodShort, formatTRY } from '../utils/format';
 import { InteractiveChartFrame } from './InteractiveChartFrame';
 
 interface FoodIntegrationSectionProps {
@@ -28,6 +28,10 @@ export function FoodIntegrationSection({ report }: FoodIntegrationSectionProps) 
       tuikFoodYoY: pt.tuikFoodYoY,
     }));
 
+  const latestWtFull = formatPeriodFull(report.latestWebTufePeriod);
+  const latestWtShort = formatPeriodShort(report.latestWebTufePeriod);
+  const latestWtUpper = latestWtShort.toLocaleUpperCase('tr-TR');
+  const prelimSuffix = report.latestWebTufeIsPrelim ? ' (öncü)' : '';
   const diningGroup = report.groups.find((g) => g.id === 'yemekhane_kafe')!;
   const foodGroup = report.groups.find((g) => g.id === 'gida')!;
 
@@ -63,52 +67,53 @@ export function FoodIntegrationSection({ report }: FoodIntegrationSectionProps) 
   ];
 
   return (
-    /* Full-Bleed Hacettepe Royal Purple Contrast Band */
+    /* Full-Bleed Contrast Band (ZenRows bloom band structure in Hacettepe Royal Purple) */
     <section
       id="gida-webtufe"
-      className="scroll-mt-[112px] bg-[#7C4FE8] py-12 text-white sm:py-16 lg:scroll-mt-[84px]"
+      className="scroll-mt-[112px] bg-[#7C4FE8] py-14 text-white sm:py-20 lg:scroll-mt-[84px]"
     >
       <div className="mx-auto max-w-[1220px] px-3.5 sm:px-6">
-        <div className="mb-6 flex flex-col justify-between gap-3.5 sm:mb-8 sm:flex-row sm:items-end sm:gap-4">
+        <div className="mb-7 flex flex-col justify-between gap-4 sm:mb-9 sm:flex-row sm:items-end">
           <div>
             <p className="font-mono-code text-[11px] font-semibold uppercase tracking-[0.08em] text-white/75">
               04 · BESLENME VE GIDA ENTEGRASYONU
             </p>
-            <h2 className="font-display mt-1.5 text-[24px] font-medium leading-tight tracking-[-0.025em] text-white sm:text-4xl">
+            <h2 className="font-display mt-1.5 text-[26px] font-medium leading-[1.08] tracking-[-0.028em] text-white sm:text-[40px]">
               Gıda ve Beslenme: Hacettepe + Web TÜFE
             </h2>
-            <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-white/85 sm:text-[14.5px]">
+            <p className="mt-2.5 max-w-3xl text-[14.5px] leading-relaxed text-white/85 sm:text-[15.5px]">
               Beslenme ve gıda sepetinde birincil veri olarak Hacettepe Merkez Yemekhane ve Beytepe
               ŞOK Market / kampüs restoran gözlemleri yer alır; günlük geçmişi olmayan taze gıda alt
-              grupları <strong className="text-white">webtufe.com</strong> Gıda ve Alkolsüz İçecekler
-              serisiyle tamamlanır.
+              grupları <strong className="font-semibold text-white">webtufe.com</strong> Gıda ve
+              Alkolsüz İçecekler serisiyle tamamlanır.
             </p>
           </div>
-          <span className="inline-flex shrink-0 self-start items-center rounded-full bg-[#1A1512] px-3.5 py-1.5 font-mono-code text-[11px] font-medium text-[#B497FF] sm:self-auto">
-            WEB TÜFE GIDA · ARA 2026: +%33,43
+          <span className="inline-flex shrink-0 self-start items-center gap-2 rounded-full bg-[#1A1512] px-4 py-2 font-mono-code text-[11px] font-medium text-[#B497FF] sm:self-auto">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#B497FF]" aria-hidden="true" />
+            WEB TÜFE GIDA · {latestWtUpper}: {formatPct(report.webtufeFoodDec2026Annual, 2, true)}
           </span>
         </div>
 
         {/* Embedded Dark Terminal-Style Chart Card */}
-        <div className="mb-5 rounded-[18px] border border-[#1D1612]/15 bg-[#1A1512] p-4 text-[#FDF5F1] shadow-xl sm:p-6">
+        <div className="mb-5 rounded-[18px] border border-[#1D1612]/15 bg-[#1A1512] p-4 text-[#FDF5F1] shadow-[0_24px_60px_rgba(29,22,18,0.28)] sm:p-6">
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-[#2E2824] pb-3.5">
             <div className="min-w-0">
-              <h3 className="text-[14px] font-semibold leading-snug text-[#FDF5F1] sm:text-[14.5px]">
-                Şekil 5 · Web TÜFE Gıda ve Alkolsüz İçecekler Aylık Değişimi (Şubat 2025 – Aralık 2026)
+              <h3 className="text-[14px] font-semibold leading-snug text-[#FDF5F1] sm:text-[15px]">
+                Şekil 5 · Web TÜFE Gıda ve Alkolsüz İçecekler Aylık Değişimi (Şubat 2025 – {latestWtFull})
               </h3>
               <p className="mt-0.5 text-[12px] text-[#A19A96]">
-                Aralık 2026 (öncü): Aylık <strong className="text-[#B497FF]">%2,63</strong> · Yıllık{' '}
-                <strong className="text-[#B497FF]">%33,43</strong> (Kaynak: webtufe.com).
+                {latestWtFull}{prelimSuffix}: Aylık <strong className="font-mono-code text-[#B497FF]">{formatPct(report.webtufeFoodDec2026Monthly, 2)}</strong> · Yıllık{' '}
+                <strong className="font-mono-code text-[#B497FF]">{formatPct(report.webtufeFoodDec2026Annual, 2)}</strong> (Kaynak: webtufe.com).
               </p>
             </div>
-            <span className="shrink-0 rounded-full border border-[#352F2C] bg-[#27221E] px-2.5 py-0.5 font-mono-code text-[10.5px] text-[#B4A0FF] sm:text-[11px]">
-              23 AYLIK KESİN SERİ
+            <span className="shrink-0 rounded-full border border-[#352F2C] bg-white/[0.03] px-2.5 py-0.5 font-mono-code text-[10.5px] text-[#B497FF] sm:text-[11px]">
+              {foodSeries2025.length} AYLIK KESİN SERİ
             </span>
           </div>
 
           <InteractiveChartFrame
-            title="Şekil 5 · Web TÜFE Gıda ve Alkolsüz İçecekler Aylık Değişimi (Şub 2025 – Ara 2026)"
-            subtitle="Kaynak: webtufe.com · Aralık 2026: Aylık %2,63 · Yıllık %33,43"
+            title={`Şekil 5 · Web TÜFE Gıda ve Alkolsüz İçecekler Aylık Değişimi (Şub 2025 – ${latestWtShort})`}
+            subtitle={`Kaynak: webtufe.com · ${latestWtFull}: Aylık ${formatPct(report.webtufeFoodDec2026Monthly, 2)} · Yıllık ${formatPct(report.webtufeFoodDec2026Annual, 2)}`}
             pointCount={foodSeries2025.length}
             heightClass="h-[245px] sm:h-[265px]"
             minPointPx={32}
@@ -146,17 +151,17 @@ export function FoodIntegrationSection({ report }: FoodIntegrationSectionProps) 
                           <p className="font-mono-code text-[10.5px] uppercase text-[#A19A96] sm:text-[11px]">
                             {formatPeriodFull(pt.period)}
                           </p>
-                          <p className="mt-1 text-[#B497FF]">
+                          <p className="mt-1 font-mono-code text-[#B497FF]">
                             Web TÜFE Gıda Aylık:{' '}
                             <strong>{formatPct(pt.webtufeFoodMoM, 2, true)}</strong>
                           </p>
                           {pt.webtufeFoodYoY !== null && (
-                            <p className="text-[#FDF5F1]">
+                            <p className="font-mono-code text-[#FDF5F1]">
                               Web TÜFE Gıda Yıllık: <strong>{formatPct(pt.webtufeFoodYoY, 2)}</strong>
                             </p>
                           )}
                           {pt.tuikFoodYoY !== null && (
-                            <p className="text-[#F5B971]">
+                            <p className="font-mono-code text-[#F5B971]">
                               TÜİK Gıda Yıllık: <strong>{formatPct(pt.tuikFoodYoY, 2)}</strong>
                             </p>
                           )}
@@ -189,12 +194,12 @@ export function FoodIntegrationSection({ report }: FoodIntegrationSectionProps) 
         {/* Side-by-Side Embedded Dark Tables */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Left: Hacettepe Primary Food & Dining */}
-          <div className="overflow-hidden rounded-[18px] border border-[#1D1612]/15 bg-[#1A1512] text-[#FDF5F1] shadow-xl">
-            <div className="border-b border-[#2E2824] bg-[#221D1A] px-4 py-3.5 sm:px-5">
+          <div className="overflow-hidden rounded-[18px] border border-[#1D1612]/15 bg-[#1A1512] text-[#FDF5F1] shadow-[0_24px_60px_rgba(29,22,18,0.24)]">
+            <div className="zen-panel-bar px-4 py-3.5 sm:px-5">
               <span className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#B497FF]">
                 1. ÖNCELİK · KAMPÜS VERİLERİ
               </span>
-              <h3 className="mt-0.5 text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
+              <h3 className="mt-0.5 text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
                 Hacettepe Yemekhane, ŞOK Market &amp; Kampüs Restoranları
               </h3>
             </div>
@@ -203,13 +208,13 @@ export function FoodIntegrationSection({ report }: FoodIntegrationSectionProps) 
                 <thead>
                   <tr className="border-b border-[#2E2824] font-mono-code text-[10px] uppercase text-[#A19A96] sm:text-[10.5px]">
                     <th className="px-3.5 py-2.5 sm:px-5">Kalem</th>
-                    <th className="px-2 py-2.5 text-right sm:px-3">Ara 2026</th>
-                    <th className="px-3.5 py-2.5 text-right sm:px-5">Yıllık / Baz</th>
+                    <th className="px-2 py-2.5 text-right sm:px-3">Güncel</th>
+                    <th className="px-3.5 py-2.5 text-right sm:px-5">Yıllık / Değişim</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#292320] tabular-nums">
                   {hacettepeFoodHighlights.map((item) => (
-                    <tr key={item.id} className="hover:bg-[#221D1A]">
+                    <tr key={item.id} className="hover:bg-white/[0.03]">
                       <td className="px-3.5 py-2.5 sm:px-5">
                         <div className="font-medium leading-snug text-[#E7E0DB]">{item.shortName}</div>
                         <div className="font-mono-code text-[10px] text-[#A19A96]">{item.unit}</div>
@@ -222,10 +227,15 @@ export function FoodIntegrationSection({ report }: FoodIntegrationSectionProps) 
                           <span className="font-semibold text-[#B497FF]">
                             {formatPct(item.yoyChange, 1)}
                           </span>
-                        ) : (
-                          <span className="rounded-full border border-[#352F2C] bg-[#27221E] px-2 py-0.5 text-[10px] text-[#A19A96]">
-                            2026 Baz
+                        ) : item.totalChange !== null ? (
+                          <span className="inline-flex flex-col items-end leading-tight">
+                            <span className="font-semibold text-[#E7E0DB]">
+                              {formatPct(item.totalChange, 1, true)}
+                            </span>
+                            <span className="text-[9.5px] text-[#A19A96]">toplam</span>
                           </span>
+                        ) : (
+                          <span className="text-[#544E4B]">—</span>
                         )}
                       </td>
                     </tr>
@@ -236,12 +246,12 @@ export function FoodIntegrationSection({ report }: FoodIntegrationSectionProps) 
           </div>
 
           {/* Right: Web TÜFE Dec 2026 Food Subgroups */}
-          <div className="overflow-hidden rounded-[18px] border border-[#1D1612]/15 bg-[#1A1512] text-[#FDF5F1] shadow-xl">
-            <div className="border-b border-[#2E2824] bg-[#221D1A] px-4 py-3.5 sm:px-5">
-              <span className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#B4A0FF]">
-                TAMAMLAYICI SERİ · WEBTUFE.COM (ARA 2026)
+          <div className="overflow-hidden rounded-[18px] border border-[#1D1612]/15 bg-[#1A1512] text-[#FDF5F1] shadow-[0_24px_60px_rgba(29,22,18,0.24)]">
+            <div className="zen-panel-bar px-4 py-3.5 sm:px-5">
+              <span className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#B497FF]">
+                TAMAMLAYICI SERİ · WEBTUFE.COM ({latestWtUpper})
               </span>
-              <h3 className="mt-0.5 text-[14px] font-semibold text-[#FDF5F1] sm:text-[14.5px]">
+              <h3 className="mt-0.5 text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
                 Web TÜFE Temel Gıda Alt Grupları Kırılımı
               </h3>
             </div>
@@ -257,7 +267,7 @@ export function FoodIntegrationSection({ report }: FoodIntegrationSectionProps) 
                 </thead>
                 <tbody className="divide-y divide-[#292320] tabular-nums">
                   {WEB_TUFE_FOOD_SUBGROUPS_DEC_2026.map((sub) => (
-                    <tr key={sub.name} className="hover:bg-[#221D1A]">
+                    <tr key={sub.name} className="hover:bg-white/[0.03]">
                       <td className="px-3.5 py-2 font-medium leading-snug text-[#E7E0DB] sm:px-5">
                         {sub.name}
                       </td>

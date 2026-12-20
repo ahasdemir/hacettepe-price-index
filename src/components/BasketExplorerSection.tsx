@@ -36,7 +36,7 @@ export function BasketExplorerSection({
   focusedGroupId,
 }: BasketExplorerSectionProps) {
   const [search, setSearch] = useState('');
-  const [filterMode, setFilterMode] = useState<'all' | 'indexed' | 'snapshot'>('all');
+  const [filterMode, setFilterMode] = useState<'all' | 'indexed' | 'supplementary'>('all');
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
     gida: true,
@@ -49,6 +49,8 @@ export function BasketExplorerSection({
     alkol_tutun: true,
     egitim_kampus: false,
   });
+
+  const supplementaryCount = report.totalSeriesCount - report.indexedSeriesCount;
 
   const defaultSelection = useMemo<Selection>(() => {
     if (focusedGroupId) {
@@ -115,7 +117,7 @@ export function BasketExplorerSection({
       .map((g) => {
         const items = g.items.filter((item) => {
           if (filterMode === 'indexed' && !item.inIndex) return false;
-          if (filterMode === 'snapshot' && item.inIndex) return false;
+          if (filterMode === 'supplementary' && item.inIndex) return false;
           if (!q) return true;
           return (
             item.shortName.toLocaleLowerCase('tr-TR').includes(q) ||
@@ -168,19 +170,27 @@ export function BasketExplorerSection({
     selection.kind === 'group' ? selection.group.name : selection.item.shortName;
   const activeSummaryColor = selection.group.color;
 
+  const filterTabs: Array<readonly ['all' | 'indexed' | 'supplementary', string]> = [
+    ['all', `Tümü (${report.totalSeriesCount})`],
+    ['indexed', `Endeks (${report.indexedSeriesCount})`],
+    ...(supplementaryCount > 0
+      ? ([['supplementary', `Ek İzleme (${supplementaryCount})`]] as const)
+      : []),
+  ];
+
   return (
     <section
       id="sepet-gezgini"
-      className="scroll-mt-[112px] border-t border-[#2E2824] pt-10 sm:pt-12 lg:scroll-mt-[84px]"
+      className="scroll-mt-[112px] border-t border-[#352F2C] pt-11 sm:pt-14 lg:scroll-mt-[84px]"
     >
-      <div className="mb-5 sm:mb-6">
+      <div className="mb-5 sm:mb-7">
         <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
           03 · ENFLASYON · SEPETİN KIRILIMI
         </p>
-        <h2 className="font-display mt-1.5 text-[22px] font-medium leading-tight tracking-[-0.025em] text-[#FDF5F1] sm:text-3xl">
+        <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[34px]">
           Sepet Gezgini
         </h2>
-        <p className="mt-1.5 max-w-2xl text-[13.5px] leading-relaxed text-[#CDC6C1] sm:text-[14px]">
+        <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-[#CDC6C1] sm:text-[14.5px]">
           Tüm harcama gruplarını ve kampüs kalemlerini inceleyin. Bir satıra dokunduğunuzda o
           kalemin yakınlaştırılabilir tarihsel grafiği ve kesin gözlem kayıtları açılır.
         </p>
@@ -191,25 +201,19 @@ export function BasketExplorerSection({
         <div
           role="tablist"
           aria-label="Sepet filtresi"
-          className="no-scrollbar inline-flex max-w-full self-start overflow-x-auto rounded-full border border-[#352F2C] bg-[#221D1A] p-1 text-[11.5px] sm:text-[12px]"
+          className="zen-seg no-scrollbar inline-flex max-w-full gap-0.5 self-start overflow-x-auto text-[11.5px] sm:text-[12.5px]"
         >
-          {(
-            [
-              ['all', `Tümü (${report.totalSeriesCount})`],
-              ['indexed', `Endeks (${report.indexedSeriesCount})`],
-              ['snapshot', `2026 Baz (${report.totalSeriesCount - report.indexedSeriesCount})`],
-            ] as const
-          ).map(([id, label]) => (
+          {filterTabs.map(([id, label]) => (
             <button
               key={id}
               type="button"
               role="tab"
               aria-selected={filterMode === id}
               onClick={() => setFilterMode(id)}
-              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 font-medium transition-colors sm:px-3.5 ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 font-semibold transition-colors sm:px-4 ${
                 filterMode === id
-                  ? 'bg-[#FDF5F1] text-[#1D1612]'
-                  : 'text-[#CDC6C1] hover:text-[#FDF5F1]'
+                  ? 'bg-white text-[#1D1612]'
+                  : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
               }`}
             >
               {label}
@@ -226,9 +230,9 @@ export function BasketExplorerSection({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Yurt, EGO, ŞOK, Atatepe ara..."
+            placeholder="Yurt, EGO, ŞOK, Yemekhane ara..."
             aria-label="Sepet içinde kalem ara"
-            className="w-full rounded-full border border-[#352F2C] bg-[#221D1A] py-2 pl-9 pr-4 text-[13px] text-[#FDF5F1] placeholder:text-[#716A66] focus:border-[#B497FF] focus:outline-none"
+            className="w-full rounded-full border border-[#352F2C] bg-white/[0.03] py-2 pl-9 pr-4 text-[13px] text-[#FDF5F1] placeholder:text-[#716A66] focus:border-[#B497FF] focus:outline-none"
           />
         </div>
       </div>
@@ -237,7 +241,7 @@ export function BasketExplorerSection({
       <button
         type="button"
         onClick={() => setMobileSheetOpen(true)}
-        className="mb-3.5 flex w-full items-center justify-between gap-3 rounded-2xl border border-[#7C4FE8]/40 bg-[#221D1A] px-3.5 py-2.5 text-left transition-colors active:bg-[#2A2420] lg:hidden"
+        className="mb-3.5 flex w-full items-center justify-between gap-3 rounded-[16px] border border-[#7C4FE8]/40 bg-[#1D1815] px-3.5 py-2.5 text-left transition-colors active:bg-white/[0.04] lg:hidden"
       >
         <div className="flex min-w-0 items-center gap-2.5">
           <span
@@ -264,13 +268,13 @@ export function BasketExplorerSection({
         {/* Left: Responsive Hierarchical Table */}
         <div className="zen-card overflow-hidden rounded-[18px] lg:col-span-7">
           {/* Mobile Header (< sm) */}
-          <div className="flex items-center justify-between border-b border-[#352F2C] bg-[#27221E] px-3.5 py-2.5 font-mono-code text-[10px] font-medium uppercase tracking-[0.06em] text-[#A19A96] sm:hidden">
+          <div className="zen-panel-bar flex items-center justify-between px-3.5 py-2.5 font-mono-code text-[10px] font-medium uppercase tracking-[0.06em] text-[#A19A96] sm:hidden">
             <span>Grup / Kalem</span>
             <span>Güncel · Yıllık</span>
           </div>
 
           {/* Desktop / Tablet Header (sm+) */}
-          <div className="hidden grid-cols-12 border-b border-[#352F2C] bg-[#27221E] px-4 py-3 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96] sm:grid">
+          <div className="zen-panel-bar hidden grid-cols-12 px-4 py-3 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96] sm:grid">
             <div className="col-span-6">Grup / Kalem</div>
             <div className="col-span-2 text-right">Güncel</div>
             <div className="col-span-2 text-right">Yıllık</div>
@@ -298,7 +302,7 @@ export function BasketExplorerSection({
                   {/* Group Row: Mobile (< sm) */}
                   <div
                     className={`flex items-center justify-between gap-2 px-3 py-3 text-[13px] transition-colors sm:hidden ${
-                      isSelectedGroup ? 'bg-[#7C4FE8]/15' : 'bg-[#25201C]'
+                      isSelectedGroup ? 'bg-[#7C4FE8]/15' : 'bg-[#231E1A]'
                     }`}
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -350,7 +354,7 @@ export function BasketExplorerSection({
                   {/* Group Row: Desktop / Tablet (sm+) */}
                   <div
                     className={`hidden grid-cols-12 items-center px-4 py-3 text-[13px] transition-colors sm:grid ${
-                      isSelectedGroup ? 'bg-[#7C4FE8]/15' : 'bg-[#25201C] hover:bg-[#2C2622]'
+                      isSelectedGroup ? 'bg-[#7C4FE8]/15' : 'bg-[#231E1A] hover:bg-[#29231F]'
                     }`}
                   >
                     <div className="col-span-6 flex items-center gap-2 pr-2">
@@ -408,7 +412,7 @@ export function BasketExplorerSection({
 
                   {/* Child Items */}
                   {isOpen && (
-                    <div className="divide-y divide-[#292320] bg-[#1E1916]">
+                    <div className="divide-y divide-[#292320] bg-[#1A1512]">
                       {items.map((item) => {
                         const isSelectedItem =
                           selection.kind === 'item' && selection.item.id === item.id;
@@ -435,10 +439,10 @@ export function BasketExplorerSection({
                             className={`block w-full text-left transition-colors ${
                               isSelectedItem
                                 ? 'bg-[#7C4FE8]/15 ring-1 ring-inset ring-[#B497FF]/40'
-                                : 'hover:bg-[#27221E] active:bg-[#27221E]'
+                                : 'hover:bg-white/[0.03] active:bg-white/[0.04]'
                             }`}
                           >
-                            {/* Mobile Row Layout (< sm): Zero overflow, generous name space */}
+                            {/* Mobile Row Layout (< sm) */}
                             <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 sm:hidden">
                               <div className="min-w-0 flex-1 pl-2">
                                 <div className="text-[13px] font-medium leading-snug text-[#E7E0DB]">
@@ -447,8 +451,8 @@ export function BasketExplorerSection({
                                 <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#A19A96]">
                                   <span className="truncate">{item.sourceLabel}</span>
                                   {!item.inIndex && (
-                                    <span className="shrink-0 rounded-full border border-[#352F2C] bg-[#27221E] px-1.5 py-0.2 font-mono-code text-[9.5px] text-[#CDC6C1]">
-                                      2026 BAZ
+                                    <span className="shrink-0 rounded-full border border-[#352F2C] bg-white/[0.04] px-1.5 py-0.2 font-mono-code text-[9.5px] text-[#CDC6C1]">
+                                      EK İZLEME
                                     </span>
                                   )}
                                 </div>
@@ -468,7 +472,7 @@ export function BasketExplorerSection({
                                   )}
                                   {longChangeText && (
                                     <span className="text-[10px] text-[#8D8580]">
-                                      · 3Y {longChangeText}
+                                      · {item.threeYearChange !== null ? '3Y' : 'Top.'} {longChangeText}
                                     </span>
                                   )}
                                 </div>
@@ -493,8 +497,8 @@ export function BasketExplorerSection({
                                 <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#A19A96]">
                                   <span>{item.sourceLabel}</span>
                                   {!item.inIndex && (
-                                    <span className="rounded-full border border-[#352F2C] bg-[#27221E] px-1.5 py-0.2 font-mono-code text-[9.5px] text-[#CDC6C1]">
-                                      2026 BAZ
+                                    <span className="rounded-full border border-[#352F2C] bg-white/[0.04] px-1.5 py-0.2 font-mono-code text-[9.5px] text-[#CDC6C1]">
+                                      EK İZLEME
                                     </span>
                                   )}
                                 </div>
@@ -570,7 +574,7 @@ export function BasketExplorerSection({
               if (e.target === e.currentTarget) setMobileSheetOpen(false);
             }}
           >
-            <div className="flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-t-[22px] border-t border-[#3D3632] bg-[#1E1916] shadow-2xl">
+            <div className="flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-t-[22px] border-t border-[#3D3632] bg-[#1D1815] shadow-2xl">
               {/* Sheet Drag Handle & Header */}
               <div className="flex shrink-0 items-center justify-between border-b border-[#2E2824] px-4 py-3">
                 <div className="flex items-center gap-2">
@@ -583,7 +587,7 @@ export function BasketExplorerSection({
                   type="button"
                   onClick={() => setMobileSheetOpen(false)}
                   aria-label="Detay panelini kapat"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#352F2C] bg-[#27221E] text-[#CDC6C1]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#352F2C] bg-white/[0.04] text-[#CDC6C1]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -626,6 +630,8 @@ function GroupInspector({
       ? group.tuik2026NormalizedWeight
       : group.studentBudgetWeight;
   const contrib = report.latestHeadline.groupYoYContrib[group.id] ?? 0;
+  const indexedCount = group.items.filter((i) => i.inIndex).length;
+  const supplementaryCount = group.items.length - indexedCount;
 
   return (
     <div>
@@ -638,11 +644,13 @@ function GroupInspector({
           GRUP {group.code} · {group.tuikGroupName}
         </span>
       </div>
-      <h3 className="font-display mt-1.5 text-xl font-medium text-[#FDF5F1]">{group.name}</h3>
+      <h3 className="font-display mt-1.5 text-xl font-medium tracking-[-0.02em] text-[#FDF5F1]">
+        {group.name}
+      </h3>
       <p className="mt-1.5 text-[13px] leading-relaxed text-[#CDC6C1]">{group.description}</p>
 
       <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
           <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
             Yıllık (Ara 26)
           </span>
@@ -650,7 +658,7 @@ function GroupInspector({
             {formatPct(group.latestYoY, 2)}
           </span>
         </div>
-        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
           <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
             Puan Katkısı
           </span>
@@ -658,7 +666,7 @@ function GroupInspector({
             +{formatNumber(contrib, 2)} p
           </span>
         </div>
-        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
           <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
             Sepet Ağırlığı
           </span>
@@ -666,7 +674,7 @@ function GroupInspector({
             %{formatNumber(weight, 2)}
           </span>
         </div>
-        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
           <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
             3 Yıllık Artış
           </span>
@@ -715,7 +723,7 @@ function GroupInspector({
                         <p className="font-mono-code text-[10.5px] text-[#A19A96]">
                           {formatPeriodFull(pt.period)}
                         </p>
-                        <p className="font-semibold text-[#FDF5F1]">
+                        <p className="font-mono-code font-semibold text-[#FDF5F1]">
                           {formatNumber(pt.value, 1)}
                         </p>
                       </div>
@@ -746,10 +754,15 @@ function GroupInspector({
       </div>
 
       <div className="mt-4 border-t border-[#2E2824] pt-3 text-[12px] text-[#A19A96]">
-        Bu grupta <strong className="text-[#FDF5F1]">{group.items.filter((i) => i.inIndex).length}</strong>{' '}
-        endeks içi seri ve{' '}
-        <strong className="text-[#FDF5F1]">{group.items.filter((i) => !i.inIndex).length}</strong> adet
-        2026 baz kalemi yer alıyor.
+        Bu grupta <strong className="text-[#FDF5F1]">{indexedCount}</strong> endeks içi seri
+        {supplementaryCount > 0 ? (
+          <>
+            {' '}
+            ve <strong className="text-[#FDF5F1]">{supplementaryCount}</strong> adet ek izleme
+            serisi
+          </>
+        ) : null}{' '}
+        yer alıyor.
       </div>
     </div>
   );
@@ -781,13 +794,13 @@ function ItemInspector({
         </span>
       </div>
 
-      <h3 className="font-display mt-2 text-[18px] font-medium leading-snug text-[#FDF5F1]">
+      <h3 className="font-display mt-2 text-[18px] font-medium leading-snug tracking-[-0.02em] text-[#FDF5F1]">
         {item.name}
       </h3>
       <p className="mt-1 font-mono-code text-[11.5px] text-[#A19A96]">{item.sourceLabel}</p>
 
       <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
           <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
             Güncel ({item.unit})
           </span>
@@ -795,7 +808,7 @@ function ItemInspector({
             {isIndexUnit ? formatNumber(item.latestPrice, 1) : formatTRY(item.latestPrice)}
           </span>
         </div>
-        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
           <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
             Yıllık Değişim
           </span>
@@ -803,7 +816,7 @@ function ItemInspector({
             {formatPct(item.yoyChange, 1)}
           </span>
         </div>
-        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
           <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
             Toplam Artış
           </span>
@@ -811,12 +824,12 @@ function ItemInspector({
             {formatPct(item.totalChange, 1)}
           </span>
         </div>
-        <div className="rounded-xl border border-[#352F2C] bg-[#27221E] p-3">
+        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
           <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
             Grup İçi Pay
           </span>
           <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
-            {item.inIndex ? `%${item.intraGroupWeight}` : '2026 Baz'}
+            {item.inIndex ? `%${item.intraGroupWeight}` : 'Ek İzleme'}
           </span>
         </div>
       </div>
@@ -861,7 +874,7 @@ function ItemInspector({
                           <p className="font-mono-code text-[10.5px] text-[#A19A96]">
                             {pt.period.length === 7 ? formatPeriodFull(pt.period) : pt.label}
                           </p>
-                          <p className="font-semibold text-[#B497FF]">
+                          <p className="font-mono-code font-semibold text-[#B497FF]">
                             {isIndexUnit ? formatNumber(pt.value, 2) : formatTRY(pt.value)}
                           </p>
                         </div>
