@@ -293,6 +293,103 @@ function buildItemSeries(
   return { monthlyPrice, monthlyIndex };
 }
 
+type WebTufeMonthlySubgroup = {
+  name: string;
+  weight: number;
+  mom: number;
+  yoy: number;
+  yoy_contrib: number;
+  monthly: Array<{ period: string; mom: number }>;
+};
+
+const WEBTUFE_APPAREL_SUBGROUPS_MONTHLY: WebTufeMonthlySubgroup[] =
+  (webtufeJson as { webtufe_apparel_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[] })
+    .webtufe_apparel_subgroups_monthly_dec_2026 ?? [];
+
+const WEBTUFE_ALCTOB_SUBGROUPS_MONTHLY: WebTufeMonthlySubgroup[] =
+  (webtufeJson as { webtufe_alctob_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[] })
+    .webtufe_alctob_subgroups_monthly_dec_2026 ?? [];
+
+const WEBTUFE_SUBGROUP_SLUGS: Record<string, string> = {
+  'Kadın ve kız çocuk giysileri': 'kadin_kiz_cocuk_giysileri',
+  'Erkek ve erkek çocuk giysileri': 'erkek_erkek_cocuk_giysileri',
+  'Erkek ayakkabıları': 'erkek_ayakkabilari',
+  'Kadın ayakkabıları': 'kadin_ayakkabilari',
+  'Diğer giyim eşyaları': 'diger_giyim_esyalari',
+  Sigaralar: 'sigaralar',
+  'İçkiler ve likörler': 'ickiler_ve_likorler',
+  Biralar: 'biralar',
+  'Şarap, üzümden': 'sarap_uzumden',
+};
+
+function slugifyTr(value: string): string {
+  return value
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ı/g, 'i')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+}
+
+function buildWebTufeSubgroupObservations(subgroup: WebTufeMonthlySubgroup): PriceObservation[] {
+  const monthly = [...(subgroup.monthly ?? [])].sort((a, b) => a.period.localeCompare(b.period));
+  let level = 100;
+  return monthly.map((row, index) => {
+    if (index > 0) {
+      level *= 1 + row.mom / 100;
+    }
+    return {
+      date: `${row.period}-24`,
+      price: Number(level.toFixed(2)),
+      confidence: 'webtufe' as ConfidenceLevel,
+      source: 'webtufe.com',
+      note: `Web TÜFE alt grup aylık %${row.mom.toFixed(2)}`,
+    };
+  });
+}
+
+function makeWebTufeSubgroupItems(config: {
+  subgroups: WebTufeMonthlySubgroup[];
+  groupId: GroupId;
+  idPrefix: string;
+  namePrefix: string;
+  shortNamePrefix: string;
+  sourceLabel: string;
+}): TrackedItem[] {
+  return config.subgroups
+    .filter((s) => s && typeof s.name === 'string' && Array.isArray(s.monthly) && s.monthly.length >= 2)
+    .map((subgroup) => {
+      const slug = WEBTUFE_SUBGROUP_SLUGS[subgroup.name] ?? slugifyTr(subgroup.name);
+      const observations = buildWebTufeSubgroupObservations(subgroup);
+      const latestMomentum = subgroup.monthly[subgroup.monthly.length - 1]?.mom;
+      return makeItem({
+        id: `${config.idPrefix}${slug}`,
+        groupId: config.groupId,
+        name: `${config.namePrefix} · ${subgroup.name}`,
+        shortName: `${config.shortNamePrefix} — ${subgroup.name}`,
+        unit: 'Endeks (Ara 2025=100)',
+        sourceLabel: config.sourceLabel,
+        dataOrigin: 'webtufe',
+        intraGroupWeight: 0,
+        inIndex: false,
+        seriesMode: 'step',
+        confidence: 'webtufe',
+        observations: observations.map((obs, idx) =>
+          idx === observations.length - 1 && typeof latestMomentum === 'number'
+            ? {
+                ...obs,
+                note: `${obs.note} · Yıllık %${subgroup.yoy.toFixed(2)} · Ağırlık %${subgroup.weight.toFixed(2)}`,
+              }
+            : obs
+        ),
+      });
+    });
+}
+
 function makeItem(config: {
   id: string;
   groupId: GroupId;
@@ -1138,6 +1235,56 @@ function buildAllItems(): TrackedItem[] {
       inIndex: true,
       seriesMode: 'step',
     }),
+    fromRaw('hacettepe_atletik_ve_otopark', 'hu_atletik_havuz_6ay', {
+      groupId: 'spor_kultur',
+      shortName: 'Hacettepe Atletik — Havuz 6 Aylık (Öğrenci)',
+      unit: '₺/6ay',
+      sourceLabel: 'HacettepeAtletik Resmî Tarife (Öğrenci)',
+      dataOrigin: 'hacettepe',
+      intraGroupWeight: 0,
+      inIndex: false,
+      seriesMode: 'step',
+    }),
+    fromRaw('hacettepe_atletik_ve_otopark', 'hu_atletik_fitness_3ay', {
+      groupId: 'spor_kultur',
+      shortName: 'Hacettepe Atletik — Fitness 3 Aylık (Öğrenci)',
+      unit: '₺/3ay',
+      sourceLabel: 'HacettepeAtletik Resmî Tarife (Öğrenci)',
+      dataOrigin: 'hacettepe',
+      intraGroupWeight: 0,
+      inIndex: false,
+      seriesMode: 'step',
+    }),
+    fromRaw('hacettepe_atletik_ve_otopark', 'hu_atletik_fitness_6ay', {
+      groupId: 'spor_kultur',
+      shortName: 'Hacettepe Atletik — Fitness 6 Aylık (Öğrenci)',
+      unit: '₺/6ay',
+      sourceLabel: 'HacettepeAtletik Resmî Tarife (Öğrenci)',
+      dataOrigin: 'hacettepe',
+      intraGroupWeight: 0,
+      inIndex: false,
+      seriesMode: 'step',
+    }),
+    fromRaw('hacettepe_atletik_ve_otopark', 'hu_atletik_personel_12ay_havuz', {
+      groupId: 'spor_kultur',
+      shortName: 'Hacettepe Atletik — Personel/Emekli Havuz 12 Aylık',
+      unit: '₺/yıl',
+      sourceLabel: 'HacettepeAtletik Resmî Tarife (Personel/Emekli)',
+      dataOrigin: 'hacettepe',
+      intraGroupWeight: 0,
+      inIndex: false,
+      seriesMode: 'step',
+    }),
+    fromRaw('hacettepe_atletik_ve_otopark', 'hu_atletik_mezun_12ay_havuz', {
+      groupId: 'spor_kultur',
+      shortName: 'Hacettepe Atletik — Mezun Havuz 12 Aylık',
+      unit: '₺/yıl',
+      sourceLabel: 'HacettepeAtletik Resmî Tarife (Mezun)',
+      dataOrigin: 'hacettepe',
+      intraGroupWeight: 0,
+      inIndex: false,
+      seriesMode: 'step',
+    }),
     fromRaw('hacettepe_diger_resmi_ucretler', 'hu_kutuphane_gecikme', {
       groupId: 'spor_kultur',
       shortName: 'Kütüphane Günlük Kitap Gecikme Bedeli (Öğrenci)',
@@ -1192,9 +1339,69 @@ function buildAllItems(): TrackedItem[] {
       inIndex: false,
       seriesMode: 'snapshot_only',
     }),
+    fromRaw('osym_sinav_ucretleri', 'osym_kpss_lisans_gygk', {
+      groupId: 'egitim_kampus',
+      shortName: 'ÖSYM KPSS Lisans — GYGK Oturumu',
+      unit: '₺/oturum',
+      sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
+      dataOrigin: 'ankara_resmi',
+      intraGroupWeight: 0,
+      inIndex: false,
+      seriesMode: 'step',
+    }),
+    fromRaw('osym_sinav_ucretleri', 'osym_kpss_lisans_alan', {
+      groupId: 'egitim_kampus',
+      shortName: 'ÖSYM KPSS Lisans — Alan Bilgisi (Her Oturum)',
+      unit: '₺/oturum',
+      sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
+      dataOrigin: 'ankara_resmi',
+      intraGroupWeight: 0,
+      inIndex: false,
+      seriesMode: 'step',
+    }),
+    fromRaw('osym_sinav_ucretleri', 'osym_kpss_onlisans', {
+      groupId: 'egitim_kampus',
+      shortName: 'ÖSYM KPSS Ön Lisans Oturumu',
+      unit: '₺/oturum',
+      sourceLabel: 'ÖSYM Başvuru Kılavuzları (2024–2026)',
+      dataOrigin: 'ankara_resmi',
+      intraGroupWeight: 0,
+      inIndex: false,
+      seriesMode: 'step',
+    }),
+    fromRaw('osym_sinav_ucretleri', 'osym_ales', {
+      groupId: 'egitim_kampus',
+      shortName: 'ÖSYM ALES/1 Sınav Ücreti',
+      unit: '₺/sınav',
+      sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
+      dataOrigin: 'ankara_resmi',
+      intraGroupWeight: 0,
+      inIndex: false,
+      seriesMode: 'step',
+    }),
+    fromRaw('osym_sinav_ucretleri', 'osym_yds', {
+      groupId: 'egitim_kampus',
+      shortName: 'ÖSYM YDS/1 Sınav Ücreti',
+      unit: '₺/sınav',
+      sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
+      dataOrigin: 'ankara_resmi',
+      intraGroupWeight: 0,
+      inIndex: false,
+      seriesMode: 'step',
+    }),
+    fromRaw('osym_sinav_ucretleri', 'osym_yks_oturum', {
+      groupId: 'egitim_kampus',
+      shortName: 'ÖSYM YKS Oturum Ücreti (TYT/AYT/YDT)',
+      unit: '₺/oturum',
+      sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
+      dataOrigin: 'ankara_resmi',
+      intraGroupWeight: 0,
+      inIndex: false,
+      seriesMode: 'step',
+    }),
 
     // =========================================================================
-    // 05 · GİYİM VE AYAKKABI (Doğrudan Web TÜFE geçmiş serisi)
+    // 05 · GİYİM VE AYAKKABI (Doğrudan Web TÜFE geçmiş serisi + 5 aylık alt grup)
     // =========================================================================
     makeItem({
       id: 'webtufe_giyim_ayakkabi',
@@ -1218,6 +1425,14 @@ function buildAllItems(): TrackedItem[] {
             ? `Web TÜFE Giyim Aylık %${row.apparel_wt_mom?.toFixed(2)} · Yıllık %${row.apparel_wt_yoy.toFixed(2)}`
             : `Web TÜFE Giyim Aylık %${row.apparel_wt_mom?.toFixed(2)}`,
       })),
+    }),
+    ...makeWebTufeSubgroupItems({
+      subgroups: WEBTUFE_APPAREL_SUBGROUPS_MONTHLY,
+      groupId: 'giyim',
+      idPrefix: 'webtufe_giyim_',
+      namePrefix: 'Web TÜFE Giyim Alt Grubu',
+      shortNamePrefix: 'Web TÜFE Giyim',
+      sourceLabel: 'webtufe.com (TÜİK Giyim Alt Grupları, aylık)',
     }),
 
     // =========================================================================
@@ -1353,6 +1568,14 @@ function buildAllItems(): TrackedItem[] {
             : `Web TÜFE Alkol-Tütün Aylık %${row.alctob_wt_mom?.toFixed(2)}`,
       })),
     }),
+    ...makeWebTufeSubgroupItems({
+      subgroups: WEBTUFE_ALCTOB_SUBGROUPS_MONTHLY,
+      groupId: 'alkol_tutun',
+      idPrefix: 'webtufe_alkol_',
+      namePrefix: 'Web TÜFE Alkol-Tütün Alt Grubu',
+      shortNamePrefix: 'Web TÜFE Alkol',
+      sourceLabel: 'webtufe.com (TÜİK Alkol-Tütün Alt Grupları, aylık)',
+    }),
   ];
 }
 
@@ -1423,7 +1646,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Giyim ve ayakkabı',
     color: '#38BDF8',
     description:
-      'Kampüste giyim mağazası bulunmadığından doğrudan webtufe.com Giyim ve Ayakkabı serisi (Şub 2025 – Ara 2026) ve TÜİK 2023–2024 resmi geri zinciri kullanılır.',
+      'Kampüste giyim mağazası bulunmadığından doğrudan webtufe.com Giyim ve Ayakkabı serisi (Şub 2025 – Ara 2026), TÜİK 2023–2024 resmi geri zinciri ve 5 giyim alt grubunun aylık Web TÜFE endeksleri kullanılır.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.giyim_ayakkabi, // 7.90
     studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.giyim, // 10.29 (Cengiz & Saruç, 2023)
   },
@@ -1435,7 +1658,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Eğlence, dinlence, spor ve kültür',
     color: '#E879F9',
     description:
-      'Hacettepe Atletik (Beytepe Olimpik Yüzme Havuzu ve Fitness Merkezi öğrenci paketleri) ve kütüphane kullanım tarifeleri.',
+      'Hacettepe Atletik (Beytepe Olimpik Yüzme Havuzu ve Fitness Merkezi öğrenci, personel/emekli ve mezun paketleri, günübirlik kullanım) ve kütüphane kullanım tarifeleri.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.eglence_spor_kultur, // 4.34
     studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.spor_kultur, // 2.52 (Cengiz & Saruç, 2023)
   },
@@ -1459,7 +1682,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Alkollü içecekler ve tütün',
     color: '#FB923C',
     description:
-      'Philip Morris / JTI / BAT sigara, 50 cl Efes Pilsen & Tuborg Gold bira ve 70 cl Yeni Rakı resmi ÖTV zam tarihçeleri ile Web TÜFE Alkol-Tütün serisi.',
+      'Philip Morris / JTI / BAT sigara, 50 cl Efes Pilsen & Tuborg Gold bira ve 70 cl Yeni Rakı resmi ÖTV zam tarihçeleri; Web TÜFE Alkol-Tütün serisi ve 4 alkol-tütün alt grubunun aylık endeksleri.',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.alkol_tutun, // 2.75
     studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.alkol_tutun, // 6.01 (Cengiz & Saruç, 2023)
   },
@@ -1471,7 +1694,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Eğitim hizmetleri',
     color: '#A19A96',
     description:
-      'Resmî Gazete 2022–2026 devlet üniversitesi katkı payı kararları, Hacettepe Sosyal Bilimler Enstitüsü 2023–2026 tezsiz yüksek lisans kredi/paket tarifeleri ve HÜ-TÖMER.',
+      'Resmî Gazete 2022–2026 devlet üniversitesi katkı payı kararları, Hacettepe Sosyal Bilimler Enstitüsü 2023–2026 tezsiz yüksek lisans kredi/paket tarifeleri, HÜ-TÖMER ve ÖSYM KPSS, ALES, YDS, YKS resmî sınav ücretleri (2023–2026 kılavuzları).',
     tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.egitim, // 2.02
     studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.egitim_kampus, // 5.01 (Cengiz & Saruç, 2023)
   },

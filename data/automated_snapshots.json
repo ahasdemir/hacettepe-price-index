@@ -3,7 +3,7 @@
   "project": "hacettepe-price-index",
   "description": "Automated scheduled web price & tariff snapshots collected via GitHub Actions.",
   "max_runs": 365,
-  "last_updated_utc": "2026-12-20T12:34:31.730Z",
+  "last_updated_utc": "2026-12-20T15:42:12.491Z",
   "runs": [
     {
       "date": "2026-12-19",
@@ -696,9 +696,9 @@
     },
     {
       "date": "2026-12-20",
-      "timestamp_utc": "2026-12-20T12:34:31.730Z",
+      "timestamp_utc": "2026-12-20T15:42:12.491Z",
       "summary": {
-        "ok": 6,
+        "ok": 7,
         "partial": 0,
         "blocked": 0,
         "error": 0
@@ -706,7 +706,7 @@
       "sources": {
         "webtufe": {
           "status": "ok",
-          "duration_ms": 1871,
+          "duration_ms": 891,
           "data": {
             "urls_checked": [
               "https://www.webtufe.com/",
@@ -1131,12 +1131,567 @@
                 "yoy_contrib": 0.12
               }
             ],
+            "subgroup_monthly_series": {
+              "apparel": [
+                {
+                  "name": "Kadın ve kız çocuk giysileri",
+                  "weight": 3.32,
+                  "mom": -2.59,
+                  "yoy": 18.81,
+                  "yoy_contrib": 0.63,
+                  "monthly": [
+                    {
+                      "period": "2025-12",
+                      "mom": 0.33
+                    },
+                    {
+                      "period": "2026-01",
+                      "mom": 2.19
+                    },
+                    {
+                      "period": "2026-02",
+                      "mom": -5.33
+                    },
+                    {
+                      "period": "2026-03",
+                      "mom": -2.51
+                    },
+                    {
+                      "period": "2026-04",
+                      "mom": 5.03
+                    },
+                    {
+                      "period": "2026-05",
+                      "mom": 6.81
+                    },
+                    {
+                      "period": "2026-06",
+                      "mom": 0.99
+                    },
+                    {
+                      "period": "2026-07",
+                      "mom": -5.9
+                    },
+                    {
+                      "period": "2026-08",
+                      "mom": -0.26
+                    },
+                    {
+                      "period": "2026-09",
+                      "mom": 6.46
+                    },
+                    {
+                      "period": "2026-10",
+                      "mom": 12.66
+                    },
+                    {
+                      "period": "2026-11",
+                      "mom": 1.42
+                    },
+                    {
+                      "period": "2026-12",
+                      "mom": -2.59
+                    }
+                  ]
+                },
+                {
+                  "name": "Erkek ve erkek çocuk giysileri",
+                  "weight": 3.11,
+                  "mom": -3.04,
+                  "yoy": 24.59,
+                  "yoy_contrib": 0.77,
+                  "monthly": [
+                    {
+                      "period": "2025-12",
+                      "mom": 1.24
+                    },
+                    {
+                      "period": "2026-01",
+                      "mom": 2.72
+                    },
+                    {
+                      "period": "2026-02",
+                      "mom": -6.39
+                    },
+                    {
+                      "period": "2026-03",
+                      "mom": -1.63
+                    },
+                    {
+                      "period": "2026-04",
+                      "mom": 6.75
+                    },
+                    {
+                      "period": "2026-05",
+                      "mom": 9.6
+                    },
+                    {
+                      "period": "2026-06",
+                      "mom": 1.92
+                    },
+                    {
+                      "period": "2026-07",
+                      "mom": -4.05
+                    },
+                    {
+                      "period": "2026-08",
+                      "mom": 0.22
+                    },
+                    {
+                      "period": "2026-09",
+                      "mom": 2.28
+                    },
+                    {
+                      "period": "2026-10",
+                      "mom": 14.8
+                    },
+                    {
+                      "period": "2026-11",
+                      "mom": 0.91
+                    },
+                    {
+                      "period": "2026-12",
+                      "mom": -3.04
+                    }
+                  ]
+                },
+                {
+                  "name": "Erkek ayakkabıları",
+                  "weight": 0.55,
+                  "mom": -2.9,
+                  "yoy": 5.54,
+                  "yoy_contrib": 0.03,
+                  "monthly": [
+                    {
+                      "period": "2025-12",
+                      "mom": -0.26
+                    },
+                    {
+                      "period": "2026-01",
+                      "mom": 2.13
+                    },
+                    {
+                      "period": "2026-02",
+                      "mom": -8.73
+                    },
+                    {
+                      "period": "2026-03",
+                      "mom": -4.01
+                    },
+                    {
+                      "period": "2026-04",
+                      "mom": 2.43
+                    },
+                    {
+                      "period": "2026-05",
+                      "mom": 2.15
+                    },
+                    {
+                      "period": "2026-06",
+                      "mom": 2.53
+                    },
+                    {
+                      "period": "2026-07",
+                      "mom": -0.17
+                    },
+                    {
+                      "period": "2026-08",
+                      "mom": 0.89
+                    },
+                    {
+                      "period": "2026-09",
+                      "mom": 3.11
+                    },
+                    {
+                      "period": "2026-10",
+                      "mom": 8.89
+                    },
+                    {
+                      "period": "2026-11",
+                      "mom": 0.17
+                    },
+                    {
+                      "period": "2026-12",
+                      "mom": -2.9
+                    }
+                  ]
+                },
+                {
+                  "name": "Kadın ayakkabıları",
+                  "weight": 0.38,
+                  "mom": -0.88,
+                  "yoy": 0.34,
+                  "yoy_contrib": 0,
+                  "monthly": [
+                    {
+                      "period": "2025-12",
+                      "mom": -1.29
+                    },
+                    {
+                      "period": "2026-01",
+                      "mom": 1.53
+                    },
+                    {
+                      "period": "2026-02",
+                      "mom": -7.32
+                    },
+                    {
+                      "period": "2026-03",
+                      "mom": -3.58
+                    },
+                    {
+                      "period": "2026-04",
+                      "mom": 2.16
+                    },
+                    {
+                      "period": "2026-05",
+                      "mom": 1.74
+                    },
+                    {
+                      "period": "2026-06",
+                      "mom": 2.37
+                    },
+                    {
+                      "period": "2026-07",
+                      "mom": -2.19
+                    },
+                    {
+                      "period": "2026-08",
+                      "mom": -1.05
+                    },
+                    {
+                      "period": "2026-09",
+                      "mom": 1.15
+                    },
+                    {
+                      "period": "2026-10",
+                      "mom": 8.02
+                    },
+                    {
+                      "period": "2026-11",
+                      "mom": -0.83
+                    },
+                    {
+                      "period": "2026-12",
+                      "mom": -0.88
+                    }
+                  ]
+                },
+                {
+                  "name": "Diğer giyim eşyaları",
+                  "weight": 0.27,
+                  "mom": 0.19,
+                  "yoy": -6.37,
+                  "yoy_contrib": -0.02,
+                  "monthly": [
+                    {
+                      "period": "2025-12",
+                      "mom": 3.82
+                    },
+                    {
+                      "period": "2026-01",
+                      "mom": 0.21
+                    },
+                    {
+                      "period": "2026-02",
+                      "mom": -6.52
+                    },
+                    {
+                      "period": "2026-03",
+                      "mom": -0.39
+                    },
+                    {
+                      "period": "2026-04",
+                      "mom": 0.31
+                    },
+                    {
+                      "period": "2026-05",
+                      "mom": -0.65
+                    },
+                    {
+                      "period": "2026-06",
+                      "mom": 2.59
+                    },
+                    {
+                      "period": "2026-07",
+                      "mom": -1.65
+                    },
+                    {
+                      "period": "2026-08",
+                      "mom": 0.02
+                    },
+                    {
+                      "period": "2026-09",
+                      "mom": 2.69
+                    },
+                    {
+                      "period": "2026-10",
+                      "mom": -0.19
+                    },
+                    {
+                      "period": "2026-11",
+                      "mom": -2.84
+                    },
+                    {
+                      "period": "2026-12",
+                      "mom": 0.19
+                    }
+                  ]
+                }
+              ],
+              "alctob": [
+                {
+                  "name": "Sigaralar",
+                  "weight": 2.25,
+                  "mom": 1.99,
+                  "yoy": 27.71,
+                  "yoy_contrib": 0.62,
+                  "monthly": [
+                    {
+                      "period": "2025-12",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-01",
+                      "mom": 0.16
+                    },
+                    {
+                      "period": "2026-02",
+                      "mom": 2.87
+                    },
+                    {
+                      "period": "2026-03",
+                      "mom": 6.78
+                    },
+                    {
+                      "period": "2026-04",
+                      "mom": 0.09
+                    },
+                    {
+                      "period": "2026-05",
+                      "mom": 0.01
+                    },
+                    {
+                      "period": "2026-06",
+                      "mom": 4.05
+                    },
+                    {
+                      "period": "2026-07",
+                      "mom": 0.71
+                    },
+                    {
+                      "period": "2026-08",
+                      "mom": 7.07
+                    },
+                    {
+                      "period": "2026-09",
+                      "mom": 1.32
+                    },
+                    {
+                      "period": "2026-10",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-11",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-12",
+                      "mom": 1.99
+                    }
+                  ]
+                },
+                {
+                  "name": "İçkiler ve likörler",
+                  "weight": 0.29,
+                  "mom": 0,
+                  "yoy": 22.9,
+                  "yoy_contrib": 0.07,
+                  "monthly": [
+                    {
+                      "period": "2025-12",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-01",
+                      "mom": 3.33
+                    },
+                    {
+                      "period": "2026-02",
+                      "mom": 1.46
+                    },
+                    {
+                      "period": "2026-03",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-04",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-05",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-06",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-07",
+                      "mom": 12.64
+                    },
+                    {
+                      "period": "2026-08",
+                      "mom": 4.07
+                    },
+                    {
+                      "period": "2026-09",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-10",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-11",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-12",
+                      "mom": 0
+                    }
+                  ]
+                },
+                {
+                  "name": "Biralar",
+                  "weight": 0.28,
+                  "mom": 4.88,
+                  "yoy": 39.12,
+                  "yoy_contrib": 0.11,
+                  "monthly": [
+                    {
+                      "period": "2025-12",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-01",
+                      "mom": 15.48
+                    },
+                    {
+                      "period": "2026-02",
+                      "mom": 0.58
+                    },
+                    {
+                      "period": "2026-03",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-04",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-05",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-06",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-07",
+                      "mom": 10.65
+                    },
+                    {
+                      "period": "2026-08",
+                      "mom": 3.21
+                    },
+                    {
+                      "period": "2026-09",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-10",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-11",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-12",
+                      "mom": 4.88
+                    }
+                  ]
+                },
+                {
+                  "name": "Şarap, üzümden",
+                  "weight": 0.05,
+                  "mom": 0,
+                  "yoy": 4.96,
+                  "yoy_contrib": 0,
+                  "monthly": [
+                    {
+                      "period": "2025-12",
+                      "mom": -0.16
+                    },
+                    {
+                      "period": "2026-01",
+                      "mom": 0.52
+                    },
+                    {
+                      "period": "2026-02",
+                      "mom": 0.68
+                    },
+                    {
+                      "period": "2026-03",
+                      "mom": 1.1
+                    },
+                    {
+                      "period": "2026-04",
+                      "mom": 0.84
+                    },
+                    {
+                      "period": "2026-05",
+                      "mom": 0.66
+                    },
+                    {
+                      "period": "2026-06",
+                      "mom": 0.11
+                    },
+                    {
+                      "period": "2026-07",
+                      "mom": 0.36
+                    },
+                    {
+                      "period": "2026-08",
+                      "mom": 0.58
+                    },
+                    {
+                      "period": "2026-09",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-10",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-11",
+                      "mom": 0
+                    },
+                    {
+                      "period": "2026-12",
+                      "mom": 0
+                    }
+                  ]
+                }
+              ]
+            },
             "note": null
           }
         },
         "cati_acik_bufe": {
           "status": "ok",
-          "duration_ms": 629,
+          "duration_ms": 257,
           "data": {
             "url": "https://www.caticafe.com/hacettepe/",
             "http_status": 200,
@@ -1152,7 +1707,7 @@
         },
         "atatepe_cafe": {
           "status": "ok",
-          "duration_ms": 1336,
+          "duration_ms": 705,
           "data": {
             "url": "https://qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
             "http_status": 200,
@@ -1572,7 +2127,7 @@
         },
         "hacettepe_sksdb": {
           "status": "ok",
-          "duration_ms": 1375,
+          "duration_ms": 1053,
           "data": {
             "pages": {
               "barinma_ucretleri": {
@@ -1630,6 +2185,422 @@
                 "academic_years_found": [],
                 "dates_found": [],
                 "pdf_links": []
+              },
+              "atletik_ucretleri": {
+                "url": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri",
+                "http_status": 200,
+                "title": "Hacettepe Atletik",
+                "last_modified": null,
+                "etag": null,
+                "academic_years_found": [],
+                "dates_found": [],
+                "pdf_links": [],
+                "tariff_tables": [
+                  {
+                    "key": "ogrenci_bireysel",
+                    "group": "HÜ Öğrenci",
+                    "membership": "Bireysel",
+                    "headers": [
+                      "3 Ay",
+                      "6 Ay",
+                      "12 Ay"
+                    ],
+                    "rows": [
+                      {
+                        "label": "Havuz",
+                        "prices": [
+                          2750,
+                          4150,
+                          7700
+                        ]
+                      },
+                      {
+                        "label": "Fitness",
+                        "prices": [
+                          3100,
+                          4650,
+                          8700
+                        ]
+                      },
+                      {
+                        "label": "Havuz+Fitness",
+                        "prices": [
+                          4700,
+                          7050,
+                          13100
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "ogrenci_aile",
+                    "group": "HÜ Öğrenci",
+                    "membership": "Aile",
+                    "headers": [
+                      "3 Ay",
+                      "6 Ay",
+                      "12 Ay"
+                    ],
+                    "rows": [
+                      {
+                        "label": "Havuz",
+                        "prices": [
+                          17600,
+                          26400,
+                          49300
+                        ]
+                      },
+                      {
+                        "label": "Fitness",
+                        "prices": [
+                          13300,
+                          19900,
+                          37200
+                        ]
+                      },
+                      {
+                        "label": "Havuz+Fitness",
+                        "prices": [
+                          24700,
+                          37050,
+                          69200
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "personel_emekli_bireysel",
+                    "group": "HÜ Personel ve Emekli",
+                    "membership": "Bireysel",
+                    "headers": [
+                      "3 Ay",
+                      "6 Ay",
+                      "12 Ay"
+                    ],
+                    "rows": [
+                      {
+                        "label": "Havuz",
+                        "prices": [
+                          7150,
+                          10750,
+                          20000
+                        ]
+                      },
+                      {
+                        "label": "Fitness",
+                        "prices": [
+                          5450,
+                          8200,
+                          15250
+                        ]
+                      },
+                      {
+                        "label": "Havuz+Fitness",
+                        "prices": [
+                          10100,
+                          15150,
+                          28200
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "personel_emekli_aile",
+                    "group": "HÜ Personel ve Emekli",
+                    "membership": "Aile",
+                    "headers": [
+                      "3 Ay",
+                      "6 Ay",
+                      "12 Ay"
+                    ],
+                    "rows": [
+                      {
+                        "label": "Havuz",
+                        "prices": [
+                          10750,
+                          16150,
+                          30000
+                        ]
+                      },
+                      {
+                        "label": "Fitness",
+                        "prices": [
+                          8200,
+                          12300,
+                          22900
+                        ]
+                      },
+                      {
+                        "label": "Havuz+Fitness",
+                        "prices": [
+                          15150,
+                          22750,
+                          42300
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "mezun_bireysel",
+                    "group": "HÜ Mezun",
+                    "membership": "Bireysel",
+                    "headers": [
+                      "3 Ay",
+                      "6 Ay",
+                      "12 Ay"
+                    ],
+                    "rows": [
+                      {
+                        "label": "Havuz",
+                        "prices": [
+                          11000,
+                          16500,
+                          30800
+                        ]
+                      },
+                      {
+                        "label": "Fitness",
+                        "prices": [
+                          8300,
+                          12450,
+                          23250
+                        ]
+                      },
+                      {
+                        "label": "Havuz+Fitness",
+                        "prices": [
+                          15450,
+                          23150,
+                          43250
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "mezun_aile",
+                    "group": "HÜ Mezun",
+                    "membership": "Aile",
+                    "headers": [
+                      "3 Ay",
+                      "6 Ay",
+                      "12 Ay"
+                    ],
+                    "rows": [
+                      {
+                        "label": "Havuz",
+                        "prices": [
+                          17600,
+                          26400,
+                          49300
+                        ]
+                      },
+                      {
+                        "label": "Fitness",
+                        "prices": [
+                          13300,
+                          19900,
+                          37200
+                        ]
+                      },
+                      {
+                        "label": "Havuz+Fitness",
+                        "prices": [
+                          24700,
+                          37050,
+                          69200
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "kamu_paydas_bireysel",
+                    "group": "Kamu ve Paydaş Kurumlar",
+                    "membership": "Bireysel",
+                    "headers": [
+                      "3 Ay",
+                      "6 Ay",
+                      "12 Ay"
+                    ],
+                    "rows": [
+                      {
+                        "label": "Havuz",
+                        "prices": [
+                          14850,
+                          22300,
+                          41600
+                        ]
+                      },
+                      {
+                        "label": "Fitness",
+                        "prices": [
+                          null,
+                          null,
+                          null
+                        ]
+                      },
+                      {
+                        "label": "Havuz+Fitness",
+                        "prices": [
+                          null,
+                          null,
+                          null
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "kamu_paydas_aile",
+                    "group": "Kamu ve Paydaş Kurumlar",
+                    "membership": "Aile",
+                    "headers": [
+                      "3 Ay",
+                      "6 Ay",
+                      "12 Ay"
+                    ],
+                    "rows": [
+                      {
+                        "label": "Havuz",
+                        "prices": [
+                          23750,
+                          35700,
+                          66550
+                        ]
+                      },
+                      {
+                        "label": "Fitness",
+                        "prices": [
+                          null,
+                          null,
+                          null
+                        ]
+                      },
+                      {
+                        "label": "Havuz+Fitness",
+                        "prices": [
+                          null,
+                          null,
+                          null
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "referans_bireysel",
+                    "group": "Referans",
+                    "membership": "Bireysel",
+                    "headers": [
+                      "3 Ay",
+                      "6 Ay",
+                      "12 Ay"
+                    ],
+                    "rows": [
+                      {
+                        "label": "Havuz",
+                        "prices": [
+                          20350,
+                          30550,
+                          57000
+                        ]
+                      },
+                      {
+                        "label": "Fitness",
+                        "prices": [
+                          null,
+                          null,
+                          null
+                        ]
+                      },
+                      {
+                        "label": "Havuz+Fitness",
+                        "prices": [
+                          null,
+                          null,
+                          null
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "referans_aile",
+                    "group": "Referans",
+                    "membership": "Aile",
+                    "headers": [
+                      "3 Ay",
+                      "6 Ay",
+                      "12 Ay"
+                    ],
+                    "rows": [
+                      {
+                        "label": "Havuz",
+                        "prices": [
+                          34600,
+                          51950,
+                          96900
+                        ]
+                      },
+                      {
+                        "label": "Fitness",
+                        "prices": [
+                          null,
+                          null,
+                          null
+                        ]
+                      },
+                      {
+                        "label": "Havuz+Fitness",
+                        "prices": [
+                          null,
+                          null,
+                          null
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "key": "gunubirlik",
+                    "group": "Günübirlik Kullanım",
+                    "membership": null,
+                    "headers": [
+                      "HÜ Öğrenci",
+                      "HÜ Personel ve Emekli",
+                      "HÜ Mezun",
+                      "Kamu ve Paydaş Kurumlar",
+                      "Referans"
+                    ],
+                    "rows": [
+                      {
+                        "label": "Havuz",
+                        "prices": [
+                          400,
+                          550,
+                          800,
+                          800,
+                          950
+                        ]
+                      },
+                      {
+                        "label": "Fitness",
+                        "prices": [
+                          400,
+                          550,
+                          800,
+                          null,
+                          null
+                        ]
+                      },
+                      {
+                        "label": "Havuz+Fitness",
+                        "prices": [
+                          650,
+                          900,
+                          1300,
+                          null,
+                          null
+                        ]
+                      }
+                    ]
+                  }
+                ]
               }
             },
             "pdf_metadata": [
@@ -1668,9 +2639,397 @@
             ]
           }
         },
+        "osym_fees": {
+          "status": "ok",
+          "duration_ms": 2359,
+          "data": {
+            "urls_checked": [
+              "https://dokuman.osym.gov.tr/pdfdokuman/2023/KPSS/b-kilavuz16052023.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2024/KPSS/bkilavuz_26062024.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2025/KPSS/LISANS/kilavuz_d26062025.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2026/KPSS/LISANS/kilavuz_Ld01072026.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2024/KPSS/ONL/kilavuz_old13062024.pdf",
+              "https://dokuman.osym.gov.tr/web/2026/8/basvuru-kilavuzu-fqs59p-13083438.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2023/ALES-1/kilavuz03032023.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2024/ALES-1/kilavuz_df01032024.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2025/ALES-1/kilavuz_alsd19022025.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2026/ALES-1/kilavuz_b25032026.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2023/YDS-1/bkilavuz08032023.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2024/YDS-1/kilavuz-ydd07022024.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2025/YDS-1/kilavuz_yd1d22012025.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2026/YDS-1/kilavuz_yd1d18022026.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2023/YKS/kilavuz_30032023.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2024/YKS/kilavuz_d23052024.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2025/YKS/kilavuz11062025.pdf",
+              "https://dokuman.osym.gov.tr/pdfdokuman/2026/YKS/basvuru_kilavuz06022026.pdf"
+            ],
+            "guides_checked": 18,
+            "guides_reachable": 18,
+            "guides": [
+              {
+                "key": "kpss2023",
+                "title": "2023-KPSS Lisans Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2023/KPSS/b-kilavuz16052023.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "kpss2024",
+                "title": "2024-KPSS Lisans Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2024/KPSS/bkilavuz_26062024.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "kpss2025",
+                "title": "2025-KPSS Lisans Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2025/KPSS/LISANS/kilavuz_d26062025.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "kpss2026",
+                "title": "2026-KPSS Lisans Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2026/KPSS/LISANS/kilavuz_Ld01072026.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "kpss_on2024",
+                "title": "2024-KPSS Ön Lisans Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2024/KPSS/ONL/kilavuz_old13062024.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "kpss_on2026",
+                "title": "2026-KPSS Ön Lisans Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/web/2026/8/basvuru-kilavuzu-fqs59p-13083438.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "ales2023",
+                "title": "2023-ALES/1 Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2023/ALES-1/kilavuz03032023.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "ales2024",
+                "title": "2024-ALES/1 Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2024/ALES-1/kilavuz_df01032024.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "ales2025",
+                "title": "2025-ALES/1 Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2025/ALES-1/kilavuz_alsd19022025.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "ales2026",
+                "title": "2026-ALES/1 Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2026/ALES-1/kilavuz_b25032026.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "yds2023",
+                "title": "2023-YDS/1 Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2023/YDS-1/bkilavuz08032023.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "yds2024",
+                "title": "2024-YDS/1 Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2024/YDS-1/kilavuz-ydd07022024.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "yds2025",
+                "title": "2025-YDS/1 Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2025/YDS-1/kilavuz_yd1d22012025.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "yds2026",
+                "title": "2026-YDS/1 Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2026/YDS-1/kilavuz_yd1d18022026.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "yks2023",
+                "title": "2023-YKS Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2023/YKS/kilavuz_30032023.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "yks2024",
+                "title": "2024-YKS Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2024/YKS/kilavuz_d23052024.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "yks2025",
+                "title": "2025-YKS Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2025/YKS/kilavuz11062025.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              },
+              {
+                "key": "yks2026",
+                "title": "2026-YKS Başvuru Kılavuzu",
+                "url": "https://dokuman.osym.gov.tr/pdfdokuman/2026/YKS/basvuru_kilavuz06022026.pdf",
+                "http_status": 200,
+                "content_type": "text/html",
+                "content_length": 2713,
+                "last_modified": null,
+                "reachable": true
+              }
+            ],
+            "verified_fee_registry": [
+              {
+                "item_id": "osym_kpss_lisans_gygk",
+                "name": "KPSS Lisans Genel Yetenek–Genel Kültür Oturumu",
+                "unit": "TRY/oturum",
+                "schedule": [
+                  {
+                    "date": "2023-07-23",
+                    "price": 150,
+                    "guide": "kpss2023",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2023/KPSS/b-kilavuz16052023.pdf"
+                  },
+                  {
+                    "date": "2024-07-14",
+                    "price": 350,
+                    "guide": "kpss2024",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2024/KPSS/bkilavuz_26062024.pdf"
+                  },
+                  {
+                    "date": "2025-09-07",
+                    "price": 570,
+                    "guide": "kpss2025",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2025/KPSS/LISANS/kilavuz_d26062025.pdf"
+                  },
+                  {
+                    "date": "2026-09-06",
+                    "price": 800,
+                    "guide": "kpss2026",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2026/KPSS/LISANS/kilavuz_Ld01072026.pdf"
+                  }
+                ]
+              },
+              {
+                "item_id": "osym_kpss_lisans_alan",
+                "name": "KPSS Lisans Alan Bilgisi Sınavı (Her Oturum)",
+                "unit": "TRY/oturum",
+                "schedule": [
+                  {
+                    "date": "2023-07-29",
+                    "price": 100,
+                    "guide": "kpss2023",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2023/KPSS/b-kilavuz16052023.pdf"
+                  },
+                  {
+                    "date": "2024-07-20",
+                    "price": 235,
+                    "guide": "kpss2024",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2024/KPSS/bkilavuz_26062024.pdf"
+                  },
+                  {
+                    "date": "2025-09-13",
+                    "price": 350,
+                    "guide": "kpss2025",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2025/KPSS/LISANS/kilavuz_d26062025.pdf"
+                  },
+                  {
+                    "date": "2026-09-12",
+                    "price": 500,
+                    "guide": "kpss2026",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2026/KPSS/LISANS/kilavuz_Ld01072026.pdf"
+                  }
+                ]
+              },
+              {
+                "item_id": "osym_kpss_onlisans",
+                "name": "KPSS Ön Lisans Oturumu",
+                "unit": "TRY/oturum",
+                "schedule": [
+                  {
+                    "date": "2024-09-01",
+                    "price": 350,
+                    "guide": "kpss_on2024",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2024/KPSS/ONL/kilavuz_old13062024.pdf"
+                  },
+                  {
+                    "date": "2026-10-04",
+                    "price": 800,
+                    "guide": "kpss_on2026",
+                    "guide_url": "https://dokuman.osym.gov.tr/web/2026/8/basvuru-kilavuzu-fqs59p-13083438.pdf"
+                  }
+                ]
+              },
+              {
+                "item_id": "osym_ales",
+                "name": "ALES/1 Sınav Ücreti",
+                "unit": "TRY/sınav",
+                "schedule": [
+                  {
+                    "date": "2023-04-16",
+                    "price": 185,
+                    "guide": "ales2023",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2023/ALES-1/kilavuz03032023.pdf"
+                  },
+                  {
+                    "date": "2024-04-21",
+                    "price": 490,
+                    "guide": "ales2024",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2024/ALES-1/kilavuz_df01032024.pdf"
+                  },
+                  {
+                    "date": "2025-04-13",
+                    "price": 750,
+                    "guide": "ales2025",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2025/ALES-1/kilavuz_alsd19022025.pdf"
+                  },
+                  {
+                    "date": "2026-05-10",
+                    "price": 1200,
+                    "guide": "ales2026",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2026/ALES-1/kilavuz_b25032026.pdf"
+                  }
+                ]
+              },
+              {
+                "item_id": "osym_yds",
+                "name": "YDS/1 Sınav Ücreti",
+                "unit": "TRY/sınav",
+                "schedule": [
+                  {
+                    "date": "2023-04-09",
+                    "price": 185,
+                    "guide": "yds2023",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2023/YDS-1/bkilavuz08032023.pdf"
+                  },
+                  {
+                    "date": "2024-03-24",
+                    "price": 490,
+                    "guide": "yds2024",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2024/YDS-1/kilavuz-ydd07022024.pdf"
+                  },
+                  {
+                    "date": "2025-03-09",
+                    "price": 750,
+                    "guide": "yds2025",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2025/YDS-1/kilavuz_yd1d22012025.pdf"
+                  },
+                  {
+                    "date": "2026-04-05",
+                    "price": 1200,
+                    "guide": "yds2026",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2026/YDS-1/kilavuz_yd1d18022026.pdf"
+                  }
+                ]
+              },
+              {
+                "item_id": "osym_yks_oturum",
+                "name": "YKS Oturum Ücreti (TYT / AYT / YDT Her Biri)",
+                "unit": "TRY/oturum",
+                "schedule": [
+                  {
+                    "date": "2023-06-17",
+                    "price": 115,
+                    "guide": "yks2023",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2023/YKS/kilavuz_30032023.pdf"
+                  },
+                  {
+                    "date": "2024-06-08",
+                    "price": 295,
+                    "guide": "yks2024",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2024/YKS/kilavuz_d23052024.pdf"
+                  },
+                  {
+                    "date": "2025-06-21",
+                    "price": 450,
+                    "guide": "yks2025",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2025/YKS/kilavuz11062025.pdf"
+                  },
+                  {
+                    "date": "2026-06-20",
+                    "price": 700,
+                    "guide": "yks2026",
+                    "guide_url": "https://dokuman.osym.gov.tr/pdfdokuman/2026/YKS/basvuru_kilavuz06022026.pdf"
+                  }
+                ]
+              }
+            ],
+            "parser_mode": "official_pdf_registry",
+            "note": "ÖSYM kılavuzları PDF olduğundan ücretler resmî PDF metinlerinden doğrulanmış kayıt olarak tutulur; toplayıcı her kılavuz bağlantısının erişilebilirliğini ve PDF meta verisini denetler."
+          }
+        },
         "ofisgross": {
           "status": "ok",
-          "duration_ms": 1285,
+          "duration_ms": 640,
           "data": {
             "url": "https://www.ofisgross.com.tr/",
             "http_status": 200,
@@ -1712,7 +3071,7 @@
         },
         "sok_market": {
           "status": "ok",
-          "duration_ms": 3933,
+          "duration_ms": 3833,
           "data": {
             "checked": [
               {
@@ -1764,7 +3123,7 @@
                 "blocked": false
               }
             ],
-            "total_parsed_products": 119,
+            "total_parsed_products": 118,
             "tracked_matched": 12,
             "tracked_total": 13,
             "tracked_items": {

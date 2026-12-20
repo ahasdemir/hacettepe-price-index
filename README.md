@@ -118,13 +118,13 @@ npm run preview
 
 [`.github/workflows/update-prices.yml`](.github/workflows/update-prices.yml) her gün **07:00 UTC (10:00 TRT)**'de (veya manuel `workflow_dispatch` ile) uçtan uca otonom boru hattını çalıştırır:
 
-1. **Canlı Veri Toplama (`scripts/collect_prices.mjs`):** Web TÜFE (`webtufe.com/sepet-gezgini` + ana sayfa TÜİK kıyaslaması), ŞOK Market (Next.js RSC canlı ürün fiyatları — 13 kalem), Atatepe Cafe (FineDine QR menüsü — 400+ ürün), Çatı Açık Büfe (`caticafe.com/hacettepe`), Hacettepe SKSDB/Atletik PDF bağlantıları ve OfisGross verilerini toplar.
+1. **Canlı Veri Toplama (`scripts/collect_prices.mjs`):** Web TÜFE (`webtufe.com/sepet-gezgini` + ana sayfa TÜİK kıyaslaması; ayrıca giyim 5 ve alkol-tütün 4 alt grubunun 13 aylık serisi), ŞOK Market (Next.js RSC canlı ürün fiyatları — 13 kalem), Atatepe Cafe (FineDine QR menüsü — 400+ ürün), Çatı Açık Büfe (`caticafe.com/hacettepe`), Hacettepe SKSDB/Atletik PDF bağlantıları, Atletik canlı üyelik ücret tabloları (11 tablo), ÖSYM resmî sınav kılavuzu PDF erişilebilirlik/ücret kayıt defteri ve OfisGross verilerini toplar.
 2. **Zaman Serisi & Endeks Senkronizasyonu (`scripts/sync_snapshots_to_prices.mjs`):**
-   - Doğrulanan ve `[0.4x, 2.5x]` anomali filtresinden geçen kampüs/market fiyatlarını `data/prices.json` zaman serisine işler (manuel girişleri korur, tekrarlı çalışmalarda idempotenttir).
-   - Web TÜFE aylık endekslerini, yeni ay açılışlarını (2027+), açıklanan resmi TÜİK değerlerini (`prelim` bayrağını kaldırarak) ve gıda alt gruplarını `data/webtufe_and_weights.json` dosyasına işler.
-3. **Veri & Build Kapısı (`scripts/validate_data.mjs` + `npm run build`):** Tüm JSON şemaları doğrulanır ve TypeScript + Vite üretim derlemesi geçmeden hiçbir değişiklik `main` dalına gönderilmez.
+   - Doğrulanan ve `[0.4x, 2.5x]` anomali filtresinden geçen kampüs/market fiyatlarını `data/prices.json` zaman serisine işler (HacettepeAtletik resmî ücret tablolarındaki 10 paket dahil; manuel girişleri korur, tekrarlı çalışmalarda idempotenttir).
+   - Web TÜFE aylık endekslerini, yeni ay açılışlarını (2027+), açıklanan resmi TÜİK değerlerini (`prelim` bayrağını kaldırarak), gıda alt gruplarını ve giyim/alkol-tütün alt grup aylık serilerini `data/webtufe_and_weights.json` dosyasına işler.
+3. **Veri & Build Kapısı (`scripts/validate_data.mjs` + `npm run build`):** Tüm JSON şemaları (ÖSYM ücret kategorisi, Web TÜFE alt grup aylık serileri ve yeni anlık görüntü alanları dahil) doğrulanır ve TypeScript + Vite üretim derlemesi geçmeden hiçbir değişiklik `main` dalına gönderilmez.
 4. **Otomatik Yayın (Vercel):** Üretim verisinde değişiklik olduğunda (veya `force_deploy=true` verildiğinde) repo gizli anahtarı (`VERCEL_DEPLOY_HOOK_URL` veya `VERCEL_TOKEN`) üzerinden Vercel canlı dağıtımı tetiklenir; aksi halde Vercel Git entegrasyonunun `main` push'u ile yeniden derlemesi beklenir.
-5. **Resmi PDF Tarife Uyarısı:** Hacettepe SKSDB / Atletik sayfalarında yeni veya güncellenmiş bir PDF dosyası (ETag / Last-Modified değişikliği) tespit edildiğinde otomatik olarak bir GitHub Issue açılır.
+5. **Resmî Tarife Uyarısı:** Hacettepe SKSDB / Atletik sayfalarında yeni veya güncellenmiş bir PDF dosyası (ETag / Last-Modified değişikliği) ya da Atletik canlı üyelik ücret tablolarında fiyat/satır değişikliği tespit edildiğinde otomatik olarak bir GitHub Issue açılır.
 
 ---
 
@@ -134,6 +134,7 @@ npm run preview
 - **Basamak tarife yaklaşımı:** Resmi yurt, KYK, yemekhane, EGO, dolmuş ve Hacettepe Atletik tarifeleri yürürlük tarihlerinden bir sonraki zamma kadar sabit taşınan basamak seriler (`step`) olarak modellenir.
 - **Katkıların tam toplamı:** Her harcama grubunun yıllık enflasyona puan katkısı Laspeyres toplam formülüyle hesaplanır; 9 grubun katkıları toplamı manşet yıllık enflasyona eşittir.
 - **2026 baz serilerinin ayrımı:** Geçmiş 3 yıllık arşivi bulunmayan kampüs içi işletmeler (*Atatepe Yurdu*, *Parlar Kız Öğrenci Evi*, *Atatepe Cafe*, *Çatı Açık Büfe*, *Pilavita*, *Queen’s Burger*, *HÜ-TÖMER*) 2023 geriye dönük endeksini bozmamak için endeks dışında **2026 Baz (T0)** olarak Sepet Gezgini’nde sunulur.
+- **Ek izleme serileri:** ÖSYM KPSS/ALES/YDS/YKS sınav ücretleri, HacettepeAtletik’in ek öğrenci/personel/mezun paketleri ile Web TÜFE’nin 5 giyim ve 4 alkol-tütün alt grubu, manşet endeksi çift saymayı önlemek için ağırlığı 0 ve `inIndex: false` olan tamamlayıcı **Ek İzleme** serileri olarak gösterilir.
 - **Doğrudan yazdırılabilir rapor:** Üst bardaki **Yazdır / PDF** düğmesiyle navigasyon ve filtre kromu gizlenerek temiz PDF çıktısı alınabilir.
 
 ---

@@ -452,7 +452,7 @@ export function BasketExplorerSection({
                                   <span className="truncate">{item.sourceLabel}</span>
                                   {!item.inIndex && (
                                     <span className="shrink-0 rounded-full border border-[#352F2C] bg-white/[0.04] px-1.5 py-0.2 font-mono-code text-[9.5px] text-[#CDC6C1]">
-                                      EK İZLEME
+                                      Ek İzleme
                                     </span>
                                   )}
                                 </div>
@@ -498,7 +498,7 @@ export function BasketExplorerSection({
                                   <span>{item.sourceLabel}</span>
                                   {!item.inIndex && (
                                     <span className="rounded-full border border-[#352F2C] bg-white/[0.04] px-1.5 py-0.2 font-mono-code text-[9.5px] text-[#CDC6C1]">
-                                      EK İZLEME
+                                      Ek İzleme
                                     </span>
                                   )}
                                 </div>

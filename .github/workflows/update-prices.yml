@@ -136,7 +136,7 @@ jobs:
             echo "method=git_push_only" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: File GitHub Issue alert if official SKSDB/Atletik tariff PDF changed
+      - name: File GitHub Issue alert if official SKSDB/Atletik tariff changed
         if: inputs.dry_run != true && steps.sync.outputs.tariff_alerts_count != '0'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -149,9 +149,9 @@ jobs:
           if (alerts.length === 0) process.exit(0);
 
           const today = new Date().toISOString().slice(0, 10);
-          const title = `[Tarife Uyarısı] Hacettepe SKSDB / Atletik PDF değişikliği (${today})`;
+          const title = `[Tarife Uyarısı] Hacettepe SKSDB / Atletik tarife değişikliği (${today})`;
           const lines = [
-            'Otonom tarife izleyicisi resmi Hacettepe SKSDB / Atletik sayfalarında yeni veya güncellenmiş PDF dosyası tespit etti:',
+            'Otonom tarife izleyicisi resmi Hacettepe SKSDB / Atletik sayfalarında yeni veya güncellenmiş PDF dosyası ya da canlı üyelik ücret tablosu değişikliği tespit etti:',
             '',
             ...alerts.map((a) =>
               `- **${a.type}**: ${a.url}${a.label ? ` (${a.label})` : ''}${a.changes ? `\n  - ${a.changes.join('\n  - ')}` : ''}`
@@ -209,8 +209,9 @@ jobs:
             lines.push(
               '### Sync Results',
               `- **prices.json:** +${report.prices.inserted.length} inserted, ~${report.prices.updated.length} updated, ${report.prices.anomalies.length} anomalies skipped`,
-              `- **webtufe_and_weights.json:** +${report.webtufe.periods_added?.length || 0} months added, ~${report.webtufe.periods_updated?.length || 0} months updated, food subgroups refreshed: ${Boolean(report.webtufe.food_subgroups_updated)}`,
-              `- **Official PDF tariff alerts:** ${report.tariff_alerts?.length || 0}`,
+              `- **webtufe_and_weights.json:** +${report.webtufe.periods_added?.length || 0} months added, ~${report.webtufe.periods_updated?.length || 0} months updated; subgroups refreshed — food: ${Boolean(report.webtufe.food_subgroups_updated)}, giyim: ${Boolean(report.webtufe.apparel_subgroups_updated)}, alkol-tütün: ${Boolean(report.webtufe.alctob_subgroups_updated)}`,
+              `- **ÖSYM registry audit:** ${report.prices.osym_registry_audit?.checked ? `${report.prices.osym_registry_audit.points_checked} points checked, ${report.prices.osym_registry_audit.mismatch_count} mismatches` : 'not checked'}`,
+              `- **Official PDF/tariff alerts:** ${report.tariff_alerts?.length || 0}`,
               ''
             );
             if (report.prices.inserted.length > 0) {

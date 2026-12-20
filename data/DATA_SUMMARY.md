@@ -1,6 +1,6 @@
 # Hacettepe Fiyat Endeksi — Geçmiş Veri Seti (2022–2026)
 
-> Derleme tarihi: **19 Aralık 2026**  
+> Derleme tarihi: **20 Aralık 2026**
 > Makine tarafından okunabilir tam veri: [prices.json](./prices.json)
 
 ---
@@ -205,6 +205,8 @@
 #### 3. Sıhhiye 5 Nolu Otopark Öğrenci Aboneliği (Yıllık)
 - **2024–25:** 1.425 TL → **2025–26:** 1.850 TL → **2026–27:** 2.500 TL *(+%75,4)*
 
+*(Not: HacettepeAtletik canlı üyelik ücret tablolarındaki 6 Aylık Havuz, 3/6 Aylık Fitness, Personel/Emekli 12 Aylık Havuz ve Mezun 12 Aylık Havuz paketleri de otomatik toplayıcıdan günlük izlenir ve sepette Ek İzleme serisi olarak yer alır.)*
+
 ### C. Google Maps'te Görülen Diğer Kampüs İşletmeleri (Gelecek Takip Adayları)
 - **Online fiyatı düzenli çekilebilecekler:**
   - **ŞOK Market (2 Beytepe şubesi):** Kampüs No:16 ve No:22 (`sokmarket.com.tr` / `marketfiyati.org.tr`)
@@ -215,3 +217,27 @@
   - *Yeme-İçme:* Beytepe AVM (BAM) & City Centre içindeki **01 Adana Sofrası**, **Lahmacun House**, **Sinyor Cheff**, **Geyik Cafe Bistro**, **Amore Mioo**, **Piramit Kafe**, **Florida Coffee**, **Botanik Kafeterya**, **Vadi Restoran**, **Çatı Açık Büfe** (Parlar girişi), **Kedi Yemekhanesi**
   - *Kırtasiye / Hizmet / Market:* **Kukla Kırtasiye**, **ENKA Kırtasiye Kopyalama**, **OfficeTeam** (Teknokent), **çağanın market** (Erkek Yurdu), **Kampüs Eczanesi**, **312 Güzellik Merkezi** (BAM)
   - *Kampüs sınırı / hemen dışı (Beytepe 1923 & Mutlukent):* **Yunus Market**, **Çağdaş Market**, **Macrocenter**, **BLAK Coffee Co.**, **Caffé Di Toeé**, **Simple Chocolate**
+
+---
+
+## 9. ÖSYM Sınav Ücretleri (2023–2026, TL)
+
+*Kaynak: ÖSYM resmî başvuru kılavuzu PDF'leri (`dokuman.osym.gov.tr`); her ücret ilgili yılın sınav tarihiyle eşleştirilmiştir.*
+
+| Sınav / Oturum | 2023 | 2024 | 2025 | 2026 |
+|---|---:|---:|---:|---:|
+| KPSS Lisans Genel Yetenek–Genel Kültür (oturum) | 150 | 350 | 570 | 800 |
+| KPSS Lisans Alan Bilgisi (her oturum) | 100 | 235 | 350 | 500 |
+| KPSS Ön Lisans (oturum) | — | 350 | — | 800 |
+| ALES/1 (sınav) | 185 | 490 | 750 | 1.200 |
+| YDS/1 (sınav) | 185 | 490 | 750 | 1.200 |
+| YKS (TYT/AYT/YDT her oturum) | 115 | 295 | 450 | 700 |
+
+---
+
+## 10. Web TÜFE Alt Grup Aylık Endeksleri (Ara 2025 = 100, Ara 2026)
+
+*Kaynak: `webtufe.com/sepet-gezgini` Next.js RSC alt grup aylık değişim serileri (`2025-12` – `2026-12`); `inIndex: false` tamamlayıcı seriler.*
+
+- **Giyim (5 alt grup):** Kadın ve kız çocuk giysileri (ağırlık %3,32; yıllık +%18,81) · Erkek ve erkek çocuk giysileri (%3,11; +%24,59) · Erkek ayakkabıları (%0,55; +%5,54) · Kadın ayakkabıları (%0,38; +%0,34) · Diğer giyim eşyaları (%0,27; −%6,37)
+- **Alkol-tütün (4 alt grup):** Sigaralar (%2,25; +%27,71) · İçkiler ve likörler (%0,29; +%22,90) · Biralar (%0,28; +%39,12) · Şarap, üzümden (%0,05; +%4,96)

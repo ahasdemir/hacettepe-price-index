@@ -34,6 +34,26 @@ async function main() {
   for (const run of snapshots.runs) {
     assert(typeof run.date === 'string' && DATE_RE.test(run.date), `automated_snapshots.json: invalid run date ${run.date}`);
     assert(run.sources && typeof run.sources === 'object', `automated_snapshots.json: missing sources on ${run.date}`);
+
+    const osym = run.sources.osym_fees;
+    if (osym) {
+      assert(typeof osym.status === 'string', `automated_snapshots.json: osym_fees status missing on ${run.date}`);
+      if (osym.status === 'ok') {
+        assert(Array.isArray(osym.data?.guides) && osym.data.guides.length > 0, `automated_snapshots.json: osym_fees guides missing on ${run.date}`);
+        assert(Array.isArray(osym.data?.verified_fee_registry) && osym.data.verified_fee_registry.length >= 6, `automated_snapshots.json: osym_fees registry incomplete on ${run.date}`);
+      }
+    }
+
+    const sksdbPage = run.sources.hacettepe_sksdb?.data?.pages?.atletik_ucretleri;
+    if (sksdbPage && sksdbPage.http_status === 200) {
+      assert(Array.isArray(sksdbPage.tariff_tables) && sksdbPage.tariff_tables.length > 0, `automated_snapshots.json: atletik tariff tables missing on ${run.date}`);
+    }
+
+    const subgroupMonthly = run.sources.webtufe?.data?.subgroup_monthly_series;
+    if (subgroupMonthly) {
+      assert(Array.isArray(subgroupMonthly.apparel) && subgroupMonthly.apparel.length >= 5, `automated_snapshots.json: apparel subgroup series missing on ${run.date}`);
+      assert(Array.isArray(subgroupMonthly.alctob) && subgroupMonthly.alctob.length >= 4, `automated_snapshots.json: alctob subgroup series missing on ${run.date}`);
+    }
   }
 
   const prices = await readJson('data/prices.json');
@@ -63,6 +83,11 @@ async function main() {
     }
   }
 
+  assert(
+    prices.categories.osym_sinav_ucretleri?.items?.length >= 6,
+    'prices.json: osym_sinav_ucretleri category must contain 6 verified fee series'
+  );
+
   const webtufe = await readJson('data/webtufe_and_weights.json');
   assert(webtufe && Array.isArray(webtufe.webtufe_monthly) && webtufe.webtufe_monthly.length >= 12, 'webtufe_and_weights.json: `webtufe_monthly` invalid');
 
@@ -77,6 +102,34 @@ async function main() {
     Array.isArray(webtufe.webtufe_food_subgroups_dec_2026) && webtufe.webtufe_food_subgroups_dec_2026.length >= 10,
     'webtufe_and_weights.json: food subgroups array invalid'
   );
+
+  for (const cfg of [
+    { monthlyKey: 'webtufe_apparel_subgroups_monthly_dec_2026', summaryKey: 'webtufe_apparel_subgroups_dec_2026', minCount: 5, label: 'apparel' },
+    { monthlyKey: 'webtufe_alctob_subgroups_monthly_dec_2026', summaryKey: 'webtufe_alctob_subgroups_dec_2026', minCount: 4, label: 'alctob' },
+  ]) {
+    const monthly = webtufe[cfg.monthlyKey];
+    const summary = webtufe[cfg.summaryKey];
+    assert(Array.isArray(monthly) && monthly.length >= cfg.minCount, `webtufe_and_weights.json: ${cfg.label} subgroup monthly array invalid`);
+    assert(Array.isArray(summary) && summary.length === monthly.length, `webtufe_and_weights.json: ${cfg.label} subgroup summary array invalid`);
+    for (const subgroup of monthly) {
+      assert(typeof subgroup.name === 'string' && subgroup.name.length > 0, `webtufe_and_weights.json: ${cfg.label} subgroup missing name`);
+      assert(typeof subgroup.weight === 'number' && Number.isFinite(subgroup.weight) && subgroup.weight > 0, `webtufe_and_weights.json: invalid ${cfg.label} weight on ${subgroup.name}`);
+      assert(typeof subgroup.mom === 'number' && Number.isFinite(subgroup.mom), `webtufe_and_weights.json: invalid ${cfg.label} mom on ${subgroup.name}`);
+      assert(typeof subgroup.yoy === 'number' && Number.isFinite(subgroup.yoy), `webtufe_and_weights.json: invalid ${cfg.label} yoy on ${subgroup.name}`);
+      assert(Array.isArray(subgroup.monthly) && subgroup.monthly.length >= 2, `webtufe_and_weights.json: ${cfg.label} monthly history invalid on ${subgroup.name}`);
+      let prevSubPeriod = '';
+      for (const point of subgroup.monthly) {
+        assert(typeof point.period === 'string' && PERIOD_RE.test(point.period), `webtufe_and_weights.json: invalid ${cfg.label} subgroup period on ${subgroup.name}`);
+        assert(point.period > prevSubPeriod, `webtufe_and_weights.json: unsorted ${cfg.label} subgroup months on ${subgroup.name}`);
+        assert(typeof point.mom === 'number' && Number.isFinite(point.mom), `webtufe_and_weights.json: invalid ${cfg.label} subgroup monthly mom on ${subgroup.name}`);
+        prevSubPeriod = point.period;
+      }
+    }
+    for (const row of summary) {
+      assert(typeof row.name === 'string' && row.name.length > 0, `webtufe_and_weights.json: ${cfg.label} summary missing name`);
+      assert(typeof row.weight === 'number' && Number.isFinite(row.weight) && row.weight > 0, `webtufe_and_weights.json: invalid ${cfg.label} summary weight on ${row.name}`);
+    }
+  }
 
   console.log(
     `[validate_data] OK — snapshots=${snapshots.runs.length} runs, prices=${itemCount} items / ${obsCount} observations, webtufe=${webtufe.webtufe_monthly.length} months (latest: ${prevPeriod})`

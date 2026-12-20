@@ -610,7 +610,8 @@
           "observations": [
             { "date": "2024-07-01", "price": 200, "confidence": "verified", "note": "Açılış tarifesi (tesis 23 Mayıs 2024 açıldı, Temmuz 2024'te hizmete girdi)" },
             { "date": "2025-01-01", "price": 250, "confidence": "verified" },
-            { "date": "2026-01-01", "price": 400, "confidence": "verified" }
+            { "date": "2026-01-01", "price": 400, "confidence": "verified" },
+            { "date": "2026-12-20", "price": 400, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · Günübirlik Kullanım · Havuz · HÜ Öğrenci)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -620,7 +621,8 @@
           "observations": [
             { "date": "2024-07-01", "price": 1150, "confidence": "verified", "note": "Açılış tarifesi (Temmuz 2024)" },
             { "date": "2025-01-01", "price": 1450, "confidence": "verified" },
-            { "date": "2026-01-01", "price": 2750, "confidence": "verified" }
+            { "date": "2026-01-01", "price": 2750, "confidence": "verified" },
+            { "date": "2026-12-20", "price": 2750, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz · 3 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -630,7 +632,8 @@
           "observations": [
             { "date": "2024-07-01", "price": 1950, "confidence": "verified", "note": "Açılış tarifesi (Temmuz 2024)" },
             { "date": "2025-01-01", "price": 2600, "confidence": "verified" },
-            { "date": "2026-01-01", "price": 4150, "confidence": "verified" }
+            { "date": "2026-01-01", "price": 4150, "confidence": "verified" },
+            { "date": "2026-12-20", "price": 4150, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz · 6 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -640,7 +643,8 @@
           "observations": [
             { "date": "2024-07-01", "price": 2500, "confidence": "verified", "note": "Açılış tarifesi (Temmuz 2024)" },
             { "date": "2025-01-01", "price": 4800, "confidence": "verified" },
-            { "date": "2026-01-01", "price": 7700, "confidence": "verified" }
+            { "date": "2026-01-01", "price": 7700, "confidence": "verified" },
+            { "date": "2026-12-20", "price": 7700, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -649,7 +653,8 @@
           "unit": "TRY/3ay",
           "observations": [
             { "date": "2025-01-01", "price": 1950, "confidence": "verified", "note": "2024 sonu–2025 ilk doğrulanmış Fitness tarifesi (Günübirlik: 250 TL)" },
-            { "date": "2026-01-01", "price": 3100, "confidence": "verified", "note": "Günübirlik Fitness: 400 TL" }
+            { "date": "2026-01-01", "price": 3100, "confidence": "verified", "note": "Günübirlik Fitness: 400 TL" },
+            { "date": "2026-12-20", "price": 3100, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Fitness · 3 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -658,7 +663,8 @@
           "unit": "TRY/6ay",
           "observations": [
             { "date": "2025-01-01", "price": 3500, "confidence": "verified" },
-            { "date": "2026-01-01", "price": 4650, "confidence": "verified" }
+            { "date": "2026-01-01", "price": 4650, "confidence": "verified" },
+            { "date": "2026-12-20", "price": 4650, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Fitness · 6 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -667,7 +673,8 @@
           "unit": "TRY/yıl",
           "observations": [
             { "date": "2025-01-01", "price": 6450, "confidence": "verified" },
-            { "date": "2026-01-01", "price": 8700, "confidence": "verified" }
+            { "date": "2026-01-01", "price": 8700, "confidence": "verified" },
+            { "date": "2026-12-20", "price": 8700, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Fitness · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -676,7 +683,8 @@
           "unit": "TRY/yıl",
           "observations": [
             { "date": "2025-01-01", "price": 10150, "note": "Günlük: 450 TL, 3 Ay: 3.050 TL, 6 Ay: 5.500 TL, 12 Ay: 10.150 TL (atletik.hacettepe.edu.tr)", "confidence": "verified" },
-            { "date": "2026-01-01", "price": 13100, "note": "Günlük: 650 TL, 3 Ay: 4.700 TL, 6 Ay: 7.050 TL, 12 Ay: 13.100 TL", "confidence": "verified" }
+            { "date": "2026-01-01", "price": 13100, "note": "Günlük: 650 TL, 3 Ay: 4.700 TL, 6 Ay: 7.050 TL, 12 Ay: 13.100 TL", "confidence": "verified" },
+            { "date": "2026-12-20", "price": 13100, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz+Fitness · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -685,7 +693,8 @@
           "unit": "TRY/yıl",
           "observations": [
             { "date": "2025-01-01", "price": 12550, "note": "Günlük 350 TL; 12 Ay Fitness 11.200 TL; Kombine 21.400 TL", "confidence": "verified" },
-            { "date": "2026-01-01", "price": 20000, "note": "Günlük 550 TL; 12 Ay Fitness 15.250 TL; Kombine 28.200 TL", "confidence": "verified" }
+            { "date": "2026-01-01", "price": 20000, "note": "Günlük 550 TL; 12 Ay Fitness 15.250 TL; Kombine 28.200 TL", "confidence": "verified" },
+            { "date": "2026-12-20", "price": 20000, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Personel ve Emekli · Bireysel · Havuz · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -694,7 +703,8 @@
           "unit": "TRY/yıl",
           "observations": [
             { "date": "2025-01-01", "price": 19150, "note": "Günlük 500 TL; 12 Ay Fitness 17.150 TL; Kombine 32.650 TL", "confidence": "verified" },
-            { "date": "2026-01-01", "price": 30800, "note": "Günlük 800 TL; 12 Ay Fitness 23.250 TL; Kombine 43.250 TL", "confidence": "verified" }
+            { "date": "2026-01-01", "price": 30800, "note": "Günlük 800 TL; 12 Ay Fitness 23.250 TL; Kombine 43.250 TL", "confidence": "verified" },
+            { "date": "2026-12-20", "price": 30800, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Mezun · Bireysel · Havuz · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -1279,6 +1289,77 @@
             { "date": "2025-07-08", "price": 1095, "confidence": "verified", "note": "8 Tem 2025 ÖTV zammı" },
             { "date": "2026-01-05", "price": 1195, "confidence": "verified", "note": "Oca 2026 ÖTV (+%7,95) zammı" },
             { "date": "2026-07-15", "price": 1375, "confidence": "verified", "note": "Tem 2026 H2 ÖTV zammı (Yeni Seri: 1.525 TL)" }
+          ]
+        }
+      ]
+    },
+    "osym_sinav_ucretleri": {
+      "label": "ÖSYM Sınav Ücretleri (KPSS, ALES, YDS, YKS)",
+      "source": "ÖSYM Başvuru Kılavuzları (dokuman.osym.gov.tr)",
+      "notes": "Resmi ÖSYM kılavuz PDF'lerinden derlenen sınav/oturum ücretleri; her gözlem ilgili yılın kılavuz bağlantısını taşır. ÖSYM kılavuzları PDF olduğundan günlük otomatik toplayıcı içerik ayrıştırmak yerine doğrulanmış ücret kaydını ve resmi PDF erişilebilirlik kontrollerini raporlar.",
+      "items": [
+        {
+          "id": "osym_kpss_lisans_gygk",
+          "name": "ÖSYM KPSS Lisans Genel Yetenek–Genel Kültür Oturumu",
+          "unit": "TRY/oturum",
+          "observations": [
+            { "date": "2023-07-23", "price": 150, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2023/KPSS/b-kilavuz16052023.pdf", "note": "2023-KPSS Genel Yetenek-Genel Kültür oturumu (her bir oturum için); sınav 23 Tem 2023" },
+            { "date": "2024-07-14", "price": 350, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2024/KPSS/bkilavuz_26062024.pdf", "note": "2024-KPSS Genel Yetenek-Genel Kültür/Eğitim Bilimleri oturumu (her bir oturum için); sınav 14 Tem 2024" },
+            { "date": "2025-09-07", "price": 570, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2025/KPSS/LISANS/kilavuz_d26062025.pdf", "note": "2025-KPSS Genel Yetenek-Genel Kültür oturumu; sınav 7 Eyl 2025" },
+            { "date": "2026-09-06", "price": 800, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2026/KPSS/LISANS/kilavuz_Ld01072026.pdf", "note": "2026-KPSS Genel Yetenek-Genel Kültür oturumu; sınav 6 Eyl 2026" }
+          ]
+        },
+        {
+          "id": "osym_kpss_lisans_alan",
+          "name": "ÖSYM KPSS Lisans Alan Bilgisi Sınavı (Her Oturum İçin)",
+          "unit": "TRY/oturum",
+          "observations": [
+            { "date": "2023-07-29", "price": 100, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2023/KPSS/b-kilavuz16052023.pdf", "note": "2023-KPSS Alan Bilgisi sınavları (her bir oturum için); oturumlar 29–30 Tem 2023" },
+            { "date": "2024-07-20", "price": 235, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2024/KPSS/bkilavuz_26062024.pdf", "note": "2024-KPSS Alan Bilgisi sınavları (her bir oturum için); oturumlar 20–21 Tem 2024" },
+            { "date": "2025-09-13", "price": 350, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2025/KPSS/LISANS/kilavuz_d26062025.pdf", "note": "2025-KPSS Alan Bilgisi Oturumları (her bir oturum için); oturumlar 13–14 Eyl 2025" },
+            { "date": "2026-09-12", "price": 500, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2026/KPSS/LISANS/kilavuz_Ld01072026.pdf", "note": "2026-KPSS Alan Bilgisi Oturumları (her bir oturum için); oturumlar 12–13 Eyl 2026" }
+          ]
+        },
+        {
+          "id": "osym_kpss_onlisans",
+          "name": "ÖSYM KPSS Ön Lisans Oturumu",
+          "unit": "TRY/oturum",
+          "observations": [
+            { "date": "2024-09-01", "price": 350, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2024/KPSS/ONL/kilavuz_old13062024.pdf", "note": "2024-KPSS Ön Lisans oturumu; sınav 1 Eyl 2024" },
+            { "date": "2026-10-04", "price": 800, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/web/2026/8/basvuru-kilavuzu-fqs59p-13083438.pdf", "note": "2026-KPSS Ön Lisans oturumu; sınav 4 Eki 2026" }
+          ]
+        },
+        {
+          "id": "osym_ales",
+          "name": "ÖSYM ALES/1 Sınav Ücreti",
+          "unit": "TRY/sınav",
+          "observations": [
+            { "date": "2023-04-16", "price": 185, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2023/ALES-1/kilavuz03032023.pdf", "note": "2023-ALES/1 sınav ücreti; sınav 16 Nis 2023" },
+            { "date": "2024-04-21", "price": 490, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2024/ALES-1/kilavuz_df01032024.pdf", "note": "2024-ALES/1 sınav ücreti; sınav 21 Nis 2024" },
+            { "date": "2025-04-13", "price": 750, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2025/ALES-1/kilavuz_alsd19022025.pdf", "note": "2025-ALES/1 sınav ücreti; sınav 13 Nis 2025" },
+            { "date": "2026-05-10", "price": 1200, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2026/ALES-1/kilavuz_b25032026.pdf", "note": "2026-ALES/1 sınav ücreti; sınav 10 May 2026" }
+          ]
+        },
+        {
+          "id": "osym_yds",
+          "name": "ÖSYM YDS/1 Sınav Ücreti",
+          "unit": "TRY/sınav",
+          "observations": [
+            { "date": "2023-04-09", "price": 185, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2023/YDS-1/bkilavuz08032023.pdf", "note": "2023-YDS/1 sınav ücreti; sınav 9 Nis 2023" },
+            { "date": "2024-03-24", "price": 490, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2024/YDS-1/kilavuz-ydd07022024.pdf", "note": "2024-YDS/1 sınav ücreti; sınav 24 Mar 2024" },
+            { "date": "2025-03-09", "price": 750, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2025/YDS-1/kilavuz_yd1d22012025.pdf", "note": "2025-YDS/1 sınav ücreti; sınav 9 Mar 2025" },
+            { "date": "2026-04-05", "price": 1200, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2026/YDS-1/kilavuz_yd1d18022026.pdf", "note": "2026-YDS/1 sınav ücreti; sınav 5 Nis 2026" }
+          ]
+        },
+        {
+          "id": "osym_yks_oturum",
+          "name": "ÖSYM YKS Oturum Ücreti (TYT / AYT / YDT Her Biri İçin)",
+          "unit": "TRY/oturum",
+          "observations": [
+            { "date": "2023-06-17", "price": 115, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2023/YKS/kilavuz_30032023.pdf", "note": "2023-YKS oturum ücreti (TYT/AYT/YDT her biri için); sınavlar 17–18 Haz 2023" },
+            { "date": "2024-06-08", "price": 295, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2024/YKS/kilavuz_d23052024.pdf", "note": "2024-YKS oturum ücreti (TYT/AYT/YDT her biri için); sınavlar 8–9 Haz 2024" },
+            { "date": "2025-06-21", "price": 450, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2025/YKS/kilavuz11062025.pdf", "note": "2025-YKS oturum ücreti (TYT/AYT/YDT her biri için); sınavlar 21–22 Haz 2025" },
+            { "date": "2026-06-20", "price": 700, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2026/YKS/basvuru_kilavuz06022026.pdf", "note": "2026-YKS oturum ücreti (TYT/AYT/YDT her biri için); sınavlar 20–21 Haz 2026" }
           ]
         }
       ]

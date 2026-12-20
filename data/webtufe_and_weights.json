@@ -611,38 +611,38 @@
   ],
   "webtufe_apparel_subgroups_dec_2026": [
     {
+      "name": "Kadın ve kız çocuk giysileri",
+      "weight": 3.32,
+      "mom": -2.59,
+      "yoy": 18.81,
+      "yoy_contrib": 0.63
+    },
+    {
       "name": "Erkek ve erkek çocuk giysileri",
-      "weight": 3.1,
-      "mom": -2.87,
-      "yoy": 24.54,
+      "weight": 3.11,
+      "mom": -3.04,
+      "yoy": 24.59,
       "yoy_contrib": 0.77
     },
     {
-      "name": "Kadın ve kız çocuk giysileri",
-      "weight": 3.3,
-      "mom": -2.71,
-      "yoy": 18.72,
-      "yoy_contrib": 0.62
-    },
-    {
       "name": "Erkek ayakkabıları",
-      "weight": 0.6,
+      "weight": 0.55,
       "mom": -2.9,
       "yoy": 5.54,
       "yoy_contrib": 0.03
     },
     {
       "name": "Kadın ayakkabıları",
-      "weight": 0.4,
-      "mom": -0.89,
-      "yoy": 0.33,
+      "weight": 0.38,
+      "mom": -0.88,
+      "yoy": 0.34,
       "yoy_contrib": 0
     },
     {
       "name": "Diğer giyim eşyaları",
-      "weight": 0.3,
-      "mom": 0.22,
-      "yoy": -6.34,
+      "weight": 0.27,
+      "mom": 0.19,
+      "yoy": -6.37,
       "yoy_contrib": -0.02
     }
   ],
@@ -679,28 +679,28 @@
   "webtufe_alctob_subgroups_dec_2026": [
     {
       "name": "Sigaralar",
-      "weight": 2.3,
-      "mom": 2.75,
-      "yoy": 28.65,
-      "yoy_contrib": 0.65
-    },
-    {
-      "name": "Biralar",
-      "weight": 0.3,
-      "mom": 4.88,
-      "yoy": 39.12,
-      "yoy_contrib": 0.11
+      "weight": 2.25,
+      "mom": 1.99,
+      "yoy": 27.71,
+      "yoy_contrib": 0.62
     },
     {
       "name": "İçkiler ve likörler",
-      "weight": 0.3,
+      "weight": 0.29,
       "mom": 0,
       "yoy": 22.9,
       "yoy_contrib": 0.07
     },
     {
-      "name": "Şarap (üzümden)",
-      "weight": 0.1,
+      "name": "Biralar",
+      "weight": 0.28,
+      "mom": 4.88,
+      "yoy": 39.12,
+      "yoy_contrib": 0.11
+    },
+    {
+      "name": "Şarap, üzümden",
+      "weight": 0.05,
       "mom": 0,
       "yoy": 4.96,
       "yoy_contrib": 0
@@ -741,5 +741,558 @@
         "raw_share_pct": 1.27
       }
     ]
-  }
+  },
+  "webtufe_apparel_subgroups_monthly_dec_2026": [
+    {
+      "name": "Kadın ve kız çocuk giysileri",
+      "weight": 3.32,
+      "mom": -2.59,
+      "yoy": 18.81,
+      "yoy_contrib": 0.63,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 0.33
+        },
+        {
+          "period": "2026-01",
+          "mom": 2.19
+        },
+        {
+          "period": "2026-02",
+          "mom": -5.33
+        },
+        {
+          "period": "2026-03",
+          "mom": -2.51
+        },
+        {
+          "period": "2026-04",
+          "mom": 5.03
+        },
+        {
+          "period": "2026-05",
+          "mom": 6.81
+        },
+        {
+          "period": "2026-06",
+          "mom": 0.99
+        },
+        {
+          "period": "2026-07",
+          "mom": -5.9
+        },
+        {
+          "period": "2026-08",
+          "mom": -0.26
+        },
+        {
+          "period": "2026-09",
+          "mom": 6.46
+        },
+        {
+          "period": "2026-10",
+          "mom": 12.66
+        },
+        {
+          "period": "2026-11",
+          "mom": 1.42
+        },
+        {
+          "period": "2026-12",
+          "mom": -2.59
+        }
+      ]
+    },
+    {
+      "name": "Erkek ve erkek çocuk giysileri",
+      "weight": 3.11,
+      "mom": -3.04,
+      "yoy": 24.59,
+      "yoy_contrib": 0.77,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 1.24
+        },
+        {
+          "period": "2026-01",
+          "mom": 2.72
+        },
+        {
+          "period": "2026-02",
+          "mom": -6.39
+        },
+        {
+          "period": "2026-03",
+          "mom": -1.63
+        },
+        {
+          "period": "2026-04",
+          "mom": 6.75
+        },
+        {
+          "period": "2026-05",
+          "mom": 9.6
+        },
+        {
+          "period": "2026-06",
+          "mom": 1.92
+        },
+        {
+          "period": "2026-07",
+          "mom": -4.05
+        },
+        {
+          "period": "2026-08",
+          "mom": 0.22
+        },
+        {
+          "period": "2026-09",
+          "mom": 2.28
+        },
+        {
+          "period": "2026-10",
+          "mom": 14.8
+        },
+        {
+          "period": "2026-11",
+          "mom": 0.91
+        },
+        {
+          "period": "2026-12",
+          "mom": -3.04
+        }
+      ]
+    },
+    {
+      "name": "Erkek ayakkabıları",
+      "weight": 0.55,
+      "mom": -2.9,
+      "yoy": 5.54,
+      "yoy_contrib": 0.03,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": -0.26
+        },
+        {
+          "period": "2026-01",
+          "mom": 2.13
+        },
+        {
+          "period": "2026-02",
+          "mom": -8.73
+        },
+        {
+          "period": "2026-03",
+          "mom": -4.01
+        },
+        {
+          "period": "2026-04",
+          "mom": 2.43
+        },
+        {
+          "period": "2026-05",
+          "mom": 2.15
+        },
+        {
+          "period": "2026-06",
+          "mom": 2.53
+        },
+        {
+          "period": "2026-07",
+          "mom": -0.17
+        },
+        {
+          "period": "2026-08",
+          "mom": 0.89
+        },
+        {
+          "period": "2026-09",
+          "mom": 3.11
+        },
+        {
+          "period": "2026-10",
+          "mom": 8.89
+        },
+        {
+          "period": "2026-11",
+          "mom": 0.17
+        },
+        {
+          "period": "2026-12",
+          "mom": -2.9
+        }
+      ]
+    },
+    {
+      "name": "Kadın ayakkabıları",
+      "weight": 0.38,
+      "mom": -0.88,
+      "yoy": 0.34,
+      "yoy_contrib": 0,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": -1.29
+        },
+        {
+          "period": "2026-01",
+          "mom": 1.53
+        },
+        {
+          "period": "2026-02",
+          "mom": -7.32
+        },
+        {
+          "period": "2026-03",
+          "mom": -3.58
+        },
+        {
+          "period": "2026-04",
+          "mom": 2.16
+        },
+        {
+          "period": "2026-05",
+          "mom": 1.74
+        },
+        {
+          "period": "2026-06",
+          "mom": 2.37
+        },
+        {
+          "period": "2026-07",
+          "mom": -2.19
+        },
+        {
+          "period": "2026-08",
+          "mom": -1.05
+        },
+        {
+          "period": "2026-09",
+          "mom": 1.15
+        },
+        {
+          "period": "2026-10",
+          "mom": 8.02
+        },
+        {
+          "period": "2026-11",
+          "mom": -0.83
+        },
+        {
+          "period": "2026-12",
+          "mom": -0.88
+        }
+      ]
+    },
+    {
+      "name": "Diğer giyim eşyaları",
+      "weight": 0.27,
+      "mom": 0.19,
+      "yoy": -6.37,
+      "yoy_contrib": -0.02,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 3.82
+        },
+        {
+          "period": "2026-01",
+          "mom": 0.21
+        },
+        {
+          "period": "2026-02",
+          "mom": -6.52
+        },
+        {
+          "period": "2026-03",
+          "mom": -0.39
+        },
+        {
+          "period": "2026-04",
+          "mom": 0.31
+        },
+        {
+          "period": "2026-05",
+          "mom": -0.65
+        },
+        {
+          "period": "2026-06",
+          "mom": 2.59
+        },
+        {
+          "period": "2026-07",
+          "mom": -1.65
+        },
+        {
+          "period": "2026-08",
+          "mom": 0.02
+        },
+        {
+          "period": "2026-09",
+          "mom": 2.69
+        },
+        {
+          "period": "2026-10",
+          "mom": -0.19
+        },
+        {
+          "period": "2026-11",
+          "mom": -2.84
+        },
+        {
+          "period": "2026-12",
+          "mom": 0.19
+        }
+      ]
+    }
+  ],
+  "webtufe_alctob_subgroups_monthly_dec_2026": [
+    {
+      "name": "Sigaralar",
+      "weight": 2.25,
+      "mom": 1.99,
+      "yoy": 27.71,
+      "yoy_contrib": 0.62,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 0
+        },
+        {
+          "period": "2026-01",
+          "mom": 0.16
+        },
+        {
+          "period": "2026-02",
+          "mom": 2.87
+        },
+        {
+          "period": "2026-03",
+          "mom": 6.78
+        },
+        {
+          "period": "2026-04",
+          "mom": 0.09
+        },
+        {
+          "period": "2026-05",
+          "mom": 0.01
+        },
+        {
+          "period": "2026-06",
+          "mom": 4.05
+        },
+        {
+          "period": "2026-07",
+          "mom": 0.71
+        },
+        {
+          "period": "2026-08",
+          "mom": 7.07
+        },
+        {
+          "period": "2026-09",
+          "mom": 1.32
+        },
+        {
+          "period": "2026-10",
+          "mom": 0
+        },
+        {
+          "period": "2026-11",
+          "mom": 0
+        },
+        {
+          "period": "2026-12",
+          "mom": 1.99
+        }
+      ]
+    },
+    {
+      "name": "İçkiler ve likörler",
+      "weight": 0.29,
+      "mom": 0,
+      "yoy": 22.9,
+      "yoy_contrib": 0.07,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 0
+        },
+        {
+          "period": "2026-01",
+          "mom": 3.33
+        },
+        {
+          "period": "2026-02",
+          "mom": 1.46
+        },
+        {
+          "period": "2026-03",
+          "mom": 0
+        },
+        {
+          "period": "2026-04",
+          "mom": 0
+        },
+        {
+          "period": "2026-05",
+          "mom": 0
+        },
+        {
+          "period": "2026-06",
+          "mom": 0
+        },
+        {
+          "period": "2026-07",
+          "mom": 12.64
+        },
+        {
+          "period": "2026-08",
+          "mom": 4.07
+        },
+        {
+          "period": "2026-09",
+          "mom": 0
+        },
+        {
+          "period": "2026-10",
+          "mom": 0
+        },
+        {
+          "period": "2026-11",
+          "mom": 0
+        },
+        {
+          "period": "2026-12",
+          "mom": 0
+        }
+      ]
+    },
+    {
+      "name": "Biralar",
+      "weight": 0.28,
+      "mom": 4.88,
+      "yoy": 39.12,
+      "yoy_contrib": 0.11,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 0
+        },
+        {
+          "period": "2026-01",
+          "mom": 15.48
+        },
+        {
+          "period": "2026-02",
+          "mom": 0.58
+        },
+        {
+          "period": "2026-03",
+          "mom": 0
+        },
+        {
+          "period": "2026-04",
+          "mom": 0
+        },
+        {
+          "period": "2026-05",
+          "mom": 0
+        },
+        {
+          "period": "2026-06",
+          "mom": 0
+        },
+        {
+          "period": "2026-07",
+          "mom": 10.65
+        },
+        {
+          "period": "2026-08",
+          "mom": 3.21
+        },
+        {
+          "period": "2026-09",
+          "mom": 0
+        },
+        {
+          "period": "2026-10",
+          "mom": 0
+        },
+        {
+          "period": "2026-11",
+          "mom": 0
+        },
+        {
+          "period": "2026-12",
+          "mom": 4.88
+        }
+      ]
+    },
+    {
+      "name": "Şarap, üzümden",
+      "weight": 0.05,
+      "mom": 0,
+      "yoy": 4.96,
+      "yoy_contrib": 0,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": -0.16
+        },
+        {
+          "period": "2026-01",
+          "mom": 0.52
+        },
+        {
+          "period": "2026-02",
+          "mom": 0.68
+        },
+        {
+          "period": "2026-03",
+          "mom": 1.1
+        },
+        {
+          "period": "2026-04",
+          "mom": 0.84
+        },
+        {
+          "period": "2026-05",
+          "mom": 0.66
+        },
+        {
+          "period": "2026-06",
+          "mom": 0.11
+        },
+        {
+          "period": "2026-07",
+          "mom": 0.36
+        },
+        {
+          "period": "2026-08",
+          "mom": 0.58
+        },
+        {
+          "period": "2026-09",
+          "mom": 0
+        },
+        {
+          "period": "2026-10",
+          "mom": 0
+        },
+        {
+          "period": "2026-11",
+          "mom": 0
+        },
+        {
+          "period": "2026-12",
+          "mom": 0
+        }
+      ]
+    }
+  ]
 }

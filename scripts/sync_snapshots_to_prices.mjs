@@ -80,6 +80,24 @@ function normalizeText(value) {
     .trim();
 }
 
+function findAtletikTariffPrice(sksdbSource, tableKey, rowLabel, colIndex) {
+  if (!sksdbSource || sksdbSource.status !== 'ok') return null;
+  const page = sksdbSource.data?.pages?.atletik_ucretleri;
+  const tables = page?.tariff_tables;
+  if (!Array.isArray(tables) || tables.length === 0) return null;
+  const table = tables.find((t) => t?.key === tableKey);
+  if (!table || !Array.isArray(table.rows)) return null;
+  const row = table.rows.find((r) => normalizeText(r?.label) === normalizeText(rowLabel));
+  const price = row?.prices?.[colIndex];
+  if (!isValidNumber(price)) return null;
+  const parts = [table.group, table.membership, row.label, table.headers?.[colIndex]].filter(Boolean);
+  return {
+    price,
+    detail: parts.join(' · '),
+    sourceUrl: page.url || undefined,
+  };
+}
+
 function findSokProductPrice(sokSource, itemId, fallbackMatcher, excludeRe = null) {
   if (!sokSource || sokSource.status !== 'ok') return null;
 
@@ -283,6 +301,32 @@ export const SNAPSHOT_MAPPINGS = [
       return findSokProductPrice(run.sources?.sok_market, itemId, re, excludeRe);
     },
   })),
+
+  // -------------------------------------------------------------------------
+  // HacettepeAtletik resmî üyelik ücretleri (atletik.hacettepe.edu.tr canlı tablo)
+  // -------------------------------------------------------------------------
+  ...[
+    { itemId: 'hu_atletik_havuz_gunluk', tableKey: 'gunubirlik', rowLabel: 'Havuz', colIndex: 0, minPrice: 10, maxPrice: 2_000 },
+    { itemId: 'hu_atletik_havuz_3ay', tableKey: 'ogrenci_bireysel', rowLabel: 'Havuz', colIndex: 0, minPrice: 100, maxPrice: 20_000 },
+    { itemId: 'hu_atletik_havuz_6ay', tableKey: 'ogrenci_bireysel', rowLabel: 'Havuz', colIndex: 1, minPrice: 100, maxPrice: 20_000 },
+    { itemId: 'hu_atletik_havuz_12ay', tableKey: 'ogrenci_bireysel', rowLabel: 'Havuz', colIndex: 2, minPrice: 100, maxPrice: 40_000 },
+    { itemId: 'hu_atletik_fitness_3ay', tableKey: 'ogrenci_bireysel', rowLabel: 'Fitness', colIndex: 0, minPrice: 100, maxPrice: 20_000 },
+    { itemId: 'hu_atletik_fitness_6ay', tableKey: 'ogrenci_bireysel', rowLabel: 'Fitness', colIndex: 1, minPrice: 100, maxPrice: 20_000 },
+    { itemId: 'hu_atletik_fitness_12ay', tableKey: 'ogrenci_bireysel', rowLabel: 'Fitness', colIndex: 2, minPrice: 100, maxPrice: 40_000 },
+    { itemId: 'hu_atletik_kombine_2026', tableKey: 'ogrenci_bireysel', rowLabel: 'Havuz+Fitness', colIndex: 2, minPrice: 100, maxPrice: 60_000 },
+    { itemId: 'hu_atletik_personel_12ay_havuz', tableKey: 'personel_emekli_bireysel', rowLabel: 'Havuz', colIndex: 2, minPrice: 100, maxPrice: 80_000 },
+    { itemId: 'hu_atletik_mezun_12ay_havuz', tableKey: 'mezun_bireysel', rowLabel: 'Havuz', colIndex: 2, minPrice: 100, maxPrice: 100_000 },
+  ].map(({ itemId, tableKey, rowLabel, colIndex, minPrice, maxPrice }) => ({
+    sourceKey: 'hacettepe_sksdb',
+    sourceLabel: 'HacettepeAtletik Resmî Ücret Tablosu',
+    categoryKey: 'hacettepe_atletik_ve_otopark',
+    itemId,
+    minPrice,
+    maxPrice,
+    extract(run) {
+      return findAtletikTariffPrice(run.sources?.hacettepe_sksdb, tableKey, rowLabel, colIndex);
+    },
+  })),
 ];
 
 function buildNote(mapping, extracted, prevObs, isMonthlyConfirmation) {
@@ -358,6 +402,12 @@ export function syncSnapshotsToPrices(
     manual_conflicts: [],
     anomalies: [],
     missing_targets: [],
+    osym_registry_audit: {
+      checked: false,
+      points_checked: 0,
+      mismatch_count: 0,
+      mismatches: [],
+    },
   };
 
   const missingTargetsSeen = new Set();
@@ -499,6 +549,45 @@ export function syncSnapshotsToPrices(
     }
   }
 
+  // Audit the verified ÖSYM fee registry collected from official guide PDFs
+  // against the canonical `osym_sinav_ucretleri` observations in prices.json.
+  const osymRun = [...validRuns]
+    .reverse()
+    .find(
+      (r) =>
+        r.sources?.osym_fees?.status === 'ok' &&
+        Array.isArray(r.sources.osym_fees.data?.verified_fee_registry)
+    );
+  if (osymRun) {
+    const audit = report.osym_registry_audit;
+    audit.checked = true;
+    audit.source_run_date = osymRun.date;
+    const osymItems = new Map(
+      (updatedPrices.categories.osym_sinav_ucretleri?.items || []).map((item) => [item.id, item])
+    );
+    for (const entry of osymRun.sources.osym_fees.data.verified_fee_registry) {
+      const target = osymItems.get(entry.item_id);
+      if (!target) {
+        audit.mismatches.push({ itemId: entry.item_id, reason: 'missing item in prices.json' });
+        audit.mismatch_count += 1;
+        continue;
+      }
+      const obsByDate = new Map((target.observations || []).map((o) => [o.date, o.price]));
+      for (const point of entry.schedule || []) {
+        audit.points_checked += 1;
+        if (obsByDate.get(point.date) !== point.price) {
+          audit.mismatches.push({
+            itemId: entry.item_id,
+            date: point.date,
+            registryPrice: point.price,
+            pricesJsonPrice: obsByDate.get(point.date) ?? null,
+          });
+          audit.mismatch_count += 1;
+        }
+      }
+    }
+  }
+
   const changed = report.inserted.length > 0 || report.updated.length > 0;
 
   if (changed && updatedPrices.metadata && typeof updatedPrices.metadata === 'object') {
@@ -526,6 +615,46 @@ export function syncSnapshotsToPrices(
   return { updatedPrices, changed, report };
 }
 
+function normalizeWebTufeSubgroupMonthly(rows) {
+  if (!Array.isArray(rows)) return [];
+  const cleaned = [];
+  const seenNames = new Set();
+
+  for (const row of rows) {
+    if (!row || typeof row.name !== 'string') continue;
+    if (!isValidNumber(row.weight)) continue;
+    if (!isFinitePct(row.mom, -25, 50) || !isFinitePct(row.yoy, -50, 400)) continue;
+
+    const byPeriod = new Map();
+    for (const m of Array.isArray(row.monthly) ? row.monthly : []) {
+      if (!m || !PERIOD_RE.test(m.period) || !isFinitePct(m.mom, -25, 50)) continue;
+      byPeriod.set(m.period, round2(m.mom));
+    }
+    const monthly = [...byPeriod.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([period, mom]) => ({ period, mom }));
+    if (monthly.length < 2) continue;
+
+    const name = row.name.trim();
+    if (!name || seenNames.has(name)) continue;
+    seenNames.add(name);
+
+    cleaned.push({
+      name,
+      weight: round2(row.weight),
+      mom: round2(row.mom),
+      yoy: round2(row.yoy),
+      yoy_contrib:
+        typeof row.yoy_contrib === 'number' && Number.isFinite(row.yoy_contrib)
+          ? round2(row.yoy_contrib)
+          : 0,
+      monthly,
+    });
+  }
+
+  return cleaned.sort((a, b) => b.weight - a.weight);
+}
+
 /**
  * Pure sync function for `data/webtufe_and_weights.json`:
  * Merges structured RSC Web TÜFE monthly series + TÜİK benchmark + top food subgroups.
@@ -543,6 +672,8 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
     periods_added: [],
     periods_updated: [],
     food_subgroups_updated: false,
+    apparel_subgroups_updated: false,
+    alctob_subgroups_updated: false,
     skipped_reason: null,
   };
 
@@ -702,10 +833,47 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
     }
   }
 
+  // Refresh apparel/alcohol-tobacco subgroup monthly series (used as non-indexed
+  // supplementary items in indexEngine.ts and summary tables in the UI).
+  const subgroupMonthly = wtData.subgroup_monthly_series;
+  const subgroupTargets = [
+    {
+      incomingKey: 'apparel',
+      monthlyKey: 'webtufe_apparel_subgroups_monthly_dec_2026',
+      summaryKey: 'webtufe_apparel_subgroups_dec_2026',
+      reportKey: 'apparel_subgroups_updated',
+      minCount: 5,
+    },
+    {
+      incomingKey: 'alctob',
+      monthlyKey: 'webtufe_alctob_subgroups_monthly_dec_2026',
+      summaryKey: 'webtufe_alctob_subgroups_dec_2026',
+      reportKey: 'alctob_subgroups_updated',
+      minCount: 4,
+    },
+  ];
+
+  for (const target of subgroupTargets) {
+    const cleaned = normalizeWebTufeSubgroupMonthly(subgroupMonthly?.[target.incomingKey]);
+    if (cleaned.length < target.minCount) continue;
+    const summary = cleaned.map(({ monthly, ...rest }) => rest);
+    const nextMonthlyJson = JSON.stringify(cleaned);
+    const nextSummaryJson = JSON.stringify(summary);
+    const prevMonthlyJson = JSON.stringify(updatedWebTufe[target.monthlyKey] || []);
+    const prevSummaryJson = JSON.stringify(updatedWebTufe[target.summaryKey] || []);
+    if (nextMonthlyJson !== prevMonthlyJson || nextSummaryJson !== prevSummaryJson) {
+      updatedWebTufe[target.monthlyKey] = cleaned;
+      updatedWebTufe[target.summaryKey] = summary;
+      report[target.reportKey] = true;
+    }
+  }
+
   const changed =
     report.periods_added.length > 0 ||
     report.periods_updated.length > 0 ||
-    report.food_subgroups_updated;
+    report.food_subgroups_updated ||
+    report.apparel_subgroups_updated ||
+    report.alctob_subgroups_updated;
 
   if (changed && updatedWebTufe.metadata && typeof updatedWebTufe.metadata === 'object') {
     updatedWebTufe.metadata.fetched_at = latestRun.date;
@@ -715,6 +883,58 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
   }
 
   return { updatedWebTufe, changed, report };
+}
+
+function diffAtletikTariffTables(prevTables, currTables) {
+  if (!Array.isArray(prevTables) || !Array.isArray(currTables)) return [];
+  const changes = [];
+  const prevByKey = new Map(prevTables.map((t) => [t?.key, t]));
+  const currByKey = new Map(currTables.map((t) => [t?.key, t]));
+
+  for (const [key, curr] of currByKey) {
+    const prev = prevByKey.get(key);
+    if (!prev) {
+      changes.push(`${key}: yeni ücret tablosu eklendi`);
+      continue;
+    }
+    const prevHeaders = Array.isArray(prev.headers) ? prev.headers : [];
+    const currHeaders = Array.isArray(curr.headers) ? curr.headers : [];
+    for (let col = 0; col < Math.max(prevHeaders.length, currHeaders.length); col += 1) {
+      if ((prevHeaders[col] ?? null) !== (currHeaders[col] ?? null)) {
+        changes.push(
+          `${key}: sütun ${col + 1} başlığı ${prevHeaders[col] ?? '—'} -> ${currHeaders[col] ?? '—'}`
+        );
+      }
+    }
+    const prevRows = new Map((prev.rows || []).map((r) => [normalizeText(r?.label), r]));
+    for (const currRow of curr.rows || []) {
+      const rowKey = normalizeText(currRow?.label);
+      const prevRow = prevRows.get(rowKey);
+      if (!prevRow) {
+        changes.push(`${key} · ${currRow.label}: yeni satır`);
+        continue;
+      }
+      const prevPrices = Array.isArray(prevRow.prices) ? prevRow.prices : [];
+      const currPrices = Array.isArray(currRow.prices) ? currRow.prices : [];
+      for (let col = 0; col < Math.max(prevPrices.length, currPrices.length); col += 1) {
+        if ((prevPrices[col] ?? null) !== (currPrices[col] ?? null)) {
+          changes.push(
+            `${key} · ${currRow.label} · ${currHeaders[col] ?? `#${col + 1}`}: ${prevPrices[col] ?? 'X'} -> ${currPrices[col] ?? 'X'}`
+          );
+        }
+      }
+    }
+    for (const [rowKey, prevRow] of prevRows) {
+      if (!(curr.rows || []).some((r) => normalizeText(r?.label) === rowKey)) {
+        changes.push(`${key} · ${prevRow.label}: satır kaldırıldı`);
+      }
+    }
+  }
+  for (const [key] of prevByKey) {
+    if (!currByKey.has(key)) changes.push(`${key}: ücret tablosu kaldırıldı`);
+  }
+  if (changes.length === 0) changes.push('tablo yapısı değişti');
+  return changes;
 }
 
 /**
@@ -786,6 +1006,30 @@ export function detectTariffAlerts(snapshotsDoc) {
         changes,
       });
     }
+  }
+
+  // Compare live Atletik membership tariff tables parsed from the official page
+  const prevAtletikPage = prev.sources.hacettepe_sksdb.data?.pages?.atletik_ucretleri;
+  const currAtletikPage = curr.sources.hacettepe_sksdb.data?.pages?.atletik_ucretleri;
+  const prevTables = prevAtletikPage?.tariff_tables;
+  const currTables = currAtletikPage?.tariff_tables;
+  if (
+    Array.isArray(prevTables) &&
+    prevTables.length > 0 &&
+    Array.isArray(currTables) &&
+    currTables.length > 0 &&
+    JSON.stringify(prevTables) !== JSON.stringify(currTables)
+  ) {
+    alerts.push({
+      type: 'atletik_tariff_changed',
+      date: curr.date,
+      page: 'atletik_ucretleri',
+      url:
+        currAtletikPage.url ||
+        'https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri',
+      label: 'HacettepeAtletik Üyelik Ücretleri',
+      changes: diffAtletikTariffTables(prevTables, currTables).slice(0, 30),
+    });
   }
 
   return alerts;
@@ -929,13 +1173,21 @@ async function main() {
   if (pr.missing_targets.length > 0) {
     console.warn(`  ! [missing targets in prices.json] ${pr.missing_targets.join(', ')}`);
   }
+  if (pr.osym_registry_audit?.checked) {
+    console.log(
+      `[sync_prices] OSYM registry audit: ${pr.osym_registry_audit.points_checked} fee points checked, ${pr.osym_registry_audit.mismatch_count} mismatch(es)`
+    );
+    for (const mismatch of pr.osym_registry_audit.mismatches.slice(0, 10)) {
+      console.warn(`  ! [OSYM registry mismatch] ${JSON.stringify(mismatch)}`);
+    }
+  }
 
   if (webtufeDoc) {
     if (wr.skipped_reason) {
       console.log(`[sync_prices] webtufe_and_weights.json: skipped (${wr.skipped_reason})`);
     } else {
       console.log(
-        `[sync_prices] webtufe_and_weights.json (run ${wr.source_run_date}): added=[${wr.periods_added.join(', ')}], updated=[${wr.periods_updated.join(', ')}], food_subgroups_updated=${wr.food_subgroups_updated}`
+        `[sync_prices] webtufe_and_weights.json (run ${wr.source_run_date}): added=[${wr.periods_added.join(', ')}], updated=[${wr.periods_updated.join(', ')}], food_subgroups_updated=${wr.food_subgroups_updated}, apparel_subgroups_updated=${wr.apparel_subgroups_updated}, alctob_subgroups_updated=${wr.alctob_subgroups_updated}`
       );
     }
   }

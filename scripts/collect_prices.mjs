@@ -357,6 +357,32 @@ function extractWebTufeBasketPayload(html) {
   return null;
 }
 
+function extractWebTufeSubgroupMonthly(group, periodsYm, limit = null) {
+  if (!group || !Array.isArray(group.alt) || !Array.isArray(periodsYm) || periodsYm.length === 0) {
+    return [];
+  }
+  const rows = group.alt
+    .filter((s) => s && typeof s.ad === 'string' && typeof s.agirlik === 'number' && Array.isArray(s.a))
+    .map((s) => {
+      const monthly = periodsYm
+        .map((period, idx) => ({ period, mom: round2(s.a[idx]) }))
+        .filter((m) => typeof m.mom === 'number' && Number.isFinite(m.mom));
+      if (monthly.length < 2) return null;
+      const lastIdx = periodsYm.indexOf(monthly[monthly.length - 1].period);
+      return {
+        name: s.ad,
+        weight: round2(s.agirlik),
+        mom: round2(s.aylik ?? s.a[lastIdx]),
+        yoy: round2(s.yillik ?? (Array.isArray(s.y) ? s.y[lastIdx] : null)),
+        yoy_contrib: round2(s.katkiY),
+        monthly,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0));
+  return typeof limit === 'number' ? rows.slice(0, limit) : rows;
+}
+
 function extractWebTufeTuikComparison(html) {
   const lines = extractNextFlightLines(html);
   for (const line of lines) {
@@ -454,6 +480,8 @@ async function collectWebTufe() {
   let mainGroups = [];
   let monthlySeries = [];
   let foodSubgroups = [];
+  let apparelSubgroupsMonthly = [];
+  let alctobSubgroupsMonthly = [];
 
   if (basketPayload && Array.isArray(basketPayload.aylar) && basketPayload.kok) {
     const aylar = basketPayload.aylar;
@@ -516,6 +544,9 @@ async function collectWebTufe() {
           yoy_contrib: round2(s.katkiY),
         }));
     }
+
+    apparelSubgroupsMonthly = extractWebTufeSubgroupMonthly(gApparel, periodsYm, 5);
+    alctobSubgroupsMonthly = extractWebTufeSubgroupMonthly(gAlcTob, periodsYm);
   } else {
     // Graceful HTML/title fallback if RSC payload layout ever changes
     const homeText = homeRes.ok ? stripHtml(homeRes.text) : '';
@@ -555,6 +586,10 @@ async function collectWebTufe() {
       main_groups: mainGroups,
       monthly_series: monthlySeries,
       food_subgroups: foodSubgroups,
+      subgroup_monthly_series: {
+        apparel: apparelSubgroupsMonthly,
+        alctob: alctobSubgroupsMonthly,
+      },
       note: hasParsedMetrics
         ? null
         : 'Page reachable but headline figures may be client-side rendered; check payload selectors.',
@@ -948,34 +983,157 @@ function extractDatesAndAcademicYears(text) {
   return { academic_years_found: years.slice(0, 10), dates_found: dates };
 }
 
+function extractHtmlTables(html) {
+  if (!html) return [];
+  const tables = [];
+  const tableRe = /<table\b[\s\S]*?<\/table>/gi;
+  let tableMatch;
+  while ((tableMatch = tableRe.exec(html)) !== null) {
+    const rows = [];
+    const rowRe = /<tr\b[\s\S]*?<\/tr>/gi;
+    let rowMatch;
+    while ((rowMatch = rowRe.exec(tableMatch[0])) !== null) {
+      const cells = [];
+      const cellRe = /<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi;
+      let cellMatch;
+      while ((cellMatch = cellRe.exec(rowMatch[0])) !== null) {
+        cells.push(
+          stripHtml(cellMatch[1])
+            .replace(/\u00a0/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+        );
+      }
+      if (cells.some((cell) => cell.length > 0)) rows.push(cells);
+    }
+    if (rows.length > 0) {
+      tables.push({ index: tableMatch.index, end: tableRe.lastIndex, rows });
+    }
+  }
+  return tables;
+}
+
+function parseTariffCellValue(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || /^x$/i.test(trimmed) || /^[-–—]$/.test(trimmed)) return null;
+  const value = parseTurkishNumber(trimmed);
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+const ATLETIK_GROUP_KEYS = [
+  [/G[üu]n[üu]birlik\s+Kullan[ıi]m\s+[ÜU]cretleri/i, 'gunubirlik', 'Günübirlik Kullanım'],
+  [/H[ÜU]\s+[ÖO][ğg]renci\s+[ÜU]yelik/i, 'ogrenci', 'HÜ Öğrenci'],
+  [/H[ÜU]\s+Personel\s+ve\s+Emekli\s+[ÜU]yelik/i, 'personel_emekli', 'HÜ Personel ve Emekli'],
+  [/H[ÜU]\s+Mezun\s+[ÜU]yelik/i, 'mezun', 'HÜ Mezun'],
+  [/Kamu\s+ve\s+Payda[şs]\s+Kurumlar\s+[ÜU]yelik/i, 'kamu_paydas', 'Kamu ve Paydaş Kurumlar'],
+  [/Referans\s+[ÜU]yelik/i, 'referans', 'Referans'],
+];
+
+function extractAtletikTariffTables(html) {
+  const rawTables = extractHtmlTables(html);
+  if (rawTables.length === 0) return [];
+
+  let currentGroup = null;
+  let prevEnd = 0;
+  const result = [];
+
+  for (const table of rawTables) {
+    const preceding = stripHtml(html.slice(prevEnd, table.index));
+    let latestMatch = null;
+    for (const [re, key, label] of ATLETIK_GROUP_KEYS) {
+      const flags = re.flags.includes('g') ? re.flags : `${re.flags}g`;
+      const globalRe = new RegExp(re.source, flags);
+      let m;
+      while ((m = globalRe.exec(preceding)) !== null) {
+        if (!latestMatch || m.index > latestMatch.index) {
+          latestMatch = { index: m.index, key, label };
+        }
+      }
+    }
+    if (latestMatch) {
+      currentGroup = { key: latestMatch.key, label: latestMatch.label };
+    }
+    prevEnd = table.end;
+
+    const rows = table.rows;
+    const headerRow = rows[0] || [];
+    const firstHeader = String(headerRow[0] || '')
+      .toLocaleLowerCase('tr-TR')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const isDaily = currentGroup?.key === 'gunubirlik' || firstHeader.startsWith('hü öğrenci');
+    let membership = null;
+    let key = null;
+    if (isDaily) {
+      key = 'gunubirlik';
+    } else {
+      if (firstHeader.includes('bireysel')) membership = 'Bireysel';
+      else if (firstHeader.includes('aile')) membership = 'Aile';
+      if (!currentGroup?.key || !membership) continue;
+      key = `${currentGroup.key}_${membership === 'Aile' ? 'aile' : 'bireysel'}`;
+    }
+
+    const headers = headerRow.slice(1).map((h) => h || null);
+    const packageRows = rows
+      .slice(1)
+      .map((cells) => ({
+        label: cells[0] || '',
+        prices: headers.map((_, idx) => parseTariffCellValue(cells[idx + 1])),
+      }))
+      .filter((row) => row.label || row.prices.some((p) => p !== null));
+
+    if (packageRows.length === 0) continue;
+    result.push({
+      key,
+      group: currentGroup?.label ?? (isDaily ? 'Günübirlik Kullanım' : null),
+      membership,
+      headers,
+      rows: packageRows,
+    });
+  }
+
+  return result;
+}
+
 async function collectHacettepeSksdb() {
   const targets = {
     barinma_ucretleri:
       'https://sksdb.hacettepe.edu.tr/bidbnew/post.php?id=15&title=barinma-birimleri-ucretleri',
     atletik: 'https://atletik.hacettepe.edu.tr/',
+    atletik_ucretleri: 'https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri',
   };
 
-  const [barinmaRes, atletikRes] = await Promise.all([
+  const [barinmaRes, atletikRes, atletikUcretRes] = await Promise.all([
     fetchResource(targets.barinma_ucretleri),
     fetchResource(targets.atletik),
+    fetchResource(targets.atletik_ucretleri),
   ]);
 
-  if (barinmaRes.blocked && atletikRes.blocked) {
+  if (barinmaRes.blocked && atletikRes.blocked && atletikUcretRes.blocked) {
     return {
       status: 'blocked',
       data: {
-        http_status: { barinma: barinmaRes.status, atletik: atletikRes.status },
-        reason: barinmaRes.error || atletikRes.error,
+        http_status: {
+          barinma: barinmaRes.status,
+          atletik: atletikRes.status,
+          atletik_ucretleri: atletikUcretRes.status,
+        },
+        reason: barinmaRes.error || atletikRes.error || atletikUcretRes.error,
       },
     };
   }
 
-  if (!barinmaRes.ok && !atletikRes.ok) {
+  if (!barinmaRes.ok && !atletikRes.ok && !atletikUcretRes.ok) {
     return {
       status: 'error',
       data: {
-        http_status: { barinma: barinmaRes.status, atletik: atletikRes.status },
-        errors: [barinmaRes.error, atletikRes.error].filter(Boolean),
+        http_status: {
+          barinma: barinmaRes.status,
+          atletik: atletikRes.status,
+          atletik_ucretleri: atletikUcretRes.status,
+        },
+        errors: [barinmaRes.error, atletikRes.error, atletikUcretRes.error].filter(Boolean),
       },
     };
   }
@@ -1006,9 +1164,17 @@ async function collectHacettepeSksdb() {
     };
   };
 
+  const atletikTariffTables = atletikUcretRes.ok
+    ? extractAtletikTariffTables(atletikUcretRes.text)
+    : [];
+
   const pages = {
     barinma_ucretleri: summarizePage(barinmaRes),
     atletik: summarizePage(atletikRes),
+    atletik_ucretleri: {
+      ...summarizePage(atletikUcretRes),
+      tariff_tables: atletikTariffTables,
+    },
   };
 
   // Probe HEAD metadata on up to 4 priority tariff PDFs to detect silent replacements
@@ -1035,14 +1201,172 @@ async function collectHacettepeSksdb() {
 
   const hasUsefulData =
     allPdfs.length > 0 ||
+    atletikTariffTables.length > 0 ||
     pages.barinma_ucretleri.academic_years_found.length > 0 ||
-    pages.atletik.academic_years_found.length > 0;
+    pages.atletik.academic_years_found.length > 0 ||
+    pages.atletik_ucretleri.academic_years_found.length > 0;
 
   return {
     status: hasUsefulData ? 'ok' : 'partial',
     data: {
       pages,
       pdf_metadata: pdfMetadata,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Source 3b: ÖSYM Sınav Ücretleri (official guide PDF registry)
+// ---------------------------------------------------------------------------
+
+const OSYM_GUIDES = [
+  { key: 'kpss2023', title: '2023-KPSS Lisans Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2023/KPSS/b-kilavuz16052023.pdf' },
+  { key: 'kpss2024', title: '2024-KPSS Lisans Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2024/KPSS/bkilavuz_26062024.pdf' },
+  { key: 'kpss2025', title: '2025-KPSS Lisans Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2025/KPSS/LISANS/kilavuz_d26062025.pdf' },
+  { key: 'kpss2026', title: '2026-KPSS Lisans Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2026/KPSS/LISANS/kilavuz_Ld01072026.pdf' },
+  { key: 'kpss_on2024', title: '2024-KPSS Ön Lisans Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2024/KPSS/ONL/kilavuz_old13062024.pdf' },
+  { key: 'kpss_on2026', title: '2026-KPSS Ön Lisans Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/web/2026/8/basvuru-kilavuzu-fqs59p-13083438.pdf' },
+  { key: 'ales2023', title: '2023-ALES/1 Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2023/ALES-1/kilavuz03032023.pdf' },
+  { key: 'ales2024', title: '2024-ALES/1 Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2024/ALES-1/kilavuz_df01032024.pdf' },
+  { key: 'ales2025', title: '2025-ALES/1 Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2025/ALES-1/kilavuz_alsd19022025.pdf' },
+  { key: 'ales2026', title: '2026-ALES/1 Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2026/ALES-1/kilavuz_b25032026.pdf' },
+  { key: 'yds2023', title: '2023-YDS/1 Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2023/YDS-1/bkilavuz08032023.pdf' },
+  { key: 'yds2024', title: '2024-YDS/1 Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2024/YDS-1/kilavuz-ydd07022024.pdf' },
+  { key: 'yds2025', title: '2025-YDS/1 Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2025/YDS-1/kilavuz_yd1d22012025.pdf' },
+  { key: 'yds2026', title: '2026-YDS/1 Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2026/YDS-1/kilavuz_yd1d18022026.pdf' },
+  { key: 'yks2023', title: '2023-YKS Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2023/YKS/kilavuz_30032023.pdf' },
+  { key: 'yks2024', title: '2024-YKS Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2024/YKS/kilavuz_d23052024.pdf' },
+  { key: 'yks2025', title: '2025-YKS Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2025/YKS/kilavuz11062025.pdf' },
+  { key: 'yks2026', title: '2026-YKS Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2026/YKS/basvuru_kilavuz06022026.pdf' },
+];
+
+const OSYM_FEE_REGISTRY = [
+  {
+    item_id: 'osym_kpss_lisans_gygk',
+    name: 'KPSS Lisans Genel Yetenek–Genel Kültür Oturumu',
+    unit: 'TRY/oturum',
+    schedule: [
+      { date: '2023-07-23', price: 150, guide: 'kpss2023' },
+      { date: '2024-07-14', price: 350, guide: 'kpss2024' },
+      { date: '2025-09-07', price: 570, guide: 'kpss2025' },
+      { date: '2026-09-06', price: 800, guide: 'kpss2026' },
+    ],
+  },
+  {
+    item_id: 'osym_kpss_lisans_alan',
+    name: 'KPSS Lisans Alan Bilgisi Sınavı (Her Oturum)',
+    unit: 'TRY/oturum',
+    schedule: [
+      { date: '2023-07-29', price: 100, guide: 'kpss2023' },
+      { date: '2024-07-20', price: 235, guide: 'kpss2024' },
+      { date: '2025-09-13', price: 350, guide: 'kpss2025' },
+      { date: '2026-09-12', price: 500, guide: 'kpss2026' },
+    ],
+  },
+  {
+    item_id: 'osym_kpss_onlisans',
+    name: 'KPSS Ön Lisans Oturumu',
+    unit: 'TRY/oturum',
+    schedule: [
+      { date: '2024-09-01', price: 350, guide: 'kpss_on2024' },
+      { date: '2026-10-04', price: 800, guide: 'kpss_on2026' },
+    ],
+  },
+  {
+    item_id: 'osym_ales',
+    name: 'ALES/1 Sınav Ücreti',
+    unit: 'TRY/sınav',
+    schedule: [
+      { date: '2023-04-16', price: 185, guide: 'ales2023' },
+      { date: '2024-04-21', price: 490, guide: 'ales2024' },
+      { date: '2025-04-13', price: 750, guide: 'ales2025' },
+      { date: '2026-05-10', price: 1200, guide: 'ales2026' },
+    ],
+  },
+  {
+    item_id: 'osym_yds',
+    name: 'YDS/1 Sınav Ücreti',
+    unit: 'TRY/sınav',
+    schedule: [
+      { date: '2023-04-09', price: 185, guide: 'yds2023' },
+      { date: '2024-03-24', price: 490, guide: 'yds2024' },
+      { date: '2025-03-09', price: 750, guide: 'yds2025' },
+      { date: '2026-04-05', price: 1200, guide: 'yds2026' },
+    ],
+  },
+  {
+    item_id: 'osym_yks_oturum',
+    name: 'YKS Oturum Ücreti (TYT / AYT / YDT Her Biri)',
+    unit: 'TRY/oturum',
+    schedule: [
+      { date: '2023-06-17', price: 115, guide: 'yks2023' },
+      { date: '2024-06-08', price: 295, guide: 'yks2024' },
+      { date: '2025-06-21', price: 450, guide: 'yks2025' },
+      { date: '2026-06-20', price: 700, guide: 'yks2026' },
+    ],
+  },
+];
+
+async function mapWithConcurrency(items, limit, worker) {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const idx = nextIndex;
+      nextIndex += 1;
+      results[idx] = await worker(items[idx], idx);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
+async function collectOsymFees() {
+  const guideByKey = new Map(OSYM_GUIDES.map((g) => [g.key, g]));
+
+  const guides = await mapWithConcurrency(OSYM_GUIDES, 4, async (guide) => {
+    const head = await fetchResource(guide.url, { method: 'HEAD' });
+    return {
+      key: guide.key,
+      title: guide.title,
+      url: guide.url,
+      http_status: head.status,
+      content_type: head.headers.contentType,
+      content_length: head.headers.contentLength ? Number(head.headers.contentLength) : null,
+      last_modified: head.headers.lastModified,
+      reachable: head.ok,
+      error: head.error,
+    };
+  });
+
+  const reachableCount = guides.filter((g) => g.reachable).length;
+  const blockedCount = guides.filter((g) => g.error?.includes('Bot/WAF')).length;
+  const verifiedFeeRegistry = OSYM_FEE_REGISTRY.map((entry) => ({
+    ...entry,
+    schedule: entry.schedule.map((point) => ({
+      ...point,
+      guide_url: guideByKey.get(point.guide)?.url ?? null,
+    })),
+  }));
+
+  let status = 'ok';
+  if (reachableCount === 0) {
+    status = blockedCount === OSYM_GUIDES.length ? 'blocked' : 'error';
+  } else if (reachableCount < OSYM_GUIDES.length) {
+    status = 'partial';
+  }
+
+  return {
+    status,
+    data: {
+      urls_checked: OSYM_GUIDES.map((g) => g.url),
+      guides_checked: guides.length,
+      guides_reachable: reachableCount,
+      guides: guides.map(({ error, ...rest }) => (error ? { ...rest, error } : rest)),
+      verified_fee_registry: verifiedFeeRegistry,
+      parser_mode: 'official_pdf_registry',
+      note:
+        'ÖSYM kılavuzları PDF olduğundan ücretler resmî PDF metinlerinden doğrulanmış kayıt olarak tutulur; toplayıcı her kılavuz bağlantısının erişilebilirliğini ve PDF meta verisini denetler.',
     },
   };
 }
@@ -1427,6 +1751,7 @@ async function main() {
     ['cati_acik_bufe', collectCatiAcikBufe],
     ['atatepe_cafe', collectAtatepeCafe],
     ['hacettepe_sksdb', collectHacettepeSksdb],
+    ['osym_fees', collectOsymFees],
     ['ofisgross', collectOfisgross],
     ['sok_market', collectSokMarket],
   ];
