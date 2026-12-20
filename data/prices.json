@@ -831,15 +831,114 @@
           "observations": [
             { "date": "2026-07-30", "period": "2026-2027", "price": 60000, "note": "Haz 2026'da 50-60k duyumu (1u5o5n0), Tem 2026'da 60.000 TL/ay teyidi (1vayfif); temizlik, çamaşır/kurutma + 5.000 TL yemek kartı dahil", "confidence": "community_reported", "source": "r/Hacettepe/comments/1vayfif & 1u5o5n0" }
           ]
+        }
+      ]
+    },
+    "ankara_ogrenci_kira_bolgeleri": {
+      "label": "Beytepe Öğrenci Konut Aksı Kira Endeksleri (Yaşamkent, Beytepe, Bilkent, Koru, Çayyolu, Konutkent & Yapracık)",
+      "source": "BETAM Sahibindex, Endeksa, Emlakjet Bölge Raporu, Hepsiemlak",
+      "notes": "Hacettepe Beytepe öğrencilerinin ağırlıklı olarak ev tuttuğu batı aksı (Çankaya: Yaşamkent, Konutkent, Koru, Çayyolu, Beytepe, Üniversiteler/Bilkent; Etimesgut: Yapracık & Atayurt TOKİ) konut büyüklükleri çok farklı olduğundan (56 m² rezidans vs 200 m² villa) karşılaştırılabilir TL/m² birim kirası esas alınmıştır. Tarihsel 2023–2026 endeks serisi BETAM Sahibindex Ankara ve Endeksa ilçe raporlarına dayanır.",
+      "items": [
+        {
+          "id": "betam_ankara_kira_m2",
+          "name": "BETAM Sahibindex — Ankara Kiralık Konut İlan Birim Fiyatı",
+          "unit": "TRY/m²",
+          "observations": [
+            { "date": "2023-01-15", "price": 49.0, "price_min": 47.0, "price_max": 51.0, "confidence": "verified", "source": "betam.bahcesehir.edu.tr" },
+            { "date": "2023-04-15", "price": 84.6, "confidence": "press_reported", "source": "BETAM / emsal.com" },
+            { "date": "2023-08-15", "price": 111.0, "confidence": "verified", "source": "betam.bahcesehir.edu.tr" },
+            { "date": "2023-11-15", "price": 116.7, "confidence": "press_reported", "source": "BETAM / emlakrotasi.com.tr" },
+            { "date": "2024-02-15", "price": 128.0, "price_min": 125.0, "price_max": 131.0, "confidence": "verified", "source": "betam.bahcesehir.edu.tr" },
+            { "date": "2024-05-15", "price": 163.0, "confidence": "press_reported", "source": "BETAM / emlakmedya.com", "note": "Yıllık +%73,4" },
+            { "date": "2024-08-15", "price": 176.9, "confidence": "verified", "source": "betam.bahcesehir.edu.tr" },
+            { "date": "2024-09-15", "price": 177.3, "confidence": "verified", "source": "sahibinden.com / BETAM" },
+            { "date": "2024-10-15", "price": 176.5, "confidence": "press_reported", "source": "BETAM / emlakmedya.com", "note": "Yıllık +%51,3" },
+            { "date": "2025-05-15", "price": 218.0, "price_min": 212.0, "price_max": 224.0, "confidence": "verified", "source": "betam.bahcesehir.edu.tr" },
+            { "date": "2025-08-15", "price": 248.0, "confidence": "press_reported", "source": "BETAM / foreks.com", "note": "Yıllık +%37,8" },
+            { "date": "2025-10-15", "price": 240.0, "confidence": "verified", "source": "betam.bahcesehir.edu.tr", "note": "Yıllık +%36,0" },
+            { "date": "2025-11-15", "price": 240.9, "confidence": "press_reported", "source": "BETAM / birgun.net", "note": "Yıllık +%35,9" },
+            { "date": "2026-01-15", "price": 248.2, "confidence": "press_reported", "source": "BETAM / paratic.com" },
+            { "date": "2026-02-15", "price": 252.0, "confidence": "verified", "source": "betam.bahcesehir.edu.tr", "note": "Yıllık +%29,7" },
+            { "date": "2026-07-15", "price": 294.1, "confidence": "press_reported", "source": "BETAM / paraanaliz.com" },
+            { "date": "2026-08-15", "price": 300.0, "confidence": "verified", "source": "sahibinden.com / BETAM", "note": "Yıllık +%21,0" },
+            { "date": "2026-09-15", "price": 294.7, "confidence": "verified", "source": "betam.bahcesehir.edu.tr", "note": "Yıllık +%20,6" },
+            { "date": "2026-10-15", "price": 292.3, "confidence": "verified", "source": "sahibinden.com / betam.bahcesehir.edu.tr", "note": "Yıllık +%21,8 (100 m² eşdeğeri ~29.230 TL/ay)" }
+          ]
         },
         {
-          "id": "ankara_ogrenci_ev_arkadasi_kira",
-          "name": "Hacettepe Çevresi / Ankara Öğrenci Ev Arkadaşı Kişi Başı Kira (3+1)",
-          "unit": "TRY/ay",
+          "id": "endeksa_cankaya_kira_m2",
+          "name": "Endeksa — Çankaya İlçesi Kiralık Konut (Beytepe–Yaşamkent–Çayyolu–Koru–Bilkent)",
+          "unit": "TRY/m²",
           "observations": [
-            { "date": "2024-09-21", "period": "2024-2025", "price": 7050, "price_min": 6600, "price_max": 7500, "confidence": "community_reported", "source": "r/Hacettepe/comments/1flxngx & 1fsuvu7" },
-            { "date": "2025-09-09", "period": "2025-2026", "price": 9000, "price_min": 8000, "price_max": 10000, "confidence": "community_reported", "source": "r/Hacettepe/comments/1ncvjeq" },
-            { "date": "2026-09-13", "period": "2026-2027", "price": 15500, "price_min": 15000, "price_max": 16000, "confidence": "community_reported", "source": "r/Hacettepe/comments/1wffjwl & 1whi335", "note": "Dikimevi/Kızılay 3+1 kişi başı; Konutkent tam daire Tem 2026: 22.000 TL/ay (1vix2he)" }
+            { "date": "2023-03-15", "price": 92.0, "confidence": "verified", "source": "endeksa.com", "note": "Ağu 2023 Çankaya ortalama daire kirası: 16.016 TL" },
+            { "date": "2024-12-15", "price": 376.8, "confidence": "press_reported", "source": "Endeksa / endeks24.com", "note": "100 m² bazlı ortalama kira: 37.681 TL" },
+            { "date": "2026-12-15", "price": 406.0, "price_min": 406.0, "price_max": 441.0, "confidence": "verified", "source": "endeksa.com / hepsiemlak.com", "note": "İlçe ort. 406 TL/m² (ort. kira 46.400 TL, ~114 m², yıllık ~+%26)" }
+          ]
+        },
+        {
+          "id": "endeksa_etimesgut_kira_m2",
+          "name": "Endeksa — Etimesgut İlçesi Kiralık Konut (Yapracık & Atayurt TOKİ Aksı)",
+          "unit": "TRY/m²",
+          "observations": [
+            { "date": "2023-03-15", "price": 71.0, "confidence": "verified", "source": "endeksa.com" },
+            { "date": "2024-12-15", "price": 279.6, "confidence": "press_reported", "source": "Endeksa / endeks24.com", "note": "100 m² bazlı ortalama kira: 27.956 TL" },
+            { "date": "2026-12-15", "price": 314.0, "confidence": "verified", "source": "endeksa.com / hepsiemlak.com", "note": "İlçe ort. 314 TL/m² (ort. kira 34.508 TL, ~110 m², yıllık +%18,58)" }
+          ]
+        },
+        {
+          "id": "kira_yasamkent_m2",
+          "name": "Yaşamkent (Çankaya) — Kiralık Konut Birim Fiyatı",
+          "unit": "TRY/m²",
+          "observations": [
+            { "date": "2026-12-15", "price": 574.5, "price_min": 563.0, "price_max": 586.0, "confidence": "verified", "source": "endeksa.com / emlakjet.com / hepsiemlak.com", "note": "Ortalama kira ~35.000 TL; 1+1 eşyalı rezidanslar 32.500–39.000 TL; 3+1/4+1 daireler 55.000–60.000+ TL" }
+          ]
+        },
+        {
+          "id": "kira_konutkent_m2",
+          "name": "Konutkent (Çankaya) — Kiralık Konut Birim Fiyatı",
+          "unit": "TRY/m²",
+          "observations": [
+            { "date": "2026-12-15", "price": 647.0, "price_min": 638.0, "price_max": 656.0, "confidence": "verified", "source": "endeksa.com / emlakjet.com", "note": "Ortalama brüt 56 m² (1+1/2+1 rezidans ağırlıklı), ortalama kira 35.730–37.100 TL; yıllık ~+%25" }
+          ]
+        },
+        {
+          "id": "kira_koru_m2",
+          "name": "Koru (Çankaya) — Kiralık Konut Birim Fiyatı",
+          "unit": "TRY/m²",
+          "observations": [
+            { "date": "2026-12-15", "price": 448.0, "price_min": 436.0, "price_max": 460.0, "confidence": "verified", "source": "endeksa.com / emlakjet.com", "note": "Mesa Koru ve site ağırlıklı (ort. ~130–135 m²), ortalama kira 58.800–59.100 TL; yıllık ~+%20" }
+          ]
+        },
+        {
+          "id": "kira_cayyolu_m2",
+          "name": "Çayyolu (Çankaya) — Kiralık Konut Birim Fiyatı",
+          "unit": "TRY/m²",
+          "observations": [
+            { "date": "2026-12-15", "price": 418.5, "price_min": 418.0, "price_max": 419.0, "confidence": "verified", "source": "endeksa.com / emlakjet.com", "note": "Büyük daire ve villa ağırlıklı (ort. ~200 m²), ortalama kira 74.263–83.506 TL" }
+          ]
+        },
+        {
+          "id": "kira_beytepe_m2",
+          "name": "Beytepe (Çankaya) — Kiralık Konut Birim Fiyatı",
+          "unit": "TRY/m²",
+          "observations": [
+            { "date": "2026-12-15", "price": 515.5, "price_min": 513.0, "price_max": 518.0, "confidence": "verified", "source": "endeksa.com / emlakjet.com / hepsiemlak.com", "note": "1+1/2+1 rezidanslar 45.000–55.000 TL; büyük daireler nedeniyle genel ortalama 96.800–102.500 TL (~185–200 m²)" }
+          ]
+        },
+        {
+          "id": "kira_bilkent_universiteler_m2",
+          "name": "Üniversiteler / Bilkent (Çankaya) — Kiralık Konut Birim Fiyatı",
+          "unit": "TRY/m²",
+          "observations": [
+            { "date": "2026-12-15", "price": 502.5, "price_min": 500.0, "price_max": 505.0, "confidence": "verified", "source": "endeksa.com / emlakjet.com / hepsiemlak.com", "note": "Bilkent 2 / Bilkent Park aksı (ort. ~140 m²), 2+1/3+1 siteler 50.000–70.000+ TL, genel ort. 68.952–70.729 TL" }
+          ]
+        },
+        {
+          "id": "kira_yapracik_atayurt_m2",
+          "name": "Yapracık & Atayurt TOKİ (Etimesgut) — Kiralık Konut Birim Fiyatı",
+          "unit": "TRY/m²",
+          "observations": [
+            { "date": "2026-12-15", "price": 249.0, "price_min": 244.0, "price_max": 253.0, "confidence": "verified", "source": "emlakjet.com / hepsiemlak.com / hurriyet.com.tr", "note": "Atayurt 244–245 TL/m², Yapracık 253 TL/m²; eşyasız 2+1 TOKİ 18.000–22.000 TL, eşyalı 25.000–32.000 TL, ort. 23.300–24.300 TL (yıllık ~+%20). 2023-24 basın ref.: 14.000–20.000 TL." }
           ]
         }
       ]

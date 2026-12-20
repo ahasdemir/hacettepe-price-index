@@ -165,7 +165,10 @@
     - **2 kişilik (standart):** **41.500 TL/ay**
     - **2 kişilik (2 yıldır kalan eski öğrenci indirimli):** **27.000 TL/ay**
     - *Dahil:* Temizlik, çamaşır/kurutma ve ücretin **5.000 TL**'si restoranda 3 öğün kullanılabilen yemek kartına yükleniyor; yıllık sözleşme zorunlu.
-- **Bonus (`r/Hacettepe` Öğrenci Ev Arkadaşı Kira Payı, 3+1 kişi başı):** Eyl 2024: **6.600–7.500 TL/ay** → Eyl 2025: **8.000–10.000 TL/ay** → Eyl 2026: **15.000–16.000 TL/ay** *(Konutkent tam daire Tem 2026: 22.000 TL/ay)*.
+- **Beytepe Öğrenci Konut Aksı Kiralık Konut Endeksleri (BETAM Sahibindex, Endeksa & Emlakjet, 2023–2026):**
+  - **BETAM Sahibindex Ankara (2023–2026, 19 gözlem):** Oca 2023 `49 TL/m²` → May 2024 `163 TL/m²` → Eki 2025 `240 TL/m²` → **Eki 2026 `292,3 TL/m²`** *(yıllık +%21,8)*.
+  - **Endeksa İlçe Serileri (2023–2026):** Çankaya `92 → 377 → 406 TL/m²` *(ort. ~46.400 TL)* · Etimesgut `71 → 280 → 314 TL/m²` *(ort. ~34.508 TL)*.
+  - **2026 Sonu Mahalle Karşılaştırması (`₺/m²` & Tipik Kira):** **Konutkent** `647 ₺/m²` (~36.500 ₺) · **Yaşamkent** `574,5 ₺/m²` (1+1 eşyalı 32,5–39k ₺) · **Beytepe** `515,5 ₺/m²` (1+1/2+1 45–55k ₺) · **Bilkent / Üniversiteler** `502,5 ₺/m²` (ort. ~70k ₺) · **Koru** `448 ₺/m²` (ort. ~59k ₺) · **Çayyolu** `418,5 ₺/m²` (ort. 200 m² ~79k ₺) · **Yapracık & Atayurt TOKİ** `249 ₺/m²` (2+1 TOKİ 18–25k ₺).
 
 ### B. Resmi Sitede Doğrudan Fiyatı Olan Yeni Kurumlar (`sksdb.hacettepe.edu.tr`)
 
