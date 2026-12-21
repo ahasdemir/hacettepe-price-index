@@ -32,12 +32,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
           cache: 'npm'
@@ -70,6 +70,8 @@ jobs:
               fs.appendFileSync(out, 'site_data_changed=' + Boolean(r.site_data_changed) + '\n');
               fs.appendFileSync(out, 'prices_changed=' + Boolean(r.prices_changed) + '\n');
               fs.appendFileSync(out, 'webtufe_changed=' + Boolean(r.webtufe_changed) + '\n');
+              fs.appendFileSync(out, 'quarantine_changed=' + Boolean(r.quarantine_changed) + '\n');
+              fs.appendFileSync(out, 'anomalies_quarantined=' + Number(r.anomalies_quarantined || 0) + '\n');
               fs.appendFileSync(out, 'tariff_alerts_count=' + (r.tariff_alerts?.length || 0) + '\n');
             }
           "
@@ -77,9 +79,14 @@ jobs:
       - name: Validate dataset schemas & invariants
         run: node scripts/validate_data.mjs
 
-      - name: Install dependencies & verify production build gate
+      - name: Install dependencies, run tests (if defined) & verify production build gate
         run: |
           npm ci
+          if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
+            npm test
+          else
+            echo "No npm test script configured in package.json; skipping."
+          fi
           npm run build
 
       - name: Commit and push updated datasets
@@ -88,7 +95,18 @@ jobs:
         env:
           SITE_DATA_CHANGED: ${{ steps.sync.outputs.site_data_changed || 'false' }}
         run: |
-          if git diff --quiet data/automated_snapshots.json data/prices.json data/webtufe_and_weights.json; then
+          FILES=(data/automated_snapshots.json data/prices.json data/webtufe_and_weights.json)
+          if [ -f data/quarantine_anomalies.json ]; then
+            FILES+=(data/quarantine_anomalies.json)
+          fi
+          if [ -d data/snapshot_archive ]; then
+            while IFS= read -r -d '' f; do
+              FILES+=("$f")
+            done < <(find data/snapshot_archive -maxdepth 1 -name '*.json' -print0)
+          fi
+
+          git add -- "${FILES[@]}"
+          if git diff --cached --quiet; then
             echo "pushed=false" >> "$GITHUB_OUTPUT"
             echo "No dataset changes to commit."
             exit 0
@@ -96,7 +114,6 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/automated_snapshots.json data/prices.json data/webtufe_and_weights.json
 
           MSG="chore(data): autonomous price & index sync $(date -u +%Y-%m-%d)"
           if [ "$SITE_DATA_CHANGED" = "true" ]; then
@@ -104,8 +121,26 @@ jobs:
           fi
 
           git commit -m "$MSG"
-          git pull --rebase --autostash origin main
-          git push origin HEAD:main
+
+          pushed=false
+          for attempt in 1 2 3; do
+            echo "Git rebase & push attempt ${attempt}/3..."
+            git pull --rebase --autostash origin main
+            if git push origin HEAD:main; then
+              pushed=true
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep_secs=$((attempt * 5))
+              echo "Push attempt ${attempt} failed; retrying in ${sleep_secs}s..."
+              sleep "$sleep_secs"
+            fi
+          done
+
+          if [ "$pushed" != "true" ]; then
+            echo "Git push failed after 3 attempts." >&2
+            exit 1
+          fi
           echo "pushed=true" >> "$GITHUB_OUTPUT"
 
       - name: Trigger autonomous production deploy (Vercel)
@@ -129,7 +164,7 @@ jobs:
             echo "Deploying directly via Vercel CLI..."
             export VERCEL_ORG_ID="${VERCEL_ORG_ID:-team_QHY14AR8NV5Ycclz3yYaqYw7}"
             export VERCEL_PROJECT_ID="${VERCEL_PROJECT_ID:-prj_BAScO6RDI6RQHeM3ONBZ8ljqzRs3}"
-            npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN"
+            npx --yes vercel@69.6.1 deploy --prod --yes
             echo "method=vercel_cli" >> "$GITHUB_OUTPUT"
           else
             echo "No VERCEL_DEPLOY_HOOK_URL or VERCEL_TOKEN secret configured; relying on Vercel Git integration on main push."
@@ -137,7 +172,7 @@ jobs:
           fi
 
       - name: File GitHub Issue alert if official SKSDB/Atletik tariff changed
-        if: inputs.dry_run != true && steps.sync.outputs.tariff_alerts_count != '0'
+        if: inputs.dry_run != true && steps.sync.outputs.tariff_alerts_count != '0' && steps.sync.outputs.tariff_alerts_count != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -150,6 +185,18 @@ jobs:
 
           const today = new Date().toISOString().slice(0, 10);
           const title = `[Tarife Uyarısı] Hacettepe SKSDB / Atletik tarife değişikliği (${today})`;
+
+          const existingRaw = execFileSync(
+            'gh',
+            ['issue', 'list', '--state', 'open', '--limit', '50', '--json', 'title'],
+            { encoding: 'utf8' }
+          );
+          const existing = JSON.parse(existingRaw || '[]');
+          if (existing.some((issue) => issue.title === title)) {
+            console.log(`Open issue already exists for "${title}"; skipping duplicate.`);
+            process.exit(0);
+          }
+
           const lines = [
             'Otonom tarife izleyicisi resmi Hacettepe SKSDB / Atletik sayfalarında yeni veya güncellenmiş PDF dosyası ya da canlı üyelik ücret tablosu değişikliği tespit etti:',
             '',
@@ -158,6 +205,85 @@ jobs:
             ),
             '',
             '> Yeni resmi yurt/yemekhane/spor tarifelerini kontrol edip `data/prices.json` dosyasına işleyebilirsiniz.',
+          ];
+          execFileSync('gh', ['issue', 'create', '--title', title, '--body', lines.join('\n')], { stdio: 'inherit' });
+          EOF
+
+      - name: File GitHub Issue alert if price anomalies were quarantined
+        if: inputs.dry_run != true && steps.sync.outputs.anomalies_quarantined != '0' && steps.sync.outputs.anomalies_quarantined != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node <<'EOF'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+          const r = JSON.parse(fs.readFileSync('/tmp/sync-report.json', 'utf8'));
+          const count = Number(r.anomalies_quarantined || 0);
+          if (count <= 0) process.exit(0);
+
+          const today = new Date().toISOString().slice(0, 10);
+          const title = `[Anomali Karantinası] Fiyat adımı anomalisi tespit edildi (${today})`;
+
+          const existingRaw = execFileSync(
+            'gh',
+            ['issue', 'list', '--state', 'open', '--limit', '50', '--json', 'title'],
+            { encoding: 'utf8' }
+          );
+          const existing = JSON.parse(existingRaw || '[]');
+          if (existing.some((issue) => issue.title === title)) {
+            console.log(`Open issue already exists for "${title}"; skipping duplicate.`);
+            process.exit(0);
+          }
+
+          const items = r.quarantined_anomalies?.length ? r.quarantined_anomalies : (r.prices?.anomalies || []);
+          const lines = [
+            `Otonom veri senkronizasyonu \`[0.4x, 2.5x]\` dışına çıkan veya sınır dışı **${count}** yeni fiyat anomalisi tespit ederek \`data/quarantine_anomalies.json\` dosyasına karantinaya aldı:`,
+            '',
+            '| Tarih | Kalem (`itemId`) | Önceki Fiyat | Yeni Fiyat | Oran | Kaynak | Neden |',
+            '|---|---|---:|---:|---:|---|---|',
+            ...items.map((a) =>
+              `| ${a.date} | \`${a.itemId}\` | ${a.prevPrice ?? '—'} TL | ${a.nextPrice ?? a.price} TL | ${a.ratio != null ? `${a.ratio}x` : '—'} | ${a.source ?? '—'} | ${a.reason ?? '—'} |`
+            ),
+            '',
+            '> Doğrulama sonrası geçerli bir zam ise `node scripts/sync_snapshots_to_prices.mjs --allow-anomalies` ile işleyip `data/quarantine_anomalies.json` kaydının durumunu güncelleyebilirsiniz.',
+          ];
+          execFileSync('gh', ['issue', 'create', '--title', title, '--body', lines.join('\n')], { stdio: 'inherit' });
+          EOF
+
+      - name: File GitHub Issue alert if workflow failed
+        if: failure() && inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          node <<'EOF'
+          const { execFileSync } = require('node:child_process');
+
+          const today = new Date().toISOString().slice(0, 10);
+          const title = `[CI Hatası] Otonom veri güncelleme hattı başarısız (${today})`;
+
+          const existingRaw = execFileSync(
+            'gh',
+            ['issue', 'list', '--state', 'open', '--limit', '50', '--json', 'title'],
+            { encoding: 'utf8' }
+          );
+          const existing = JSON.parse(existingRaw || '[]');
+          if (existing.some((issue) => issue.title === title)) {
+            console.log(`Open issue already exists for "${title}"; skipping duplicate.`);
+            process.exit(0);
+          }
+
+          const lines = [
+            'Otonom veri toplama / doğrulama / yayınlama iş akışı (`update-prices.yml`) hata ile sonlandı.',
+            '',
+            `- **Tarih (UTC):** ${today}`,
+            `- **Tetikleyici:** \`${process.env.EVENT_NAME}\``,
+            `- **Commit:** \`${process.env.COMMIT_SHA}\``,
+            `- **Workflow Koşusu:** ${process.env.RUN_URL}`,
+            '',
+            '> Hata ayrıntıları için yukarıdaki Actions günlüğünü inceleyin.',
           ];
           execFileSync('gh', ['issue', 'create', '--title', title, '--body', lines.join('\n')], { stdio: 'inherit' });
           EOF
@@ -208,7 +334,7 @@ jobs:
           if (report) {
             lines.push(
               '### Sync Results',
-              `- **prices.json:** +${report.prices.inserted.length} inserted, ~${report.prices.updated.length} updated, ${report.prices.anomalies.length} anomalies skipped`,
+              `- **prices.json:** +${report.prices.inserted.length} inserted, ~${report.prices.updated.length} updated, ${report.prices.anomalies.length} anomalies (${report.anomalies_quarantined ?? 0} newly quarantined)`,
               `- **webtufe_and_weights.json:** +${report.webtufe.periods_added?.length || 0} months added, ~${report.webtufe.periods_updated?.length || 0} months updated; subgroups refreshed — food: ${Boolean(report.webtufe.food_subgroups_updated)}, giyim: ${Boolean(report.webtufe.apparel_subgroups_updated)}, alkol-tütün: ${Boolean(report.webtufe.alctob_subgroups_updated)}`,
               `- **ÖSYM registry audit:** ${report.prices.osym_registry_audit?.checked ? `${report.prices.osym_registry_audit.points_checked} points checked, ${report.prices.osym_registry_audit.mismatch_count} mismatches` : 'not checked'}`,
               `- **Official PDF/tariff alerts:** ${report.tariff_alerts?.length || 0}`,

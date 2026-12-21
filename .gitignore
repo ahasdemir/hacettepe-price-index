@@ -10,6 +10,9 @@ dist-ssr/
 *.log
 npm-debug.log*
 
+# Atomic write backups
+*.bak
+
 # Editor & OS
 .DS_Store
 .vscode/*

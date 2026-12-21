@@ -1,4 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Component,
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ErrorInfo,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { BasketExplorerSection } from './components/BasketExplorerSection';
 import { FoodIntegrationSection } from './components/FoodIntegrationSection';
 import { Footer } from './components/Footer';
@@ -7,26 +19,190 @@ import { Header } from './components/Header';
 import { HeadlineChartSection } from './components/HeadlineChartSection';
 import { HeroReportCard } from './components/HeroReportCard';
 import { MethodologySection } from './components/MethodologySection';
-import { ReferencesPage } from './components/ReferencesPage';
 import { computeIndexReport } from './data/indexEngine';
 import type { GroupId, WeightProfileId } from './types';
 
-export type AppPage = 'home' | 'references';
+export type AppPage = 'home' | 'references' | 'survey' | 'not_found';
+
+const ReferencesPage = lazy(() =>
+  import('./components/ReferencesPage').then((m) => ({ default: m.ReferencesPage }))
+);
+
+const SurveyPage = lazy(() =>
+  import('./components/SurveyPage').then((m) => ({ default: m.SurveyPage }))
+);
 
 function detectInitialPage(): AppPage {
   if (typeof window === 'undefined') return 'home';
-  const path = window.location.pathname.replace(/\/+$/, '');
+  const rawPath = window.location.pathname.replace(/\/+$/, '') || '/';
   const hash = window.location.hash.replace(/^#\/?/, '').replace(/\/+$/, '');
-  if (path === '/referanslar' || hash === 'referanslar') {
+  if (rawPath === '/referanslar' || (rawPath === '/' && hash === 'referanslar')) {
     return 'references';
   }
-  return 'home';
+  if (rawPath === '/anket' || (rawPath === '/' && hash === 'anket')) {
+    return 'survey';
+  }
+  if (rawPath === '/' || rawPath === '/index.html') {
+    return 'home';
+  }
+  return 'not_found';
+}
+
+interface ErrorBoundaryProps {
+  children: ReactNode;
+  onResetHome: () => void;
+}
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+  errorMessage: string;
+}
+
+class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { hasError: false, errorMessage: '' };
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return {
+      hasError: true,
+      errorMessage: error?.message || 'Beklenmeyen bir görüntüleme hatası oluştu.',
+    };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('HÜ-TÜFE ErrorBoundary:', error, info.componentStack);
+  }
+
+  handleRecoverHome = () => {
+    this.setState({ hasError: false, errorMessage: '' });
+    this.props.onResetHome();
+  };
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="mx-auto max-w-[680px] px-4 py-16 sm:py-24">
+          <div className="zen-card rounded-[18px] p-6 sm:p-8" role="alert">
+            <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#F56665]">
+              GÖRÜNTÜLEME HATASI
+            </p>
+            <h1 className="font-display mt-2 text-[24px] font-medium text-[#FDF5F1] sm:text-[30px]">
+              Rapor bölümü yüklenirken bir sorun oluştu.
+            </h1>
+            <p className="mt-2.5 text-[14px] leading-relaxed text-[#CDC6C1]">
+              Sayfayı yenileyebilir veya ana rapora dönebilirsiniz.
+            </p>
+            {this.state.errorMessage && (
+              <p className="mt-3 rounded-lg border border-[#352F2C] bg-[#1A1512] px-3 py-2 font-mono-code text-[11.5px] text-[#A19A96]">
+                {this.state.errorMessage}
+              </p>
+            )}
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={this.handleRecoverHome}
+                className="zen-btn-primary inline-flex h-11 items-center justify-center px-6 text-[14px]"
+              >
+                Ana Rapora Dön
+              </button>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="zen-btn-secondary inline-flex h-11 items-center justify-center px-5 text-[14px]"
+              >
+                Sayfayı Yenile
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function RouteFallback() {
+  return (
+    <div
+      className="mx-auto max-w-[1220px] px-3.5 py-14 sm:px-6"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="zen-card rounded-[18px] p-6 sm:p-8">
+        <div className="h-3 w-36 animate-pulse rounded bg-white/10" />
+        <div className="mt-4 h-8 w-2/3 animate-pulse rounded bg-white/10" />
+        <div className="mt-3 h-4 w-1/2 animate-pulse rounded bg-white/10" />
+        <p className="mt-5 font-mono-code text-[12px] text-[#A19A96]">Sayfa yükleniyor…</p>
+      </div>
+    </div>
+  );
+}
+
+function NotFoundCard({
+  onNavigateHome,
+  onNavigateSurvey,
+  onNavigateReferences,
+}: {
+  onNavigateHome: () => void;
+  onNavigateSurvey: () => void;
+  onNavigateReferences: () => void;
+}) {
+  const handleLink = (e: MouseEvent<HTMLAnchorElement>, fn: () => void) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    fn();
+  };
+
+  return (
+    <div className="mx-auto max-w-[680px] px-4 py-16 sm:py-24">
+      <section className="zen-card rounded-[18px] p-6 sm:p-8">
+        <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
+          404 · SAYFA BULUNAMADI
+        </p>
+        <h1 className="font-display mt-2 text-[28px] font-medium leading-[1.12] tracking-[-0.024em] text-[#FDF5F1] sm:text-[36px]">
+          Aradığınız sayfa bulunamadı.
+        </h1>
+        <p className="mt-3 text-[14.5px] leading-relaxed text-[#CDC6C1]">
+          Bağlantı değişmiş veya hatalı yazılmış olabilir. Ana rapora, öğrenci harcama anketine ya
+          da akademik kaynakça sayfasına doğrudan geçebilirsiniz.
+        </p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <a
+            href="/"
+            onClick={(e) => handleLink(e, onNavigateHome)}
+            className="zen-btn-primary inline-flex h-11 items-center justify-center px-6 text-[14px]"
+          >
+            Ana Rapora Dön
+          </a>
+          <a
+            href="/anket"
+            onClick={(e) => handleLink(e, onNavigateSurvey)}
+            className="zen-btn-secondary inline-flex h-11 items-center justify-center px-5 text-[14px]"
+          >
+            Harcama Anketi
+          </a>
+          <a
+            href="/referanslar"
+            onClick={(e) => handleLink(e, onNavigateReferences)}
+            className="zen-btn-secondary inline-flex h-11 items-center justify-center px-5 text-[14px]"
+          >
+            Referanslar
+          </a>
+        </div>
+      </section>
+    </div>
+  );
 }
 
 export default function App() {
   const [page, setPage] = useState<AppPage>(() => detectInitialPage());
   const [weightProfile, setWeightProfile] = useState<WeightProfileId>('student_budget');
-  const [focusedGroupId, setFocusedGroupId] = useState<GroupId | null>(null);
+  const [focusedGroup, setFocusedGroup] = useState<{
+    groupId: GroupId | null;
+    nonce: number;
+  }>({ groupId: null, nonce: 0 });
+
+  const mainRef = useRef<HTMLElement | null>(null);
+  const hasMountedRef = useRef(false);
 
   const report = useMemo(() => computeIndexReport(weightProfile), [weightProfile]);
 
@@ -43,10 +219,28 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title =
-      page === 'references'
-        ? 'Referanslar & Akademik Kaynakça · hü-tüfe'
-        : 'hü-tüfe · Hacettepe Öğrenci Fiyat Endeksi';
+    switch (page) {
+      case 'references':
+        document.title = 'Referanslar & Akademik Kaynakça · HÜ-TÜFE';
+        break;
+      case 'survey':
+        document.title = 'Harcama Anketi · HÜ-TÜFE';
+        break;
+      case 'not_found':
+        document.title = 'Sayfa Bulunamadı · HÜ-TÜFE';
+        break;
+      default:
+        document.title = 'HÜ-TÜFE · Hacettepe Öğrenci Fiyat Endeksi';
+    }
+  }, [page]);
+
+  // Move keyboard/screen-reader focus to <main> whenever the active route changes
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
+    mainRef.current?.focus({ preventScroll: true });
   }, [page]);
 
   const navigateToReferences = useCallback(() => {
@@ -54,6 +248,14 @@ export default function App() {
       window.history.pushState({ page: 'references' }, '', '/referanslar');
     }
     setPage('references');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const navigateToSurvey = useCallback(() => {
+    if (window.location.pathname !== '/anket') {
+      window.history.pushState({ page: 'survey' }, '', '/anket');
+    }
+    setPage('survey');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -81,57 +283,87 @@ export default function App() {
     }
   }, []);
 
-  const handleSelectGroupInExplorer = (groupId: GroupId) => {
-    setFocusedGroupId(groupId);
+  const handleSelectGroupInExplorer = useCallback((groupId: GroupId) => {
+    setFocusedGroup((prev) => ({ groupId, nonce: prev.nonce + 1 }));
     const el = document.getElementById('sepet-gezgini');
     el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#1A1512] text-[#FDF5F1]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-[#7C4FE8] focus:px-4 focus:py-2 focus:text-[13px] focus:font-semibold focus:text-white focus:shadow-lg no-print"
+      >
+        Ana içeriğe atla
+      </a>
+
       <Header
         activePage={page}
+        latestPeriod={report.latestPeriod}
         weightProfile={weightProfile}
         onChangeWeightProfile={setWeightProfile}
         onNavigateHome={navigateToHome}
+        onNavigateSurvey={navigateToSurvey}
         onNavigateReferences={navigateToReferences}
       />
 
-      <main>
-        {page === 'references' ? (
-          <ReferencesPage report={report} onNavigateHome={navigateToHome} />
-        ) : (
-          <>
-            <div className="mx-auto max-w-[1220px] space-y-12 px-3.5 pb-14 sm:space-y-16 sm:px-6 sm:pb-16">
-              <HeroReportCard
+      <main id="main-content" ref={mainRef} tabIndex={-1} className="focus:outline-none">
+        <ErrorBoundary onResetHome={() => navigateToHome()}>
+          {page === 'references' ? (
+            <Suspense fallback={<RouteFallback />}>
+              <ReferencesPage
                 report={report}
-                onSelectGroupInExplorer={handleSelectGroupInExplorer}
-                onChangeWeightProfile={setWeightProfile}
-                onNavigateReferences={navigateToReferences}
+                onNavigateHome={navigateToHome}
+                onNavigateSurvey={navigateToSurvey}
               />
-              <HeadlineChartSection report={report} />
-              <GroupComparisonSection
-                report={report}
-                onSelectGroupInExplorer={handleSelectGroupInExplorer}
-              />
-              <BasketExplorerSection
-                report={report}
-                focusedGroupId={focusedGroupId}
-              />
-            </div>
+            </Suspense>
+          ) : page === 'survey' ? (
+            <Suspense fallback={<RouteFallback />}>
+              <SurveyPage onNavigateHome={() => navigateToHome()} />
+            </Suspense>
+          ) : page === 'not_found' ? (
+            <NotFoundCard
+              onNavigateHome={() => navigateToHome()}
+              onNavigateSurvey={navigateToSurvey}
+              onNavigateReferences={navigateToReferences}
+            />
+          ) : (
+            <>
+              <div className="mx-auto max-w-[1220px] space-y-12 px-3.5 pb-14 sm:space-y-16 sm:px-6 sm:pb-16">
+                <HeroReportCard
+                  report={report}
+                  onSelectGroupInExplorer={handleSelectGroupInExplorer}
+                  onChangeWeightProfile={setWeightProfile}
+                  onNavigateSurvey={navigateToSurvey}
+                  onNavigateReferences={navigateToReferences}
+                />
+                <HeadlineChartSection report={report} />
+                <GroupComparisonSection
+                  report={report}
+                  onSelectGroupInExplorer={handleSelectGroupInExplorer}
+                />
+                <BasketExplorerSection
+                  report={report}
+                  focusedGroupId={focusedGroup.groupId}
+                  focusNonce={focusedGroup.nonce}
+                />
+              </div>
 
-            {/* Full-Bleed Hacettepe Royal Purple Contrast Band */}
-            <FoodIntegrationSection report={report} />
+              {/* Full-Bleed Hacettepe Royal Purple Contrast Band */}
+              <FoodIntegrationSection report={report} />
 
-            <div className="mx-auto max-w-[1220px] px-3.5 sm:px-6">
-              <MethodologySection
-                report={report}
-                onChangeWeightProfile={setWeightProfile}
-                onNavigateReferences={navigateToReferences}
-              />
-            </div>
-          </>
-        )}
+              <div className="mx-auto max-w-[1220px] px-3.5 sm:px-6">
+                <MethodologySection
+                  report={report}
+                  onChangeWeightProfile={setWeightProfile}
+                  onNavigateSurvey={navigateToSurvey}
+                  onNavigateReferences={navigateToReferences}
+                />
+              </div>
+            </>
+          )}
+        </ErrorBoundary>
       </main>
 
       <Footer
@@ -139,6 +371,7 @@ export default function App() {
         latestPeriod={report.latestPeriod}
         lastDataUpdated={report.lastDataUpdated}
         onNavigateHome={navigateToHome}
+        onNavigateSurvey={navigateToSurvey}
         onNavigateReferences={navigateToReferences}
       />
     </div>

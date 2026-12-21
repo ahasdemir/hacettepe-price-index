@@ -3,8 +3,10 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -43,12 +45,19 @@ interface InteractiveChartFrameProps {
   legendItems?: ChartLegendItem[];
   enableFullscreen?: boolean;
   compact?: boolean;
+  /** Background surface hex/CSS color for scroll fade masks (--chart-bg) */
+  surfaceBg?: string;
+  /** Short screen-reader summary describing the chart data */
+  srSummary?: string;
   children: (ctx: InteractiveChartRenderContext) => ReactNode;
 }
 
 const ZOOM_STEPS = [1, 1.5, 2, 3, 4] as const;
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
+
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 function clampZoom(value: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 20) / 20));
@@ -74,6 +83,9 @@ function InteractiveCanvas({
   isExpanded,
   compact,
   legendItems,
+  surfaceBg,
+  srSummary,
+  expandButtonRef,
   onRequestExpand,
   children,
 }: {
@@ -83,6 +95,9 @@ function InteractiveCanvas({
   isExpanded: boolean;
   compact: boolean;
   legendItems?: ChartLegendItem[];
+  surfaceBg?: string;
+  srSummary?: string;
+  expandButtonRef?: RefObject<HTMLButtonElement | null>;
   onRequestExpand?: () => void;
   children: (ctx: InteractiveChartRenderContext) => ReactNode;
 }) {
@@ -232,6 +247,10 @@ function InteractiveCanvas({
 
   const handleMouseDown = (e: ReactMouseEvent<HTMLDivElement>) => {
     if (!isScrollable || !scrollRef.current) return;
+    // Allow Recharts <Brush> travellers and sliders to drag without triggering canvas pan
+    const target = e.target as HTMLElement | null;
+    if (target?.closest?.('.recharts-brush')) return;
+
     dragRef.current = {
       active: true,
       startX: e.clientX,
@@ -263,12 +282,23 @@ function InteractiveCanvas({
   const handleZoomIn = () => setZoom((z) => nextZoomStep(z, 1));
   const handleResetZoom = () => setZoom(1);
 
-  const formattedZoom = Number.isInteger(zoom) ? `${zoom}x` : `${zoom.toFixed(1).replace('.', ',')}x`;
+  const formattedZoom = Number.isInteger(zoom)
+    ? `${zoom}x`
+    : `${zoom.toFixed(1).replace('.', ',')}x`;
   const tickGap = zoom >= 2.5 ? 10 : zoom >= 1.5 ? 18 : isCompactViewport ? 28 : 24;
   const yAxisWidth = isCompactViewport ? 38 : 48;
 
+  const surfaceVarStyle = surfaceBg
+    ? ({ '--chart-bg': surfaceBg } as CSSProperties)
+    : undefined;
+
   return (
-    <div className={isExpanded ? 'flex min-h-0 flex-1 flex-col' : ''}>
+    <div
+      className={isExpanded ? 'flex min-h-0 flex-1 flex-col' : ''}
+      style={surfaceVarStyle}
+    >
+      {srSummary && !isExpanded && <p className="sr-only">{srSummary}</p>}
+
       {/* Top Toolbar: Custom Legend + Zoom & Detail Controls */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -295,7 +325,7 @@ function InteractiveCanvas({
               </span>
             ))
           ) : (
-            <span className="inline-flex items-center gap-1.5 font-mono-code text-[10.5px] text-[#8D8580]">
+            <span className="no-print inline-flex items-center gap-1.5 font-mono-code text-[10.5px] text-[#A19A96]">
               <MoveHorizontal className="h-3 w-3 shrink-0" aria-hidden="true" />
               {isScrollable ? 'Yana kaydırarak inceleyin' : 'Yakınlaştırıp yana kaydırabilirsiniz'}
             </span>
@@ -304,7 +334,7 @@ function InteractiveCanvas({
 
         {/* Interactive Zoom & Fullscreen Controls */}
         <div
-          className="ml-auto flex shrink-0 items-center gap-1"
+          className="no-print ml-auto flex shrink-0 items-center gap-1"
           role="group"
           aria-label="Grafik yakınlaştırma kontrolleri"
         >
@@ -315,7 +345,7 @@ function InteractiveCanvas({
               disabled={zoom <= MIN_ZOOM + 0.01}
               aria-label="Grafiği uzaklaştır"
               title="Uzaklaştır"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#CDC6C1] transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1] disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#CDC6C1] transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -325,7 +355,7 @@ function InteractiveCanvas({
               onClick={() => setZoom((z) => (z > 1.05 ? 1 : 2))}
               aria-label={zoom > 1.05 ? 'Yakınlaştırmayı sıfırla' : '2x yakınlaştır'}
               title={zoom > 1.05 ? 'Sıfırla (1x)' : '2x Yakınlaştır'}
-              className={`min-w-[38px] rounded-full px-1.5 py-0.5 text-center font-mono-code text-[11px] font-semibold tabular-nums transition-colors ${
+              className={`min-w-[38px] rounded-full px-1.5 py-0.5 text-center font-mono-code text-[11px] font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] ${
                 zoom > 1.05
                   ? 'bg-[#7C4FE8]/25 text-[#B497FF]'
                   : 'text-[#A19A96] hover:text-[#FDF5F1]'
@@ -340,7 +370,7 @@ function InteractiveCanvas({
               disabled={zoom >= MAX_ZOOM - 0.01}
               aria-label="Grafiği yakınlaştır"
               title="Yakınlaştır"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#CDC6C1] transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1] disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#CDC6C1] transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -352,7 +382,7 @@ function InteractiveCanvas({
               onClick={handleResetZoom}
               aria-label="Görünümü sıfırla"
               title="Sıfırla"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#352F2C] bg-[#1A1512] text-[#A19A96] transition-colors hover:border-white/30 hover:text-[#FDF5F1]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#352F2C] bg-[#1A1512] text-[#A19A96] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -360,16 +390,17 @@ function InteractiveCanvas({
 
           {onRequestExpand && !isExpanded && (
             <button
+              ref={expandButtonRef}
               type="button"
               onClick={onRequestExpand}
               aria-label="Grafiği tam ekranda detaylı incele"
               title="Detaylı Görünüm"
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-[#352F2C] bg-[#1A1512] text-[11.5px] font-medium text-[#CDC6C1] transition-colors hover:border-[#7C4FE8]/60 hover:bg-white/[0.04] hover:text-[#FDF5F1] ${
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-[#352F2C] bg-[#1A1512] text-[11.5px] font-medium text-[#CDC6C1] transition-colors hover:border-[#7C4FE8]/60 hover:bg-white/[0.04] hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] ${
                 compact ? 'w-8 justify-center' : 'px-2.5'
               }`}
             >
               <Maximize2 className="h-3.5 w-3.5 text-[#B497FF]" aria-hidden="true" />
-              {!compact && <span className="hidden xs:inline sm:inline">Detay</span>}
+              {!compact && <span className="hidden sm:inline">Detay</span>}
             </button>
           )}
         </div>
@@ -380,13 +411,19 @@ function InteractiveCanvas({
         {isScrollable && scrollState.canLeft && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-[#1D1815] to-transparent"
+            className="no-print pointer-events-none absolute inset-y-0 left-0 z-10 w-6"
+            style={{
+              background: 'linear-gradient(to right, var(--chart-bg, #1D1815), transparent)',
+            }}
           />
         )}
         {isScrollable && scrollState.canRight && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-[#1D1815] to-transparent"
+            className="no-print pointer-events-none absolute inset-y-0 right-0 z-10 w-6"
+            style={{
+              background: 'linear-gradient(to left, var(--chart-bg, #1D1815), transparent)',
+            }}
           />
         )}
 
@@ -422,7 +459,7 @@ function InteractiveCanvas({
 
       {/* Horizontal Pan Bar & Scroll Indicator when Zoomed */}
       {isScrollable && (
-        <div className="mt-2.5 flex items-center gap-2 text-[11px] text-[#A19A96]">
+        <div className="no-print mt-2.5 flex items-center gap-2 text-[11px] text-[#A19A96]">
           <button
             type="button"
             onClick={() => panBy(-1)}
@@ -467,21 +504,82 @@ export function InteractiveChartFrame({
   legendItems,
   enableFullscreen = true,
   compact = false,
+  surfaceBg,
+  srSummary,
   children,
 }: InteractiveChartFrameProps) {
   const [expanded, setExpanded] = useState(false);
+  const expandButtonRef = useRef<HTMLButtonElement | null>(null);
+  const modalRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const prevFocusedRef = useRef<HTMLElement | null>(null);
+
+  const openModal = useCallback(() => {
+    prevFocusedRef.current =
+      (document.activeElement instanceof HTMLElement ? document.activeElement : null) ??
+      expandButtonRef.current;
+    setExpanded(true);
+  }, []);
+
+  const closeModal = useCallback(() => {
+    setExpanded(false);
+  }, []);
 
   useEffect(() => {
     if (!expanded) return;
+
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+
+    const focusRaf = requestAnimationFrame(() => {
+      closeButtonRef.current?.focus();
+    });
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setExpanded(false);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setExpanded(false);
+        return;
+      }
+
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusables = Array.from(
+          modalRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+
+        if (e.shiftKey) {
+          if (active === first || !modalRef.current.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !modalRef.current.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
+
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      cancelAnimationFrame(focusRaf);
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
+
+      const returnTarget = expandButtonRef.current ?? prevFocusedRef.current;
+      requestAnimationFrame(() => {
+        if (returnTarget && document.contains(returnTarget)) {
+          returnTarget.focus();
+        }
+      });
     };
   }, [expanded]);
 
@@ -494,7 +592,10 @@ export function InteractiveChartFrame({
         isExpanded={false}
         compact={compact}
         legendItems={legendItems}
-        onRequestExpand={enableFullscreen ? () => setExpanded(true) : undefined}
+        surfaceBg={surfaceBg}
+        srSummary={srSummary}
+        expandButtonRef={expandButtonRef}
+        onRequestExpand={enableFullscreen ? openModal : undefined}
       >
         {children}
       </InteractiveCanvas>
@@ -505,12 +606,15 @@ export function InteractiveChartFrame({
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2.5 backdrop-blur-sm sm:p-5"
+            className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2.5 backdrop-blur-sm sm:p-5"
             onClick={(e) => {
-              if (e.target === e.currentTarget) setExpanded(false);
+              if (e.target === e.currentTarget) closeModal();
             }}
           >
-            <div className="flex h-[88dvh] max-h-[760px] w-full max-w-5xl flex-col rounded-[20px] border border-[#352F2C] bg-[#1A1512] p-4 shadow-2xl sm:p-6">
+            <div
+              ref={modalRef}
+              className="flex h-[88dvh] max-h-[760px] w-full max-w-5xl flex-col rounded-[20px] border border-[#352F2C] bg-[#1A1512] p-4 shadow-2xl sm:p-6"
+            >
               <div className="mb-3 flex items-start justify-between gap-3 border-b border-[#2E2824] pb-3">
                 <div className="min-w-0">
                   <p className="font-mono-code text-[10px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
@@ -524,10 +628,11 @@ export function InteractiveChartFrame({
                   )}
                 </div>
                 <button
+                  ref={closeButtonRef}
                   type="button"
-                  onClick={() => setExpanded(false)}
+                  onClick={closeModal}
                   aria-label="Detaylı görünümü kapat"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#352F2C] bg-white/[0.04] text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-white"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#352F2C] bg-white/[0.04] text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -540,11 +645,12 @@ export function InteractiveChartFrame({
                 isExpanded={true}
                 compact={false}
                 legendItems={legendItems}
+                surfaceBg="#1A1512"
               >
                 {children}
               </InteractiveCanvas>
 
-              <p className="mt-2.5 text-center font-mono-code text-[10.5px] text-[#8D8580]">
+              <p className="mt-2.5 text-center font-mono-code text-[10.5px] text-[#A19A96]">
                 İpucu: İki parmakla yakınlaştırabilir, + / − düğmeleriyle büyütebilir ve alt aralık
                 çubuğundan dönem seçebilirsiniz.
               </p>

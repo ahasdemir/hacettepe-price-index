@@ -1,0 +1,1524 @@
+import pricesJson from '../../data/prices.json';
+import webtufeJson from '../../data/webtufe_and_weights.json';
+import type { ConfidenceLevel, GroupId, PriceObservation, TrackedItem } from '../types';
+
+export interface ItemDefinition {
+  id: string;
+  groupId: GroupId;
+  name: string;
+  shortName: string;
+  unit: string;
+  sourceLabel: string;
+  dataOrigin: TrackedItem['dataOrigin'];
+  intraGroupWeight: number;
+  inIndex: boolean;
+  seriesMode: TrackedItem['seriesMode'];
+  confidence: ConfidenceLevel;
+  observations: PriceObservation[];
+}
+
+export interface WebTufeChainIndices {
+  food: Record<string, number>;
+  apparel: Record<string, number>;
+  comms: Record<string, number>;
+  alctob: Record<string, number>;
+}
+
+type RawPriceItem = {
+  id: string;
+  name: string;
+  unit?: string;
+  source?: string;
+  observations: Array<{
+    date: string;
+    price: number;
+    period?: string;
+    price_min?: number;
+    price_max?: number;
+    confidence: string;
+    source?: string;
+    note?: string;
+  }>;
+};
+
+interface RawItemSpec {
+  categoryKey: string;
+  rawId: string;
+  groupId: GroupId;
+  shortName: string;
+  unit?: string;
+  sourceLabel: string;
+  dataOrigin: TrackedItem['dataOrigin'];
+  intraGroupWeight: number;
+  inIndex: boolean;
+  seriesMode: TrackedItem['seriesMode'];
+  confidence?: ConfidenceLevel;
+  name?: string;
+}
+
+type WebTufeMonthlySubgroup = {
+  name: string;
+  weight: number;
+  mom: number;
+  yoy: number;
+  yoy_contrib: number;
+  monthly: Array<{ period: string; mom: number }>;
+};
+
+const WEBTUFE_APPAREL_SUBGROUPS_MONTHLY: WebTufeMonthlySubgroup[] =
+  (webtufeJson as { webtufe_apparel_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[] })
+    .webtufe_apparel_subgroups_monthly_dec_2026 ?? [];
+
+const WEBTUFE_ALCTOB_SUBGROUPS_MONTHLY: WebTufeMonthlySubgroup[] =
+  (webtufeJson as { webtufe_alctob_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[] })
+    .webtufe_alctob_subgroups_monthly_dec_2026 ?? [];
+
+const WEBTUFE_SUBGROUP_SLUGS: Record<string, string> = {
+  'Kadın ve kız çocuk giysileri': 'kadin_kiz_cocuk_giysileri',
+  'Erkek ve erkek çocuk giysileri': 'erkek_erkek_cocuk_giysileri',
+  'Erkek ayakkabıları': 'erkek_ayakkabilari',
+  'Kadın ayakkabıları': 'kadin_ayakkabilari',
+  'Diğer giyim eşyaları': 'diger_giyim_esyalari',
+  Sigaralar: 'sigaralar',
+  'İçkiler ve likörler': 'ickiler_ve_likorler',
+  Biralar: 'biralar',
+  'Şarap, üzümden': 'sarap_uzumden',
+};
+
+function slugifyTr(value: string): string {
+  return value
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ı/g, 'i')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+}
+
+function mapObservations(raw: RawPriceItem['observations']): PriceObservation[] {
+  return [...raw]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((o) => ({
+      date: o.date,
+      price: o.price,
+      period: o.period,
+      priceMin: o.price_min,
+      priceMax: o.price_max,
+      confidence: (o.confidence as ConfidenceLevel) || 'verified',
+      source: o.source,
+      note: o.note,
+    }));
+}
+
+function findRawItem(categoryKey: string, itemId: string): RawPriceItem {
+  const categories = pricesJson.categories as Record<string, { items?: RawPriceItem[] }>;
+  const found = categories[categoryKey]?.items?.find((i) => i.id === itemId);
+  if (!found) {
+    throw new Error(`Missing dataset item: ${categoryKey}.${itemId}`);
+  }
+  return found;
+}
+
+function resolveRawSpec(spec: RawItemSpec): ItemDefinition {
+  const raw = findRawItem(spec.categoryKey, spec.rawId);
+  const observations = mapObservations(raw.observations);
+  const dominantConfidence =
+    spec.confidence ?? observations[observations.length - 1]?.confidence ?? 'verified';
+
+  return {
+    id: raw.id,
+    groupId: spec.groupId,
+    name: spec.name ?? raw.name,
+    shortName: spec.shortName,
+    unit: spec.unit ?? raw.unit ?? 'TRY',
+    sourceLabel: spec.sourceLabel,
+    dataOrigin: spec.dataOrigin,
+    intraGroupWeight: spec.intraGroupWeight,
+    inIndex: spec.inIndex,
+    seriesMode: spec.seriesMode,
+    confidence: dominantConfidence,
+    observations,
+  };
+}
+
+function buildWebTufeSubgroupObservations(subgroup: WebTufeMonthlySubgroup): PriceObservation[] {
+  const monthly = [...(subgroup.monthly ?? [])].sort((a, b) => a.period.localeCompare(b.period));
+  let level = 100;
+  return monthly.map((row, index) => {
+    if (index > 0) {
+      level *= 1 + row.mom / 100;
+    }
+    return {
+      date: `${row.period}-24`,
+      price: Number(level.toFixed(2)),
+      confidence: 'webtufe' as ConfidenceLevel,
+      source: 'webtufe.com',
+      note: `Web TÜFE alt grup aylık %${row.mom.toFixed(2)}`,
+    };
+  });
+}
+
+function buildWebTufeSubgroupDefinitions(config: {
+  subgroups: WebTufeMonthlySubgroup[];
+  groupId: GroupId;
+  idPrefix: string;
+  namePrefix: string;
+  shortNamePrefix: string;
+  sourceLabel: string;
+}): ItemDefinition[] {
+  return config.subgroups
+    .filter(
+      (s) => s && typeof s.name === 'string' && Array.isArray(s.monthly) && s.monthly.length >= 2
+    )
+    .map((subgroup) => {
+      const slug = WEBTUFE_SUBGROUP_SLUGS[subgroup.name] ?? slugifyTr(subgroup.name);
+      const observations = buildWebTufeSubgroupObservations(subgroup);
+      const latestMomentum = subgroup.monthly[subgroup.monthly.length - 1]?.mom;
+      const firstPeriod = [...subgroup.monthly].sort((a, b) => a.period.localeCompare(b.period))[0]
+        ?.period;
+
+      return {
+        id: `${config.idPrefix}${slug}`,
+        groupId: config.groupId,
+        name: `${config.namePrefix} · ${subgroup.name}`,
+        shortName: `${config.shortNamePrefix} — ${subgroup.name}`,
+        unit: firstPeriod ? `Endeks (${firstPeriod}=100)` : 'Endeks (Baz=100)',
+        sourceLabel: config.sourceLabel,
+        dataOrigin: 'webtufe',
+        intraGroupWeight: 0,
+        inIndex: false,
+        seriesMode: 'step',
+        confidence: 'webtufe',
+        observations: observations.map((obs, idx) =>
+          idx === observations.length - 1 && typeof latestMomentum === 'number'
+            ? {
+                ...obs,
+                note: `${obs.note} · Yıllık %${subgroup.yoy.toFixed(2)} · Ağırlık %${subgroup.weight.toFixed(2)}`,
+              }
+            : obs
+        ),
+      };
+    });
+}
+
+/**
+ * Declarative catalog of all price-observed series mapped from `data/prices.json`
+ * into the 9 covered COICOP-2018 expenditure groups.
+ */
+const RAW_ITEM_SPECS: RawItemSpec[] = [
+  // =========================================================================
+  // 01 · GIDA VE ALKOLSÜZ İÇECEKLER (Hacettepe ŞOK öncelikli + Web TÜFE Gıda)
+  // =========================================================================
+  {
+    categoryKey: 'sok_market',
+    rawId: 'sok_evin_aycicek_1l',
+    groupId: 'gida',
+    shortName: 'Evin Ayçiçek Yağı 1 L (ŞOK)',
+    unit: '₺/L',
+    sourceLabel: 'Beytepe ŞOK / Katalog Arşivi',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 5,
+    inIndex: true,
+    seriesMode: 'interpolated_chain',
+    confidence: 'catalog_archive',
+  },
+  {
+    categoryKey: 'sok_market',
+    rawId: 'sok_evin_aycicek_5l',
+    groupId: 'gida',
+    shortName: 'Evin Ayçiçek Yağı 5 L (ŞOK)',
+    unit: '₺/5L',
+    sourceLabel: 'Beytepe ŞOK / Katalog & Basın Arşivi (2023–26)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 5,
+    inIndex: true,
+    seriesMode: 'interpolated_chain',
+    confidence: 'catalog_archive',
+  },
+  {
+    categoryKey: 'sok_market',
+    rawId: 'sok_deren_harman_cay_1kg',
+    groupId: 'gida',
+    shortName: 'Deren Harman Çay 1 kg (ŞOK)',
+    unit: '₺/kg',
+    sourceLabel: 'Beytepe ŞOK / okatalog (2024–26)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 4,
+    inIndex: true,
+    seriesMode: 'interpolated_chain',
+    confidence: 'catalog_archive',
+  },
+  {
+    categoryKey: 'sok_market',
+    rawId: 'sok_deren_rize_cay_1kg',
+    groupId: 'gida',
+    shortName: 'Deren Rize Çay 1 kg (ŞOK)',
+    unit: '₺/kg',
+    sourceLabel: 'Beytepe ŞOK / okatalog (2024–26)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 4,
+    inIndex: true,
+    seriesMode: 'interpolated_chain',
+    confidence: 'catalog_archive',
+  },
+  {
+    categoryKey: 'sok_market',
+    rawId: 'sok_piyale_makarna_500g',
+    groupId: 'gida',
+    shortName: 'Piyale Makarna 500 g (ŞOK)',
+    unit: '₺/paket',
+    sourceLabel: 'Beytepe ŞOK / okatalog & akakçe (2023–26)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 9,
+    inIndex: true,
+    seriesMode: 'interpolated_chain',
+    confidence: 'catalog_archive',
+  },
+  {
+    categoryKey: 'sok_market',
+    rawId: 'sok_anadolu_pilavlik_bulgur_1kg',
+    groupId: 'gida',
+    shortName: 'Anadolu Mutfağı Bulgur 1 kg (ŞOK)',
+    unit: '₺/kg',
+    sourceLabel: 'Beytepe ŞOK / okatalog & akakçe (2023–26)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 7,
+    inIndex: true,
+    seriesMode: 'interpolated_chain',
+    confidence: 'catalog_archive',
+  },
+  {
+    categoryKey: 'sok_market',
+    rawId: 'sok_mis_bakraclik_sut_1l',
+    groupId: 'gida',
+    shortName: 'Mis Bakraçlık Tam Yağlı Süt 1 L (ŞOK)',
+    unit: '₺/L',
+    sourceLabel: 'Beytepe ŞOK / okatalog (2025–26)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 6,
+    inIndex: true,
+    seriesMode: 'interpolated_chain',
+    confidence: 'catalog_archive',
+  },
+  {
+    categoryKey: 'sok_market',
+    rawId: 'sok_yumurta_30_m',
+    groupId: 'gida',
+    shortName: "Anadolu Çiftliği 30'lu M Yumurta (ŞOK)",
+    unit: '₺/koli',
+    sourceLabel: 'Beytepe ŞOK / Katalog & Basın Arşivi (2023–26)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 3,
+    inIndex: true,
+    seriesMode: 'interpolated_chain',
+    confidence: 'catalog_archive',
+  },
+  {
+    categoryKey: 'sok_market',
+    rawId: 'sok_yumurta_15_l',
+    groupId: 'gida',
+    shortName: "Anadolu Çiftliği 15'li Yumurta (ŞOK)",
+    unit: '₺/koli',
+    sourceLabel: 'Beytepe ŞOK / akakçe',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 2,
+    inIndex: true,
+    seriesMode: 'interpolated_chain',
+    confidence: 'catalog_archive',
+  },
+  // Supplementary ŞOK items (displayed in Basket Explorer once >= 2 dated observations)
+  {
+    categoryKey: 'sok_market',
+    rawId: 'sok_mis_uht_yarim_yagli_sut_1l',
+    groupId: 'gida',
+    shortName: 'Mis UHT Yarım Yağlı Süt 1 L (ŞOK)',
+    unit: '₺/L',
+    sourceLabel: 'Beytepe ŞOK / okatalog (2025–26)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'interpolated_chain',
+  },
+  {
+    categoryKey: 'sok_market',
+    rawId: 'sok_mis_uht_tam_yagli_sut_1l',
+    groupId: 'gida',
+    shortName: 'Mis UHT Tam Yağlı Süt (%3.1) 1 L (ŞOK)',
+    unit: '₺/L',
+    sourceLabel: 'Beytepe ŞOK / okatalog (2024–26)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'interpolated_chain',
+  },
+  {
+    categoryKey: 'sok_market',
+    rawId: 'sok_anadolu_osmancik_pirinc_1kg',
+    groupId: 'gida',
+    shortName: 'Anadolu Mutfağı Osmancık Pirinç 1 kg (ŞOK)',
+    unit: '₺/kg',
+    sourceLabel: 'Cepte Şok · Otomatik Takip',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'sok_market',
+    rawId: 'sok_anadolu_kirmizi_mercimek_1kg',
+    groupId: 'gida',
+    shortName: 'Anadolu Mutfağı Kırmızı Mercimek 1 kg (ŞOK)',
+    unit: '₺/kg',
+    sourceLabel: 'Cepte Şok · Otomatik Takip',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+
+  // =========================================================================
+  // 02 · ULAŞTIRMA (EGO Abonman, Bilet, Ankara Dolmuş, Araç Pulu & Otopark)
+  // =========================================================================
+  {
+    categoryKey: 'ankara_ego',
+    rawId: 'ego_ogrenci_abonman',
+    groupId: 'ulastirma',
+    shortName: 'EGO Aylık Sınırsız Öğrenci Abonmanı',
+    unit: '₺/ay',
+    sourceLabel: 'ABB / EGO / UKOME',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 40,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'ankara_ego',
+    rawId: 'ego_ogrenci_tek_binis',
+    groupId: 'ulastirma',
+    shortName: 'EGO Öğrenci Tek Biniş (Otobüs/Metro)',
+    unit: '₺/biniş',
+    sourceLabel: 'ABB / EGO / UKOME',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 20,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'ankara_dolmus',
+    rawId: 'dolmus_ogrenci',
+    groupId: 'ulastirma',
+    shortName: 'Ankara Dolmuş Öğrenci Tarifesi',
+    unit: '₺/biniş',
+    sourceLabel: 'Ankara Minibüsçüler Odası',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 15,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'ankara_dolmus',
+    rawId: 'dolmus_kisa_mesafe',
+    groupId: 'ulastirma',
+    shortName: 'Ankara Dolmuş Kısa Mesafe (İndi-Bindi)',
+    unit: '₺/biniş',
+    sourceLabel: 'Ankara Minibüsçüler Odası',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 10,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'ankara_ego',
+    rawId: 'ego_tam_tek_binis',
+    groupId: 'ulastirma',
+    shortName: 'EGO Tam Tek Biniş',
+    unit: '₺/biniş',
+    sourceLabel: 'ABB / EGO / UKOME',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 5,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_atletik_ve_otopark',
+    rawId: 'hu_tasit_tanitim_pulu_ogrenci',
+    groupId: 'ulastirma',
+    shortName: 'Hacettepe Öğrenci Taşıt Tanıtım Pulu (Sticker)',
+    unit: '₺/yıl',
+    sourceLabel: 'Hacettepe Koruma & Güvenlik',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 5,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_atletik_ve_otopark',
+    rawId: 'hu_sihhiye_otopark_ogrenci',
+    groupId: 'ulastirma',
+    shortName: 'Sıhhiye 5 Nolu Otopark Öğrenci Aboneliği',
+    unit: '₺/yıl',
+    sourceLabel: 'Hacettepe SKSDB',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 5,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'ankara_dolmus',
+    rawId: 'dolmus_uzun_mesafe',
+    groupId: 'ulastirma',
+    shortName: 'Ankara Dolmuş Uzun Mesafe',
+    unit: '₺/biniş',
+    sourceLabel: 'Ankara Minibüsçüler Odası',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'step',
+  },
+
+  // =========================================================================
+  // 03 · KONUT VE BARINMA (HÜ Yurt, Öğrenci Evleri, Konukevi, KYK, Özel Yurt, Kira)
+  // =========================================================================
+  {
+    categoryKey: 'hacettepe_yurtlar',
+    rawId: 'hu_yurt_4k_standart',
+    groupId: 'barinma',
+    shortName: 'Beytepe & Sıhhiye Yurtları (4 Kişilik, 18 m²)',
+    unit: '₺/ay',
+    sourceLabel: 'Hacettepe SKSDB Resmi',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 20,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_yurtlar',
+    rawId: 'hu_beytepe_oe_2k_14m2',
+    groupId: 'barinma',
+    shortName: 'Beytepe Öğrenci Evleri (2K, A–J Blok)',
+    unit: '₺/ay',
+    sourceLabel: 'Hacettepe SKSDB Resmi',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 16,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_yurtlar',
+    rawId: 'hu_beytepe_oe_2k_19m2',
+    groupId: 'barinma',
+    shortName: 'Beytepe Öğrenci Evleri (2K, K–L–N Blok)',
+    unit: '₺/ay',
+    sourceLabel: 'Hacettepe SKSDB Resmi',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 9,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_yurtlar',
+    rawId: 'hu_beytepe_oe_1k_studyo',
+    groupId: 'barinma',
+    shortName: 'Beytepe Öğrenci Evleri (1K Stüdyo 1+1)',
+    unit: '₺/ay',
+    sourceLabel: 'Hacettepe SKSDB Resmi',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 6,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_yurtlar',
+    rawId: 'hu_sihhiye_oe_2k',
+    groupId: 'barinma',
+    shortName: 'Sıhhiye Öğrenci Evleri (2 Kişilik)',
+    unit: '₺/ay',
+    sourceLabel: 'Hacettepe SKSDB Resmi',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 7,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_konukevleri',
+    rawId: 'hu_konukevi1_tek_standart',
+    groupId: 'barinma',
+    shortName: 'Sıhhiye Konukevi-1 (Standart Tek)',
+    unit: '₺/ay',
+    sourceLabel: 'Hacettepe SKSDB Resmi',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 6,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'genel_kyk',
+    rawId: 'kyk_tip_6',
+    groupId: 'barinma',
+    shortName: 'KYK Tip 6 (Beytepe Alev Alatlı & Emine Şerife)',
+    unit: '₺/ay',
+    sourceLabel: 'GSB / KYGM',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 14,
+    inIndex: true,
+    seriesMode: 'step',
+    confidence: 'verified',
+  },
+  {
+    categoryKey: 'genel_kyk',
+    rawId: 'kyk_tip_1',
+    groupId: 'barinma',
+    shortName: 'Genel KYK Tip 1 (Taban Tarife)',
+    unit: '₺/ay',
+    sourceLabel: 'GSB / KYGM',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 5,
+    inIndex: true,
+    seriesMode: 'step',
+    confidence: 'verified',
+  },
+  {
+    categoryKey: 'genel_kyk',
+    rawId: 'kyk_tip_4',
+    groupId: 'barinma',
+    shortName: 'Genel KYK Tip 4 (Orta Segment)',
+    unit: '₺/ay',
+    sourceLabel: 'GSB / KYGM',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 5,
+    inIndex: true,
+    seriesMode: 'step',
+    confidence: 'verified',
+  },
+  {
+    categoryKey: 'ankara_ogrenci_kira_bolgeleri',
+    rawId: 'betam_ankara_kira_m2',
+    groupId: 'barinma',
+    shortName: 'Ankara Kiralık Konut Birim Fiyatı (BETAM Sahibindex)',
+    unit: '₺/m²',
+    sourceLabel: 'BETAM / sahibinden.com',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 12,
+    inIndex: true,
+    seriesMode: 'step',
+    confidence: 'verified',
+  },
+  {
+    categoryKey: 'ankara_ogrenci_kira_bolgeleri',
+    rawId: 'endeksa_cankaya_kira_m2',
+    groupId: 'barinma',
+    shortName: 'Çankaya Kiralık Konut (Beytepe–Yaşamkent–Çayyolu–Koru)',
+    unit: '₺/m²',
+    sourceLabel: 'Endeksa (2023–2026)',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'ankara_ogrenci_kira_bolgeleri',
+    rawId: 'endeksa_etimesgut_kira_m2',
+    groupId: 'barinma',
+    shortName: 'Etimesgut Kiralık Konut (Yapracık–Atayurt Aksı)',
+    unit: '₺/m²',
+    sourceLabel: 'Endeksa (2023–2026)',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'ankara_ogrenci_kira_bolgeleri',
+    rawId: 'kira_yasamkent_m2',
+    groupId: 'barinma',
+    shortName: 'Yaşamkent Kiralık (Çankaya)',
+    unit: '₺/m²',
+    sourceLabel: 'Endeksa / Emlakjet',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'ankara_ogrenci_kira_bolgeleri',
+    rawId: 'kira_konutkent_m2',
+    groupId: 'barinma',
+    shortName: 'Konutkent Kiralık (Çankaya)',
+    unit: '₺/m²',
+    sourceLabel: 'Endeksa / Emlakjet',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'ankara_ogrenci_kira_bolgeleri',
+    rawId: 'kira_koru_m2',
+    groupId: 'barinma',
+    shortName: 'Koru Kiralık (Çankaya)',
+    unit: '₺/m²',
+    sourceLabel: 'Endeksa / Emlakjet',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'ankara_ogrenci_kira_bolgeleri',
+    rawId: 'kira_cayyolu_m2',
+    groupId: 'barinma',
+    shortName: 'Çayyolu Kiralık (Çankaya)',
+    unit: '₺/m²',
+    sourceLabel: 'Endeksa / Emlakjet',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'ankara_ogrenci_kira_bolgeleri',
+    rawId: 'kira_beytepe_m2',
+    groupId: 'barinma',
+    shortName: 'Beytepe Kiralık (Çankaya)',
+    unit: '₺/m²',
+    sourceLabel: 'Endeksa / Emlakjet',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'ankara_ogrenci_kira_bolgeleri',
+    rawId: 'kira_bilkent_universiteler_m2',
+    groupId: 'barinma',
+    shortName: 'Bilkent / Üniversiteler Kiralık (Çankaya)',
+    unit: '₺/m²',
+    sourceLabel: 'Endeksa / Emlakjet',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'ankara_ogrenci_kira_bolgeleri',
+    rawId: 'kira_yapracik_atayurt_m2',
+    groupId: 'barinma',
+    shortName: 'Yapracık & Atayurt TOKİ Kiralık (Etimesgut)',
+    unit: '₺/m²',
+    sourceLabel: 'Emlakjet / Hepsiemlak',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_ozel_yurtlar',
+    rawId: 'atatepe_2k_yillik',
+    groupId: 'barinma',
+    shortName: 'Atatepe Yurdu (2 Kişilik Taksitli)',
+    unit: '₺/ay',
+    sourceLabel: 'r/Hacettepe (2024–2026 Arşivi)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'kampus_ozel_yurtlar',
+    rawId: 'atatepe_1k_aylik',
+    groupId: 'barinma',
+    shortName: 'Atatepe Yurdu (1 Kişilik Taksitli)',
+    unit: '₺/ay',
+    sourceLabel: 'r/Hacettepe',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_ozel_yurtlar',
+    rawId: 'atatepe_3k_aylik',
+    groupId: 'barinma',
+    shortName: 'Atatepe Yurdu (3 Kişilik, 2024-25)',
+    unit: '₺/ay',
+    sourceLabel: 'r/Hacettepe (Eyl 2024 Teyitli)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_ozel_yurtlar',
+    rawId: 'parlar_2k_aylik',
+    groupId: 'barinma',
+    shortName: 'Parlar Kız Öğrenci Evi (2 Kişilik)',
+    unit: '₺/ay',
+    sourceLabel: 'r/Hacettepe',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_ozel_yurtlar',
+    rawId: 'parlar_1k_aylik',
+    groupId: 'barinma',
+    shortName: 'Parlar Kız Öğrenci Evi (1 Kişilik)',
+    unit: '₺/ay',
+    sourceLabel: 'r/Hacettepe',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+
+  // =========================================================================
+  // 04 · YEMEKHANE, LOKANTA VE KAFE (HÜ Yemekhane 1. öncelik + Kantin + BAM/City)
+  // =========================================================================
+  {
+    categoryKey: 'hacettepe_yemekhane',
+    rawId: 'hu_yemekhane_ogun_ogrenci',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Hacettepe Yemekhane (Rezervasyonlu Öğün)',
+    unit: '₺/öğün',
+    sourceLabel: 'Hacettepe SKSDB & r/Hacettepe',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 45,
+    inIndex: true,
+    seriesMode: 'step',
+    confidence: 'verified',
+  },
+  {
+    categoryKey: 'hacettepe_yemekhane',
+    rawId: 'hu_yemekhane_kahvalti_ogrenci',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Hacettepe Yemekhane (Öğrenci Kahvaltı)',
+    unit: '₺/öğün',
+    sourceLabel: 'Hacettepe SKSDB',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 15,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'kampus_kantin_ve_otomat',
+    rawId: 'kantin_cay',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Fakülte Kantini (Bardak Çay)',
+    unit: '₺/adet',
+    sourceLabel: 'Kampüs Gözlemi (Tahmini)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 8,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'kampus_kantin_ve_otomat',
+    rawId: 'kantin_tost',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Fakülte Kantini (Kaşarlı/Karışık Tost)',
+    unit: '₺/adet',
+    sourceLabel: 'Kampüs Gözlemi (Tahmini)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 12,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'kampus_kafe_zincir',
+    rawId: 'coffeelab_filtre_kahve',
+    groupId: 'yemekhane_kafe',
+    shortName: 'CoffeeLAB Hacettepe (Filtre Kahve)',
+    unit: '₺/adet',
+    sourceLabel: 'Yemeksepeti / Menü Arşivi',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 10,
+    inIndex: true,
+    seriesMode: 'interpolated_chain',
+    confidence: 'press_reported',
+  },
+  {
+    categoryKey: 'kampus_kafe_zincir',
+    rawId: 'coffy_filtre_kahve',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Coffy Hacettepe BAM (Filtre Kahve)',
+    unit: '₺/adet',
+    sourceLabel: 'Coffy / Yemeksepeti',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 10,
+    inIndex: true,
+    seriesMode: 'interpolated_chain',
+    confidence: 'press_reported',
+  },
+  {
+    categoryKey: 'hacettepe_yemekhane',
+    rawId: 'hu_yemekhane_ogun_rezervasyonsuz',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Hacettepe Yemekhane (Rezervasyonsuz)',
+    unit: '₺/öğün',
+    sourceLabel: 'SKSDB & r/Hacettepe',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_yeme_icme',
+    rawId: 'parlar_cati_acik_bufe_yemek',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Çatı Açık Büfe — Parlar (100 g Yemek)',
+    unit: '₺/100g',
+    sourceLabel: 'caticafe.com · Otomatik Cron',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_yeme_icme',
+    rawId: 'pilavita_tavuklu_pilav',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Pilavita City Center (Tavuklu Pilav)',
+    unit: '₺/porsiyon',
+    sourceLabel: 'qrdos.tr / Yemeksepeti',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_yeme_icme',
+    rawId: 'queens_burger_classic_menu',
+    groupId: 'yemekhane_kafe',
+    shortName: "Queen's Burger BAM (Classic Menü)",
+    unit: '₺/menü',
+    sourceLabel: 'Yemeksepeti / TGO',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_yeme_icme',
+    rawId: 'atatepe_ev_yemegi_kg',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Atatepe Cafe — Ev Yemekleri / Açık Büfe (Kiloluk)',
+    unit: '₺/kg',
+    sourceLabel: 'FineDine QR Menü · Otomatik Cron',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_yeme_icme',
+    rawId: 'atatepe_meze_kg',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Atatepe Cafe — Meze & Zeytinyağlı (Kiloluk)',
+    unit: '₺/kg',
+    sourceLabel: 'FineDine QR Menü · Otomatik Cron',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_yeme_icme',
+    rawId: 'atatepe_izgara_tavuk_kg',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Atatepe Cafe — Izgara Tavuk Göğüs (Kiloluk)',
+    unit: '₺/kg',
+    sourceLabel: 'FineDine QR Menü · Otomatik Cron',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_yeme_icme',
+    rawId: 'atatepe_pilav_ustu_tavuk',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Atatepe Cafe — Pilav Üstü Tavuk',
+    unit: '₺/tabak',
+    sourceLabel: 'FineDine QR Menü · Otomatik Cron',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_yeme_icme',
+    rawId: 'atatepe_crossfit_menu',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Atatepe Cafe — Hacettepe Crossfit Menü',
+    unit: '₺/menü',
+    sourceLabel: 'FineDine QR Menü · Otomatik Cron',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_yeme_icme',
+    rawId: 'atatepe_hamburger',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Atatepe Cafe — Atatepe Hamburger',
+    unit: '₺/porsiyon',
+    sourceLabel: 'FineDine QR Menü · Otomatik Cron',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_yeme_icme',
+    rawId: 'atatepe_margarita_pizza',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Atatepe Cafe — Margarita Pizza',
+    unit: '₺/adet',
+    sourceLabel: 'FineDine QR Menü · Otomatik Cron',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_yeme_icme',
+    rawId: 'atatepe_kasarli_tost',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Atatepe Cafe — Kaşarlı Tost',
+    unit: '₺/adet',
+    sourceLabel: 'FineDine QR Menü · Otomatik Cron',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'kampus_yeme_icme',
+    rawId: 'atatepe_costa_filtre_kahve',
+    groupId: 'yemekhane_kafe',
+    shortName: 'Atatepe Cafe — Costa Filtre Kahve',
+    unit: '₺/fincan',
+    sourceLabel: 'FineDine QR Menü · Otomatik Cron',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+
+  // =========================================================================
+  // 06 · SPOR, DİNLENCE VE KÜLTÜR (Hacettepe Atletik Havuz & Fitness + Kütüphane)
+  // =========================================================================
+  {
+    categoryKey: 'hacettepe_atletik_ve_otopark',
+    rawId: 'hu_atletik_havuz_12ay',
+    groupId: 'spor_kultur',
+    shortName: 'Hacettepe Atletik — Havuz 12 Aylık (Öğrenci)',
+    unit: '₺/yıl',
+    sourceLabel: 'Hacettepe SKSDB / Atletik PDF',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 30,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_atletik_ve_otopark',
+    rawId: 'hu_atletik_havuz_3ay',
+    groupId: 'spor_kultur',
+    shortName: 'Hacettepe Atletik — Havuz 3 Aylık (Öğrenci)',
+    unit: '₺/3ay',
+    sourceLabel: 'Hacettepe SKSDB / Atletik PDF',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 20,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_atletik_ve_otopark',
+    rawId: 'hu_atletik_havuz_gunluk',
+    groupId: 'spor_kultur',
+    shortName: 'Hacettepe Atletik — Havuz Günübirlik',
+    unit: '₺/giriş',
+    sourceLabel: 'Hacettepe SKSDB / Atletik PDF',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 15,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_atletik_ve_otopark',
+    rawId: 'hu_atletik_fitness_12ay',
+    groupId: 'spor_kultur',
+    shortName: 'Hacettepe Atletik — Fitness 12 Aylık (Öğrenci)',
+    unit: '₺/yıl',
+    sourceLabel: 'Hacettepe SKSDB / Atletik PDF',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 25,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_atletik_ve_otopark',
+    rawId: 'hu_atletik_kombine_2026',
+    groupId: 'spor_kultur',
+    shortName: 'Hacettepe Atletik — Havuz+Fitness 12 Ay',
+    unit: '₺/yıl',
+    sourceLabel: 'Hacettepe Atletik PDF',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 10,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_atletik_ve_otopark',
+    rawId: 'hu_atletik_havuz_6ay',
+    groupId: 'spor_kultur',
+    shortName: 'Hacettepe Atletik — Havuz 6 Aylık (Öğrenci)',
+    unit: '₺/6ay',
+    sourceLabel: 'HacettepeAtletik Resmî Tarife (Öğrenci)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_atletik_ve_otopark',
+    rawId: 'hu_atletik_fitness_3ay',
+    groupId: 'spor_kultur',
+    shortName: 'Hacettepe Atletik — Fitness 3 Aylık (Öğrenci)',
+    unit: '₺/3ay',
+    sourceLabel: 'HacettepeAtletik Resmî Tarife (Öğrenci)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_atletik_ve_otopark',
+    rawId: 'hu_atletik_fitness_6ay',
+    groupId: 'spor_kultur',
+    shortName: 'Hacettepe Atletik — Fitness 6 Aylık (Öğrenci)',
+    unit: '₺/6ay',
+    sourceLabel: 'HacettepeAtletik Resmî Tarife (Öğrenci)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_atletik_ve_otopark',
+    rawId: 'hu_atletik_personel_12ay_havuz',
+    groupId: 'spor_kultur',
+    shortName: 'Hacettepe Atletik — Personel/Emekli Havuz 12 Aylık',
+    unit: '₺/yıl',
+    sourceLabel: 'HacettepeAtletik Resmî Tarife (Personel/Emekli)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_atletik_ve_otopark',
+    rawId: 'hu_atletik_mezun_12ay_havuz',
+    groupId: 'spor_kultur',
+    shortName: 'Hacettepe Atletik — Mezun Havuz 12 Aylık',
+    unit: '₺/yıl',
+    sourceLabel: 'HacettepeAtletik Resmî Tarife (Mezun)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_diger_resmi_ucretler',
+    rawId: 'hu_kutuphane_gecikme',
+    groupId: 'spor_kultur',
+    shortName: 'Kütüphane Günlük Kitap Gecikme Bedeli (Öğrenci)',
+    unit: '₺/gün',
+    sourceLabel: 'Hacettepe Kütüphane (library.hacettepe.edu.tr)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+
+  // =========================================================================
+  // 09 · EĞİTİM VE KAMPÜS HİZMETLERİ (Katkı Payı + SBE Tezsiz YL + ÖSYM)
+  // =========================================================================
+  {
+    categoryKey: 'hacettepe_diger_resmi_ucretler',
+    rawId: 'hu_katki_payi_muhendislik_uzatmali',
+    groupId: 'egitim_kampus',
+    shortName: 'Katkı Payı Tavanı — Mühendislik (Uzatmalı)',
+    unit: '₺/yıl',
+    sourceLabel: 'Resmî Gazete Kararları (2022–2026)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 45,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_diger_resmi_ucretler',
+    rawId: 'hu_tezsiz_yl_sbe',
+    groupId: 'egitim_kampus',
+    shortName: 'SBE Tezsiz YL — Bilişim Hukuku (Kredi Başı)',
+    unit: '₺/kredi',
+    sourceLabel: 'Hacettepe SBE Resmi (2023–2026)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 30,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_diger_resmi_ucretler',
+    rawId: 'hu_tezsiz_yl_mba',
+    groupId: 'egitim_kampus',
+    shortName: 'SBE Tezsiz YL — İşletme MBA (Kredi Başı)',
+    unit: '₺/kredi',
+    sourceLabel: 'Hacettepe SBE Resmi (2023–2026)',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 25,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'hacettepe_diger_resmi_ucretler',
+    rawId: 'hu_tomer_sinav_2026',
+    groupId: 'egitim_kampus',
+    shortName: 'HÜ-TÖMER Türkçe Yeterlilik Sınavı',
+    unit: '₺/sınav',
+    sourceLabel: 'HÜ-TÖMER Resmi',
+    dataOrigin: 'hacettepe',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'snapshot_only',
+  },
+  {
+    categoryKey: 'osym_sinav_ucretleri',
+    rawId: 'osym_kpss_lisans_gygk',
+    groupId: 'egitim_kampus',
+    shortName: 'ÖSYM KPSS Lisans — GYGK Oturumu',
+    unit: '₺/oturum',
+    sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'osym_sinav_ucretleri',
+    rawId: 'osym_kpss_lisans_alan',
+    groupId: 'egitim_kampus',
+    shortName: 'ÖSYM KPSS Lisans — Alan Bilgisi (Her Oturum)',
+    unit: '₺/oturum',
+    sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'osym_sinav_ucretleri',
+    rawId: 'osym_kpss_onlisans',
+    groupId: 'egitim_kampus',
+    shortName: 'ÖSYM KPSS Ön Lisans Oturumu',
+    unit: '₺/oturum',
+    sourceLabel: 'ÖSYM Başvuru Kılavuzları (2024–2026)',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'osym_sinav_ucretleri',
+    rawId: 'osym_ales',
+    groupId: 'egitim_kampus',
+    shortName: 'ÖSYM ALES/1 Sınav Ücreti',
+    unit: '₺/sınav',
+    sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'osym_sinav_ucretleri',
+    rawId: 'osym_yds',
+    groupId: 'egitim_kampus',
+    shortName: 'ÖSYM YDS/1 Sınav Ücreti',
+    unit: '₺/sınav',
+    sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'osym_sinav_ucretleri',
+    rawId: 'osym_yks_oturum',
+    groupId: 'egitim_kampus',
+    shortName: 'ÖSYM YKS Oturum Ücreti (TYT/AYT/YDT)',
+    unit: '₺/oturum',
+    sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 0,
+    inIndex: false,
+    seriesMode: 'step',
+  },
+
+  // =========================================================================
+  // 07 · BİLGİ VE İLETİŞİM (GNÇ, FreeZone, Selfy + TurkNet + BTK)
+  // =========================================================================
+  {
+    categoryKey: 'bilgi_iletisim_ogrenci',
+    rawId: 'turkcell_gnc_20gb',
+    groupId: 'bilgi_iletisim',
+    shortName: 'Turkcell GNÇ 20 GB Öğrenci Paketi',
+    unit: '₺/ay',
+    sourceLabel: 'Turkcell GNÇ (12 Ay Taahhütlü)',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 25,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'bilgi_iletisim_ogrenci',
+    rawId: 'vodafone_freezone_genclik',
+    groupId: 'bilgi_iletisim',
+    shortName: 'Vodafone FreeZone Genç 10–20 GB',
+    unit: '₺/ay',
+    sourceLabel: 'Vodafone FreeZone (Taahhütlü)',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 25,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'bilgi_iletisim_ogrenci',
+    rawId: 'tt_selfy_genclik',
+    groupId: 'bilgi_iletisim',
+    shortName: 'Türk Telekom Selfy Genç 20–30 GB',
+    unit: '₺/ay',
+    sourceLabel: 'Türk Telekom Selfy (Taahhütlü)',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 20,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'bilgi_iletisim_ogrenci',
+    rawId: 'turknet_ozgur_iletisim',
+    groupId: 'bilgi_iletisim',
+    shortName: 'TurkNet Özgür İletişim (Ev/Yurt İnterneti)',
+    unit: '₺/ay',
+    sourceLabel: 'TurkNet Tek Fiyat Resmi',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 15,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'bilgi_iletisim_ogrenci',
+    rawId: 'btk_telsiz_kullanim',
+    groupId: 'bilgi_iletisim',
+    shortName: 'BTK Telsiz Kullanım Ücreti (TKÜ)',
+    unit: '₺/ay',
+    sourceLabel: 'BTK Resmi Tarife',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 5,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+
+  // =========================================================================
+  // 08 · ALKOLLÜ İÇECEKLER VE TÜTÜN (Sigara, Bira 50cl, Yeni Rakı 70cl)
+  // =========================================================================
+  {
+    categoryKey: 'alkol_ve_tutun',
+    rawId: 'sigara_orta_segment',
+    groupId: 'alkol_tutun',
+    shortName: 'Sigara Paketi (PM / JTI / BAT Orta Segment)',
+    unit: '₺/paket',
+    sourceLabel: 'TBYD / Resmi ÖTV Zam Listeleri',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 55,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'alkol_ve_tutun',
+    rawId: 'bira_50cl_efes_tuborg',
+    groupId: 'alkol_tutun',
+    shortName: 'Bira 50 cl (Efes Pilsen & Tuborg Gold)',
+    unit: '₺/50cl',
+    sourceLabel: 'Anadolu Efes / Türk Tuborg Resmi',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 25,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+  {
+    categoryKey: 'alkol_ve_tutun',
+    rawId: 'raki_70cl_yeni_raki',
+    groupId: 'alkol_tutun',
+    shortName: 'Yeni Rakı 70 cl (Klasik / 1937)',
+    unit: '₺/70cl',
+    sourceLabel: 'Mey Diageo Resmi ÖTV Listesi',
+    dataOrigin: 'ankara_resmi',
+    intraGroupWeight: 10,
+    inIndex: true,
+    seriesMode: 'step',
+  },
+];
+
+function buildWebTufeChainDefinitions(chains: WebTufeChainIndices): ItemDefinition[] {
+  const wtFoodObs: PriceObservation[] = webtufeJson.webtufe_monthly.map((row) => ({
+    date: `${row.period}-24`,
+    price: Number((chains.food[row.period] ?? 100).toFixed(2)),
+    confidence: 'webtufe',
+    source: 'webtufe.com',
+    note:
+      row.food_wt_yoy !== null
+        ? `Web TÜFE Gıda Aylık %${row.food_wt_mom?.toFixed(2)} · Yıllık %${row.food_wt_yoy.toFixed(2)}`
+        : `Web TÜFE Gıda Aylık %${row.food_wt_mom?.toFixed(2)}`,
+  }));
+
+  const wtApparelObs: PriceObservation[] = webtufeJson.webtufe_monthly.map((row) => ({
+    date: `${row.period}-24`,
+    price: Number((chains.apparel[row.period] ?? 100).toFixed(2)),
+    confidence: 'webtufe',
+    source: 'webtufe.com',
+    note:
+      row.apparel_wt_yoy !== null
+        ? `Web TÜFE Giyim Aylık %${row.apparel_wt_mom?.toFixed(2)} · Yıllık %${row.apparel_wt_yoy.toFixed(2)}`
+        : `Web TÜFE Giyim Aylık %${row.apparel_wt_mom?.toFixed(2)}`,
+  }));
+
+  const wtCommsObs: PriceObservation[] = webtufeJson.webtufe_monthly.map((row) => ({
+    date: `${row.period}-24`,
+    price: Number((chains.comms[row.period] ?? 100).toFixed(2)),
+    confidence: 'webtufe',
+    source: 'webtufe.com',
+    note:
+      row.comms_wt_yoy !== null
+        ? `Web TÜFE İletişim Aylık %${row.comms_wt_mom?.toFixed(2)} · Yıllık %${row.comms_wt_yoy.toFixed(2)}`
+        : `Web TÜFE İletişim Aylık %${row.comms_wt_mom?.toFixed(2)}`,
+  }));
+
+  const wtAlctobObs: PriceObservation[] = webtufeJson.webtufe_monthly.map((row) => ({
+    date: `${row.period}-24`,
+    price: Number((chains.alctob[row.period] ?? 100).toFixed(2)),
+    confidence: 'webtufe',
+    source: 'webtufe.com',
+    note:
+      row.alctob_wt_yoy !== null
+        ? `Web TÜFE Alkol-Tütün Aylık %${row.alctob_wt_mom?.toFixed(2)} · Yıllık %${row.alctob_wt_yoy.toFixed(2)}`
+        : `Web TÜFE Alkol-Tütün Aylık %${row.alctob_wt_mom?.toFixed(2)}`,
+  }));
+
+  return [
+    {
+      id: 'webtufe_gida_genel',
+      groupId: 'gida',
+      name: 'Web TÜFE · Gıda ve Alkolsüz İçecekler Endeksi (Taze Sebze, Et, Ekmek, Peynir, Süt vb.)',
+      shortName: 'Web TÜFE Gıda Sepeti (Tamamlayıcı)',
+      unit: 'Endeks (2025-01=100)',
+      sourceLabel: 'webtufe.com (Aylık Seri)',
+      dataOrigin: 'webtufe',
+      intraGroupWeight: 55,
+      inIndex: true,
+      seriesMode: 'webtufe_food_chain',
+      confidence: 'webtufe',
+      observations: wtFoodObs,
+    },
+    {
+      id: 'webtufe_giyim_ayakkabi',
+      groupId: 'giyim',
+      name: 'Web TÜFE · Giyim ve Ayakkabı Endeksi (Erkek/Kadın Giyim & Ayakkabı)',
+      shortName: 'Web TÜFE Giyim ve Ayakkabı',
+      unit: 'Endeks (2025-01=100)',
+      sourceLabel: 'webtufe.com (Aylık Seri)',
+      dataOrigin: 'webtufe',
+      intraGroupWeight: 100,
+      inIndex: true,
+      seriesMode: 'webtufe_apparel_chain',
+      confidence: 'webtufe',
+      observations: wtApparelObs,
+    },
+    {
+      id: 'webtufe_bilgi_iletisim',
+      groupId: 'bilgi_iletisim',
+      name: 'Web TÜFE · Bilgi ve İletişim Endeksi (Tamamlayıcı)',
+      shortName: 'Web TÜFE Bilgi ve İletişim',
+      unit: 'Endeks (2025-01=100)',
+      sourceLabel: 'webtufe.com (Aylık Seri)',
+      dataOrigin: 'webtufe',
+      intraGroupWeight: 10,
+      inIndex: true,
+      seriesMode: 'webtufe_comms_chain',
+      confidence: 'webtufe',
+      observations: wtCommsObs,
+    },
+    {
+      id: 'webtufe_alkol_tutun',
+      groupId: 'alkol_tutun',
+      name: 'Web TÜFE · Alkollü İçecekler ve Tütün Endeksi',
+      shortName: 'Web TÜFE Alkol-Tütün (Tamamlayıcı)',
+      unit: 'Endeks (2025-01=100)',
+      sourceLabel: 'webtufe.com (Aylık Seri)',
+      dataOrigin: 'webtufe',
+      intraGroupWeight: 10,
+      inIndex: true,
+      seriesMode: 'webtufe_alctob_chain',
+      confidence: 'webtufe',
+      observations: wtAlctobObs,
+    },
+  ];
+}
+
+/**
+ * Builds all raw + Web TÜFE chain + Web TÜFE subgroup item definitions.
+ * Pre-2025 historical observations from `data/prices.json` are preserved intact.
+ */
+export function buildAllItemDefinitions(chains: WebTufeChainIndices): ItemDefinition[] {
+  const rawDefs = RAW_ITEM_SPECS.map(resolveRawSpec);
+  const chainDefs = buildWebTufeChainDefinitions(chains);
+  const subgroupDefs = [
+    ...buildWebTufeSubgroupDefinitions({
+      subgroups: WEBTUFE_APPAREL_SUBGROUPS_MONTHLY,
+      groupId: 'giyim',
+      idPrefix: 'webtufe_giyim_',
+      namePrefix: 'Web TÜFE Giyim Alt Grubu',
+      shortNamePrefix: 'Web TÜFE Giyim',
+      sourceLabel: 'webtufe.com (TÜİK Giyim Alt Grupları, aylık)',
+    }),
+    ...buildWebTufeSubgroupDefinitions({
+      subgroups: WEBTUFE_ALCTOB_SUBGROUPS_MONTHLY,
+      groupId: 'alkol_tutun',
+      idPrefix: 'webtufe_alkol_',
+      namePrefix: 'Web TÜFE Alkol-Tütün Alt Grubu',
+      shortNamePrefix: 'Web TÜFE Alkol',
+      sourceLabel: 'webtufe.com (TÜİK Alkol-Tütün Alt Grupları, aylık)',
+    }),
+  ];
+
+  // Order cleanly by group while keeping original intra-group presentation order
+  const groupOrder: GroupId[] = [
+    'gida',
+    'ulastirma',
+    'barinma',
+    'yemekhane_kafe',
+    'spor_kultur',
+    'egitim_kampus',
+    'giyim',
+    'bilgi_iletisim',
+    'alkol_tutun',
+  ];
+
+  const allCombined = [...rawDefs, ...chainDefs, ...subgroupDefs];
+  return groupOrder.flatMap((gid) => allCombined.filter((item) => item.groupId === gid));
+}

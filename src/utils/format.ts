@@ -28,19 +28,22 @@ const MONTHS_TR_FULL = [
   'Aralık',
 ];
 
-export function formatPeriodShort(period: string): string {
+export function formatPeriodShort(period: string | null | undefined): string {
+  if (!period) return '—';
   const [y, m] = period.split('-');
   const idx = parseInt(m, 10) - 1;
   return `${MONTHS_TR[idx] ?? m} ${y.slice(2)}`;
 }
 
-export function formatPeriodFull(period: string): string {
+export function formatPeriodFull(period: string | null | undefined): string {
+  if (!period) return '—';
   const [y, m] = period.split('-');
   const idx = parseInt(m, 10) - 1;
   return `${MONTHS_TR_FULL[idx] ?? m} ${y}`;
 }
 
-export function formatDateTR(dateStr: string): string {
+export function formatDateTR(dateStr: string | null | undefined): string {
+  if (!dateStr) return '—';
   const [y, m, d] = dateStr.split('-');
   const idx = parseInt(m, 10) - 1;
   if (!d) return `${MONTHS_TR[idx] ?? m} ${y}`;
@@ -49,8 +52,10 @@ export function formatDateTR(dateStr: string): string {
 
 export function formatPct(val: number | null | undefined, digits = 2, signed = false): string {
   if (val === null || val === undefined || Number.isNaN(val)) return '—';
-  const sign = signed && val > 0 ? '+' : '';
-  return `${sign}%${val.toLocaleString('tr-TR', {
+  const threshold = Math.pow(10, -digits) / 2;
+  const normalized = Math.abs(val) < threshold ? 0 : val;
+  const prefix = normalized < 0 ? '-%' : signed && normalized > 0 ? '+%' : '%';
+  return `${prefix}${Math.abs(normalized).toLocaleString('tr-TR', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   })}`;
@@ -58,8 +63,10 @@ export function formatPct(val: number | null | undefined, digits = 2, signed = f
 
 export function formatPoints(val: number | null | undefined, digits = 2): string {
   if (val === null || val === undefined || Number.isNaN(val)) return '—';
-  const sign = val > 0 ? '+' : '';
-  return `${sign}${val.toLocaleString('tr-TR', {
+  const threshold = Math.pow(10, -digits) / 2;
+  const normalized = Math.abs(val) < threshold ? 0 : val;
+  const sign = normalized < 0 ? '-' : normalized > 0 ? '+' : '';
+  return `${sign}${Math.abs(normalized).toLocaleString('tr-TR', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   })} puan`;

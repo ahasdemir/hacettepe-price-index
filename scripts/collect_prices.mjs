@@ -13,9 +13,10 @@
  *   node scripts/collect_prices.mjs --out /tmp/test_snapshots.json
  */
 
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
+import { copyFileSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -25,6 +26,19 @@ const DEFAULT_OUTPUT_PATH = resolve(REPO_ROOT, 'data', 'automated_snapshots.json
 const REQUEST_TIMEOUT_MS = 15_000;
 const MAX_RUNS = 365;
 
+// F15: Tüm HTTP çağrıları tek bir retry/backoff sarmalayıcısından geçer.
+// 429/5xx/ağ/timeout hatalarında en fazla 3 deneme; 4xx'te deneme yok.
+const FETCH_MAX_ATTEMPTS = 3;
+const RETRY_BASE_DELAY_MS = 500; // 1. bekleme ~500ms, 2. bekleme ~1500ms (+ jitter)
+const RETRY_JITTER_MS = 250;
+const RETRY_AFTER_MAX_MS = 30_000;
+// Testlerde gerçek beklemeyi kapatmak için (üretimde kullanılmaz).
+const RETRY_NO_DELAY = process.env.COLLECT_RETRY_NO_DELAY === '1';
+// Aynı host'a eşzamanlı istek sayısı; WAF'ı kızdırmadan paralelliği korur.
+const PER_HOST_CONCURRENCY = 3;
+
+const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
+
 const DEFAULT_HEADERS = {
   'User-Agent':
     'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 (HacettepePriceIndexBot/1.0)',
@@ -32,6 +46,161 @@ const DEFAULT_HEADERS = {
   'Accept-Language': 'tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7',
   'Cache-Control': 'no-cache',
 };
+
+// ---------------------------------------------------------------------------
+// Atomik JSON yazımı (F12)
+// ---------------------------------------------------------------------------
+
+/**
+ * JSON dosyalarını hedefe doğrudan yazmak yerine aynı dizinde geçici bir
+ * dosyaya yazıp `rename` ile atomik olarak taşır. Böylece yarıda kalan bir
+ * koşu (CI iptali, disk hatası) mevcut veri dosyasını bozuk bırakmaz.
+ */
+export function writeJsonAtomic(filePath, data, { backup = true } = {}) {
+  const dir = dirname(filePath);
+  mkdirSync(dir, { recursive: true });
+  const tmpPath = resolve(dir, `.tmp-${process.pid}-${Math.random().toString(36).slice(2, 10)}`);
+  const payload = `${JSON.stringify(data, null, 2)}\n`;
+
+  try {
+    writeFileSync(tmpPath, payload, 'utf8');
+    if (backup) {
+      try {
+        copyFileSync(filePath, `${filePath}.bak`);
+      } catch (err) {
+        if (err?.code !== 'ENOENT') throw err;
+      }
+    }
+    renameSync(tmpPath, filePath);
+  } catch (err) {
+    try {
+      unlinkSync(tmpPath);
+    } catch {
+      // Geçici dosya zaten oluşmamış olabilir.
+    }
+    throw new Error(`Atomik yazma başarısız (${filePath}): ${err?.message || String(err)}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Retry/backoff + host bazlı eşzamanlılık (F15)
+// ---------------------------------------------------------------------------
+
+const hostSlots = new Map();
+
+function sleep(ms) {
+  return new Promise((resolvePromise) => setTimeout(resolvePromise, ms));
+}
+
+function hostOf(url) {
+  try {
+    return new URL(url).host || 'unknown';
+  } catch {
+    return 'invalid-url';
+  }
+}
+
+async function acquireHostSlot(host) {
+  const slot = hostSlots.get(host) || { active: 0, queue: [] };
+  hostSlots.set(host, slot);
+  if (slot.active < PER_HOST_CONCURRENCY) {
+    slot.active += 1;
+    return;
+  }
+  await new Promise((resolvePromise) => slot.queue.push(resolvePromise));
+  slot.active += 1;
+}
+
+function releaseHostSlot(host) {
+  const slot = hostSlots.get(host);
+  if (!slot) return;
+  slot.active = Math.max(0, slot.active - 1);
+  const next = slot.queue.shift();
+  if (next) next();
+}
+
+function retryAfterDelayMs(headers) {
+  const raw = headers?.get?.('retry-after');
+  if (!raw) return null;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.min(seconds * 1000, RETRY_AFTER_MAX_MS);
+  }
+  const at = Date.parse(raw);
+  if (Number.isFinite(at)) {
+    return Math.max(0, Math.min(at - Date.now(), RETRY_AFTER_MAX_MS));
+  }
+  return null;
+}
+
+function backoffDelayMs(attempt, headers = null) {
+  if (RETRY_NO_DELAY) return 0;
+  const retryAfter = retryAfterDelayMs(headers);
+  if (retryAfter !== null) return retryAfter;
+  const base = RETRY_BASE_DELAY_MS * 3 ** (attempt - 1);
+  return base + Math.floor(Math.random() * RETRY_JITTER_MS);
+}
+
+/**
+ * `fetch` çağrılarının geçtiği tek merkez. Dönüş: `{ response, attempts, lastError }`.
+ * Ağ/timeout/429/5xx hatalarında üstel backoff + jitter ile yeniden dener;
+ * 4xx (429 hariç) yanıtlarında tekrar denemez. `Retry-After` başlığına uyar.
+ */
+async function fetchWithRetry(url, { method = 'GET', headers = {}, maxAttempts = FETCH_MAX_ATTEMPTS } = {}) {
+  const host = hostOf(url);
+  const attempts = [];
+  let lastError = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    let delayMs = null;
+    await acquireHostSlot(host);
+    try {
+      const response = await fetch(url, {
+        method,
+        headers: { ...DEFAULT_HEADERS, ...headers },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+
+      const retryableStatus = RETRYABLE_STATUS.has(response.status);
+      attempts.push({ attempt, status: response.status, retryable: retryableStatus });
+
+      if (!retryableStatus || attempt === maxAttempts) {
+        return {
+          response,
+          attempts,
+          lastError: retryableStatus ? new Error(`HTTP ${response.status} (${url})`) : null,
+        };
+      }
+
+      lastError = new Error(`HTTP ${response.status} (${url})`);
+      delayMs = backoffDelayMs(attempt, response.headers);
+      try {
+        await response.body?.cancel();
+      } catch {
+        // Gövde zaten tüketilmiş olabilir.
+      }
+    } catch (err) {
+      lastError = err;
+      const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+      attempts.push({
+        attempt,
+        status: null,
+        timeout: isTimeout,
+        error: err?.message || String(err),
+      });
+      delayMs = backoffDelayMs(attempt);
+    } finally {
+      releaseHostSlot(host);
+    }
+
+    if (attempt < maxAttempts && delayMs !== null) {
+      await sleep(delayMs);
+    }
+  }
+
+  return { response: null, attempts, lastError };
+}
 
 const COICOP_GROUP_PATTERNS = [
   { key: 'gida_alkolsuz', label: 'Gıda ve Alkolsüz İçecekler', re: /g[ıi]da\s+ve\s+alkols[üu]z/i },
@@ -68,14 +237,27 @@ function isBotBlocked(status, headers, body = '') {
 }
 
 async function fetchResource(url, { method = 'GET', headers = {} } = {}) {
-  try {
-    const response = await fetch(url, {
-      method,
-      headers: { ...DEFAULT_HEADERS, ...headers },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+  const { response, attempts, lastError } = await fetchWithRetry(url, { method, headers });
 
+  if (!response) {
+    const err = lastError;
+    const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+    const causeCode = err?.cause?.code ? ` (${err.cause.code})` : '';
+    return {
+      ok: false,
+      status: null,
+      finalUrl: url,
+      headers: { contentType: null, lastModified: null, etag: null, contentLength: null },
+      text: '',
+      blocked: false,
+      attempts: attempts.length,
+      error: isTimeout
+        ? `Request timed out after ${REQUEST_TIMEOUT_MS}ms (${url})`
+        : `${err?.message || String(err)}${causeCode}`,
+    };
+  }
+
+  try {
     const text = method === 'HEAD' ? '' : await response.text();
     const blocked = isBotBlocked(response.status, response.headers, text);
 
@@ -91,25 +273,23 @@ async function fetchResource(url, { method = 'GET', headers = {} } = {}) {
       },
       text,
       blocked,
+      attempts: attempts.length,
       error: blocked
-        ? `Bot/WAF protection detected (HTTP ${response.status})`
+        ? `Bot/WAF protection detected (HTTP ${response.status}) [${url}]`
         : response.ok
           ? null
-          : `HTTP ${response.status}`,
+          : `HTTP ${response.status} (${url})`,
     };
   } catch (err) {
-    const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
-    const causeCode = err?.cause?.code ? ` (${err.cause.code})` : '';
     return {
       ok: false,
-      status: null,
-      finalUrl: url,
+      status: response.status,
+      finalUrl: response.url || url,
       headers: { contentType: null, lastModified: null, etag: null, contentLength: null },
       text: '',
       blocked: false,
-      error: isTimeout
-        ? `Request timed out after ${REQUEST_TIMEOUT_MS}ms`
-        : `${err?.message || String(err)}${causeCode}`,
+      attempts: attempts.length,
+      error: `Response body could not be read (${url}): ${err?.message || String(err)}`,
     };
   }
 }
@@ -143,7 +323,7 @@ function extractTitle(html) {
   return m ? decodeHtmlEntities(m[1]).replace(/\s+/g, ' ').trim() : null;
 }
 
-function parseTurkishNumber(raw, { isPercentage = false } = {}) {
+export function parseTurkishNumber(raw, { isPercentage = false } = {}) {
   if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
   if (typeof raw !== 'string') return null;
   const cleaned = raw.trim().replace(/[%\s₺TLtl\u00a0]/gi, '');
@@ -198,7 +378,7 @@ function extractNextData(html) {
   }
 }
 
-function extractNextFlightLines(html) {
+export function extractNextFlightLines(html) {
   if (!html) return [];
   const chunks = [];
   const re = /self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g;
@@ -340,8 +520,8 @@ function mapCoicopKey(groupName) {
     .replace(/^_|_$/g, '');
 }
 
-function extractWebTufeBasketPayload(html) {
-  const lines = extractNextFlightLines(html);
+export function extractWebTufeBasketPayload(html, flightLines = null) {
+  const lines = flightLines ?? extractNextFlightLines(html);
   for (const line of lines) {
     if (!line.includes('"kok"') || !line.includes('"aylar"')) continue;
     const colon = line.indexOf(':');
@@ -466,7 +646,11 @@ async function collectWebTufe() {
   }
 
   const pageTitle = extractTitle(homeRes.text) || extractTitle(basketRes.text);
-  const basketPayload = basketRes.ok ? extractWebTufeBasketPayload(basketRes.text) : null;
+  const homeFlightLines = homeRes.ok ? extractNextFlightLines(homeRes.text) : [];
+  const basketFlightLines = basketRes.ok ? extractNextFlightLines(basketRes.text) : [];
+  const basketPayload = basketRes.ok
+    ? extractWebTufeBasketPayload(basketRes.text, basketFlightLines)
+    : null;
   const tuikRows = homeRes.ok ? extractWebTufeTuikComparison(homeRes.text) : null;
   const tuikMonthlyMap = computeTuikMonthlyFromComparison(tuikRows);
 
@@ -590,9 +774,15 @@ async function collectWebTufe() {
         apparel: apparelSubgroupsMonthly,
         alctob: alctobSubgroupsMonthly,
       },
+      parser_diagnostics: {
+        homepage_flight_lines: homeFlightLines.length,
+        basket_flight_lines: basketFlightLines.length,
+        basket_payload_found: Boolean(basketPayload),
+        tuik_rows: Array.isArray(tuikRows) ? tuikRows.length : 0,
+      },
       note: hasParsedMetrics
         ? null
-        : 'Page reachable but headline figures may be client-side rendered; check payload selectors.',
+        : `Web TÜFE sayfası erişilebilir ama başlık metrikleri ayrıştırılamadı (RSC flight satırları: ana=${homeFlightLines.length}, sepet=${basketFlightLines.length}; sepet payload=${basketPayload ? 'var' : 'yok'}; TÜİK satırı=${Array.isArray(tuikRows) ? tuikRows.length : 0}). HTML/RSC seçicileri değişmiş olabilir: ${urls.join(', ')}`,
     },
   };
 }
@@ -731,7 +921,7 @@ function computeMedian(values) {
   return Math.round(med * 100) / 100;
 }
 
-function extractFineDineFlatList(html, menuId) {
+export function extractFineDineFlatList(html, menuId) {
   const chunks = [];
   const re = /self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g;
   let match;
@@ -805,7 +995,7 @@ async function collectAtatepeCafe() {
         url: res.finalUrl,
         http_status: res.status,
         page_title: extractTitle(res.text),
-        note: 'FineDine page reachable but flatListState menu payload was not found.',
+        note: `FineDine sayfası erişilebilir ama flatListState menü payload'u bulunamadı (menu_id=${ATATEPE_MENU_ID}, url=${res.finalUrl}). HTML/Next.js yapısı değişmiş olabilir.`,
       },
     };
   }
@@ -1030,7 +1220,7 @@ const ATLETIK_GROUP_KEYS = [
   [/Referans\s+[ÜU]yelik/i, 'referans', 'Referans'],
 ];
 
-function extractAtletikTariffTables(html) {
+export function extractAtletikTariffTables(html) {
   const rawTables = extractHtmlTables(html);
   if (rawTables.length === 0) return [];
 
@@ -1503,19 +1693,27 @@ const SOK_TRACKED_SPECS = [
   { itemId: 'sok_yumurta_30_m', re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*30/i },
 ];
 
-function extractSokProductsFromFlight(html, baseUrl) {
+export function extractSokProductsFromFlight(html, baseUrl, stats = null) {
   const lines = extractNextFlightLines(html);
   const products = [];
   const seen = new Set();
 
+  if (stats) {
+    stats.flight_lines = lines.length;
+    stats.initial_search_lines = 0;
+    stats.parse_errors = 0;
+  }
+
   for (const line of lines) {
     if (!line.includes('initialSearchResult')) continue;
+    if (stats) stats.initial_search_lines += 1;
     const colon = line.indexOf(':');
     if (colon < 0) continue;
     let parsed;
     try {
       parsed = JSON.parse(line.slice(colon + 1));
     } catch {
+      if (stats) stats.parse_errors += 1;
       continue;
     }
 
@@ -1567,7 +1765,14 @@ async function collectSokMarket() {
   for (const q of SOK_SEARCH_QUERIES) {
     const url = `https://www.sokmarket.com.tr/arama?q=${encodeURIComponent(q)}`;
     const res = await fetchResource(url);
-    checked.push({ query: q, url: res.finalUrl, http_status: res.status, blocked: res.blocked });
+    const stats = {};
+    checked.push({
+      query: q,
+      url: res.finalUrl,
+      http_status: res.status,
+      blocked: res.blocked,
+      attempts: res.attempts ?? null,
+    });
 
     if (res.blocked) {
       blockedCount += 1;
@@ -1582,7 +1787,16 @@ async function collectSokMarket() {
     }
 
     okCount += 1;
-    const found = extractSokProductsFromFlight(res.text, res.finalUrl);
+    const found = extractSokProductsFromFlight(res.text, res.finalUrl, stats);
+    checked[checked.length - 1].flight_lines = stats.flight_lines ?? 0;
+    checked[checked.length - 1].initial_search_lines = stats.initial_search_lines ?? 0;
+    checked[checked.length - 1].parse_errors = stats.parse_errors ?? 0;
+    checked[checked.length - 1].products_found = found.length;
+    if (found.length === 0) {
+      console.warn(
+        `[collect_prices] sok_market: ${q} aramasında ürün ayrıştırılamadı (flight_lines=${stats.flight_lines ?? 0}, initialSearchResult=${stats.initial_search_lines ?? 0}, parse_errors=${stats.parse_errors ?? 0}) — ${res.finalUrl}`
+      );
+    }
     for (const item of found) {
       const key = `${item.name.toLowerCase()}|${item.price_try}`;
       if (!seen.has(key)) {
@@ -1592,6 +1806,8 @@ async function collectSokMarket() {
     }
   }
 
+  const expectedTracked = SOK_TRACKED_SPECS.length; // 13 izlenen SKU
+
   if (blockedCount > 0 && allProducts.length === 0) {
     return {
       status: 'blocked',
@@ -1599,7 +1815,8 @@ async function collectSokMarket() {
         checked,
         reason: lastError || 'Blocked by bot/WAF protection',
         tracked_matched: 0,
-        tracked_total: SOK_TRACKED_SPECS.length,
+        tracked_total: expectedTracked,
+        expected_tracked_products: expectedTracked,
         tracked_items: {},
         sampled_products: [],
       },
@@ -1613,7 +1830,8 @@ async function collectSokMarket() {
         checked,
         error: lastError || 'All requests failed',
         tracked_matched: 0,
-        tracked_total: SOK_TRACKED_SPECS.length,
+        tracked_total: expectedTracked,
+        expected_tracked_products: expectedTracked,
         tracked_items: {},
         sampled_products: [],
       },
@@ -1640,13 +1858,44 @@ async function collectSokMarket() {
     }
   }
 
+  // F16: Beklenen izlenen ürün sayısı 13. Eksik/fazla eşleşme sessizce
+  // `partial` sayılmaz; uyarı ve gerekirse `error` olarak raporlanır.
+  const warnings = [];
+  if (allProducts.length === 0) {
+    warnings.push(
+      `Hiç ürün ayrıştırılamadı (${okCount}/${SOK_SEARCH_QUERIES.length} arama HTTP olarak başarılı) — parser/HTML yapısı değişmiş olabilir.`
+    );
+  }
+  if (trackedMatched === 0) {
+    warnings.push(
+      `İzlenen 13 SKU'nun hiçbiri eşleşmedi (0/${expectedTracked}); ${allProducts.length} ürün ayrıştırıldı.`
+    );
+  } else if (trackedMatched < expectedTracked) {
+    warnings.push(
+      `İzlenen SKU eşleşmesi eksik: ${trackedMatched}/${expectedTracked} (${allProducts.length} ürün ayrıştırıldı).`
+    );
+  }
+  for (const warning of warnings) {
+    console.warn(`[collect_prices] sok_market: ${warning}`);
+  }
+
+  let status = 'ok';
+  if (allProducts.length === 0 || trackedMatched === 0) {
+    status = 'error';
+  } else if (trackedMatched < expectedTracked) {
+    status = 'partial';
+  }
+
   return {
-    status: trackedMatched > 0 || allProducts.length > 0 ? 'ok' : 'partial',
+    status,
     data: {
       checked,
+      product_count: allProducts.length,
       total_parsed_products: allProducts.length,
       tracked_matched: trackedMatched,
-      tracked_total: SOK_TRACKED_SPECS.length,
+      tracked_total: expectedTracked,
+      expected_tracked_products: expectedTracked,
+      warnings,
       tracked_items: trackedItems,
       sampled_products: Object.values(trackedItems).length > 0
         ? Object.values(trackedItems)
@@ -1705,38 +1954,166 @@ function createInitialStore() {
   };
 }
 
-async function loadSnapshotStore(filePath) {
+export async function loadSnapshotStore(filePath) {
+  let raw;
   try {
-    const raw = await readFile(filePath, 'utf8');
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.runs)) {
-      return createInitialStore();
-    }
-    return {
-      ...createInitialStore(),
-      ...parsed,
-      max_runs: Number.isInteger(parsed.max_runs) && parsed.max_runs > 0 ? parsed.max_runs : MAX_RUNS,
-      runs: parsed.runs,
-    };
-  } catch {
-    return createInitialStore();
+    raw = await readFile(filePath, 'utf8');
+  } catch (err) {
+    // F14: Sadece dosya yoksa yeni depo oluştur. Okuma hatası geçmişi silmemeli.
+    if (err?.code === 'ENOENT') return createInitialStore();
+    throw new Error(`Snapshot deposu okunamadı (${filePath}): ${err?.message || String(err)}`);
   }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    throw new Error(
+      `Snapshot deposu bozuk JSON (${filePath}): ${err?.message || String(err)}. ` +
+        'Geçmişi sıfırlamak yerine işlem durduruldu; dosyayı yedekten onarın.'
+    );
+  }
+
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.runs)) {
+    throw new Error(
+      `Snapshot deposu şeması geçersiz (${filePath}): 'runs' dizisi bulunamadı. ` +
+        'Geçmişi sıfırlamak yerine işlem durduruldu.'
+    );
+  }
+
+  return {
+    ...createInitialStore(),
+    ...parsed,
+    max_runs: Number.isInteger(parsed.max_runs) && parsed.max_runs > 0 ? parsed.max_runs : MAX_RUNS,
+    runs: parsed.runs,
+  };
 }
 
+function summarizeSources(sources) {
+  const summary = { ok: 0, partial: 0, blocked: 0, error: 0 };
+  for (const res of Object.values(sources || {})) {
+    const status = res?.status;
+    if (Object.prototype.hasOwnProperty.call(summary, status)) {
+      summary[status] += 1;
+    } else {
+      summary.error += 1;
+    }
+  }
+  return summary;
+}
+
+/**
+ * F13: Aynı gün ikinci koşu öncekini ezmez. Yalnızca yeni `ok` kaynaklar
+ * yazılır; mevcut bir `ok` kaynak başarısız/partial bir koşuyla ezilmez.
+ * Daha önce hiç görülmemiş kaynaklar her durumda eklenir.
+ */
+function mergeRunSources(previousRun, nextRun) {
+  const merged = { ...(previousRun?.sources || {}) };
+  for (const [key, nextSource] of Object.entries(nextRun.sources || {})) {
+    const prevSource = merged[key];
+    if (prevSource && prevSource.status === 'ok' && nextSource?.status !== 'ok') {
+      continue;
+    }
+    merged[key] = nextSource;
+  }
+  return merged;
+}
+
+/**
+ * Aynı tarihli run'ı kaynak bazında birleştirir; 365 sınırını aşan eski
+ * run'ları silmek yerine arşive taşınmak üzere döndürür.
+ */
 function upsertRun(store, runEntry) {
+  const existing = store.runs.find((r) => r && r.date === runEntry.date);
+  let mergedRun = runEntry;
+
+  if (existing) {
+    const sources = mergeRunSources(existing, runEntry);
+    mergedRun = {
+      ...existing,
+      ...runEntry,
+      summary: summarizeSources(sources),
+      sources,
+    };
+  }
+
   const filtered = store.runs.filter((r) => r && r.date !== runEntry.date);
-  filtered.push(runEntry);
+  filtered.push(mergedRun);
   filtered.sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
   const limit = store.max_runs || MAX_RUNS;
-  const trimmed = filtered.length > limit ? filtered.slice(filtered.length - limit) : filtered;
+  const overflowCount = Math.max(0, filtered.length - limit);
+  const archived = overflowCount > 0 ? filtered.slice(0, overflowCount) : [];
+  const trimmed = overflowCount > 0 ? filtered.slice(overflowCount) : filtered;
 
   return {
-    ...store,
-    last_updated_utc: runEntry.timestamp_utc,
-    runs: trimmed,
+    store: {
+      ...store,
+      last_updated_utc: runEntry.timestamp_utc,
+      runs: trimmed,
+    },
+    archived,
   };
 }
+
+async function archiveRuns(outputPath, runs) {
+  const byYear = new Map();
+  for (const run of runs) {
+    const year = String(run?.date || '').slice(0, 4);
+    if (!/^\d{4}$/.test(year)) {
+      throw new Error(`Arşivlenecek run için geçersiz tarih: ${JSON.stringify(run?.date)}`);
+    }
+    if (!byYear.has(year)) byYear.set(year, []);
+    byYear.get(year).push(run);
+  }
+
+  for (const [year, yearRuns] of byYear) {
+    const filePath = resolve(dirname(outputPath), 'snapshot_archive', `${year}.json`);
+    let archive;
+    try {
+      const raw = await readFile(filePath, 'utf8');
+      archive = JSON.parse(raw);
+      if (!archive || typeof archive !== 'object' || !Array.isArray(archive.runs)) {
+        throw new Error("'runs' dizisi bulunamadı");
+      }
+    } catch (err) {
+      if (err?.code === 'ENOENT') {
+        archive = {
+          schema_version: 1,
+          project: 'hacettepe-price-index',
+          description: 'Rolling snapshot limitini aşan arşivlenmiş run kayıtları.',
+          year,
+          last_updated_utc: null,
+          runs: [],
+        };
+      } else {
+        // Arşiv bozuksa üzerine yazıp geçmişi kaybetme.
+        throw new Error(`Snapshot arşivi okunamadı (${filePath}): ${err?.message || String(err)}`);
+      }
+    }
+
+    const byDate = new Map(archive.runs.filter((r) => r?.date).map((r) => [r.date, r]));
+    for (const run of yearRuns) byDate.set(run.date, run);
+    archive.runs = [...byDate.values()].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    archive.last_updated_utc = new Date().toISOString();
+    writeJsonAtomic(filePath, archive, { backup: true });
+    console.log(
+      `[collect_prices] ${yearRuns.length} eski run arşive taşındı: ${filePath} (toplam ${archive.runs.length})`
+    );
+  }
+}
+
+// Hangi kaynakların prices/webtufe dosyalarına yansıdığını açıkça belirtir (F18).
+// `collector_only`: veri izleme/teşhis amaçlı toplanır, otomatik fiyat eşlemesi yoktur.
+const SOURCE_SYNC_STATUS = {
+  webtufe: 'synced',
+  cati_acik_bufe: 'synced',
+  atatepe_cafe: 'synced',
+  hacettepe_sksdb: 'partial_sync_atletik_tariff',
+  osym_fees: 'audit_only',
+  ofisgross: 'collector_only',
+  sok_market: 'synced',
+};
 
 async function main() {
   const { dryRun, outputPath } = parseCliArgs(process.argv.slice(2));
@@ -1761,16 +2138,11 @@ async function main() {
   );
 
   const sources = Object.fromEntries(entries);
-  const summary = { ok: 0, partial: 0, blocked: 0, error: 0 };
+  const summary = summarizeSources(sources);
 
   for (const [key, res] of entries) {
-    if (Object.prototype.hasOwnProperty.call(summary, res.status)) {
-      summary[res.status] += 1;
-    } else {
-      summary.error += 1;
-    }
     console.log(
-      `  - ${key.padEnd(16)} status=${res.status.padEnd(7)} duration=${res.duration_ms}ms`
+      `  - ${key.padEnd(16)} status=${res.status.padEnd(7)} duration=${res.duration_ms}ms sync_status=${SOURCE_SYNC_STATUS[key] || 'unknown'}`
     );
   }
 
@@ -1778,6 +2150,7 @@ async function main() {
     date: dateStr,
     timestamp_utc: timestampUtc,
     summary,
+    sync_status: SOURCE_SYNC_STATUS,
     sources,
   };
 
@@ -1792,17 +2165,26 @@ async function main() {
   }
 
   const store = await loadSnapshotStore(outputPath);
-  const updated = upsertRun(store, runEntry);
+  const { store: updated, archived } = upsertRun(store, runEntry);
 
-  await mkdir(dirname(outputPath), { recursive: true });
-  await writeFile(outputPath, `${JSON.stringify(updated, null, 2)}\n`, 'utf8');
+  // Önce arşiv yazılır; arşiv yazımı başarısız olursa snapshot dosyasına
+  // dokunulmaz, böylece 365 sınırını aşan run'lar kaybolmaz.
+  if (archived.length > 0) {
+    await archiveRuns(outputPath, archived);
+  }
+  writeJsonAtomic(outputPath, updated, { backup: true });
 
   console.log(
-    `[collect_prices] Saved snapshot to ${outputPath} (total runs: ${updated.runs.length}, ok=${summary.ok}, partial=${summary.partial}, blocked=${summary.blocked}, error=${summary.error}).`
+    `[collect_prices] Saved snapshot to ${outputPath} (total runs: ${updated.runs.length}, archived: ${archived.length}, ok=${summary.ok}, partial=${summary.partial}, blocked=${summary.blocked}, error=${summary.error}).`
   );
 }
 
-main().catch((err) => {
-  console.error('[collect_prices] Unexpected fatal error:', err);
-  process.exitCode = 1;
-});
+const isCliEntry =
+  process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+
+if (isCliEntry) {
+  main().catch((err) => {
+    console.error('[collect_prices] Unexpected fatal error:', err);
+    process.exitCode = 1;
+  });
+}

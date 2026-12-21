@@ -30,6 +30,21 @@ export interface PriceObservation {
   note?: string;
 }
 
+export interface ItemSeriesPoint {
+  period: string; // YYYY-MM (>= 2025-01 for display window)
+  label: string;
+  price: number;
+  index: number | null; // 2025-01 = 100 (or item's first period = 100 for post-2025 series)
+}
+
+export interface GroupSeriesPoint {
+  period: string; // YYYY-MM (>= 2025-01)
+  label: string;
+  index: number; // 2025-01 = 100
+  mom: number | null;
+  yoy: number | null;
+}
+
 export interface TrackedItem {
   id: string;
   groupId: GroupId;
@@ -38,11 +53,11 @@ export interface TrackedItem {
   unit: string;
   sourceLabel: string;
   dataOrigin: 'hacettepe' | 'webtufe' | 'ankara_resmi';
-  /** Weight within its parent expenditure group (sums to 100 within indexed items of a group; 0 for 2026-baseline-only items) */
+  /** Weight within its parent expenditure group (sums to 100 within indexed items of a group; 0 for supplementary items) */
   intraGroupWeight: number;
-  /** Whether item enters the historical Laspeyres index */
+  /** Whether item enters the Laspeyres index */
   inIndex: boolean;
-  /** 'step' carries last observed tariff forward; 'webtufe_food_chain' uses monthly Web TÜFE food chain; 'interpolated_chain' chains sparse snapshots with Web TÜFE food MoM */
+  /** 'step' carries last observed tariff forward; 'webtufe_*_chain' uses monthly Web TÜFE group chain; 'interpolated_chain' bridges sparse snapshots with Web TÜFE food MoM */
   seriesMode:
     | 'step'
     | 'webtufe_food_chain'
@@ -52,14 +67,24 @@ export interface TrackedItem {
     | 'interpolated_chain'
     | 'snapshot_only';
   confidence: ConfidenceLevel;
+  /** Complete historical observations archive (including pre-2025 tariffs) */
   observations: PriceObservation[];
-  /** Computed monthly index (2023-01 = 100) for indexed items */
+  /** Explicit alias for the full unfiltered observations archive */
+  rawObservations: PriceObservation[];
+  /** Observations falling within the 2025+ display window */
+  displayObservations: PriceObservation[];
+  /** Display-window monthly series (period >= 2025-01, 2025-01 = 100 for indexed items; post-2025 series start at their first observed month) */
+  series: ItemSeriesPoint[];
+  /** Display-window monthly index map (2025-01 = 100, period >= 2025-01) */
   monthlyIndex: Record<string, number>;
-  /** Computed monthly price (TRY or index pts) */
+  /** Display-window monthly price map (TRY or 2025-01 = 100 index pts, period >= 2025-01) */
   monthlyPrice: Record<string, number>;
   latestPrice: number;
   latestDate: string;
   yoyChange: number | null;
+  /** Cumulative % change since 2025-01 (2025-01 = 100 base) for indexed items, or across displayed series for supplementary items */
+  cumulativeChange: number | null;
+  /** @deprecated Use cumulativeChange (2025-01 = 100 base) */
   threeYearChange: number | null;
   totalChange: number | null;
 }
@@ -73,26 +98,37 @@ export interface ExpenditureGroup {
   color: string;
   description: string;
   tuik2026OriginalWeight: number; // e.g. 24.44
-  tuik2026NormalizedWeight: number; // e.g. 34.94 (sum = 100)
-  studentBudgetWeight: number; // alternative student budget weight (sum = 100)
+  tuik2026NormalizedWeight: number; // exact sum = 100.00 across 9 covered groups
+  studentBudgetWeight: number; // active survey or Kırklareli 2021-22 proxy (exact sum = 100.00)
   items: TrackedItem[];
-  monthlyIndex: Record<string, number>; // 2023-01 = 100
+  /** Display-window series (period >= 2025-01, 2025-01 = 100.0) */
+  series: GroupSeriesPoint[];
+  /** Display-window monthly index map (period >= 2025-01, 2025-01 = 100.0) */
+  monthlyIndex: Record<string, number>;
   monthlyMoM: Record<string, number | null>;
   monthlyYoY: Record<string, number | null>;
+  /** Latest index value on 2025-01 = 100 base */
   latestIndex: number;
+  /** Cumulative % change on 2025-01 = 100 base (Number((latestIndex - 100).toFixed(2))) */
+  cumulativeChange: number;
   latestMoM: number | null;
   latestYoY: number | null;
+  /** @deprecated Use cumulativeChange (2025-01 = 100 base) */
   threeYearChange: number;
 }
 
 export interface HeadlinePoint {
-  period: string; // YYYY-MM
-  label: string; // Oca 23
-  index2023: number; // 2023-01 = 100
-  index2025: number | null; // 2025-01 = 100
+  period: string; // YYYY-MM (>= 2025-01)
+  label: string; // Oca 25
+  /** Rebased headline index (2025-01 = 100.0) */
+  index: number;
+  /** Rebased headline index (2025-01 = 100.0); kept nullable for backward compatibility */
+  index2025: number | null;
+  /** @deprecated Rebased to 2025-01 = 100.0; use `index` */
+  index2023: number;
   mom: number | null;
   yoy: number | null;
-  groupIndices: Record<GroupId, number>;
+  groupIndices: Record<GroupId, number>; // 2025-01 = 100.0
   groupYoY: Record<GroupId, number | null>;
   groupMoM: Record<GroupId, number | null>;
   groupYoYContrib: Record<GroupId, number | null>;
@@ -107,22 +143,83 @@ export interface HeadlinePoint {
   tuikFoodYoY: number | null;
 }
 
+export interface WebTufeSubgroup {
+  name: string;
+  weight: number;
+  mom: number;
+  yoy: number;
+  yoy_contrib: number;
+}
+
+export interface WeightSourceMeta {
+  status: 'collecting' | 'active';
+  responseCount: number;
+  minResponses: number;
+  isProxy: boolean;
+  shortLabel: string;
+  detailLabel: string;
+}
+
+export interface DataQualityMetrics {
+  /** Share of headline weight backed by direct official / verified / press / catalog observations (%) */
+  directObservedWeightPct: number;
+  /** Share of headline weight backed by Web TÜFE / indirect index chains (%) */
+  proxyWeightPct: number;
+  /** Share of headline weight backed by community-reported / estimated observations (%) */
+  communityWeightPct: number;
+  /** Number of indexed non-chain items with <= 2 direct price observations in the 2025+ display window */
+  sparseItemsCount: number;
+  /** Whether the latest month relies on preliminary (öncü) data */
+  isPreliminary: boolean;
+}
+
+export interface HeadlineHighlight {
+  id: string;
+  groupId: GroupId;
+  kicker: string;
+  title: string;
+  metric: string;
+  detail: string;
+}
+
 export interface IndexReport {
-  periods: string[];
+  displayStartPeriod: '2025-01';
+  displayMonthCount: number;
+  periods: string[]; // period >= 2025-01
   latestPeriod: string;
   previousYearPeriod: string;
   lastDataUpdated: string; // YYYY-MM-DD
+  /** Latest headline index on 2025-01 = 100 base */
+  latestIndex: number;
+  /** Cumulative % change on 2025-01 = 100 base (Number((latestIndex - 100).toFixed(2))) */
+  cumulativeChange: number;
   latestWebTufePeriod: string;
   latestWebTufeIsPrelim: boolean;
+  latestWebTufeYoY: number | null;
+  latestWebTufeMoM: number | null;
+  latestWebTufeFoodYoY: number | null;
+  latestWebTufeFoodMoM: number | null;
+  latestFoodSubgroups: WebTufeSubgroup[];
   weightProfile: WeightProfileId;
+  weightSource: WeightSourceMeta;
+  dataQuality: DataQualityMetrics;
+  headlineHighlights: HeadlineHighlight[];
   groups: ExpenditureGroup[];
+  allItems: TrackedItem[];
+  /** Headline time series for period >= 2025-01 (2025-01 = 100.0) */
+  headlineSeries: HeadlinePoint[];
+  /** Alias for headlineSeries preserved for UI transition */
   timeline: HeadlinePoint[];
   latestHeadline: HeadlinePoint;
   previousHeadline: HeadlinePoint;
+  /** @deprecated Use latestWebTufeYoY (returns NaN when unavailable instead of hardcoded fallback) */
   webtufeDec2026Annual: number;
-  webtufeDec2026Monthly: number;
-  webtufeFoodDec2026Annual: number;
-  webtufeFoodDec2026Monthly: number;
+  /** @deprecated Use latestWebTufeMoM */
+  webtufeDec2026Monthly: number | null;
+  /** @deprecated Use latestWebTufeFoodYoY */
+  webtufeFoodDec2026Annual: number | null;
+  /** @deprecated Use latestWebTufeFoodMoM */
+  webtufeFoodDec2026Monthly: number | null;
   totalSeriesCount: number;
   indexedSeriesCount: number;
   pendingBaselineCount: number;

@@ -1,27 +1,78 @@
 import pricesJson from '../../data/prices.json';
+import surveyWeightsJson from '../../data/survey/weights.json';
 import webtufeJson from '../../data/webtufe_and_weights.json';
 import type {
-  ConfidenceLevel,
+  DataQualityMetrics,
   ExpenditureGroup,
   GroupId,
+  GroupSeriesPoint,
+  HeadlineHighlight,
   HeadlinePoint,
   IndexReport,
+  ItemSeriesPoint,
   PriceObservation,
   TrackedItem,
+  WebTufeSubgroup,
   WeightProfileId,
+  WeightSourceMeta,
 } from '../types';
-import { formatPeriodShort } from '../utils/format';
+import { formatNumber, formatPct, formatPeriodShort, formatTRY } from '../utils/format';
 import { CALIBRATION_WEIGHT_BY_GROUP } from './academicCalibration';
+import {
+  buildAllItemDefinitions,
+  type ItemDefinition,
+  type WebTufeChainIndices,
+} from './itemRegistry';
 
-// Dynamic monthly periods: 2023-01 .. latest available period in datasets (min 2026-12)
+export const DISPLAY_START_PERIOD = '2025-01' as const;
+
+const INTERNAL_START_YEAR = 2023;
+const INTERNAL_BASE_PERIOD = '2023-01';
+
+const ALL_GROUP_IDS: GroupId[] = [
+  'gida',
+  'ulastirma',
+  'barinma',
+  'yemekhane_kafe',
+  'giyim',
+  'spor_kultur',
+  'bilgi_iletisim',
+  'alkol_tutun',
+  'egitim_kampus',
+];
+
+const COICOP_KEY_TO_GROUP_ID: Record<string, GroupId> = {
+  gida: 'gida',
+  gida_alkolsuz: 'gida',
+  ulastirma: 'ulastirma',
+  barinma: 'barinma',
+  konut: 'barinma',
+  yemekhane_kafe: 'yemekhane_kafe',
+  lokanta_konaklama: 'yemekhane_kafe',
+  giyim: 'giyim',
+  giyim_ayakkabi: 'giyim',
+  spor_kultur: 'spor_kultur',
+  eglence_spor_kultur: 'spor_kultur',
+  bilgi_iletisim: 'bilgi_iletisim',
+  iletisim: 'bilgi_iletisim',
+  alkol_tutun: 'alkol_tutun',
+  egitim_kampus: 'egitim_kampus',
+  egitim: 'egitim_kampus',
+};
+
+// Dynamic monthly periods: internal calculation starts at 2023-01 (for accurate 2025 YoY),
+// while all exported report series start at DISPLAY_START_PERIOD (2025-01 = 100).
 function detectLatestPeriod(): string {
-  let maxPeriod = '2026-12';
+  let maxPeriod: string = DISPLAY_START_PERIOD;
   for (const row of webtufeJson.webtufe_monthly) {
     if (typeof row.period === 'string' && /^\d{4}-\d{2}$/.test(row.period) && row.period > maxPeriod) {
       maxPeriod = row.period;
     }
   }
-  const categories = pricesJson.categories as Record<string, { items?: Array<{ observations?: Array<{ date: string }> }> }>;
+  const categories = pricesJson.categories as Record<
+    string,
+    { items?: Array<{ observations?: Array<{ date: string }> }> }
+  >;
   for (const cat of Object.values(categories)) {
     for (const item of cat.items ?? []) {
       for (const obs of item.observations ?? []) {
@@ -36,19 +87,40 @@ function detectLatestPeriod(): string {
 }
 
 function detectLastDataUpdated(): string {
-  const candidates = [
-    pricesJson.metadata?.generated_at,
-    webtufeJson.metadata?.fetched_at,
-  ].filter((d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d));
-  candidates.sort();
-  return candidates[candidates.length - 1] ?? '2026-12-19';
+  const candidates: string[] = [];
+  if (typeof pricesJson.metadata?.generated_at === 'string') {
+    candidates.push(pricesJson.metadata.generated_at);
+  }
+  if (typeof webtufeJson.metadata?.fetched_at === 'string') {
+    candidates.push(webtufeJson.metadata.fetched_at);
+  }
+  const valid = candidates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  if (valid.length > 0) {
+    return valid[valid.length - 1];
+  }
+  // Fallback to latest observation date found in pricesJson
+  let latestObsDate = '';
+  const categories = pricesJson.categories as Record<
+    string,
+    { items?: Array<{ observations?: Array<{ date: string }> }> }
+  >;
+  for (const cat of Object.values(categories)) {
+    for (const item of cat.items ?? []) {
+      for (const obs of item.observations ?? []) {
+        if (typeof obs.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(obs.date) && obs.date > latestObsDate) {
+          latestObsDate = obs.date;
+        }
+      }
+    }
+  }
+  return latestObsDate || `${detectLatestPeriod()}-01`;
 }
 
-export const PERIODS: string[] = (() => {
+const INTERNAL_PERIODS: string[] = (() => {
   const latest = detectLatestPeriod();
   const [endYear, endMonth] = latest.split('-').map((n) => parseInt(n, 10));
   const list: string[] = [];
-  for (let year = 2023; year <= endYear; year++) {
+  for (let year = INTERNAL_START_YEAR; year <= endYear; year++) {
     const maxM = year === endYear ? endMonth : 12;
     for (let month = 1; month <= maxM; month++) {
       list.push(`${year}-${String(month).padStart(2, '0')}`);
@@ -57,36 +129,114 @@ export const PERIODS: string[] = (() => {
   return list;
 })();
 
-const LATEST_PERIOD = PERIODS[PERIODS.length - 1];
-const PREV_YEAR_PERIOD = PERIODS.length >= 13 ? PERIODS[PERIODS.length - 13] : '2025-12';
+export const DISPLAY_PERIODS: string[] = INTERNAL_PERIODS.filter((p) => p >= DISPLAY_START_PERIOD);
+/** Public periods array restricted to the 2025-01+ display window */
+export const PERIODS: string[] = DISPLAY_PERIODS;
+
+const LATEST_PERIOD = DISPLAY_PERIODS[DISPLAY_PERIODS.length - 1];
+const PREV_YEAR_PERIOD =
+  INTERNAL_PERIODS.length >= 13
+    ? INTERNAL_PERIODS[INTERNAL_PERIODS.length - 13]
+    : DISPLAY_START_PERIOD;
 const LAST_DATA_UPDATED = detectLastDataUpdated();
 
-const BASE_PERIOD = '2023-01';
-const WT_BASE_PERIOD = '2025-01';
+const webtufeMap = new Map(webtufeJson.webtufe_monthly.map((row) => [row.period, row]));
 
-type RawItem = {
-  id: string;
-  name: string;
-  unit?: string;
-  source?: string;
-  observations: Array<{
-    date: string;
-    price: number;
-    period?: string;
-    price_min?: number;
-    price_max?: number;
-    confidence: string;
-    source?: string;
-    note?: string;
-  }>;
+/**
+ * Largest-remainder (Hamilton) normalization so rounded 2-decimal weights sum to exact 100.00.
+ */
+function normalizeWeightsTo100(rawByGroup: Record<GroupId, number>): Record<GroupId, number> {
+  const total = ALL_GROUP_IDS.reduce((sum, gid) => sum + rawByGroup[gid], 0);
+  if (total <= 0) {
+    throw new Error('Cannot normalize non-positive group weights');
+  }
+  const scaled = ALL_GROUP_IDS.map((gid) => {
+    const exactBasisPts = (rawByGroup[gid] / total) * 10000;
+    const floored = Math.floor(exactBasisPts);
+    return {
+      gid,
+      floored,
+      remainder: exactBasisPts - floored,
+    };
+  });
+  let remaining = 10000 - scaled.reduce((sum, s) => sum + s.floored, 0);
+  const byRemainder = [...scaled].sort((a, b) => b.remainder - a.remainder);
+  for (let i = 0; i < remaining; i++) {
+    byRemainder[i].floored += 1;
+  }
+  const result = {} as Record<GroupId, number>;
+  for (const entry of scaled) {
+    result[entry.gid] = Number((entry.floored / 100).toFixed(2));
+  }
+  return result;
+}
+
+type SurveyWeightsPayload = {
+  status?: string;
+  response_count?: number;
+  min_responses?: number;
+  weights?: Record<string, number> | null;
 };
 
-const webtufeMap = new Map(
-  webtufeJson.webtufe_monthly.map((row) => [row.period, row])
-);
+function resolveStudentWeights(): {
+  weights: Record<GroupId, number>;
+  weightSource: WeightSourceMeta;
+} {
+  const payload = surveyWeightsJson as SurveyWeightsPayload;
+  const responseCount =
+    typeof payload.response_count === 'number' && Number.isFinite(payload.response_count)
+      ? payload.response_count
+      : 0;
+  const minResponses =
+    typeof payload.min_responses === 'number' && payload.min_responses > 0
+      ? payload.min_responses
+      : 50;
 
-// Official TÜİK December YoY reference rates for 2023 & 2024 used strictly to back-chain
-// Web TÜFE group indices prior to Web TÜFE's public Feb 2025 series start.
+  if (payload.status === 'active' && payload.weights && typeof payload.weights === 'object') {
+    const mapped = {} as Partial<Record<GroupId, number>>;
+    for (const [key, val] of Object.entries(payload.weights)) {
+      const gid = COICOP_KEY_TO_GROUP_ID[key];
+      if (gid && typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+        mapped[gid] = val;
+      }
+    }
+    const allNinePresent = ALL_GROUP_IDS.every((gid) => typeof mapped[gid] === 'number');
+    const mappedSum = allNinePresent ? ALL_GROUP_IDS.reduce((acc, gid) => acc + (mapped[gid] as number), 0) : 0;
+    const allNineValid = allNinePresent && mappedSum > 0;
+    if (allNineValid) {
+      const normalized = normalizeWeightsTo100(mapped as Record<GroupId, number>);
+      return {
+        weights: normalized,
+        weightSource: {
+          status: 'active',
+          responseCount,
+          minResponses,
+          isProxy: false,
+          shortLabel: 'Hacettepe Öğrenci Anketi',
+          detailLabel: `Hacettepe Öğrenci Harcama Anketi (n = ${responseCount} yanıt, aktif ağırlık seti)`,
+        },
+      };
+    }
+  }
+
+  return {
+    weights: normalizeWeightsTo100(CALIBRATION_WEIGHT_BY_GROUP),
+    weightSource: {
+      status: 'collecting',
+      responseCount,
+      minResponses,
+      isProxy: true,
+      shortLabel: 'Kırklareli 2021–22 Proxy',
+      detailLabel: `Geçici proxy: Cengiz & Saruç (2023) Kırklareli 2021–22 anketi (n = 393). Hacettepe anketi ${responseCount}/${minResponses} yanıtta — n ≥ ${minResponses} olduğunda otomatik devreye girer.`,
+    },
+  };
+}
+
+const RESOLVED_STUDENT_WEIGHTS = resolveStudentWeights();
+
+// Official TÜİK December YoY reference rates for 2023 & 2024 used strictly in internal
+// back-chaining prior to Web TÜFE's public Feb 2025 series start (to compute 2025 YoY).
+// Returned index is strictly rebased to DISPLAY_START_PERIOD (2025-01 = 100.0).
 function buildWebTufeGroupIndex(
   field: 'food_wt_mom' | 'apparel_wt_mom' | 'comms_wt_mom' | 'alctob_wt_mom',
   tuik2023YoY: number,
@@ -95,36 +245,45 @@ function buildWebTufeGroupIndex(
 ): Record<string, number> {
   const m2023 = Math.pow(1 + tuik2023YoY / 100, 1 / 12) - 1;
   const m2024 = Math.pow(1 + tuik2024YoY / 100, 1 / 12) - 1;
-  const idx: Record<string, number> = {};
+  const rawIdx: Record<string, number> = {};
   let current = 100;
-  for (let i = 0; i < PERIODS.length; i++) {
-    const p = PERIODS[i];
+
+  for (let i = 0; i < INTERNAL_PERIODS.length; i++) {
+    const p = INTERNAL_PERIODS[i];
     if (i === 0) {
-      idx[p] = 100;
+      rawIdx[p] = 100;
       continue;
     }
     const wt = webtufeMap.get(p);
     const val = wt?.[field];
     if (val !== null && val !== undefined) {
       current = current * (1 + val / 100);
-    } else if (p === '2025-01') {
+    } else if (p === DISPLAY_START_PERIOD) {
       current = current * (1 + jan2025BridgeMoM);
     } else if (p.startsWith('2023-')) {
       current = current * (1 + m2023);
     } else if (p.startsWith('2024-')) {
       current = current * (1 + m2024);
     }
-    idx[p] = current;
+    rawIdx[p] = current;
   }
-  return idx;
+
+  const base2025 = rawIdx[DISPLAY_START_PERIOD] || 100;
+  const rebased: Record<string, number> = {};
+  for (const p of INTERNAL_PERIODS) {
+    rebased[p] = (rawIdx[p] / base2025) * 100;
+  }
+  return rebased;
 }
 
-const WEB_TUFE_FOOD_INDEX = buildWebTufeGroupIndex('food_wt_mom', 72.0, 43.6, 0.0386);
-const WEB_TUFE_APPAREL_INDEX = buildWebTufeGroupIndex('apparel_wt_mom', 40.74, 32.32, -0.02);
-const WEB_TUFE_COMMS_INDEX = buildWebTufeGroupIndex('comms_wt_mom', 51.02, 34.08, 0.025);
-const WEB_TUFE_ALCTOB_INDEX = buildWebTufeGroupIndex('alctob_wt_mom', 71.26, 39.28, 0.02);
+const WEB_TUFE_CHAINS: WebTufeChainIndices = {
+  food: buildWebTufeGroupIndex('food_wt_mom', 72.0, 43.6, 0.0386),
+  apparel: buildWebTufeGroupIndex('apparel_wt_mom', 40.74, 32.32, -0.02),
+  comms: buildWebTufeGroupIndex('comms_wt_mom', 51.02, 34.08, 0.025),
+  alctob: buildWebTufeGroupIndex('alctob_wt_mom', 71.26, 39.28, 0.02),
+};
 
-// Build Web TÜFE & TÜİK headline indices normalized to 2025-01 = 100 (exact public series from webtufe.com)
+// Web TÜFE & TÜİK headline benchmark indices normalized to 2025-01 = 100
 function buildBenchmarkIndices(): {
   wt2025: Record<string, number | null>;
   tuik2025: Record<string, number | null>;
@@ -134,13 +293,8 @@ function buildBenchmarkIndices(): {
   let wtVal = 100;
   let tuikVal = 100;
 
-  for (const p of PERIODS) {
-    if (p < WT_BASE_PERIOD) {
-      wt2025[p] = null;
-      tuik2025[p] = null;
-      continue;
-    }
-    if (p === WT_BASE_PERIOD) {
+  for (const p of DISPLAY_PERIODS) {
+    if (p === DISPLAY_START_PERIOD) {
       wt2025[p] = 100;
       tuik2025[p] = 100;
       continue;
@@ -164,1420 +318,246 @@ function buildBenchmarkIndices(): {
 
 const BENCHMARKS = buildBenchmarkIndices();
 
-function mapObservations(raw: RawItem['observations']): PriceObservation[] {
-  return [...raw]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .map((o) => ({
-      date: o.date,
-      price: o.price,
-      period: o.period,
-      priceMin: o.price_min,
-      priceMax: o.price_max,
-      confidence: (o.confidence as ConfidenceLevel) || 'verified',
-      source: o.source,
-      note: o.note,
-    }));
-}
-
-function findRawItem(categoryKey: string, itemId: string): RawItem {
-  const categories = pricesJson.categories as Record<string, { items?: RawItem[] }>;
-  const found = categories[categoryKey]?.items?.find((i) => i.id === itemId);
-  if (!found) {
-    throw new Error(`Missing dataset item: ${categoryKey}.${itemId}`);
-  }
-  return found;
+interface InternalItemRecord {
+  item: TrackedItem;
+  internalMonthlyIndex: Record<string, number>;
 }
 
 /**
- * Compute monthly price & index (2023-01 = 100) for a step-tariff series.
- * If an item's first observation is after 2023-01, we carry its earliest observation
- * backwards flat only until its first observed date (or anchor via food chain if 'interpolated_chain').
+ * Computes full internal monthly price & index series (2023-01..latest, anchored at 2025-01 = 100)
+ * and slices the public display representation to period >= 2025-01.
  */
-function buildItemSeries(
+function buildInternalItemSeries(
   observations: PriceObservation[],
   mode: TrackedItem['seriesMode']
-): { monthlyPrice: Record<string, number>; monthlyIndex: Record<string, number> } {
-  const monthlyPrice: Record<string, number> = {};
-  const monthlyIndex: Record<string, number> = {};
+): {
+  internalPrice: Record<string, number>;
+  internalIndex: Record<string, number>;
+} {
+  const internalPrice: Record<string, number> = {};
+  const internalIndex: Record<string, number> = {};
 
   const wtChainMap: Partial<Record<TrackedItem['seriesMode'], Record<string, number>>> = {
-    webtufe_food_chain: WEB_TUFE_FOOD_INDEX,
-    webtufe_apparel_chain: WEB_TUFE_APPAREL_INDEX,
-    webtufe_comms_chain: WEB_TUFE_COMMS_INDEX,
-    webtufe_alctob_chain: WEB_TUFE_ALCTOB_INDEX,
+    webtufe_food_chain: WEB_TUFE_CHAINS.food,
+    webtufe_apparel_chain: WEB_TUFE_CHAINS.apparel,
+    webtufe_comms_chain: WEB_TUFE_CHAINS.comms,
+    webtufe_alctob_chain: WEB_TUFE_CHAINS.alctob,
   };
   const wtChain = wtChainMap[mode];
   if (wtChain) {
-    for (const p of PERIODS) {
-      monthlyIndex[p] = wtChain[p];
-      monthlyPrice[p] = Number(wtChain[p].toFixed(2));
+    for (const p of INTERNAL_PERIODS) {
+      internalIndex[p] = wtChain[p];
+      internalPrice[p] = Number(wtChain[p].toFixed(2));
     }
-    return { monthlyPrice, monthlyIndex };
+    return { internalPrice, internalIndex };
   }
 
   if (observations.length === 0) {
-    return { monthlyPrice, monthlyIndex };
+    return { internalPrice, internalIndex };
   }
 
   if (mode === 'snapshot_only') {
     const latest = observations[observations.length - 1];
-    monthlyPrice[LATEST_PERIOD] = latest.price;
-    monthlyIndex[LATEST_PERIOD] = 100;
-    return { monthlyPrice, monthlyIndex };
+    const p = latest.date.slice(0, 7) >= DISPLAY_START_PERIOD ? latest.date.slice(0, 7) : LATEST_PERIOD;
+    internalPrice[p] = latest.price;
+    internalIndex[p] = 100;
+    return { internalPrice, internalIndex };
   }
 
   if (mode === 'step') {
-    for (const p of PERIODS) {
-      // Find latest observation whose YYYY-MM <= p
+    for (const p of INTERNAL_PERIODS) {
       let active: PriceObservation | null = null;
       for (const obs of observations) {
         if (obs.date.slice(0, 7) <= p) {
           active = obs;
         }
       }
-      monthlyPrice[p] = active ? active.price : observations[0].price;
+      internalPrice[p] = active ? active.price : observations[0].price;
     }
-    const base = monthlyPrice[BASE_PERIOD] || observations[0].price;
-    for (const p of PERIODS) {
-      monthlyIndex[p] = (monthlyPrice[p] / base) * 100;
+    const base = internalPrice[DISPLAY_START_PERIOD] || observations[0].price;
+    for (const p of INTERNAL_PERIODS) {
+      internalIndex[p] = (internalPrice[p] / base) * 100;
     }
-    return { monthlyPrice, monthlyIndex };
+    return { internalPrice, internalIndex };
   }
 
-  // 'interpolated_chain': anchors exact observed dates for ŞOK / Coffy / CoffeeLAB,
-  // and bridges gaps smoothly proportional to Web TÜFE food index trajectory
-  // so there are no artificial flatlines or cliff jumps between sparse catalog dates.
+  // 'interpolated_chain': anchors exact observed dates and bridges gaps proportionally
+  // to the Web TÜFE food chain trajectory.
   const obsPoints = observations.map((o) => ({
-    period: o.date.slice(0, 7) < BASE_PERIOD ? BASE_PERIOD : o.date.slice(0, 7),
+    period: o.date.slice(0, 7) < INTERNAL_BASE_PERIOD ? INTERNAL_BASE_PERIOD : o.date.slice(0, 7),
     price: o.price,
   }));
-  // Deduplicate by period (keep latest)
   const byPeriod = new Map<string, number>();
   for (const pt of obsPoints) byPeriod.set(pt.period, pt.price);
-  const anchors = PERIODS.filter((p) => byPeriod.has(p)).map((p) => ({
+
+  const anchors = INTERNAL_PERIODS.filter((p) => byPeriod.has(p)).map((p) => ({
     period: p,
-    idx: PERIODS.indexOf(p),
+    idx: INTERNAL_PERIODS.indexOf(p),
     price: byPeriod.get(p)!,
   }));
 
-  for (let i = 0; i < PERIODS.length; i++) {
-    const p = PERIODS[i];
+  for (let i = 0; i < INTERNAL_PERIODS.length; i++) {
+    const p = INTERNAL_PERIODS[i];
     if (byPeriod.has(p)) {
-      monthlyPrice[p] = byPeriod.get(p)!;
+      internalPrice[p] = byPeriod.get(p)!;
       continue;
     }
     const prev = [...anchors].reverse().find((a) => a.idx < i);
     const next = anchors.find((a) => a.idx > i);
 
     if (prev && next) {
-      // Scale progress between prev and next using Web TÜFE food index curve
-      const fPrev = WEB_TUFE_FOOD_INDEX[prev.period];
-      const fNext = WEB_TUFE_FOOD_INDEX[next.period];
-      const fCur = WEB_TUFE_FOOD_INDEX[p];
-      const t = fNext === fPrev ? (i - prev.idx) / (next.idx - prev.idx) : (fCur - fPrev) / (fNext - fPrev);
-      monthlyPrice[p] = prev.price + (next.price - prev.price) * Math.max(0, Math.min(1, t));
+      const fPrev = WEB_TUFE_CHAINS.food[prev.period];
+      const fNext = WEB_TUFE_CHAINS.food[next.period];
+      const fCur = WEB_TUFE_CHAINS.food[p];
+      const t =
+        fNext === fPrev
+          ? (i - prev.idx) / (next.idx - prev.idx)
+          : (fCur - fPrev) / (fNext - fPrev);
+      internalPrice[p] = prev.price + (next.price - prev.price) * Math.max(0, Math.min(1, t));
     } else if (!prev && next) {
-      // Back-project prior to first catalog observation using Web TÜFE food index ratio
-      const ratio = WEB_TUFE_FOOD_INDEX[p] / WEB_TUFE_FOOD_INDEX[next.period];
-      monthlyPrice[p] = next.price * ratio;
+      const ratio = WEB_TUFE_CHAINS.food[p] / WEB_TUFE_CHAINS.food[next.period];
+      internalPrice[p] = next.price * ratio;
     } else if (prev && !next) {
-      const ratio = WEB_TUFE_FOOD_INDEX[p] / WEB_TUFE_FOOD_INDEX[prev.period];
-      monthlyPrice[p] = prev.price * ratio;
+      const ratio = WEB_TUFE_CHAINS.food[p] / WEB_TUFE_CHAINS.food[prev.period];
+      internalPrice[p] = prev.price * ratio;
     }
   }
 
-  const base = monthlyPrice[BASE_PERIOD] || anchors[0].price;
-  for (const p of PERIODS) {
-    monthlyIndex[p] = (monthlyPrice[p] / base) * 100;
+  const base = internalPrice[DISPLAY_START_PERIOD] || anchors[0].price;
+  for (const p of INTERNAL_PERIODS) {
+    internalIndex[p] = (internalPrice[p] / base) * 100;
   }
-  return { monthlyPrice, monthlyIndex };
+  return { internalPrice, internalIndex };
 }
 
-type WebTufeMonthlySubgroup = {
-  name: string;
-  weight: number;
-  mom: number;
-  yoy: number;
-  yoy_contrib: number;
-  monthly: Array<{ period: string; mom: number }>;
-};
+function buildDisplayItemSeries(
+  def: ItemDefinition,
+  internalPrice: Record<string, number>,
+  internalIndex: Record<string, number>,
+  displayObservations: PriceObservation[]
+): ItemSeriesPoint[] {
+  if (def.inIndex) {
+    return DISPLAY_PERIODS.map((p) => ({
+      period: p,
+      label: formatPeriodShort(p),
+      price: Number((internalPrice[p] ?? 0).toFixed(2)),
+      index: Number((internalIndex[p] ?? 100).toFixed(2)),
+    }));
+  }
 
-const WEBTUFE_APPAREL_SUBGROUPS_MONTHLY: WebTufeMonthlySubgroup[] =
-  (webtufeJson as { webtufe_apparel_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[] })
-    .webtufe_apparel_subgroups_monthly_dec_2026 ?? [];
+  // Non-indexed / post-2025 baseline series: start from the item's own first period (>= 2025-01)
+  if (def.seriesMode === 'snapshot_only') {
+    const sourceObs = displayObservations.length > 0 ? displayObservations : def.observations;
+    if (sourceObs.length === 0) return [];
+    const basePrice = sourceObs[0].price;
+    return sourceObs.map((obs) => {
+      const p = obs.date.slice(0, 7);
+      return {
+        period: p,
+        label: formatPeriodShort(p),
+        price: Number(obs.price.toFixed(2)),
+        index: basePrice > 0 ? Number(((obs.price / basePrice) * 100).toFixed(2)) : null,
+      };
+    });
+  }
 
-const WEBTUFE_ALCTOB_SUBGROUPS_MONTHLY: WebTufeMonthlySubgroup[] =
-  (webtufeJson as { webtufe_alctob_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[] })
-    .webtufe_alctob_subgroups_monthly_dec_2026 ?? [];
+  const firstObsPeriod = def.observations[0]?.date.slice(0, 7) ?? DISPLAY_START_PERIOD;
+  const startPeriod = firstObsPeriod > DISPLAY_START_PERIOD ? firstObsPeriod : DISPLAY_START_PERIOD;
+  const slicePeriods = DISPLAY_PERIODS.filter((p) => p >= startPeriod);
+  if (slicePeriods.length === 0) return [];
 
-const WEBTUFE_SUBGROUP_SLUGS: Record<string, string> = {
-  'Kadın ve kız çocuk giysileri': 'kadin_kiz_cocuk_giysileri',
-  'Erkek ve erkek çocuk giysileri': 'erkek_erkek_cocuk_giysileri',
-  'Erkek ayakkabıları': 'erkek_ayakkabilari',
-  'Kadın ayakkabıları': 'kadin_ayakkabilari',
-  'Diğer giyim eşyaları': 'diger_giyim_esyalari',
-  Sigaralar: 'sigaralar',
-  'İçkiler ve likörler': 'ickiler_ve_likorler',
-  Biralar: 'biralar',
-  'Şarap, üzümden': 'sarap_uzumden',
-};
-
-function slugifyTr(value: string): string {
-  return value
-    .toLocaleLowerCase('tr-TR')
-    .replace(/ı/g, 'i')
-    .replace(/ğ/g, 'g')
-    .replace(/ü/g, 'u')
-    .replace(/ş/g, 's')
-    .replace(/ö/g, 'o')
-    .replace(/ç/g, 'c')
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_|_$/g, '');
-}
-
-function buildWebTufeSubgroupObservations(subgroup: WebTufeMonthlySubgroup): PriceObservation[] {
-  const monthly = [...(subgroup.monthly ?? [])].sort((a, b) => a.period.localeCompare(b.period));
-  let level = 100;
-  return monthly.map((row, index) => {
-    if (index > 0) {
-      level *= 1 + row.mom / 100;
-    }
+  const basePrice = internalPrice[slicePeriods[0]] || def.observations[0]?.price || 1;
+  return slicePeriods.map((p) => {
+    const price = internalPrice[p] ?? basePrice;
     return {
-      date: `${row.period}-24`,
-      price: Number(level.toFixed(2)),
-      confidence: 'webtufe' as ConfidenceLevel,
-      source: 'webtufe.com',
-      note: `Web TÜFE alt grup aylık %${row.mom.toFixed(2)}`,
+      period: p,
+      label: formatPeriodShort(p),
+      price: Number(price.toFixed(2)),
+      index: basePrice > 0 ? Number(((price / basePrice) * 100).toFixed(2)) : null,
     };
   });
 }
 
-function makeWebTufeSubgroupItems(config: {
-  subgroups: WebTufeMonthlySubgroup[];
-  groupId: GroupId;
-  idPrefix: string;
-  namePrefix: string;
-  shortNamePrefix: string;
-  sourceLabel: string;
-}): TrackedItem[] {
-  return config.subgroups
-    .filter((s) => s && typeof s.name === 'string' && Array.isArray(s.monthly) && s.monthly.length >= 2)
-    .map((subgroup) => {
-      const slug = WEBTUFE_SUBGROUP_SLUGS[subgroup.name] ?? slugifyTr(subgroup.name);
-      const observations = buildWebTufeSubgroupObservations(subgroup);
-      const latestMomentum = subgroup.monthly[subgroup.monthly.length - 1]?.mom;
-      return makeItem({
-        id: `${config.idPrefix}${slug}`,
-        groupId: config.groupId,
-        name: `${config.namePrefix} · ${subgroup.name}`,
-        shortName: `${config.shortNamePrefix} — ${subgroup.name}`,
-        unit: 'Endeks (Ara 2025=100)',
-        sourceLabel: config.sourceLabel,
-        dataOrigin: 'webtufe',
-        intraGroupWeight: 0,
-        inIndex: false,
-        seriesMode: 'step',
-        confidence: 'webtufe',
-        observations: observations.map((obs, idx) =>
-          idx === observations.length - 1 && typeof latestMomentum === 'number'
-            ? {
-                ...obs,
-                note: `${obs.note} · Yıllık %${subgroup.yoy.toFixed(2)} · Ağırlık %${subgroup.weight.toFixed(2)}`,
-              }
-            : obs
-        ),
-      });
-    });
-}
+function hydrateItem(def: ItemDefinition): InternalItemRecord {
+  const { internalPrice, internalIndex } = buildInternalItemSeries(def.observations, def.seriesMode);
+  const latestObs = def.observations[def.observations.length - 1];
+  const isWtChain = def.seriesMode.startsWith('webtufe_');
+  const displayObservations = def.observations.filter(
+    (o) => o.date.slice(0, 7) >= DISPLAY_START_PERIOD
+  );
 
-function makeItem(config: {
-  id: string;
-  groupId: GroupId;
-  name: string;
-  shortName: string;
-  unit: string;
-  sourceLabel: string;
-  dataOrigin: TrackedItem['dataOrigin'];
-  intraGroupWeight: number;
-  inIndex: boolean;
-  seriesMode: TrackedItem['seriesMode'];
-  confidence: ConfidenceLevel;
-  observations: PriceObservation[];
-}): TrackedItem {
-  const { monthlyPrice, monthlyIndex } = buildItemSeries(config.observations, config.seriesMode);
-  const latestObs = config.observations[config.observations.length - 1];
-  const isWtChain = config.seriesMode.startsWith('webtufe_');
+  // Public display-window maps (period >= 2025-01, 2025-01 = 100)
+  const monthlyPrice: Record<string, number> = {};
+  const monthlyIndex: Record<string, number> = {};
+  for (const p of DISPLAY_PERIODS) {
+    if (internalPrice[p] !== undefined) monthlyPrice[p] = internalPrice[p];
+    if (internalIndex[p] !== undefined) monthlyIndex[p] = internalIndex[p];
+  }
+
+  const series = buildDisplayItemSeries(def, internalPrice, internalIndex, displayObservations);
+
   const latestPrice = isWtChain
-    ? Number((monthlyIndex[LATEST_PERIOD] ?? 100).toFixed(1))
-    : latestObs.price;
+    ? Number((internalIndex[LATEST_PERIOD] ?? 100).toFixed(1))
+    : latestObs?.price ?? 0;
 
   let yoyChange: number | null = null;
+  let cumulativeChange: number | null = null;
   let threeYearChange: number | null = null;
   let totalChange: number | null = null;
 
-  if (config.inIndex && monthlyIndex[LATEST_PERIOD] && monthlyIndex[PREV_YEAR_PERIOD]) {
-    yoyChange = ((monthlyIndex[LATEST_PERIOD] / monthlyIndex[PREV_YEAR_PERIOD]) - 1) * 100;
+  if (def.inIndex && internalIndex[LATEST_PERIOD] && internalIndex[PREV_YEAR_PERIOD]) {
+    yoyChange = ((internalIndex[LATEST_PERIOD] / internalIndex[PREV_YEAR_PERIOD]) - 1) * 100;
   }
-  if (config.inIndex && monthlyIndex[LATEST_PERIOD] && monthlyIndex['2023-12']) {
-    threeYearChange = ((monthlyIndex[LATEST_PERIOD] / monthlyIndex['2023-12']) - 1) * 100;
+  if (def.inIndex && internalIndex[LATEST_PERIOD] !== undefined) {
+    cumulativeChange = Number((internalIndex[LATEST_PERIOD] - 100).toFixed(2));
+  } else if (series.length >= 2 && series[0].price > 0) {
+    cumulativeChange = Number(
+      (((series[series.length - 1].price / series[0].price) - 1) * 100).toFixed(2)
+    );
   }
-  if (config.observations.length >= 2) {
-    const first = config.observations[0].price;
-    const last = config.observations[config.observations.length - 1].price;
+  if (def.inIndex && internalIndex[LATEST_PERIOD] && internalIndex['2023-12']) {
+    threeYearChange = ((internalIndex[LATEST_PERIOD] / internalIndex['2023-12']) - 1) * 100;
+  }
+  if (def.observations.length >= 2) {
+    const first = def.observations[0].price;
+    const last = def.observations[def.observations.length - 1].price;
     if (first > 0) totalChange = ((last / first) - 1) * 100;
-  } else if (isWtChain) {
-    totalChange = (monthlyIndex[LATEST_PERIOD] ?? 100) - 100;
+  } else if (isWtChain && internalIndex[LATEST_PERIOD] !== undefined) {
+    totalChange = internalIndex[LATEST_PERIOD] - 100;
   }
 
   return {
-    ...config,
-    monthlyIndex,
-    monthlyPrice,
-    latestPrice,
-    latestDate: latestObs ? latestObs.date : LAST_DATA_UPDATED,
-    yoyChange,
-    threeYearChange,
-    totalChange,
+    internalMonthlyIndex: internalIndex,
+    item: {
+      ...def,
+      rawObservations: def.observations,
+      displayObservations,
+      series,
+      monthlyIndex,
+      monthlyPrice,
+      latestPrice,
+      latestDate: latestObs ? latestObs.date : LAST_DATA_UPDATED,
+      yoyChange,
+      cumulativeChange,
+      threeYearChange,
+      totalChange,
+    },
   };
 }
 
-function fromRaw(
-  categoryKey: string,
-  rawId: string,
-  overrides: {
-    groupId: GroupId;
-    shortName: string;
-    unit?: string;
-    sourceLabel: string;
-    dataOrigin: TrackedItem['dataOrigin'];
-    intraGroupWeight: number;
-    inIndex: boolean;
-    seriesMode: TrackedItem['seriesMode'];
-    confidence?: ConfidenceLevel;
-    name?: string;
-  }
-): TrackedItem {
-  const raw = findRawItem(categoryKey, rawId);
-  const obs = mapObservations(raw.observations);
-  const dominantConfidence =
-    overrides.confidence ?? obs[obs.length - 1]?.confidence ?? 'verified';
-  return makeItem({
-    id: raw.id,
-    groupId: overrides.groupId,
-    name: overrides.name ?? raw.name,
-    shortName: overrides.shortName,
-    unit: overrides.unit ?? raw.unit ?? 'TRY',
-    sourceLabel: overrides.sourceLabel,
-    dataOrigin: overrides.dataOrigin,
-    intraGroupWeight: overrides.intraGroupWeight,
-    inIndex: overrides.inIndex,
-    seriesMode: overrides.seriesMode,
-    confidence: dominantConfidence,
-    observations: obs,
-  });
-}
+const RAW_TUIK_BY_GROUP: Record<GroupId, number> = {
+  gida: webtufeJson.tuik_2026_weights.gida_alkolsuz,
+  ulastirma: webtufeJson.tuik_2026_weights.ulastirma,
+  barinma: webtufeJson.tuik_2026_weights.konut,
+  yemekhane_kafe: webtufeJson.tuik_2026_weights.lokanta_konaklama,
+  giyim: webtufeJson.tuik_2026_weights.giyim_ayakkabi,
+  spor_kultur: webtufeJson.tuik_2026_weights.eglence_spor_kultur,
+  bilgi_iletisim: webtufeJson.tuik_2026_weights.bilgi_iletisim,
+  alkol_tutun: webtufeJson.tuik_2026_weights.alkol_tutun,
+  egitim_kampus: webtufeJson.tuik_2026_weights.egitim,
+};
 
-// Build all tracked items grouped cleanly by TÜİK COICOP-2018 expenditure groups
-function buildAllItems(): TrackedItem[] {
-  // Synthetic Web TÜFE food chain observations (annual checkpoints + latest)
-  const wtFoodObs: PriceObservation[] = webtufeJson.webtufe_monthly.map((row) => ({
-    date: `${row.period}-24`,
-    price: Number(WEB_TUFE_FOOD_INDEX[row.period].toFixed(2)),
-    confidence: 'webtufe',
-    source: 'webtufe.com',
-    note:
-      row.food_wt_yoy !== null
-        ? `Web TÜFE Gıda Aylık %${row.food_wt_mom?.toFixed(2)} · Yıllık %${row.food_wt_yoy.toFixed(2)}`
-        : `Web TÜFE Gıda Aylık %${row.food_wt_mom?.toFixed(2)}`,
-  }));
-
-  return [
-    // =========================================================================
-    // 01 · GIDA VE ALKOLSÜZ İÇECEKLER (Hacettepe ŞOK öncelikli + Web TÜFE Gıda)
-    // =========================================================================
-    fromRaw('sok_market', 'sok_evin_aycicek_1l', {
-      groupId: 'gida',
-      shortName: 'Evin Ayçiçek Yağı 1 L (ŞOK)',
-      unit: '₺/L',
-      sourceLabel: 'Beytepe ŞOK / Katalog Arşivi',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 5,
-      inIndex: true,
-      seriesMode: 'interpolated_chain',
-      confidence: 'catalog_archive',
-    }),
-    fromRaw('sok_market', 'sok_evin_aycicek_5l', {
-      groupId: 'gida',
-      shortName: 'Evin Ayçiçek Yağı 5 L (ŞOK)',
-      unit: '₺/5L',
-      sourceLabel: 'Beytepe ŞOK / Katalog & Basın Arşivi (2023–26)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 5,
-      inIndex: true,
-      seriesMode: 'interpolated_chain',
-      confidence: 'catalog_archive',
-    }),
-    fromRaw('sok_market', 'sok_deren_harman_cay_1kg', {
-      groupId: 'gida',
-      shortName: 'Deren Harman Çay 1 kg (ŞOK)',
-      unit: '₺/kg',
-      sourceLabel: 'Beytepe ŞOK / okatalog (2024–26)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 4,
-      inIndex: true,
-      seriesMode: 'interpolated_chain',
-      confidence: 'catalog_archive',
-    }),
-    fromRaw('sok_market', 'sok_deren_rize_cay_1kg', {
-      groupId: 'gida',
-      shortName: 'Deren Rize Çay 1 kg (ŞOK)',
-      unit: '₺/kg',
-      sourceLabel: 'Beytepe ŞOK / okatalog (2024–26)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 4,
-      inIndex: true,
-      seriesMode: 'interpolated_chain',
-      confidence: 'catalog_archive',
-    }),
-    fromRaw('sok_market', 'sok_piyale_makarna_500g', {
-      groupId: 'gida',
-      shortName: 'Piyale Makarna 500 g (ŞOK)',
-      unit: '₺/paket',
-      sourceLabel: 'Beytepe ŞOK / okatalog & akakçe (2023–26)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 9,
-      inIndex: true,
-      seriesMode: 'interpolated_chain',
-      confidence: 'catalog_archive',
-    }),
-    fromRaw('sok_market', 'sok_anadolu_pilavlik_bulgur_1kg', {
-      groupId: 'gida',
-      shortName: 'Anadolu Mutfağı Bulgur 1 kg (ŞOK)',
-      unit: '₺/kg',
-      sourceLabel: 'Beytepe ŞOK / okatalog & akakçe (2023–26)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 7,
-      inIndex: true,
-      seriesMode: 'interpolated_chain',
-      confidence: 'catalog_archive',
-    }),
-    fromRaw('sok_market', 'sok_mis_bakraclik_sut_1l', {
-      groupId: 'gida',
-      shortName: 'Mis Bakraçlık Tam Yağlı Süt 1 L (ŞOK)',
-      unit: '₺/L',
-      sourceLabel: 'Beytepe ŞOK / okatalog (2025–26)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 6,
-      inIndex: true,
-      seriesMode: 'interpolated_chain',
-      confidence: 'catalog_archive',
-    }),
-    fromRaw('sok_market', 'sok_yumurta_30_m', {
-      groupId: 'gida',
-      shortName: "Anadolu Çiftliği 30'lu M Yumurta (ŞOK)",
-      unit: '₺/koli',
-      sourceLabel: 'Beytepe ŞOK / Katalog & Basın Arşivi (2023–26)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 3,
-      inIndex: true,
-      seriesMode: 'interpolated_chain',
-      confidence: 'catalog_archive',
-    }),
-    fromRaw('sok_market', 'sok_yumurta_15_l', {
-      groupId: 'gida',
-      shortName: "Anadolu Çiftliği 15'li Yumurta (ŞOK)",
-      unit: '₺/koli',
-      sourceLabel: 'Beytepe ŞOK / akakçe',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 2,
-      inIndex: true,
-      seriesMode: 'interpolated_chain',
-      confidence: 'catalog_archive',
-    }),
-    makeItem({
-      id: 'webtufe_gida_genel',
-      groupId: 'gida',
-      name: 'Web TÜFE · Gıda ve Alkolsüz İçecekler Endeksi (Taze Sebze, Et, Ekmek, Peynir, Süt vb.)',
-      shortName: 'Web TÜFE Gıda Sepeti (Tamamlayıcı)',
-      unit: 'Endeks (2023=100)',
-      sourceLabel: 'webtufe.com (23 Aylık Kesin Seri)',
-      dataOrigin: 'webtufe',
-      intraGroupWeight: 55,
-      inIndex: true,
-      seriesMode: 'webtufe_food_chain',
-      confidence: 'webtufe',
-      observations: wtFoodObs,
-    }),
-    // 2026 baseline ŞOK items (displayed in Basket Explorer, not back-projected into 2023 index)
-    fromRaw('sok_market', 'sok_mis_uht_yarim_yagli_sut_1l', {
-      groupId: 'gida',
-      shortName: 'Mis UHT Yarım Yağlı Süt 1 L (ŞOK)',
-      unit: '₺/L',
-      sourceLabel: 'Beytepe ŞOK / okatalog (2025–26)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'interpolated_chain',
-    }),
-    fromRaw('sok_market', 'sok_mis_uht_tam_yagli_sut_1l', {
-      groupId: 'gida',
-      shortName: 'Mis UHT Tam Yağlı Süt (%3.1) 1 L (ŞOK)',
-      unit: '₺/L',
-      sourceLabel: 'Beytepe ŞOK / okatalog (2024–26)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'interpolated_chain',
-    }),
-    fromRaw('sok_market', 'sok_anadolu_osmancik_pirinc_1kg', {
-      groupId: 'gida',
-      shortName: 'Anadolu Mutfağı Osmancık Pirinç 1 kg (ŞOK)',
-      unit: '₺/kg',
-      sourceLabel: 'Cepte Şok · Otomatik Takip',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('sok_market', 'sok_anadolu_kirmizi_mercimek_1kg', {
-      groupId: 'gida',
-      shortName: 'Anadolu Mutfağı Kırmızı Mercimek 1 kg (ŞOK)',
-      unit: '₺/kg',
-      sourceLabel: 'Cepte Şok · Otomatik Takip',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-
-    // =========================================================================
-    // 02 · ULAŞTIRMA (EGO Abonman, Bilet, Ankara Dolmuş, Araç Pulu & Otopark)
-    // =========================================================================
-    fromRaw('ankara_ego', 'ego_ogrenci_abonman', {
-      groupId: 'ulastirma',
-      shortName: 'EGO Aylık Sınırsız Öğrenci Abonmanı',
-      unit: '₺/ay',
-      sourceLabel: 'ABB / EGO / UKOME',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 40,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('ankara_ego', 'ego_ogrenci_tek_binis', {
-      groupId: 'ulastirma',
-      shortName: 'EGO Öğrenci Tek Biniş (Otobüs/Metro)',
-      unit: '₺/biniş',
-      sourceLabel: 'ABB / EGO / UKOME',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 20,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('ankara_dolmus', 'dolmus_ogrenci', {
-      groupId: 'ulastirma',
-      shortName: 'Ankara Dolmuş Öğrenci Tarifesi',
-      unit: '₺/biniş',
-      sourceLabel: 'Ankara Minibüsçüler Odası',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 15,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('ankara_dolmus', 'dolmus_kisa_mesafe', {
-      groupId: 'ulastirma',
-      shortName: 'Ankara Dolmuş Kısa Mesafe (İndi-Bindi)',
-      unit: '₺/biniş',
-      sourceLabel: 'Ankara Minibüsçüler Odası',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 10,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('ankara_ego', 'ego_tam_tek_binis', {
-      groupId: 'ulastirma',
-      shortName: 'EGO Tam Tek Biniş',
-      unit: '₺/biniş',
-      sourceLabel: 'ABB / EGO / UKOME',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 5,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_atletik_ve_otopark', 'hu_tasit_tanitim_pulu_ogrenci', {
-      groupId: 'ulastirma',
-      shortName: 'Hacettepe Öğrenci Taşıt Tanıtım Pulu (Sticker)',
-      unit: '₺/yıl',
-      sourceLabel: 'Hacettepe Koruma & Güvenlik',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 5,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_atletik_ve_otopark', 'hu_sihhiye_otopark_ogrenci', {
-      groupId: 'ulastirma',
-      shortName: 'Sıhhiye 5 Nolu Otopark Öğrenci Aboneliği',
-      unit: '₺/yıl',
-      sourceLabel: 'Hacettepe SKSDB',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 5,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('ankara_dolmus', 'dolmus_uzun_mesafe', {
-      groupId: 'ulastirma',
-      shortName: 'Ankara Dolmuş Uzun Mesafe',
-      unit: '₺/biniş',
-      sourceLabel: 'Ankara Minibüsçüler Odası',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'step',
-    }),
-
-    // =========================================================================
-    // 03 · KONUT VE BARINMA (HÜ Yurt, Öğrenci Evleri, Konukevi, KYK, Özel Yurt, Kira)
-    // =========================================================================
-    fromRaw('hacettepe_yurtlar', 'hu_yurt_4k_standart', {
-      groupId: 'barinma',
-      shortName: 'Beytepe & Sıhhiye Yurtları (4 Kişilik, 18 m²)',
-      unit: '₺/ay',
-      sourceLabel: 'Hacettepe SKSDB Resmi',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 20,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_yurtlar', 'hu_beytepe_oe_2k_14m2', {
-      groupId: 'barinma',
-      shortName: 'Beytepe Öğrenci Evleri (2K, A–J Blok)',
-      unit: '₺/ay',
-      sourceLabel: 'Hacettepe SKSDB Resmi',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 16,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_yurtlar', 'hu_beytepe_oe_2k_19m2', {
-      groupId: 'barinma',
-      shortName: 'Beytepe Öğrenci Evleri (2K, K–L–N Blok)',
-      unit: '₺/ay',
-      sourceLabel: 'Hacettepe SKSDB Resmi',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 9,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_yurtlar', 'hu_beytepe_oe_1k_studyo', {
-      groupId: 'barinma',
-      shortName: 'Beytepe Öğrenci Evleri (1K Stüdyo 1+1)',
-      unit: '₺/ay',
-      sourceLabel: 'Hacettepe SKSDB Resmi',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 6,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_yurtlar', 'hu_sihhiye_oe_2k', {
-      groupId: 'barinma',
-      shortName: 'Sıhhiye Öğrenci Evleri (2 Kişilik)',
-      unit: '₺/ay',
-      sourceLabel: 'Hacettepe SKSDB Resmi',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 7,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_konukevleri', 'hu_konukevi1_tek_standart', {
-      groupId: 'barinma',
-      shortName: 'Sıhhiye Konukevi-1 (Standart Tek)',
-      unit: '₺/ay',
-      sourceLabel: 'Hacettepe SKSDB Resmi',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 6,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('genel_kyk', 'kyk_tip_6', {
-      groupId: 'barinma',
-      shortName: 'KYK Tip 6 (Beytepe Alev Alatlı & Emine Şerife)',
-      unit: '₺/ay',
-      sourceLabel: 'GSB / KYGM',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 14,
-      inIndex: true,
-      seriesMode: 'step',
-      confidence: 'verified',
-    }),
-    fromRaw('genel_kyk', 'kyk_tip_1', {
-      groupId: 'barinma',
-      shortName: 'Genel KYK Tip 1 (Taban Tarife)',
-      unit: '₺/ay',
-      sourceLabel: 'GSB / KYGM',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 5,
-      inIndex: true,
-      seriesMode: 'step',
-      confidence: 'verified',
-    }),
-    fromRaw('genel_kyk', 'kyk_tip_4', {
-      groupId: 'barinma',
-      shortName: 'Genel KYK Tip 4 (Orta Segment)',
-      unit: '₺/ay',
-      sourceLabel: 'GSB / KYGM',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 5,
-      inIndex: true,
-      seriesMode: 'step',
-      confidence: 'verified',
-    }),
-    // Beytepe Student Housing Belt Rental Indices (BETAM Sahibindex + Endeksa / Emlakjet)
-    fromRaw('ankara_ogrenci_kira_bolgeleri', 'betam_ankara_kira_m2', {
-      groupId: 'barinma',
-      shortName: 'Ankara Kiralık Konut Birim Fiyatı (BETAM Sahibindex)',
-      unit: '₺/m²',
-      sourceLabel: 'BETAM / sahibinden.com (19 Ay)',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 12,
-      inIndex: true,
-      seriesMode: 'step',
-      confidence: 'verified',
-    }),
-    fromRaw('ankara_ogrenci_kira_bolgeleri', 'endeksa_cankaya_kira_m2', {
-      groupId: 'barinma',
-      shortName: 'Çankaya Kiralık Konut (Beytepe–Yaşamkent–Çayyolu–Koru)',
-      unit: '₺/m²',
-      sourceLabel: 'Endeksa (2023–2026)',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'step',
-    }),
-    fromRaw('ankara_ogrenci_kira_bolgeleri', 'endeksa_etimesgut_kira_m2', {
-      groupId: 'barinma',
-      shortName: 'Etimesgut Kiralık Konut (Yapracık–Atayurt Aksı)',
-      unit: '₺/m²',
-      sourceLabel: 'Endeksa (2023–2026)',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'step',
-    }),
-    fromRaw('ankara_ogrenci_kira_bolgeleri', 'kira_yasamkent_m2', {
-      groupId: 'barinma',
-      shortName: 'Yaşamkent Kiralık (Çankaya · Ort. ~35.000 ₺)',
-      unit: '₺/m²',
-      sourceLabel: 'Endeksa / Emlakjet (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('ankara_ogrenci_kira_bolgeleri', 'kira_konutkent_m2', {
-      groupId: 'barinma',
-      shortName: 'Konutkent Kiralık (Çankaya · 1+1/2+1 ~36.500 ₺)',
-      unit: '₺/m²',
-      sourceLabel: 'Endeksa / Emlakjet (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('ankara_ogrenci_kira_bolgeleri', 'kira_koru_m2', {
-      groupId: 'barinma',
-      shortName: 'Koru Kiralık (Çankaya · Ort. ~59.000 ₺)',
-      unit: '₺/m²',
-      sourceLabel: 'Endeksa / Emlakjet (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('ankara_ogrenci_kira_bolgeleri', 'kira_cayyolu_m2', {
-      groupId: 'barinma',
-      shortName: 'Çayyolu Kiralık (Çankaya · 200 m² Ort. ~79.000 ₺)',
-      unit: '₺/m²',
-      sourceLabel: 'Endeksa / Emlakjet (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('ankara_ogrenci_kira_bolgeleri', 'kira_beytepe_m2', {
-      groupId: 'barinma',
-      shortName: 'Beytepe Kiralık (Çankaya · 1+1/2+1 45–55k ₺)',
-      unit: '₺/m²',
-      sourceLabel: 'Endeksa / Emlakjet (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('ankara_ogrenci_kira_bolgeleri', 'kira_bilkent_universiteler_m2', {
-      groupId: 'barinma',
-      shortName: 'Bilkent / Üniversiteler Kiralık (Çankaya · Ort. ~70k ₺)',
-      unit: '₺/m²',
-      sourceLabel: 'Endeksa / Emlakjet (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('ankara_ogrenci_kira_bolgeleri', 'kira_yapracik_atayurt_m2', {
-      groupId: 'barinma',
-      shortName: 'Yapracık & Atayurt TOKİ Kiralık (Etimesgut · 2+1 18–25k ₺)',
-      unit: '₺/m²',
-      sourceLabel: 'Emlakjet / Hepsiemlak (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    // Special campus private dorms (2024/2026 Reddit reports - shown in explorer)
-    fromRaw('kampus_ozel_yurtlar', 'atatepe_2k_yillik', {
-      groupId: 'barinma',
-      shortName: 'Atatepe Yurdu (2 Kişilik Taksitli)',
-      unit: '₺/ay',
-      sourceLabel: 'r/Hacettepe (2024–2026 Arşivi)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'step',
-    }),
-    fromRaw('kampus_ozel_yurtlar', 'atatepe_1k_aylik', {
-      groupId: 'barinma',
-      shortName: 'Atatepe Yurdu (1 Kişilik Taksitli)',
-      unit: '₺/ay',
-      sourceLabel: 'r/Hacettepe (2026-27 Erken Kayıt)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('kampus_ozel_yurtlar', 'atatepe_3k_aylik', {
-      groupId: 'barinma',
-      shortName: 'Atatepe Yurdu (3 Kişilik, 2024-25)',
-      unit: '₺/ay',
-      sourceLabel: 'r/Hacettepe (Eyl 2024 Teyitli)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('kampus_ozel_yurtlar', 'parlar_2k_aylik', {
-      groupId: 'barinma',
-      shortName: 'Parlar Kız Öğrenci Evi (2 Kişilik)',
-      unit: '₺/ay',
-      sourceLabel: 'r/Hacettepe (Tem 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('kampus_ozel_yurtlar', 'parlar_1k_aylik', {
-      groupId: 'barinma',
-      shortName: 'Parlar Kız Öğrenci Evi (1 Kişilik)',
-      unit: '₺/ay',
-      sourceLabel: 'r/Hacettepe (Tem 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-
-    // =========================================================================
-    // 04 · YEMEKHANE, LOKANTA VE KAFE (HÜ Yemekhane 1. öncelik + Kantin + BAM/City)
-    // =========================================================================
-    fromRaw('hacettepe_yemekhane', 'hu_yemekhane_ogun_ogrenci', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Hacettepe Yemekhane (Rezervasyonlu Öğün)',
-      unit: '₺/öğün',
-      sourceLabel: 'Hacettepe SKSDB & r/Hacettepe',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 45,
-      inIndex: true,
-      seriesMode: 'step',
-      confidence: 'verified',
-    }),
-    fromRaw('hacettepe_yemekhane', 'hu_yemekhane_kahvalti_ogrenci', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Hacettepe Yemekhane (Öğrenci Kahvaltı)',
-      unit: '₺/öğün',
-      sourceLabel: 'Hacettepe SKSDB',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 15,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('kampus_kantin_ve_otomat', 'kantin_cay', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Fakülte Kantini (Bardak Çay)',
-      unit: '₺/adet',
-      sourceLabel: 'Kampüs Gözlemi (Tahmini)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 8,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('kampus_kantin_ve_otomat', 'kantin_tost', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Fakülte Kantini (Kaşarlı/Karışık Tost)',
-      unit: '₺/adet',
-      sourceLabel: 'Kampüs Gözlemi (Tahmini)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 12,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('kampus_kafe_zincir', 'coffeelab_filtre_kahve', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'CoffeeLAB Hacettepe (Filtre Kahve)',
-      unit: '₺/adet',
-      sourceLabel: 'Yemeksepeti / Menü Arşivi',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 10,
-      inIndex: true,
-      seriesMode: 'interpolated_chain',
-      confidence: 'press_reported',
-    }),
-    fromRaw('kampus_kafe_zincir', 'coffy_filtre_kahve', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Coffy Hacettepe BAM (Filtre Kahve)',
-      unit: '₺/adet',
-      sourceLabel: 'Coffy / Yemeksepeti',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 10,
-      inIndex: true,
-      seriesMode: 'interpolated_chain',
-      confidence: 'press_reported',
-    }),
-    // 2026 campus dining snapshots (baseline T0)
-    fromRaw('hacettepe_yemekhane', 'hu_yemekhane_ogun_rezervasyonsuz', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Hacettepe Yemekhane (Rezervasyonsuz)',
-      unit: '₺/öğün',
-      sourceLabel: 'SKSDB & r/Hacettepe (Eyl 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('kampus_yeme_icme', 'parlar_cati_acik_bufe_yemek', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Çatı Açık Büfe — Parlar (100 g Yemek)',
-      unit: '₺/100g',
-      sourceLabel: 'caticafe.com · Otomatik Cron',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('kampus_yeme_icme', 'pilavita_tavuklu_pilav', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Pilavita City Center (Tavuklu Pilav)',
-      unit: '₺/porsiyon',
-      sourceLabel: 'qrdos.tr / Yemeksepeti (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('kampus_yeme_icme', 'queens_burger_classic_menu', {
-      groupId: 'yemekhane_kafe',
-      shortName: "Queen's Burger BAM (Classic Menü)",
-      unit: '₺/menü',
-      sourceLabel: 'Yemeksepeti / TGO (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('kampus_yeme_icme', 'atatepe_ev_yemegi_kg', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Atatepe Cafe — Ev Yemekleri / Açık Büfe (Kiloluk)',
-      unit: '₺/kg',
-      sourceLabel: 'FineDine QR Menü · Otomatik Cron (70 ₺/100g)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('kampus_yeme_icme', 'atatepe_meze_kg', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Atatepe Cafe — Meze & Zeytinyağlı (Kiloluk)',
-      unit: '₺/kg',
-      sourceLabel: 'FineDine QR Menü · Otomatik Cron (60 ₺/100g)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('kampus_yeme_icme', 'atatepe_izgara_tavuk_kg', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Atatepe Cafe — Izgara Tavuk Göğüs (Kiloluk)',
-      unit: '₺/kg',
-      sourceLabel: 'FineDine QR Menü · Otomatik Cron (500g=350 ₺)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('kampus_yeme_icme', 'atatepe_pilav_ustu_tavuk', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Atatepe Cafe — Pilav Üstü Tavuk',
-      unit: '₺/tabak',
-      sourceLabel: 'FineDine QR Menü · Otomatik Cron (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('kampus_yeme_icme', 'atatepe_crossfit_menu', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Atatepe Cafe — Hacettepe Crossfit Menü',
-      unit: '₺/menü',
-      sourceLabel: 'FineDine QR Menü · Otomatik Cron (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('kampus_yeme_icme', 'atatepe_hamburger', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Atatepe Cafe — Atatepe Hamburger',
-      unit: '₺/porsiyon',
-      sourceLabel: 'FineDine QR Menü · Otomatik Cron (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('kampus_yeme_icme', 'atatepe_margarita_pizza', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Atatepe Cafe — Margarita Pizza',
-      unit: '₺/adet',
-      sourceLabel: 'FineDine QR Menü · Otomatik Cron (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('kampus_yeme_icme', 'atatepe_kasarli_tost', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Atatepe Cafe — Kaşarlı Tost',
-      unit: '₺/adet',
-      sourceLabel: 'FineDine QR Menü · Otomatik Cron (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('kampus_yeme_icme', 'atatepe_costa_filtre_kahve', {
-      groupId: 'yemekhane_kafe',
-      shortName: 'Atatepe Cafe — Costa Filtre Kahve',
-      unit: '₺/fincan',
-      sourceLabel: 'FineDine QR Menü · Otomatik Cron (Ara 2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-
-    // =========================================================================
-    // 05 · SPOR, DİNLENCE VE KÜLTÜR (Hacettepe Atletik Havuz & Fitness + Kütüphane)
-    // =========================================================================
-    fromRaw('hacettepe_atletik_ve_otopark', 'hu_atletik_havuz_12ay', {
-      groupId: 'spor_kultur',
-      shortName: 'Hacettepe Atletik — Havuz 12 Aylık (Öğrenci)',
-      unit: '₺/yıl',
-      sourceLabel: 'Hacettepe SKSDB / Atletik PDF',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 30,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_atletik_ve_otopark', 'hu_atletik_havuz_3ay', {
-      groupId: 'spor_kultur',
-      shortName: 'Hacettepe Atletik — Havuz 3 Aylık (Öğrenci)',
-      unit: '₺/3ay',
-      sourceLabel: 'Hacettepe SKSDB / Atletik PDF',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 20,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_atletik_ve_otopark', 'hu_atletik_havuz_gunluk', {
-      groupId: 'spor_kultur',
-      shortName: 'Hacettepe Atletik — Havuz Günübirlik',
-      unit: '₺/giriş',
-      sourceLabel: 'Hacettepe SKSDB / Atletik PDF',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 15,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_atletik_ve_otopark', 'hu_atletik_fitness_12ay', {
-      groupId: 'spor_kultur',
-      shortName: 'Hacettepe Atletik — Fitness 12 Aylık (Öğrenci)',
-      unit: '₺/yıl',
-      sourceLabel: 'Hacettepe SKSDB / Atletik PDF',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 25,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_atletik_ve_otopark', 'hu_atletik_kombine_2026', {
-      groupId: 'spor_kultur',
-      shortName: 'Hacettepe Atletik — Havuz+Fitness 12 Ay',
-      unit: '₺/yıl',
-      sourceLabel: 'Hacettepe Atletik PDF (2025–26)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 10,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_atletik_ve_otopark', 'hu_atletik_havuz_6ay', {
-      groupId: 'spor_kultur',
-      shortName: 'Hacettepe Atletik — Havuz 6 Aylık (Öğrenci)',
-      unit: '₺/6ay',
-      sourceLabel: 'HacettepeAtletik Resmî Tarife (Öğrenci)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_atletik_ve_otopark', 'hu_atletik_fitness_3ay', {
-      groupId: 'spor_kultur',
-      shortName: 'Hacettepe Atletik — Fitness 3 Aylık (Öğrenci)',
-      unit: '₺/3ay',
-      sourceLabel: 'HacettepeAtletik Resmî Tarife (Öğrenci)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_atletik_ve_otopark', 'hu_atletik_fitness_6ay', {
-      groupId: 'spor_kultur',
-      shortName: 'Hacettepe Atletik — Fitness 6 Aylık (Öğrenci)',
-      unit: '₺/6ay',
-      sourceLabel: 'HacettepeAtletik Resmî Tarife (Öğrenci)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_atletik_ve_otopark', 'hu_atletik_personel_12ay_havuz', {
-      groupId: 'spor_kultur',
-      shortName: 'Hacettepe Atletik — Personel/Emekli Havuz 12 Aylık',
-      unit: '₺/yıl',
-      sourceLabel: 'HacettepeAtletik Resmî Tarife (Personel/Emekli)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_atletik_ve_otopark', 'hu_atletik_mezun_12ay_havuz', {
-      groupId: 'spor_kultur',
-      shortName: 'Hacettepe Atletik — Mezun Havuz 12 Aylık',
-      unit: '₺/yıl',
-      sourceLabel: 'HacettepeAtletik Resmî Tarife (Mezun)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_diger_resmi_ucretler', 'hu_kutuphane_gecikme', {
-      groupId: 'spor_kultur',
-      shortName: 'Kütüphane Günlük Kitap Gecikme Bedeli (Öğrenci)',
-      unit: '₺/gün',
-      sourceLabel: 'Hacettepe Kütüphane (library.hacettepe.edu.tr)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-
-    // =========================================================================
-    // 06 · EĞİTİM VE KAMPÜS HİZMETLERİ (Resmî Gazete Katkı Payı + Hacettepe SBE Tezsiz YL)
-    // =========================================================================
-    fromRaw('hacettepe_diger_resmi_ucretler', 'hu_katki_payi_muhendislik_uzatmali', {
-      groupId: 'egitim_kampus',
-      shortName: 'Katkı Payı Tavanı — Mühendislik (Uzatmalı)',
-      unit: '₺/yıl',
-      sourceLabel: 'Resmî Gazete Kararları (2022–2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 45,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_diger_resmi_ucretler', 'hu_tezsiz_yl_sbe', {
-      groupId: 'egitim_kampus',
-      shortName: 'SBE Tezsiz YL — Bilişim Hukuku (Kredi Başı)',
-      unit: '₺/kredi',
-      sourceLabel: 'Hacettepe SBE Resmi (2023–2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 30,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_diger_resmi_ucretler', 'hu_tezsiz_yl_mba', {
-      groupId: 'egitim_kampus',
-      shortName: 'SBE Tezsiz YL — İşletme MBA (Kredi Başı)',
-      unit: '₺/kredi',
-      sourceLabel: 'Hacettepe SBE Resmi (2023–2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 25,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('hacettepe_diger_resmi_ucretler', 'hu_tomer_sinav_2026', {
-      groupId: 'egitim_kampus',
-      shortName: 'HÜ-TÖMER Türkçe Yeterlilik Sınavı',
-      unit: '₺/sınav',
-      sourceLabel: 'HÜ-TÖMER Resmi (2026)',
-      dataOrigin: 'hacettepe',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'snapshot_only',
-    }),
-    fromRaw('osym_sinav_ucretleri', 'osym_kpss_lisans_gygk', {
-      groupId: 'egitim_kampus',
-      shortName: 'ÖSYM KPSS Lisans — GYGK Oturumu',
-      unit: '₺/oturum',
-      sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'step',
-    }),
-    fromRaw('osym_sinav_ucretleri', 'osym_kpss_lisans_alan', {
-      groupId: 'egitim_kampus',
-      shortName: 'ÖSYM KPSS Lisans — Alan Bilgisi (Her Oturum)',
-      unit: '₺/oturum',
-      sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'step',
-    }),
-    fromRaw('osym_sinav_ucretleri', 'osym_kpss_onlisans', {
-      groupId: 'egitim_kampus',
-      shortName: 'ÖSYM KPSS Ön Lisans Oturumu',
-      unit: '₺/oturum',
-      sourceLabel: 'ÖSYM Başvuru Kılavuzları (2024–2026)',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'step',
-    }),
-    fromRaw('osym_sinav_ucretleri', 'osym_ales', {
-      groupId: 'egitim_kampus',
-      shortName: 'ÖSYM ALES/1 Sınav Ücreti',
-      unit: '₺/sınav',
-      sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'step',
-    }),
-    fromRaw('osym_sinav_ucretleri', 'osym_yds', {
-      groupId: 'egitim_kampus',
-      shortName: 'ÖSYM YDS/1 Sınav Ücreti',
-      unit: '₺/sınav',
-      sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'step',
-    }),
-    fromRaw('osym_sinav_ucretleri', 'osym_yks_oturum', {
-      groupId: 'egitim_kampus',
-      shortName: 'ÖSYM YKS Oturum Ücreti (TYT/AYT/YDT)',
-      unit: '₺/oturum',
-      sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 0,
-      inIndex: false,
-      seriesMode: 'step',
-    }),
-
-    // =========================================================================
-    // 05 · GİYİM VE AYAKKABI (Doğrudan Web TÜFE geçmiş serisi + 5 aylık alt grup)
-    // =========================================================================
-    makeItem({
-      id: 'webtufe_giyim_ayakkabi',
-      groupId: 'giyim',
-      name: 'Web TÜFE · Giyim ve Ayakkabı Endeksi (Erkek/Kadın Giyim & Ayakkabı)',
-      shortName: 'Web TÜFE Giyim ve Ayakkabı (23 Ay Kesin)',
-      unit: 'Endeks (2023=100)',
-      sourceLabel: 'webtufe.com (TÜİK 2023–24 geri zincir)',
-      dataOrigin: 'webtufe',
-      intraGroupWeight: 100,
-      inIndex: true,
-      seriesMode: 'webtufe_apparel_chain',
-      confidence: 'webtufe',
-      observations: webtufeJson.webtufe_monthly.map((row) => ({
-        date: `${row.period}-24`,
-        price: Number(WEB_TUFE_APPAREL_INDEX[row.period].toFixed(2)),
-        confidence: 'webtufe',
-        source: 'webtufe.com',
-        note:
-          row.apparel_wt_yoy !== null
-            ? `Web TÜFE Giyim Aylık %${row.apparel_wt_mom?.toFixed(2)} · Yıllık %${row.apparel_wt_yoy.toFixed(2)}`
-            : `Web TÜFE Giyim Aylık %${row.apparel_wt_mom?.toFixed(2)}`,
-      })),
-    }),
-    ...makeWebTufeSubgroupItems({
-      subgroups: WEBTUFE_APPAREL_SUBGROUPS_MONTHLY,
-      groupId: 'giyim',
-      idPrefix: 'webtufe_giyim_',
-      namePrefix: 'Web TÜFE Giyim Alt Grubu',
-      shortNamePrefix: 'Web TÜFE Giyim',
-      sourceLabel: 'webtufe.com (TÜİK Giyim Alt Grupları, aylık)',
-    }),
-
-    // =========================================================================
-    // 07 · BİLGİ VE İLETİŞİM (Öğrenci Mobil Paketleri: GNÇ, FreeZone, Selfy + TurkNet + BTK)
-    // =========================================================================
-    fromRaw('bilgi_iletisim_ogrenci', 'turkcell_gnc_20gb', {
-      groupId: 'bilgi_iletisim',
-      shortName: 'Turkcell GNÇ 20 GB Öğrenci Paketi',
-      unit: '₺/ay',
-      sourceLabel: 'Turkcell GNÇ (12 Ay Taahhütlü)',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 25,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('bilgi_iletisim_ogrenci', 'vodafone_freezone_genclik', {
-      groupId: 'bilgi_iletisim',
-      shortName: 'Vodafone FreeZone Genç 10–20 GB',
-      unit: '₺/ay',
-      sourceLabel: 'Vodafone FreeZone (Taahhütlü)',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 25,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('bilgi_iletisim_ogrenci', 'tt_selfy_genclik', {
-      groupId: 'bilgi_iletisim',
-      shortName: 'Türk Telekom Selfy Genç 20–30 GB',
-      unit: '₺/ay',
-      sourceLabel: 'Türk Telekom Selfy (Taahhütlü)',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 20,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('bilgi_iletisim_ogrenci', 'turknet_ozgur_iletisim', {
-      groupId: 'bilgi_iletisim',
-      shortName: 'TurkNet Özgür İletişim (Ev/Yurt İnterneti)',
-      unit: '₺/ay',
-      sourceLabel: 'TurkNet Tek Fiyat Resmi',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 15,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('bilgi_iletisim_ogrenci', 'btk_telsiz_kullanim', {
-      groupId: 'bilgi_iletisim',
-      shortName: 'BTK Telsiz Kullanım Ücreti (TKÜ)',
-      unit: '₺/ay',
-      sourceLabel: 'BTK Resmi Tarife',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 5,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    makeItem({
-      id: 'webtufe_bilgi_iletisim',
-      groupId: 'bilgi_iletisim',
-      name: 'Web TÜFE · Bilgi ve İletişim Endeksi (Tamamlayıcı)',
-      shortName: 'Web TÜFE Bilgi ve İletişim',
-      unit: 'Endeks (2023=100)',
-      sourceLabel: 'webtufe.com (23 Ay Kesin Seri)',
-      dataOrigin: 'webtufe',
-      intraGroupWeight: 10,
-      inIndex: true,
-      seriesMode: 'webtufe_comms_chain',
-      confidence: 'webtufe',
-      observations: webtufeJson.webtufe_monthly.map((row) => ({
-        date: `${row.period}-24`,
-        price: Number(WEB_TUFE_COMMS_INDEX[row.period].toFixed(2)),
-        confidence: 'webtufe',
-        source: 'webtufe.com',
-        note:
-          row.comms_wt_yoy !== null
-            ? `Web TÜFE İletişim Aylık %${row.comms_wt_mom?.toFixed(2)} · Yıllık %${row.comms_wt_yoy.toFixed(2)}`
-            : `Web TÜFE İletişim Aylık %${row.comms_wt_mom?.toFixed(2)}`,
-      })),
-    }),
-
-    // =========================================================================
-    // 08 · ALKOLLÜ İÇECEKLER VE TÜTÜN (Sigara, Bira 50cl, Yeni Rakı 70cl + Web TÜFE)
-    // =========================================================================
-    fromRaw('alkol_ve_tutun', 'sigara_orta_segment', {
-      groupId: 'alkol_tutun',
-      shortName: 'Sigara Paketi (PM / JTI / BAT Orta Segment)',
-      unit: '₺/paket',
-      sourceLabel: 'TBYD / Resmi ÖTV Zam Listeleri',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 55,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('alkol_ve_tutun', 'bira_50cl_efes_tuborg', {
-      groupId: 'alkol_tutun',
-      shortName: 'Bira 50 cl (Efes Pilsen & Tuborg Gold)',
-      unit: '₺/50cl',
-      sourceLabel: 'Anadolu Efes / Türk Tuborg Resmi',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 25,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    fromRaw('alkol_ve_tutun', 'raki_70cl_yeni_raki', {
-      groupId: 'alkol_tutun',
-      shortName: 'Yeni Rakı 70 cl (Klasik / 1937)',
-      unit: '₺/70cl',
-      sourceLabel: 'Mey Diageo Resmi ÖTV Listesi',
-      dataOrigin: 'ankara_resmi',
-      intraGroupWeight: 10,
-      inIndex: true,
-      seriesMode: 'step',
-    }),
-    makeItem({
-      id: 'webtufe_alkol_tutun',
-      groupId: 'alkol_tutun',
-      name: 'Web TÜFE · Alkollü İçecekler ve Tütün Endeksi',
-      shortName: 'Web TÜFE Alkol-Tütün (Tamamlayıcı)',
-      unit: 'Endeks (2023=100)',
-      sourceLabel: 'webtufe.com (23 Ay Kesin Seri)',
-      dataOrigin: 'webtufe',
-      intraGroupWeight: 10,
-      inIndex: true,
-      seriesMode: 'webtufe_alctob_chain',
-      confidence: 'webtufe',
-      observations: webtufeJson.webtufe_monthly.map((row) => ({
-        date: `${row.period}-24`,
-        price: Number(WEB_TUFE_ALCTOB_INDEX[row.period].toFixed(2)),
-        confidence: 'webtufe',
-        source: 'webtufe.com',
-        note:
-          row.alctob_wt_yoy !== null
-            ? `Web TÜFE Alkol-Tütün Aylık %${row.alctob_wt_mom?.toFixed(2)} · Yıllık %${row.alctob_wt_yoy.toFixed(2)}`
-            : `Web TÜFE Alkol-Tütün Aylık %${row.alctob_wt_mom?.toFixed(2)}`,
-      })),
-    }),
-    ...makeWebTufeSubgroupItems({
-      subgroups: WEBTUFE_ALCTOB_SUBGROUPS_MONTHLY,
-      groupId: 'alkol_tutun',
-      idPrefix: 'webtufe_alkol_',
-      namePrefix: 'Web TÜFE Alkol-Tütün Alt Grubu',
-      shortNamePrefix: 'Web TÜFE Alkol',
-      sourceLabel: 'webtufe.com (TÜİK Alkol-Tütün Alt Grupları, aylık)',
-    }),
-  ];
-}
+const NORMALIZED_TUIK_BY_GROUP = normalizeWeightsTo100(RAW_TUIK_BY_GROUP);
 
 const GROUP_CONFIG: Array<{
   id: GroupId;
@@ -1588,6 +568,7 @@ const GROUP_CONFIG: Array<{
   color: string;
   description: string;
   tuik2026OriginalWeight: number;
+  tuik2026NormalizedWeight: number;
   studentBudgetWeight: number;
 }> = [
   {
@@ -1599,8 +580,9 @@ const GROUP_CONFIG: Array<{
     color: '#B497FF',
     description:
       'Öncelikli olarak Beytepe kampüs içi ŞOK Market temel ürün gözlemleri; boş aylar ve taze gıda alt grupları Web TÜFE Gıda Endeksi ile tamamlanır.',
-    tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.gida_alkolsuz, // 24.44
-    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.gida, // 17.93 (Cengiz & Saruç, 2023)
+    tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.gida,
+    tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.gida,
+    studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.gida,
   },
   {
     id: 'ulastirma',
@@ -1611,8 +593,9 @@ const GROUP_CONFIG: Array<{
     color: '#F5B971',
     description:
       'Ankara EGO aylık sınırsız öğrenci abonmanı, öğrenci/tam tek biniş, Ankara dolmuş tarifeleri ile Hacettepe araç tanıtım pulu ve Sıhhiye otopark ücretleri.',
-    tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.ulastirma, // 16.62
-    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.ulastirma, // 9.95 (Cengiz & Saruç, 2023)
+    tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.ulastirma,
+    tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.ulastirma,
+    studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.ulastirma,
   },
   {
     id: 'barinma',
@@ -1623,8 +606,9 @@ const GROUP_CONFIG: Array<{
     color: '#5EEAD4',
     description:
       'Hacettepe Beytepe ve Sıhhiye Yurtları, Öğrenci Evleri, Konukevleri, KYK tarifeleri ile BETAM Sahibindex ve Endeksa Beytepe–Çankaya–Etimesgut kiralık konut endeksleri.',
-    tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.konut, // 11.40
-    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.barinma, // 29.46 (Cengiz & Saruç, 2023)
+    tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.barinma,
+    tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.barinma,
+    studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.barinma,
   },
   {
     id: 'yemekhane_kafe',
@@ -1635,8 +619,9 @@ const GROUP_CONFIG: Array<{
     color: '#F56665',
     description:
       'Hacettepe Merkez Yemekhane (2021–2026 tüm zamlar), fakülte kantini çay/tost, CoffeeLAB ve Coffy BAM; takibe alınan diğer kampüs işletmeleri fiyat güncellemeleri geldikçe sepete eklenir.',
-    tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.lokanta_konaklama, // 11.13
-    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.yemekhane_kafe, // 15.96 (Cengiz & Saruç, 2023)
+    tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.yemekhane_kafe,
+    tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.yemekhane_kafe,
+    studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.yemekhane_kafe,
   },
   {
     id: 'giyim',
@@ -1646,9 +631,10 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Giyim ve ayakkabı',
     color: '#38BDF8',
     description:
-      'Kampüste giyim mağazası bulunmadığından doğrudan webtufe.com Giyim ve Ayakkabı serisi (Şub 2025 – Ara 2026), TÜİK 2023–2024 resmi geri zinciri ve 5 giyim alt grubunun aylık Web TÜFE endeksleri kullanılır.',
-    tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.giyim_ayakkabi, // 7.90
-    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.giyim, // 10.29 (Cengiz & Saruç, 2023)
+      'Kampüste giyim mağazası bulunmadığından doğrudan webtufe.com Giyim ve Ayakkabı aylık serisi ve 5 giyim alt grubunun aylık Web TÜFE endeksleri kullanılır.',
+    tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.giyim,
+    tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.giyim,
+    studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.giyim,
   },
   {
     id: 'spor_kultur',
@@ -1659,8 +645,9 @@ const GROUP_CONFIG: Array<{
     color: '#E879F9',
     description:
       'Hacettepe Atletik (Beytepe Olimpik Yüzme Havuzu ve Fitness Merkezi öğrenci, personel/emekli ve mezun paketleri, günübirlik kullanım) ve kütüphane kullanım tarifeleri.',
-    tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.eglence_spor_kultur, // 4.34
-    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.spor_kultur, // 2.52 (Cengiz & Saruç, 2023)
+    tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.spor_kultur,
+    tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.spor_kultur,
+    studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.spor_kultur,
   },
   {
     id: 'bilgi_iletisim',
@@ -1671,8 +658,9 @@ const GROUP_CONFIG: Array<{
     color: '#34D399',
     description:
       'Öğrenci odaklı Turkcell GNÇ, Vodafone FreeZone ve Türk Telekom Selfy mobil paketleri, TurkNet tek fiyat ev/yurt interneti, BTK TKÜ ve Web TÜFE İletişim serisi.',
-    tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.bilgi_iletisim, // 3.10
-    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.bilgi_iletisim, // 2.87 (Cengiz & Saruç, 2023)
+    tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.bilgi_iletisim,
+    tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.bilgi_iletisim,
+    studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.bilgi_iletisim,
   },
   {
     id: 'alkol_tutun',
@@ -1682,9 +670,10 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Alkollü içecekler ve tütün',
     color: '#FB923C',
     description:
-      'Philip Morris / JTI / BAT sigara, 50 cl Efes Pilsen & Tuborg Gold bira ve 70 cl Yeni Rakı resmi ÖTV zam tarihçeleri; Web TÜFE Alkol-Tütün serisi ve 4 alkol-tütün alt grubunun aylık endeksleri.',
-    tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.alkol_tutun, // 2.75
-    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.alkol_tutun, // 6.01 (Cengiz & Saruç, 2023)
+      'Philip Morris / JTI / BAT sigara, 50 cl Efes Pilsen & Tuborg Gold bira ve 70 cl Yeni Rakı resmi ÖTV zam tarihçeleri; Web TÜFE Alkol-Tütün serisi ve 4 alt grubun aylık endeksleri.',
+    tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.alkol_tutun,
+    tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.alkol_tutun,
+    studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.alkol_tutun,
   },
   {
     id: 'egitim_kampus',
@@ -1694,22 +683,16 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Eğitim hizmetleri',
     color: '#A19A96',
     description:
-      'Resmî Gazete 2022–2026 devlet üniversitesi katkı payı kararları, Hacettepe Sosyal Bilimler Enstitüsü 2023–2026 tezsiz yüksek lisans kredi/paket tarifeleri, HÜ-TÖMER ve ÖSYM KPSS, ALES, YDS, YKS resmî sınav ücretleri (2023–2026 kılavuzları).',
-    tuik2026OriginalWeight: webtufeJson.tuik_2026_weights.egitim, // 2.02
-    studentBudgetWeight: CALIBRATION_WEIGHT_BY_GROUP.egitim_kampus, // 5.01 (Cengiz & Saruç, 2023)
+      'Resmî Gazete 2022–2026 devlet üniversitesi katkı payı kararları, Hacettepe Sosyal Bilimler Enstitüsü 2023–2026 tezsiz yüksek lisans kredi tarifeleri, HÜ-TÖMER ve ÖSYM sınav ücretleri.',
+    tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.egitim_kampus,
+    tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.egitim_kampus,
+    studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.egitim_kampus,
   },
 ];
-
-const COVERED_TUIK_SUM = GROUP_CONFIG.reduce((acc, g) => acc + g.tuik2026OriginalWeight, 0);
 
 /**
  * Determines whether a tracked series has enough dated observations to appear
  * publicly on the website.
- *
- * - Indexed series (`inIndex: true`) are always shown.
- * - Non-indexed / 2026-baseline series remain hidden while they only hold a
- *   single baseline snapshot, and automatically appear once a subsequent dated
- *   price observation is recorded in `data/prices.json`.
  */
 export function isVisibleSeries(
   item: Pick<TrackedItem, 'inIndex' | 'observations'>
@@ -1720,57 +703,242 @@ export function isVisibleSeries(
   return distinctDates.size >= 2;
 }
 
-const ALL_ITEMS_CACHE = buildAllItems();
-const VISIBLE_ITEMS_CACHE = ALL_ITEMS_CACHE.filter(isVisibleSeries);
+const ALL_RECORDS_CACHE: InternalItemRecord[] = buildAllItemDefinitions(WEB_TUFE_CHAINS).map(
+  hydrateItem
+);
+const VISIBLE_RECORDS_CACHE: InternalItemRecord[] = ALL_RECORDS_CACHE.filter((rec) =>
+  isVisibleSeries(rec.item)
+);
+
+function computeDataQuality(
+  groups: ExpenditureGroup[],
+  getGroupWeight: (g: ExpenditureGroup) => number,
+  weightTotal: number,
+  isPreliminary: boolean
+): DataQualityMetrics {
+  let directRaw = 0;
+  let proxyRaw = 0;
+  let communityRaw = 0;
+  let sparseItemsCount = 0;
+
+  for (const g of groups) {
+    const groupShare = (getGroupWeight(g) / weightTotal) * 100;
+    const indexedItems = g.items.filter((i) => i.inIndex && i.intraGroupWeight > 0);
+    const intraTotal = indexedItems.reduce((s, i) => s + i.intraGroupWeight, 0);
+    if (intraTotal <= 0) continue;
+
+    for (const item of indexedItems) {
+      const headlineShare = groupShare * (item.intraGroupWeight / intraTotal);
+      const isProxyChain = item.seriesMode.startsWith('webtufe_') || item.confidence === 'webtufe';
+      const isCommunity =
+        item.confidence === 'community_reported' || item.confidence === 'community_estimate';
+
+      if (isProxyChain) {
+        proxyRaw += headlineShare;
+      } else if (isCommunity) {
+        communityRaw += headlineShare;
+      } else {
+        directRaw += headlineShare;
+      }
+
+      if (!isProxyChain && item.displayObservations.length <= 2) {
+        sparseItemsCount += 1;
+      }
+    }
+  }
+
+  // Round to 1 decimal while preserving exact 100.0 sum
+  const proxyWeightPct = Number(proxyRaw.toFixed(1));
+  const communityWeightPct = Number(communityRaw.toFixed(1));
+  const directObservedWeightPct = Number((100 - proxyWeightPct - communityWeightPct).toFixed(1));
+
+  return {
+    directObservedWeightPct,
+    proxyWeightPct,
+    communityWeightPct,
+    sparseItemsCount,
+    isPreliminary,
+  };
+}
+
+function buildHeadlineHighlights(
+  groups: ExpenditureGroup[],
+  allItems: TrackedItem[],
+  displayMonthCount: number,
+  latestWebTufeFoodYoY: number | null
+): HeadlineHighlight[] {
+  const byGroup = new Map(groups.map((g) => [g.id, g]));
+  const byItem = new Map(allItems.map((i) => [i.id, i]));
+
+  const diningGroup = byGroup.get('yemekhane_kafe')!;
+  const transportGroup = byGroup.get('ulastirma')!;
+  const housingGroup = byGroup.get('barinma')!;
+  const foodGroup = byGroup.get('gida')!;
+
+  const yemekhane = byItem.get('hu_yemekhane_ogun_ogrenci');
+  const yemekhaneUnreserved = byItem.get('hu_yemekhane_ogun_rezervasyonsuz');
+  const egoAbonman = byItem.get('ego_ogrenci_abonman');
+  const dolmusOgrenci = byItem.get('dolmus_ogrenci');
+  const yurt4k = byItem.get('hu_yurt_4k_standart');
+  const oe2k = byItem.get('hu_beytepe_oe_2k_14m2');
+  const kyk6 = byItem.get('kyk_tip_6');
+
+  const yemekhaneJan25 = yemekhane?.monthlyPrice[DISPLAY_START_PERIOD];
+  const yemekhaneTitle = yemekhane
+    ? yemekhaneUnreserved
+      ? `Merkez Yemekhane öğrenci öğünü ${formatTRY(yemekhaneJan25)} → ${formatTRY(yemekhane.latestPrice)} (rezervasyonsuz ${formatTRY(yemekhaneUnreserved.latestPrice)}).`
+      : `Merkez Yemekhane öğrenci öğünü ${formatTRY(yemekhaneJan25)} → ${formatTRY(yemekhane.latestPrice)} seviyesine çıktı.`
+    : `Yemekhane & Kafe grubu 2025=100 bazında ${formatNumber(diningGroup.latestIndex, 1)} düzeyinde.`;
+
+  const transportTitle =
+    egoAbonman && dolmusOgrenci
+      ? `EGO öğrenci abonmanı ${formatTRY(egoAbonman.monthlyPrice[DISPLAY_START_PERIOD])} → ${formatTRY(egoAbonman.latestPrice)}, öğrenci dolmuşu ${formatTRY(dolmusOgrenci.latestPrice)} oldu.`
+      : `Ulaştırma grubu 2025=100 bazında ${formatNumber(transportGroup.latestIndex, 1)} düzeyinde.`;
+
+  const housingTitle =
+    yurt4k && oe2k && kyk6
+      ? `Beytepe 4K yurt ${formatTRY(yurt4k.latestPrice)}, Öğrenci Evleri ${formatTRY(oe2k.latestPrice)}, kampüs KYK Tip 6 ${formatTRY(kyk6.latestPrice)} oldu.`
+      : `Konut & Barınma grubu 2025=100 bazında ${formatNumber(housingGroup.latestIndex, 1)} düzeyinde.`;
+
+  return [
+    {
+      id: 'yemekhane',
+      groupId: 'yemekhane_kafe',
+      kicker: 'Yemekhane & Kafe',
+      title: yemekhaneTitle,
+      metric:
+        yemekhane?.yoyChange !== null && yemekhane?.yoyChange !== undefined
+          ? `${formatPct(yemekhane.yoyChange, 1, true)} öğün YoY`
+          : `${formatPct(diningGroup.latestYoY, 1, true)} grup YoY`,
+      detail: `Grup yıllık ${formatPct(diningGroup.latestYoY, 1)} · 2025=100 kümülatif ${formatPct(diningGroup.cumulativeChange, 1, true)}`,
+    },
+    {
+      id: 'ulastirma',
+      groupId: 'ulastirma',
+      kicker: 'Ulaştırma',
+      title: transportTitle,
+      metric:
+        egoAbonman?.yoyChange !== null && egoAbonman?.yoyChange !== undefined
+          ? `${formatPct(egoAbonman.yoyChange, 1, true)} abonman YoY`
+          : `${formatPct(transportGroup.latestYoY, 1, true)} grup YoY`,
+      detail: `Grup yıllık ${formatPct(transportGroup.latestYoY, 1)} · 2025=100 kümülatif ${formatPct(transportGroup.cumulativeChange, 1, true)}`,
+    },
+    {
+      id: 'barinma',
+      groupId: 'barinma',
+      kicker: 'Konut & Barınma',
+      title: housingTitle,
+      metric: `${formatPct(housingGroup.latestYoY, 1, true)} grup YoY`,
+      detail: `2025=100 kümülatif ${formatPct(housingGroup.cumulativeChange, 1, true)} · Endeks ${formatNumber(housingGroup.latestIndex, 1)}`,
+    },
+    {
+      id: 'gida',
+      groupId: 'gida',
+      kicker: 'Gıda & Market',
+      title: `Beytepe ŞOK temel ürünleri ve Web TÜFE Gıda serisi ${displayMonthCount} aylık endeksi sürüklüyor.`,
+      metric:
+        latestWebTufeFoodYoY !== null
+          ? `${formatPct(latestWebTufeFoodYoY, 2, true)} Web TÜFE Gıda`
+          : `${formatPct(foodGroup.latestYoY, 1, true)} grup YoY`,
+      detail: `Grup yıllık ${formatPct(foodGroup.latestYoY, 1)} · 2025=100 kümülatif ${formatPct(foodGroup.cumulativeChange, 1, true)}`,
+    },
+  ];
+}
+
+export const LATEST_WEB_TUFE_FOOD_SUBGROUPS: WebTufeSubgroup[] =
+  webtufeJson.webtufe_food_subgroups_dec_2026 ?? [];
+/** @deprecated Use report.latestFoodSubgroups or LATEST_WEB_TUFE_FOOD_SUBGROUPS */
+export const WEB_TUFE_FOOD_SUBGROUPS_DEC_2026 = LATEST_WEB_TUFE_FOOD_SUBGROUPS;
+export const EXCLUDED_TUIK_GROUPS = webtufeJson.tuik_2026_weights.excluded_groups;
+export const COVERED_TUIK_WEIGHT_TOTAL = webtufeJson.tuik_2026_weights.covered_total;
 
 export function computeIndexReport(weightProfile: WeightProfileId = 'student_budget'): IndexReport {
+  const internalGroupIndices = {} as Record<GroupId, Record<string, number>>;
+  const internalGroupMoM = {} as Record<GroupId, Record<string, number | null>>;
+  const internalGroupYoY = {} as Record<GroupId, Record<string, number | null>>;
+
   const groups: ExpenditureGroup[] = GROUP_CONFIG.map((cfg) => {
-    const items = VISIBLE_ITEMS_CACHE.filter((i) => i.groupId === cfg.id);
-    const indexedItems = items.filter((i) => i.inIndex && i.intraGroupWeight > 0);
-    const totalIntraWeight = indexedItems.reduce((s, i) => s + i.intraGroupWeight, 0);
+    const records = VISIBLE_RECORDS_CACHE.filter((rec) => rec.item.groupId === cfg.id);
+    const items = records.map((rec) => rec.item);
+    const indexedRecords = records.filter(
+      (rec) => rec.item.inIndex && rec.item.intraGroupWeight > 0
+    );
+    const totalIntraWeight = indexedRecords.reduce(
+      (sum, rec) => sum + rec.item.intraGroupWeight,
+      0
+    );
 
-    const monthlyIndex: Record<string, number> = {};
-    const monthlyMoM: Record<string, number | null> = {};
-    const monthlyYoY: Record<string, number | null> = {};
+    const fullIdx: Record<string, number> = {};
+    const fullMoM: Record<string, number | null> = {};
+    const fullYoY: Record<string, number | null> = {};
 
-    for (let t = 0; t < PERIODS.length; t++) {
-      const p = PERIODS[t];
-      // Weighted Laspeyres index for the expenditure group (2023-01 = 100)
+    for (let t = 0; t < INTERNAL_PERIODS.length; t++) {
+      const p = INTERNAL_PERIODS[t];
+      // Weighted Laspeyres index anchored at 2025-01 = 100
       let weightedSum = 0;
-      for (const item of indexedItems) {
-        weightedSum += (item.intraGroupWeight / totalIntraWeight) * item.monthlyIndex[p];
+      for (const rec of indexedRecords) {
+        weightedSum +=
+          (rec.item.intraGroupWeight / totalIntraWeight) * rec.internalMonthlyIndex[p];
       }
-      monthlyIndex[p] = weightedSum;
+      fullIdx[p] = weightedSum;
 
       if (t > 0) {
-        const prevP = PERIODS[t - 1];
-        monthlyMoM[p] = ((monthlyIndex[p] / monthlyIndex[prevP]) - 1) * 100;
+        const prevP = INTERNAL_PERIODS[t - 1];
+        fullMoM[p] = ((fullIdx[p] / fullIdx[prevP]) - 1) * 100;
       } else {
-        monthlyMoM[p] = null;
+        fullMoM[p] = null;
       }
 
       if (t >= 12) {
-        const prevY = PERIODS[t - 12];
-        monthlyYoY[p] = ((monthlyIndex[p] / monthlyIndex[prevY]) - 1) * 100;
+        const prevY = INTERNAL_PERIODS[t - 12];
+        fullYoY[p] = ((fullIdx[p] / fullIdx[prevY]) - 1) * 100;
       } else {
-        monthlyYoY[p] = null;
+        fullYoY[p] = null;
       }
     }
 
-    const latestPeriod = PERIODS[PERIODS.length - 1];
+    internalGroupIndices[cfg.id] = fullIdx;
+    internalGroupMoM[cfg.id] = fullMoM;
+    internalGroupYoY[cfg.id] = fullYoY;
+
+    // Slice public maps and series strictly to period >= DISPLAY_START_PERIOD (2025-01 = 100)
+    const monthlyIndex: Record<string, number> = {};
+    const monthlyMoM: Record<string, number | null> = {};
+    const monthlyYoY: Record<string, number | null> = {};
+    const series: GroupSeriesPoint[] = DISPLAY_PERIODS.map((p) => {
+      const idx = Number(fullIdx[p].toFixed(2));
+      const mom = fullMoM[p] !== null ? Number(fullMoM[p]!.toFixed(2)) : null;
+      const yoy = fullYoY[p] !== null ? Number(fullYoY[p]!.toFixed(2)) : null;
+      monthlyIndex[p] = fullIdx[p];
+      monthlyMoM[p] = fullMoM[p];
+      monthlyYoY[p] = fullYoY[p];
+      return {
+        period: p,
+        label: formatPeriodShort(p),
+        index: idx,
+        mom,
+        yoy,
+      };
+    });
+
+    const latestIndex = Number(fullIdx[LATEST_PERIOD].toFixed(2));
+    const cumulativeChange = Number((latestIndex - 100).toFixed(2));
+    const threeYearChange = fullIdx['2023-12']
+      ? ((fullIdx[LATEST_PERIOD] / fullIdx['2023-12']) - 1) * 100
+      : cumulativeChange;
+
     return {
       ...cfg,
-      tuik2026NormalizedWeight: Number(
-        ((cfg.tuik2026OriginalWeight / COVERED_TUIK_SUM) * 100).toFixed(2)
-      ),
       items,
+      series,
       monthlyIndex,
       monthlyMoM,
       monthlyYoY,
-      latestIndex: monthlyIndex[latestPeriod],
-      latestMoM: monthlyMoM[latestPeriod],
-      latestYoY: monthlyYoY[latestPeriod],
-      threeYearChange: ((monthlyIndex[latestPeriod] / monthlyIndex['2023-12']) - 1) * 100,
+      latestIndex,
+      cumulativeChange,
+      latestMoM: fullMoM[LATEST_PERIOD],
+      latestYoY: fullYoY[LATEST_PERIOD],
+      threeYearChange,
     };
   });
 
@@ -1779,23 +947,29 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
 
   const weightTotal = groups.reduce((acc, g) => acc + getGroupWeight(g), 0);
 
-  // Build Headline Timeline
-  const rawHeadlineIndex: Record<string, number> = {};
-  for (const p of PERIODS) {
+  // Build Headline index over INTERNAL_PERIODS anchored strictly at 2025-01 = 100.0
+  const internalHeadlineIndex: Record<string, number> = {};
+  for (const p of INTERNAL_PERIODS) {
     let sum = 0;
     for (const g of groups) {
-      sum += (getGroupWeight(g) / weightTotal) * g.monthlyIndex[p];
+      sum += (getGroupWeight(g) / weightTotal) * internalGroupIndices[g.id][p];
     }
-    rawHeadlineIndex[p] = sum;
+    internalHeadlineIndex[p] = sum;
   }
 
-  const base2025Val = rawHeadlineIndex[WT_BASE_PERIOD];
-
-  const timeline: HeadlinePoint[] = PERIODS.map((p, t) => {
-    const idx2023 = rawHeadlineIndex[p];
-    const idx2025 = p >= WT_BASE_PERIOD ? (idx2023 / base2025Val) * 100 : null;
-    const mom = t > 0 ? ((idx2023 / rawHeadlineIndex[PERIODS[t - 1]]) - 1) * 100 : null;
-    const yoy = t >= 12 ? ((idx2023 / rawHeadlineIndex[PERIODS[t - 12]]) - 1) * 100 : null;
+  // Export ONLY display-window periods (period >= 2025-01, 2025-01 = 100.0)
+  const headlineSeries: HeadlinePoint[] = DISPLAY_PERIODS.map((p) => {
+    const internalT = INTERNAL_PERIODS.indexOf(p);
+    const idxVal = internalHeadlineIndex[p];
+    const roundedIdx = Number(idxVal.toFixed(2));
+    const mom =
+      internalT > 0
+        ? ((idxVal / internalHeadlineIndex[INTERNAL_PERIODS[internalT - 1]]) - 1) * 100
+        : null;
+    const yoy =
+      internalT >= 12
+        ? ((idxVal / internalHeadlineIndex[INTERNAL_PERIODS[internalT - 12]]) - 1) * 100
+        : null;
 
     const groupIndices = {} as Record<GroupId, number>;
     const groupYoY = {} as Record<GroupId, number | null>;
@@ -1803,16 +977,18 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
     const groupYoYContrib = {} as Record<GroupId, number | null>;
 
     for (const g of groups) {
-      groupIndices[g.id] = g.monthlyIndex[p];
-      groupYoY[g.id] = g.monthlyYoY[p];
-      groupMoM[g.id] = g.monthlyMoM[p];
+      groupIndices[g.id] = Number(internalGroupIndices[g.id][p].toFixed(2));
+      groupYoY[g.id] = internalGroupYoY[g.id][p];
+      groupMoM[g.id] = internalGroupMoM[g.id][p];
 
-      if (t >= 12) {
-        const prevY = PERIODS[t - 12];
+      if (internalT >= 12) {
+        const prevY = INTERNAL_PERIODS[internalT - 12];
         const w = getGroupWeight(g) / weightTotal;
-        // Exact Laspeyres additive contribution to headline YoY inflation (sums exactly to headline YoY!)
+        // Exact Laspeyres additive contribution to headline YoY (sums identically to headline YoY)
         groupYoYContrib[g.id] =
-          (w * (g.monthlyIndex[p] - g.monthlyIndex[prevY]) / rawHeadlineIndex[prevY]) * 100;
+          ((w * (internalGroupIndices[g.id][p] - internalGroupIndices[g.id][prevY])) /
+            internalHeadlineIndex[prevY]) *
+          100;
       } else {
         groupYoYContrib[g.id] = null;
       }
@@ -1822,8 +998,9 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
     return {
       period: p,
       label: formatPeriodShort(p),
-      index2023: Number(idx2023.toFixed(2)),
-      index2025: idx2025 !== null ? Number(idx2025.toFixed(2)) : null,
+      index: roundedIdx,
+      index2025: roundedIdx,
+      index2023: roundedIdx,
       mom: mom !== null ? Number(mom.toFixed(2)) : null,
       yoy: yoy !== null ? Number(yoy.toFixed(2)) : null,
       groupIndices,
@@ -1844,39 +1021,73 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
     };
   });
 
-  const totalObservationCount = VISIBLE_ITEMS_CACHE.reduce(
-    (acc, item) => acc + item.observations.length,
-    0
-  );
+  const allItems = VISIBLE_RECORDS_CACHE.map((rec) => rec.item);
+  const totalObservationCount = allItems.reduce((acc, item) => acc + item.observations.length, 0);
 
   const latestWtRow = [...webtufeJson.webtufe_monthly]
     .filter((r) => r.wt_mom !== null && r.wt_mom !== undefined)
     .sort((a, b) => a.period.localeCompare(b.period))
     .at(-1);
 
+  const latestWebTufePeriod = latestWtRow?.period ?? LATEST_PERIOD;
+  const latestWebTufeIsPrelim = Boolean((latestWtRow as { prelim?: boolean } | undefined)?.prelim);
+  const latestWebTufeYoY = latestWtRow?.wt_yoy ?? null;
+  const latestWebTufeMoM = latestWtRow?.wt_mom ?? null;
+  const latestWebTufeFoodYoY = latestWtRow?.food_wt_yoy ?? null;
+  const latestWebTufeFoodMoM = latestWtRow?.food_wt_mom ?? null;
+
+  const latestHeadline = headlineSeries[headlineSeries.length - 1];
+  const previousHeadline = headlineSeries[headlineSeries.length - 2] ?? latestHeadline;
+  const latestIndex = latestHeadline.index;
+  const cumulativeChange = Number((latestIndex - 100).toFixed(2));
+
+  const dataQuality = computeDataQuality(
+    groups,
+    getGroupWeight,
+    weightTotal,
+    latestWebTufeIsPrelim
+  );
+
+  const headlineHighlights = buildHeadlineHighlights(
+    groups,
+    allItems,
+    headlineSeries.length,
+    latestWebTufeFoodYoY
+  );
+
   return {
-    periods: PERIODS,
+    displayStartPeriod: DISPLAY_START_PERIOD,
+    displayMonthCount: headlineSeries.length,
+    periods: DISPLAY_PERIODS,
     latestPeriod: LATEST_PERIOD,
     previousYearPeriod: PREV_YEAR_PERIOD,
     lastDataUpdated: LAST_DATA_UPDATED,
-    latestWebTufePeriod: latestWtRow?.period ?? LATEST_PERIOD,
-    latestWebTufeIsPrelim: Boolean((latestWtRow as { prelim?: boolean } | undefined)?.prelim),
+    latestIndex,
+    cumulativeChange,
+    latestWebTufePeriod,
+    latestWebTufeIsPrelim,
+    latestWebTufeYoY,
+    latestWebTufeMoM,
+    latestWebTufeFoodYoY,
+    latestWebTufeFoodMoM,
+    latestFoodSubgroups: LATEST_WEB_TUFE_FOOD_SUBGROUPS,
     weightProfile,
+    weightSource: RESOLVED_STUDENT_WEIGHTS.weightSource,
+    dataQuality,
+    headlineHighlights,
     groups,
-    timeline,
-    latestHeadline: timeline[timeline.length - 1],
-    previousHeadline: timeline[timeline.length - 2],
-    webtufeDec2026Annual: latestWtRow?.wt_yoy ?? 30.78,
-    webtufeDec2026Monthly: latestWtRow?.wt_mom ?? 0.60,
-    webtufeFoodDec2026Annual: latestWtRow?.food_wt_yoy ?? 33.43,
-    webtufeFoodDec2026Monthly: latestWtRow?.food_wt_mom ?? 2.63,
-    totalSeriesCount: VISIBLE_ITEMS_CACHE.length,
-    indexedSeriesCount: VISIBLE_ITEMS_CACHE.filter((i) => i.inIndex).length,
-    pendingBaselineCount: ALL_ITEMS_CACHE.length - VISIBLE_ITEMS_CACHE.length,
+    allItems,
+    headlineSeries,
+    timeline: headlineSeries,
+    latestHeadline,
+    previousHeadline,
+    webtufeDec2026Annual: latestWebTufeYoY ?? Number.NaN,
+    webtufeDec2026Monthly: latestWebTufeMoM,
+    webtufeFoodDec2026Annual: latestWebTufeFoodYoY,
+    webtufeFoodDec2026Monthly: latestWebTufeFoodMoM,
+    totalSeriesCount: allItems.length,
+    indexedSeriesCount: allItems.filter((i) => i.inIndex).length,
+    pendingBaselineCount: ALL_RECORDS_CACHE.length - VISIBLE_RECORDS_CACHE.length,
     totalObservationCount,
   };
 }
-
-export const WEB_TUFE_FOOD_SUBGROUPS_DEC_2026 = webtufeJson.webtufe_food_subgroups_dec_2026;
-export const EXCLUDED_TUIK_GROUPS = webtufeJson.tuik_2026_weights.excluded_groups;
-export const COVERED_TUIK_WEIGHT_TOTAL = webtufeJson.tuik_2026_weights.covered_total;

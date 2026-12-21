@@ -7,9 +7,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "collect": "node scripts/collect_prices.mjs",
     "sync-prices": "node scripts/sync_snapshots_to_prices.mjs",
     "validate-data": "node scripts/validate_data.mjs",
+    "aggregate-survey": "node scripts/aggregate_survey_weights.mjs",
     "update-data": "node scripts/collect_prices.mjs && node scripts/sync_snapshots_to_prices.mjs && node scripts/validate_data.mjs"
   },
   "dependencies": {
@@ -25,6 +28,7 @@
     "@vitejs/plugin-react": "^4.5.2",
     "tailwindcss": "^4.1.8",
     "typescript": "^5.8.3",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "vitest": "^5.1.2"
   }
 }

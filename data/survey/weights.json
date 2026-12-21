@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "generated_at": null,
+  "response_count": 0,
+  "min_responses": 50,
+  "status": "collecting",
+  "method": "Hacettepe öğrencilerine uygulanan harcama payı anketinden hesaplanacak ağırlıklar. Yeterli yanıt (>=50) toplanana kadar site, Kırklareli 2021-22 araştırmasına uyarlanmış proxy ağırlıklarını kullanır.",
+  "weights": null,
+  "uncertainty": null
+}

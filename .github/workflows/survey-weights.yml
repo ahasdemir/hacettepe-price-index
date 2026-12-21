@@ -1,0 +1,121 @@
+name: Aggregate Student Survey Weights
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'data/survey/responses/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: survey-weights-aggregation
+  cancel-in-progress: false
+
+jobs:
+  aggregate-weights:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - name: Aggregate anonymous survey responses
+        id: aggregate
+        run: |
+          node scripts/aggregate_survey_weights.mjs
+          node -e "
+            const fs = require('node:fs');
+            const w = JSON.parse(fs.readFileSync('data/survey/weights.json', 'utf8'));
+            const out = process.env.GITHUB_OUTPUT;
+            if (out) {
+              fs.appendFileSync(out, 'status=' + String(w.status || 'collecting') + '\n');
+              fs.appendFileSync(out, 'response_count=' + String(w.response_count ?? 0) + '\n');
+              fs.appendFileSync(out, 'min_responses=' + String(w.min_responses ?? 50) + '\n');
+            }
+          "
+
+      - name: Commit and push updated weights.json (with retry)
+        id: commit
+        env:
+          RESPONSE_COUNT: ${{ steps.aggregate.outputs.response_count }}
+          WEIGHT_STATUS: ${{ steps.aggregate.outputs.status }}
+        run: |
+          if git diff --quiet data/survey/weights.json; then
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            echo "No changes in data/survey/weights.json."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for attempt in 1 2 3; do
+            git add data/survey/weights.json
+            if ! git diff --cached --quiet data/survey/weights.json; then
+              git commit -m "chore(survey): aggregate weights (n=${RESPONSE_COUNT}, status=${WEIGHT_STATUS})"
+            fi
+
+            if git push origin HEAD:main; then
+              echo "pushed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            echo "Push attempt ${attempt} failed; rebasing and re-aggregating..."
+            git reset --soft HEAD~1
+            git checkout -- data/survey/weights.json
+            git pull --rebase --autostash origin main
+            node scripts/aggregate_survey_weights.mjs
+            RESPONSE_COUNT=$(node -e "const w = JSON.parse(require('node:fs').readFileSync('data/survey/weights.json', 'utf8')); console.log(w.response_count ?? 0);")
+            WEIGHT_STATUS=$(node -e "const w = JSON.parse(require('node:fs').readFileSync('data/survey/weights.json', 'utf8')); console.log(w.status || 'collecting');")
+            sleep $((attempt * 2))
+          done
+
+          echo "Failed to push data/survey/weights.json after 3 attempts." >&2
+          exit 1
+
+      - name: Trigger Vercel rebuild when survey weights are active
+        id: deploy
+        if: >-
+          steps.aggregate.outputs.status == 'active' &&
+          (steps.commit.outputs.pushed == 'true' || github.event_name == 'workflow_dispatch')
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            echo "Survey weights are active; triggering Vercel production rebuild..."
+            curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL"
+            echo "triggered=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "VERCEL_DEPLOY_HOOK_URL is not configured; relying on Vercel Git integration."
+            echo "triggered=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Write workflow summary
+        if: always()
+        env:
+          SUMMARY_STATUS: ${{ steps.aggregate.outputs.status || 'unknown' }}
+          SUMMARY_COUNT: ${{ steps.aggregate.outputs.response_count || '0' }}
+          SUMMARY_MIN: ${{ steps.aggregate.outputs.min_responses || '50' }}
+          SUMMARY_PUSHED: ${{ steps.commit.outputs.pushed || 'false' }}
+          SUMMARY_DEPLOYED: ${{ steps.deploy.outputs.triggered || 'skipped' }}
+        run: |
+          {
+            echo "## HÜ-TÜFE · Survey Weight Aggregation"
+            echo ""
+            echo "- **Valid responses:** ${SUMMARY_COUNT} / ${SUMMARY_MIN}"
+            echo "- **Status:** \`${SUMMARY_STATUS}\`"
+            echo "- **weights.json pushed:** \`${SUMMARY_PUSHED}\`"
+            echo "- **Vercel deploy hook:** \`${SUMMARY_DEPLOYED}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -27,7 +27,8 @@
  *   node scripts/sync_snapshots_to_prices.mjs --report-json /tmp/sync-report.json
  */
 
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
+import { copyFileSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -38,6 +39,141 @@ const REPO_ROOT = resolve(__dirname, '..');
 const DEFAULT_SNAPSHOTS_PATH = resolve(REPO_ROOT, 'data', 'automated_snapshots.json');
 const DEFAULT_PRICES_PATH = resolve(REPO_ROOT, 'data', 'prices.json');
 const DEFAULT_WEBTUFE_PATH = resolve(REPO_ROOT, 'data', 'webtufe_and_weights.json');
+const DEFAULT_QUARANTINE_PATH = resolve(REPO_ROOT, 'data', 'quarantine_anomalies.json');
+
+export function writeTextAtomic(filePath, content, { backup = true } = {}) {
+  const dir = dirname(filePath);
+  mkdirSync(dir, { recursive: true });
+  const tmpPath = resolve(dir, `.tmp-${process.pid}-${Math.random().toString(36).slice(2, 10)}`);
+
+  try {
+    writeFileSync(tmpPath, content, 'utf8');
+    if (backup) {
+      try {
+        copyFileSync(filePath, `${filePath}.bak`);
+      } catch (err) {
+        if (err?.code !== 'ENOENT') throw err;
+      }
+    }
+    renameSync(tmpPath, filePath);
+  } catch (err) {
+    try {
+      unlinkSync(tmpPath);
+    } catch {
+      // Temp file may not have been created
+    }
+    throw new Error(`Atomik yazma başarısız (${filePath}): ${err?.message || String(err)}`);
+  }
+}
+
+export function writeJsonAtomic(filePath, data, { backup = true } = {}) {
+  const payload = `${JSON.stringify(data, null, 2)}\n`;
+  JSON.parse(payload);
+  writeTextAtomic(filePath, payload, { backup });
+}
+
+export async function readJsonStrict(filePath, label = filePath) {
+  let raw;
+  try {
+    raw = await readFile(filePath, 'utf8');
+  } catch (err) {
+    throw new Error(`${label} okunamadı (${filePath}): ${err?.message || String(err)}`);
+  }
+  try {
+    return JSON.parse(raw);
+  } catch (err) {
+    throw new Error(
+      `${label} bozuk JSON (${filePath}): ${err?.message || String(err)}. İşlem veri kaybını önlemek için durduruldu.`
+    );
+  }
+}
+
+function createInitialQuarantineStore() {
+  return {
+    schema_version: 1,
+    project: 'hacettepe-price-index',
+    description: 'Single-step ([0.4x, 2.5x]) veya sınır dışı fiyat anomalileri için karantina deposu.',
+    last_updated_utc: null,
+    anomalies: [],
+  };
+}
+
+export async function loadQuarantineStore(filePath) {
+  let raw;
+  try {
+    raw = await readFile(filePath, 'utf8');
+  } catch (err) {
+    if (err?.code === 'ENOENT') return createInitialQuarantineStore();
+    throw new Error(`Karantina dosyası okunamadı (${filePath}): ${err?.message || String(err)}`);
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    throw new Error(`Karantina dosyası bozuk JSON (${filePath}): ${err?.message || String(err)}`);
+  }
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.anomalies)) {
+    throw new Error(`Karantina dosyası şeması geçersiz (${filePath}): 'anomalies' dizisi bulunamadı.`);
+  }
+  return {
+    ...createInitialQuarantineStore(),
+    ...parsed,
+    anomalies: parsed.anomalies,
+  };
+}
+
+export function mergeQuarantineAnomalies(store, anomalies, nowUtc = new Date().toISOString()) {
+  const existing = Array.isArray(store?.anomalies) ? store.anomalies : [];
+  const byKey = new Map();
+  for (const entry of existing) {
+    if (!entry || typeof entry !== 'object') continue;
+    const priceVal = entry.nextPrice ?? entry.price;
+    const key = `${entry.date}|${entry.itemId}|${priceVal}`;
+    if (!byKey.has(key)) byKey.set(key, entry);
+  }
+
+  const added = [];
+  for (const anom of anomalies || []) {
+    const nextPrice = anom.nextPrice ?? anom.price;
+    const key = `${anom.date}|${anom.itemId}|${nextPrice}`;
+    if (byKey.has(key)) continue;
+    const record = {
+      date: anom.date,
+      itemId: anom.itemId,
+      prevPrice: anom.prevPrice ?? null,
+      nextPrice,
+      ratio: anom.ratio ?? null,
+      source: anom.source ?? null,
+      reason: anom.reason ?? null,
+      status: 'pending_review',
+      detected_at_utc: nowUtc,
+    };
+    byKey.set(key, record);
+    added.push(record);
+  }
+
+  const merged = [...byKey.values()].sort((a, b) => {
+    const dateCmp = String(a.date || '').localeCompare(String(b.date || ''));
+    if (dateCmp !== 0) return dateCmp;
+    const itemCmp = String(a.itemId || '').localeCompare(String(b.itemId || ''));
+    if (itemCmp !== 0) return itemCmp;
+    return Number(a.nextPrice ?? 0) - Number(b.nextPrice ?? 0);
+  });
+
+  const totalPending = merged.filter((a) => a.status === 'pending_review').length;
+
+  return {
+    updatedStore: {
+      ...createInitialQuarantineStore(),
+      ...store,
+      last_updated_utc: added.length > 0 ? nowUtc : store?.last_updated_utc ?? null,
+      anomalies: merged,
+    },
+    added,
+    totalPending,
+    changed: added.length > 0,
+  };
+}
 
 const AUTOMATED_NOTE_PREFIX = 'Otomatik anlık görüntü';
 const PRICE_EPSILON = 0.01;
@@ -99,7 +235,7 @@ function findAtletikTariffPrice(sksdbSource, tableKey, rowLabel, colIndex) {
 }
 
 function findSokProductPrice(sokSource, itemId, fallbackMatcher, excludeRe = null) {
-  if (!sokSource || sokSource.status !== 'ok') return null;
+  if (!sokSource || (sokSource.status !== 'ok' && sokSource.status !== 'partial')) return null;
 
   const direct = sokSource.data?.tracked_items?.[itemId];
   if (direct && isValidNumber(direct.price_try)) {
@@ -401,6 +537,7 @@ export function syncSnapshotsToPrices(
     skipped_missing_source: 0,
     manual_conflicts: [],
     anomalies: [],
+    anomalies_quarantined: 0,
     missing_targets: [],
     osym_registry_audit: {
       checked: false,
@@ -433,17 +570,6 @@ export function syncSnapshotsToPrices(
         continue;
       }
 
-      const price = round2(extracted.price);
-      if (price < mapping.minPrice || price > mapping.maxPrice) {
-        report.anomalies.push({
-          date: runDate,
-          itemId: mapping.itemId,
-          price,
-          reason: `Out of configured bounds [${mapping.minPrice}, ${mapping.maxPrice}]`,
-        });
-        continue;
-      }
-
       if (!Array.isArray(targetItem.observations)) {
         targetItem.observations = [];
       }
@@ -453,6 +579,26 @@ export function syncSnapshotsToPrices(
       const prevObs = [...targetItem.observations]
         .reverse()
         .find((o) => typeof o.date === 'string' && o.date < runDate);
+
+      const price = round2(extracted.price);
+      const sourceRef = extracted.sourceUrl || mapping.sourceLabel;
+      if (price < mapping.minPrice || price > mapping.maxPrice) {
+        const ratio = prevObs && isValidNumber(prevObs.price)
+          ? Number((price / prevObs.price).toFixed(4))
+          : null;
+        report.anomalies.push({
+          date: runDate,
+          itemId: mapping.itemId,
+          prevPrice: prevObs?.price ?? null,
+          nextPrice: price,
+          price,
+          ratio,
+          source: sourceRef,
+          kind: 'out_of_bounds',
+          reason: `Out of configured bounds [${mapping.minPrice}, ${mapping.maxPrice}]`,
+        });
+        continue;
+      }
 
       if (sameDateObs) {
         if (Math.abs(sameDateObs.price - price) < PRICE_EPSILON) {
@@ -478,7 +624,11 @@ export function syncSnapshotsToPrices(
               date: runDate,
               itemId: mapping.itemId,
               prevPrice: prevObs.price,
+              nextPrice: price,
               price,
+              ratio: Number(ratio.toFixed(4)),
+              source: sourceRef,
+              kind: 'single_step_ratio',
               reason: `Single-step jump ratio ${ratio.toFixed(2)}x outside [${MIN_SINGLE_STEP_RATIO}x, ${MAX_SINGLE_STEP_RATIO}x]`,
             });
             continue;
@@ -505,7 +655,11 @@ export function syncSnapshotsToPrices(
             date: runDate,
             itemId: mapping.itemId,
             prevPrice: prevObs.price,
+            nextPrice: price,
             price,
+            ratio: Number(ratio.toFixed(4)),
+            source: sourceRef,
+            kind: 'single_step_ratio',
             reason: `Single-step jump ratio ${ratio.toFixed(2)}x outside [${MIN_SINGLE_STEP_RATIO}x, ${MAX_SINGLE_STEP_RATIO}x]`,
           });
           continue;
@@ -612,6 +766,7 @@ export function syncSnapshotsToPrices(
     }
   }
 
+  report.anomalies_quarantined = allowAnomalies ? 0 : report.anomalies.length;
   return { updatedPrices, changed, report };
 }
 
@@ -1079,6 +1234,7 @@ function parseCliArgs(argv) {
   let snapshotsPath = DEFAULT_SNAPSHOTS_PATH;
   let pricesPath = DEFAULT_PRICES_PATH;
   let webtufePath = DEFAULT_WEBTUFE_PATH;
+  let quarantinePath = DEFAULT_QUARANTINE_PATH;
   let reportJsonPath = null;
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -1100,6 +1256,9 @@ function parseCliArgs(argv) {
     } else if (arg === '--webtufe' && argv[i + 1]) {
       webtufePath = resolve(process.cwd(), argv[i + 1]);
       i += 1;
+    } else if (arg === '--quarantine' && argv[i + 1]) {
+      quarantinePath = resolve(process.cwd(), argv[i + 1]);
+      i += 1;
     } else if (arg === '--report-json' && argv[i + 1]) {
       reportJsonPath = resolve(process.cwd(), argv[i + 1]);
       i += 1;
@@ -1114,22 +1273,22 @@ function parseCliArgs(argv) {
     snapshotsPath,
     pricesPath,
     webtufePath,
+    quarantinePath,
     reportJsonPath,
   };
 }
 
 async function main() {
   const args = parseCliArgs(process.argv.slice(2));
+  const nowUtc = new Date().toISOString();
 
-  const [snapshotsRaw, pricesRaw, webtufeRaw] = await Promise.all([
-    readFile(args.snapshotsPath, 'utf8'),
-    readFile(args.pricesPath, 'utf8'),
-    args.skipWebTufe ? Promise.resolve(null) : readFile(args.webtufePath, 'utf8'),
+  const [snapshotsDoc, pricesDoc, webtufeDoc] = await Promise.all([
+    readJsonStrict(args.snapshotsPath, 'automated_snapshots.json'),
+    readJsonStrict(args.pricesPath, 'prices.json'),
+    args.skipWebTufe
+      ? Promise.resolve(null)
+      : readJsonStrict(args.webtufePath, 'webtufe_and_weights.json'),
   ]);
-
-  const snapshotsDoc = JSON.parse(snapshotsRaw);
-  const pricesDoc = JSON.parse(pricesRaw);
-  const webtufeDoc = webtufeRaw ? JSON.parse(webtufeRaw) : null;
 
   const pricesResult = syncSnapshotsToPrices(snapshotsDoc, pricesDoc, {
     monthlyCheckpoints: args.monthlyCheckpoints,
@@ -1145,11 +1304,33 @@ async function main() {
   const pr = pricesResult.report;
   const wr = webtufeResult.report;
 
+  // K1: Anomali karantinası — [0.4x, 2.5x] veya sınır dışı anomalileri
+  // data/quarantine_anomalies.json dosyasına tekilleştirerek kaydet.
+  let quarantineResult = {
+    updatedStore: null,
+    added: [],
+    totalPending: 0,
+    changed: false,
+  };
+  if (!args.allowAnomalies && pr.anomalies.length > 0) {
+    const existingQuarantine = await loadQuarantineStore(args.quarantinePath);
+    quarantineResult = mergeQuarantineAnomalies(existingQuarantine, pr.anomalies, nowUtc);
+    pr.anomalies_quarantined = quarantineResult.added.length;
+    if (!args.dryRun && quarantineResult.changed) {
+      writeJsonAtomic(args.quarantinePath, quarantineResult.updatedStore, { backup: true });
+      console.log(
+        `[sync_prices] Quarantined ${quarantineResult.added.length} new anomal(y/ies) to ${args.quarantinePath} (total pending: ${quarantineResult.totalPending})`
+      );
+    }
+  } else {
+    pr.anomalies_quarantined = 0;
+  }
+
   console.log(
     `[sync_prices] Scanned ${pr.runs_scanned} snapshot run(s) (latest: ${pr.latest_snapshot_date ?? 'none'})${args.dryRun ? ' [DRY RUN]' : ''}`
   );
   console.log(
-    `[sync_prices] prices.json: inserted=${pr.inserted.length}, updated=${pr.updated.length}, skipped_same_date=${pr.skipped_same_date}, skipped_unchanged_same_month=${pr.skipped_unchanged_same_month}, anomalies=${pr.anomalies.length}, manual_conflicts=${pr.manual_conflicts.length}`
+    `[sync_prices] prices.json: inserted=${pr.inserted.length}, updated=${pr.updated.length}, skipped_same_date=${pr.skipped_same_date}, skipped_unchanged_same_month=${pr.skipped_unchanged_same_month}, anomalies=${pr.anomalies.length}, anomalies_quarantined=${pr.anomalies_quarantined}, manual_conflicts=${pr.manual_conflicts.length}`
   );
 
   for (const ins of pr.inserted) {
@@ -1163,7 +1344,7 @@ async function main() {
     console.log(`  ~ [updated] ${upd.date} ${upd.itemId}: ${upd.oldPrice} -> ${upd.newPrice} TL`);
   }
   for (const anom of pr.anomalies) {
-    console.warn(`  ! [anomaly skipped] ${anom.date} ${anom.itemId}: ${anom.price} TL — ${anom.reason}`);
+    console.warn(`  ! [anomaly quarantined] ${anom.date} ${anom.itemId}: ${anom.price} TL — ${anom.reason}`);
   }
   for (const conf of pr.manual_conflicts) {
     console.warn(
@@ -1200,23 +1381,30 @@ async function main() {
   }
 
   const combinedReport = {
-    generated_at_utc: new Date().toISOString(),
+    generated_at_utc: nowUtc,
     dry_run: args.dryRun,
     prices_changed: pricesResult.changed,
     webtufe_changed: webtufeResult.changed,
+    quarantine_changed: !args.dryRun && quarantineResult.changed,
     site_data_changed: pricesResult.changed || webtufeResult.changed,
+    anomalies_quarantined: pr.anomalies_quarantined,
+    quarantine_pending_count: quarantineResult.totalPending,
+    quarantined_anomalies: quarantineResult.added,
     prices: pr,
     webtufe: wr,
     tariff_alerts: tariffAlerts,
   };
 
   if (args.reportJsonPath) {
-    await mkdir(dirname(args.reportJsonPath), { recursive: true });
-    await writeFile(args.reportJsonPath, `${JSON.stringify(combinedReport, null, 2)}\n`, 'utf8');
+    writeJsonAtomic(args.reportJsonPath, combinedReport, { backup: true });
   }
 
   if (!pricesResult.changed && !webtufeResult.changed) {
-    console.log('[sync_prices] No production dataset changes needed.');
+    if (args.dryRun && quarantineResult.added.length > 0) {
+      console.log('[sync_prices] Dry run complete. No files modified.');
+    } else {
+      console.log('[sync_prices] No production dataset changes needed.');
+    }
     return;
   }
 
@@ -1224,7 +1412,7 @@ async function main() {
     const formattedPrices = `${formatPricesJson(pricesResult.updatedPrices)}\n`;
     JSON.parse(formattedPrices);
     if (!args.dryRun) {
-      await writeFile(args.pricesPath, formattedPrices, 'utf8');
+      writeTextAtomic(args.pricesPath, formattedPrices, { backup: true });
       console.log(`[sync_prices] Updated ${args.pricesPath}`);
     }
   }
@@ -1233,7 +1421,7 @@ async function main() {
     const formattedWebTufe = `${JSON.stringify(webtufeResult.updatedWebTufe, null, 2)}\n`;
     JSON.parse(formattedWebTufe);
     if (!args.dryRun) {
-      await writeFile(args.webtufePath, formattedWebTufe, 'utf8');
+      writeTextAtomic(args.webtufePath, formattedWebTufe, { backup: true });
       console.log(`[sync_prices] Updated ${args.webtufePath}`);
     }
   }
