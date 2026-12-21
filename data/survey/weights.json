@@ -1,10 +1,103 @@
 {
   "schema_version": 1,
-  "generated_at": null,
-  "response_count": 0,
+  "generated_at": "2026-12-21T08:40:00.821Z",
+  "response_count": 1,
   "min_responses": 50,
   "status": "collecting",
   "method": "Hacettepe öğrencilerine uygulanan harcama payı anketinden hesaplanacak ağırlıklar. Yeterli yanıt (>=50) toplanana kadar site, Kırklareli 2021-22 araştırmasına uyarlanmış proxy ağırlıklarını kullanır.",
   "weights": null,
-  "uncertainty": null
+  "preliminary_weights": {
+    "gida": 26.79,
+    "ulastirma": 9.25,
+    "barinma": 0,
+    "yemekhane_kafe": 7.66,
+    "giyim": 15.32,
+    "spor_kultur": 19.15,
+    "iletisim": 4.21,
+    "alkol_tutun": 11.49,
+    "egitim": 6.13
+  },
+  "uncertainty": {
+    "gida": {
+      "mean": 26.79,
+      "median": 26.79,
+      "std_dev": 0,
+      "se": 0,
+      "ci95_margin": 0,
+      "ci95_low": 26.79,
+      "ci95_high": 26.79
+    },
+    "ulastirma": {
+      "mean": 9.25,
+      "median": 9.25,
+      "std_dev": 0,
+      "se": 0,
+      "ci95_margin": 0,
+      "ci95_low": 9.25,
+      "ci95_high": 9.25
+    },
+    "barinma": {
+      "mean": 0,
+      "median": 0,
+      "std_dev": 0,
+      "se": 0,
+      "ci95_margin": 0,
+      "ci95_low": 0,
+      "ci95_high": 0
+    },
+    "yemekhane_kafe": {
+      "mean": 7.66,
+      "median": 7.66,
+      "std_dev": 0,
+      "se": 0,
+      "ci95_margin": 0,
+      "ci95_low": 7.66,
+      "ci95_high": 7.66
+    },
+    "giyim": {
+      "mean": 15.32,
+      "median": 15.32,
+      "std_dev": 0,
+      "se": 0,
+      "ci95_margin": 0,
+      "ci95_low": 15.32,
+      "ci95_high": 15.32
+    },
+    "spor_kultur": {
+      "mean": 19.15,
+      "median": 19.15,
+      "std_dev": 0,
+      "se": 0,
+      "ci95_margin": 0,
+      "ci95_low": 19.15,
+      "ci95_high": 19.15
+    },
+    "iletisim": {
+      "mean": 4.21,
+      "median": 4.21,
+      "std_dev": 0,
+      "se": 0,
+      "ci95_margin": 0,
+      "ci95_low": 4.21,
+      "ci95_high": 4.21
+    },
+    "alkol_tutun": {
+      "mean": 11.49,
+      "median": 11.49,
+      "std_dev": 0,
+      "se": 0,
+      "ci95_margin": 0,
+      "ci95_low": 11.49,
+      "ci95_high": 11.49
+    },
+    "egitim": {
+      "mean": 6.13,
+      "median": 6.13,
+      "std_dev": 0,
+      "se": 0,
+      "ci95_margin": 0,
+      "ci95_low": 6.13,
+      "ci95_high": 6.13
+    }
+  }
 }
