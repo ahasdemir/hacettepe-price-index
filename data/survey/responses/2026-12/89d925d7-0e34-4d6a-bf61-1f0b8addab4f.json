@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "89d925d7-0e34-4d6a-bf61-1f0b8addab4f",
+  "submitted_at": "2026-12-21T08:00:00Z",
+  "total_try": 36050,
+  "shares": {
+    "gida": 11.1,
+    "ulastirma": 1.8,
+    "barinma": 55.48,
+    "yemekhane_kafe": 27.74,
+    "giyim": 2.77,
+    "spor_kultur": 0,
+    "iletisim": 1.11,
+    "alkol_tutun": 0,
+    "egitim": 0
+  },
+  "demographics": {
+    "campus": "beytepe",
+    "housing": "ev_kira",
+    "degree": "lisans",
+    "grade": "3"
+  }
+}
