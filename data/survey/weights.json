@@ -1,103 +1,103 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-21T10:48:59.256Z",
-  "response_count": 6,
+  "generated_at": "2026-12-21T14:46:00.872Z",
+  "response_count": 7,
   "min_responses": 50,
   "status": "collecting",
   "method": "Hacettepe öğrencilerine uygulanan harcama payı anketinden hesaplanacak ağırlıklar. Yeterli yanıt (>=50) toplanana kadar site, Kırklareli 2021-22 araştırmasına uyarlanmış proxy ağırlıklarını kullanır.",
   "weights": null,
   "preliminary_weights": {
-    "gida": 19.11,
-    "ulastirma": 4.41,
-    "barinma": 44.4,
-    "yemekhane_kafe": 13.33,
-    "giyim": 6.23,
-    "spor_kultur": 4.41,
-    "iletisim": 2.12,
-    "alkol_tutun": 4.51,
-    "egitim": 1.48
+    "gida": 16.38,
+    "ulastirma": 4.71,
+    "barinma": 38.06,
+    "yemekhane_kafe": 18.32,
+    "giyim": 11.08,
+    "spor_kultur": 4.5,
+    "iletisim": 1.82,
+    "alkol_tutun": 3.86,
+    "egitim": 1.27
   },
   "uncertainty": {
     "gida": {
-      "mean": 19.11,
-      "median": 17.02,
-      "std_dev": 9.99,
-      "se": 4.08,
-      "ci95_margin": 7.99,
-      "ci95_low": 11.12,
-      "ci95_high": 27.1
+      "mean": 16.38,
+      "median": 15.38,
+      "std_dev": 11.63,
+      "se": 4.4,
+      "ci95_margin": 8.62,
+      "ci95_low": 7.76,
+      "ci95_high": 24.99
     },
     "ulastirma": {
-      "mean": 4.41,
-      "median": 3.34,
-      "std_dev": 3.44,
-      "se": 1.4,
-      "ci95_margin": 2.75,
-      "ci95_low": 1.66,
-      "ci95_high": 7.16
+      "mean": 4.71,
+      "median": 4.85,
+      "std_dev": 3.24,
+      "se": 1.23,
+      "ci95_margin": 2.4,
+      "ci95_low": 2.31,
+      "ci95_high": 7.11
     },
     "barinma": {
-      "mean": 44.41,
-      "median": 50.41,
-      "std_dev": 24.75,
-      "se": 10.1,
-      "ci95_margin": 19.8,
-      "ci95_low": 24.61,
-      "ci95_high": 64.22
+      "mean": 38.07,
+      "median": 46.17,
+      "std_dev": 28.15,
+      "se": 10.64,
+      "ci95_margin": 20.85,
+      "ci95_low": 17.22,
+      "ci95_high": 58.92
     },
     "yemekhane_kafe": {
-      "mean": 13.33,
-      "median": 11.52,
-      "std_dev": 9.06,
-      "se": 3.7,
-      "ci95_margin": 7.25,
-      "ci95_low": 6.08,
-      "ci95_high": 20.58
+      "mean": 18.32,
+      "median": 15.38,
+      "std_dev": 15.57,
+      "se": 5.89,
+      "ci95_margin": 11.54,
+      "ci95_low": 6.78,
+      "ci95_high": 29.85
     },
     "giyim": {
-      "mean": 6.23,
-      "median": 5.35,
-      "std_dev": 5.21,
-      "se": 2.13,
-      "ci95_margin": 4.17,
-      "ci95_low": 2.07,
-      "ci95_high": 10.4
+      "mean": 11.08,
+      "median": 7.46,
+      "std_dev": 13.69,
+      "se": 5.17,
+      "ci95_margin": 10.14,
+      "ci95_low": 0.94,
+      "ci95_high": 21.23
     },
     "spor_kultur": {
-      "mean": 4.41,
-      "median": 2.16,
-      "std_dev": 7.33,
-      "se": 2.99,
-      "ci95_margin": 5.87,
+      "mean": 4.5,
+      "median": 2.69,
+      "std_dev": 6.7,
+      "se": 2.53,
+      "ci95_margin": 4.96,
       "ci95_low": 0,
-      "ci95_high": 10.28
+      "ci95_high": 9.46
     },
     "iletisim": {
-      "mean": 2.12,
-      "median": 1.86,
-      "std_dev": 1.4,
+      "mean": 1.82,
+      "median": 1.11,
+      "std_dev": 1.51,
       "se": 0.57,
       "ci95_margin": 1.12,
-      "ci95_low": 1,
-      "ci95_high": 3.24
+      "ci95_low": 0.7,
+      "ci95_high": 2.93
     },
     "alkol_tutun": {
-      "mean": 4.51,
-      "median": 3.73,
-      "std_dev": 5.13,
-      "se": 2.09,
-      "ci95_margin": 4.1,
-      "ci95_low": 0.41,
-      "ci95_high": 8.61
+      "mean": 3.86,
+      "median": 0,
+      "std_dev": 4.98,
+      "se": 1.88,
+      "ci95_margin": 3.69,
+      "ci95_low": 0.18,
+      "ci95_high": 7.55
     },
     "egitim": {
-      "mean": 1.48,
-      "median": 0.41,
-      "std_dev": 2.4,
-      "se": 0.98,
-      "ci95_margin": 1.92,
+      "mean": 1.27,
+      "median": 0,
+      "std_dev": 2.26,
+      "se": 0.86,
+      "ci95_margin": 1.68,
       "ci95_low": 0,
-      "ci95_high": 3.4
+      "ci95_high": 2.94
     }
   }
 }
