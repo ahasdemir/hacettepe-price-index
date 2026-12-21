@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "a86fe47f-71b8-4f16-ae7d-dc89da78d6b4",
+  "submitted_at": "2026-12-21T14:00:00Z",
+  "total_try": 9950,
+  "shares": {
+    "gida": 0,
+    "ulastirma": 6.53,
+    "barinma": 0,
+    "yemekhane_kafe": 48.24,
+    "giyim": 40.2,
+    "spor_kultur": 5.03,
+    "iletisim": 0,
+    "alkol_tutun": 0,
+    "egitim": 0
+  },
+  "demographics": {
+    "campus": "diger",
+    "housing": "aile_yani",
+    "degree": "lisans",
+    "grade": "3"
+  }
+}
