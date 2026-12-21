@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import type { GroupId, IndexReport, WeightProfileId } from '../types';
+import { ArrowRight } from 'lucide-react';
+import type { GroupId, IndexReport } from '../types';
 import {
   formatDateTR,
   formatNumber,
@@ -13,7 +13,6 @@ import {
 interface HeroReportCardProps {
   report: IndexReport;
   onSelectGroupInExplorer: (groupId: GroupId) => void;
-  onChangeWeightProfile: (profile: WeightProfileId) => void;
   onNavigateSurvey: () => void;
   onNavigateReferences: () => void;
 }
@@ -21,7 +20,6 @@ interface HeroReportCardProps {
 export function HeroReportCard({
   report,
   onSelectGroupInExplorer,
-  onChangeWeightProfile,
   onNavigateSurvey,
   onNavigateReferences,
 }: HeroReportCardProps) {
@@ -52,73 +50,73 @@ export function HeroReportCard({
   return (
     <section
       id="top"
-      className="relative scroll-mt-[76px] pt-5 pb-2 sm:pt-10 sm:pb-6 lg:scroll-mt-[116px]"
+      className="scroll-mt-[76px] pt-6 pb-2 sm:pt-10 sm:pb-6 lg:scroll-mt-[116px]"
     >
-      {/* Subtle decorative dot scatter */}
-      <div
-        aria-hidden="true"
-        className="zen-dot-field pointer-events-none absolute -right-4 top-4 hidden h-[380px] w-[300px] opacity-50 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] lg:block"
-      />
-
-      <div className="relative grid grid-cols-1 items-start gap-8 sm:gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
-        {/* Left Column: Data-first KPI strip above CTAs + honesty badges */}
+      <div className="grid grid-cols-1 items-start gap-8 sm:gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
+        {/* Left Column: Title, provenance line, unified KPI strip & concise actions */}
         <div className="lg:col-span-7">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#B497FF] sm:text-[11px]">
-              HÜ-TÜFE · {latestPeriodFull.toLocaleUpperCase('tr-TR')} RAPORU
-            </p>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[11px] uppercase tracking-[0.06em]">
+            <span className="font-medium text-[#B497FF]">
+              HÜ-TÜFE · {latestPeriodFull.toLocaleUpperCase('tr-TR')}
+            </span>
             {dataQuality.isPreliminary && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#F5B971]/40 bg-[#F5B971]/12 px-2.5 py-0.5 font-mono-code text-[10px] font-semibold uppercase tracking-[0.05em] text-[#F5B971]">
-                Öncü Veri
-              </span>
+              <>
+                <span className="text-[#544E4B]" aria-hidden="true">
+                  /
+                </span>
+                <span className="font-medium text-[#F5B971]">Öncü Veri</span>
+              </>
             )}
           </div>
 
-          <h1 className="font-display mt-2.5 text-[30px] font-medium leading-[1.08] tracking-[-0.028em] text-[#FDF5F1] sm:mt-3 sm:text-[46px] lg:text-[52px]">
+          <h1 className="font-display mt-2.5 text-[30px] font-medium leading-[1.08] tracking-[-0.028em] text-[#FDF5F1] sm:mt-3 sm:text-[44px] lg:text-[50px]">
             Hacettepe’de öğrenci enflasyonu.
           </h1>
 
-          <p className="mt-2.5 max-w-[540px] text-[14.5px] leading-[1.58] text-[#CDC6C1] sm:mt-3.5 sm:text-[16px]">
+          <p className="mt-2.5 max-w-[540px] text-[14.5px] leading-[1.58] text-[#CDC6C1] sm:mt-3.5 sm:text-[15.5px]">
             SKSDB yurt ve yemekhane tarifeleri, EGO/dolmuş, Beytepe ŞOK Market ve Web TÜFE
             verileriyle <strong className="font-semibold text-[#FDF5F1]">2025=100</strong> bazlı
             açık fiyat endeksi.
           </p>
 
-          {/* Honesty & Data Provenance Badges */}
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          {/* Compact Editorial Provenance Line */}
+          <p className="mt-3.5 font-mono-code text-[11.5px] leading-relaxed text-[#B5AEA9]">
             {weightProfile === 'student_budget' && weightSource.isProxy ? (
-              <a
-                href="/anket"
-                onClick={handleSurveyLink}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#7C4FE8]/50 bg-[#7C4FE8]/15 px-3 py-1 font-mono-code text-[11px] font-medium text-[#D4C2FF] transition-colors hover:border-[#B497FF] hover:bg-[#7C4FE8]/25"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#B497FF]" aria-hidden="true" />
-                Ağırlık: {weightSource.shortLabel} ({weightSource.responseCount}/
-                {weightSource.minResponses})
-              </a>
+              <>
+                Ağırlık:{' '}
+                <a
+                  href="/anket"
+                  onClick={handleSurveyLink}
+                  className="text-[#D4C2FF] underline decoration-[#B497FF]/40 underline-offset-4 transition-colors hover:text-[#FDF5F1]"
+                >
+                  {weightSource.shortLabel} ({weightSource.responseCount}/
+                  {weightSource.minResponses})
+                </a>
+              </>
             ) : weightProfile === 'student_budget' ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5EEAD4]/35 bg-[#5EEAD4]/10 px-3 py-1 font-mono-code text-[11px] font-medium text-[#5EEAD4]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#5EEAD4]" aria-hidden="true" />
+              <span className="text-[#5EEAD4]">
                 Ağırlık: {weightSource.shortLabel} (n={weightSource.responseCount})
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#352F2C] bg-white/[0.04] px-3 py-1 font-mono-code text-[11px] font-medium text-[#E7E0DB]">
+              <span className="text-[#E7E0DB]">
                 Ağırlık: TÜİK 2026 Normalize (9/12 grup)
               </span>
             )}
-
-            <span className="inline-flex items-center rounded-full border border-[#352F2C] bg-white/[0.03] px-3 py-1 font-mono-code text-[11px] text-[#B5AEA9]">
-              Doğrudan gözlem kapsaması %{formatNumber(dataQuality.directObservedWeightPct, 1)}
+            <span className="mx-2 text-[#544E4B]" aria-hidden="true">
+              ·
             </span>
-          </div>
+            <span>
+              Doğrudan gözlem %{formatNumber(dataQuality.directObservedWeightPct, 1)}
+            </span>
+          </p>
 
-          {/* Primary 3-KPI Strip — placed ABOVE CTAs for immediate above-the-fold clarity */}
-          <div className="mt-5 grid grid-cols-1 gap-2.5 sm:mt-6 sm:grid-cols-3 sm:gap-3.5">
-            <div className="zen-card rounded-[14px] px-4 py-3.5">
-              <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#B5AEA9]">
+          {/* Unified 3-Column Hairline KPI Strip */}
+          <div className="zen-card mt-5 grid grid-cols-1 divide-y divide-[#2E2824] rounded-xl sm:mt-6 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="px-4 py-3.5 sm:py-4">
+              <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                 Yıllık Enflasyon
               </p>
-              <p className="font-display mt-1 whitespace-nowrap tabular-nums text-[28px] font-medium leading-none tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
+              <p className="font-display mt-1.5 whitespace-nowrap tabular-nums text-[28px] font-medium leading-none tracking-[-0.026em] text-[#FDF5F1] sm:text-[31px]">
                 {formatPct(yoy, 2)}
               </p>
               <p className="mt-1.5 text-[11.5px] leading-snug text-[#A19A96]">
@@ -126,24 +124,23 @@ export function HeroReportCard({
               </p>
             </div>
 
-            <div className="zen-card rounded-[14px] px-4 py-3.5">
-              <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#B5AEA9]">
+            <div className="px-4 py-3.5 sm:py-4">
+              <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                 2025-01 = 100 Kümülatif
               </p>
-              <p className="font-display mt-1 whitespace-nowrap tabular-nums text-[28px] font-medium leading-none tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
+              <p className="font-display mt-1.5 whitespace-nowrap tabular-nums text-[28px] font-medium leading-none tracking-[-0.026em] text-[#FDF5F1] sm:text-[31px]">
                 {formatPct(report.cumulativeChange, 1, true)}
               </p>
               <p className="mt-1.5 text-[11.5px] leading-snug text-[#A19A96]">
-                Oca 2025&apos;ten beri ({report.displayMonthCount} ay · Endeks{' '}
-                {formatNumber(report.latestIndex, 1)})
+                {report.displayMonthCount} ay · Endeks {formatNumber(report.latestIndex, 1)}
               </p>
             </div>
 
-            <div className="zen-card rounded-[14px] px-4 py-3.5">
-              <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#B5AEA9]">
+            <div className="px-4 py-3.5 sm:py-4">
+              <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                 Web TÜFE Farkı
               </p>
-              <p className="font-display mt-1 whitespace-nowrap tabular-nums text-[28px] font-medium leading-none tracking-[-0.026em] text-[#B497FF] sm:text-[32px]">
+              <p className="font-display mt-1.5 whitespace-nowrap tabular-nums text-[28px] font-medium leading-none tracking-[-0.026em] text-[#B497FF] sm:text-[31px]">
                 {spreadVsWebTufe !== null
                   ? formatPoints(spreadVsWebTufe, 2).replace(' puan', ' p')
                   : '—'}
@@ -154,52 +151,46 @@ export function HeroReportCard({
             </div>
           </div>
 
-          {/* Action CTAs below KPI strip */}
+          {/* Concise Action Row (max 2 actions; weight switch is already in header) */}
           <div className="mt-5 flex flex-col gap-2.5 sm:mt-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 no-print">
             {weightSource.isProxy ? (
-              <a
-                href="/anket"
-                onClick={handleSurveyLink}
-                className="zen-btn-primary inline-flex h-11 w-full items-center justify-center gap-2 px-6 text-[14px] sm:w-auto"
-              >
-                Hacettepe Anketine Katıl
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
+              <>
+                <a
+                  href="/anket"
+                  onClick={handleSurveyLink}
+                  className="zen-btn-primary inline-flex h-10 w-full items-center justify-center gap-2 px-5 text-[13.5px] sm:w-auto"
+                >
+                  Hacettepe Anketine Katıl
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+                <a
+                  href="#sepet-gezgini"
+                  className="zen-btn-secondary inline-flex h-10 w-full items-center justify-center gap-2 px-4 text-[13.5px] sm:w-auto"
+                >
+                  Sepet Gezginini Aç
+                </a>
+              </>
             ) : (
-              <a
-                href="#sepet-gezgini"
-                className="zen-btn-primary inline-flex h-11 w-full items-center justify-center gap-2 px-6 text-[14px] sm:w-auto"
-              >
-                Sepet Gezginini Aç
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
+              <>
+                <a
+                  href="#sepet-gezgini"
+                  className="zen-btn-primary inline-flex h-10 w-full items-center justify-center gap-2 px-5 text-[13.5px] sm:w-auto"
+                >
+                  Sepet Gezginini Aç
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+                <a
+                  href="/referanslar"
+                  onClick={handleReferencesLink}
+                  className="zen-btn-secondary inline-flex h-10 w-full items-center justify-center gap-2 px-4 text-[13.5px] sm:w-auto"
+                >
+                  Kaynakça &amp; Kalibrasyon
+                </a>
+              </>
             )}
-
-            {weightSource.isProxy && (
-              <a
-                href="#sepet-gezgini"
-                className="zen-btn-secondary inline-flex h-11 w-full items-center justify-center gap-2 px-5 text-[13.5px] sm:w-auto"
-              >
-                Sepet Gezginini Aç
-              </a>
-            )}
-
-            <button
-              type="button"
-              onClick={() =>
-                onChangeWeightProfile(
-                  weightProfile === 'tuik_2026' ? 'student_budget' : 'tuik_2026'
-                )
-              }
-              className="zen-btn-secondary inline-flex h-11 w-full items-center justify-center gap-2 px-5 text-[13.5px] sm:w-auto"
-            >
-              {weightProfile === 'student_budget'
-                ? "Ağırlık Profili: TÜİK 2026'ya Geç"
-                : 'Öğrenci Sepetine Dön'}
-            </button>
           </div>
 
-          <p className="mt-4 font-mono-code text-[11px] leading-relaxed text-[#A19A96] sm:text-[11.5px]">
+          <p className="mt-4 font-mono-code text-[11px] leading-relaxed text-[#A19A96]">
             Oca 2025 – {latestPeriodShort} ({report.displayMonthCount} ay) · {report.groups.length}{' '}
             grup · {report.totalSeriesCount} seri · {report.totalObservationCount} gözlem ·{' '}
             Güncelleme: {formatDateTR(report.lastDataUpdated)} ·{' '}
@@ -213,56 +204,50 @@ export function HeroReportCard({
           </p>
         </div>
 
-        {/* Right Column: Dynamic Campus Price Agenda from report.headlineHighlights */}
+        {/* Right Column: Unified Hairline-Divided Campus Price Agenda */}
         <div className="lg:col-span-5">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <span className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#B5AEA9]">
-              Kampüs fiyat gündemi
-            </span>
-            <span className="text-[11.5px] text-[#A19A96]">İncelemek için seçin</span>
-          </div>
+          <div className="zen-card overflow-hidden rounded-xl">
+            <div className="zen-panel-bar flex items-center justify-between gap-2 px-4 py-3">
+              <span className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#CDC6C1]">
+                Kampüs fiyat gündemi
+              </span>
+              <span className="text-[11px] text-[#A19A96]">İncelemek için seçin</span>
+            </div>
 
-          <div className="relative space-y-2.5 sm:space-y-3">
-            {report.headlineHighlights.map((highlight) => {
-              const accentColor = groupColorMap.get(highlight.groupId) ?? '#B497FF';
-              return (
-                <button
-                  key={highlight.id}
-                  type="button"
-                  onClick={() => onSelectGroupInExplorer(highlight.groupId)}
-                  className="group block w-full rounded-[14px] border border-[#352F2C] bg-white/[0.02] p-3.5 text-left transition-all hover:border-white/30 hover:bg-white/[0.045] sm:p-4"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="mb-1.5 flex items-center gap-2 font-mono-code text-[10.5px] uppercase tracking-[0.06em] text-[#B5AEA9]">
+            <div className="divide-y divide-[#2E2824]">
+              {report.headlineHighlights.map((highlight) => {
+                const accentColor = groupColorMap.get(highlight.groupId) ?? '#B497FF';
+                return (
+                  <button
+                    key={highlight.id}
+                    type="button"
+                    onClick={() => onSelectGroupInExplorer(highlight.groupId)}
+                    className="group block w-full px-4 py-3.5 text-left transition-colors hover:bg-white/[0.03]"
+                  >
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="inline-flex items-center gap-2 font-mono-code text-[10.5px] uppercase tracking-[0.06em] text-[#A19A96]">
                         <span
-                          className="h-2 w-2 shrink-0 rounded-full"
+                          className="h-1.5 w-1.5 shrink-0 rounded-full"
                           style={{ backgroundColor: accentColor }}
                           aria-hidden="true"
                         />
-                        <span>{highlight.kicker}</span>
-                      </div>
-                      <p className="text-[13.5px] font-medium leading-[1.48] tracking-[-0.01em] text-[#EFE9E4] group-hover:text-white sm:text-[14px]">
-                        {highlight.title}
-                      </p>
+                        {highlight.kicker}
+                      </span>
+                      <span
+                        className="shrink-0 font-mono-code text-[12px] font-semibold tabular-nums"
+                        style={{ color: accentColor }}
+                      >
+                        {highlight.metric}
+                      </span>
                     </div>
-                    <ArrowUpRight
-                      className="mt-0.5 h-4 w-4 shrink-0 text-[#A19A96] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FDF5F1]"
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[11.5px] sm:mt-3 sm:text-[12px]">
-                    <span className="text-[#A19A96]">{highlight.detail}</span>
-                    <span
-                      className="shrink-0 rounded-full bg-white/[0.05] px-2.5 py-0.5 font-mono-code text-[11px] font-medium tabular-nums"
-                      style={{ color: accentColor }}
-                    >
-                      {highlight.metric}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
+                    <p className="mt-1.5 text-[13.5px] font-medium leading-[1.45] text-[#EFE9E4] group-hover:text-white">
+                      {highlight.title}
+                    </p>
+                    <p className="mt-1 text-[12px] text-[#A19A96]">{highlight.detail}</p>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>

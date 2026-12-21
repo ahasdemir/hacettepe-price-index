@@ -1,41 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="HÜ-TÜFE HT Logo">
-  <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#241E1B" />
-      <stop offset="100%" stop-color="#16120F" />
-    </linearGradient>
-    <radialGradient id="purpleGlow" cx="52" cy="12" r="46" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#7C4FE8" stop-opacity="0.30" />
-      <stop offset="55%" stop-color="#7C4FE8" stop-opacity="0.06" />
-      <stop offset="100%" stop-color="#7C4FE8" stop-opacity="0" />
-    </radialGradient>
-    <linearGradient id="borderGrad" x1="64" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#9B72FF" stop-opacity="0.6" />
-      <stop offset="45%" stop-color="#453E3B" />
-      <stop offset="100%" stop-color="#352F2C" />
-    </linearGradient>
-    <linearGradient id="tPurple" x1="34.5" y1="17" x2="53.5" y2="47" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#C4ABFF" />
-      <stop offset="50%" stop-color="#B497FF" />
-      <stop offset="100%" stop-color="#8E64F2" />
-    </linearGradient>
-  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="#1D1815" stroke="#352F2C" stroke-width="1.5" />
 
-  <!-- Rounded rectangle badge -->
-  <rect x="1.5" y="1.5" width="61" height="61" rx="15" fill="url(#bgGrad)" />
-  <rect x="1.5" y="1.5" width="61" height="61" rx="15" fill="url(#purpleGlow)" />
-  <rect x="1.5" y="1.5" width="61" height="61" rx="15" fill="none" stroke="url(#borderGrad)" stroke-width="1.25" />
-
-  <!-- H (site white #FDF5F1) -->
+  <!-- H -->
   <g fill="#FDF5F1">
-    <rect x="11.5" y="17" width="5.4" height="30" rx="1.1" />
-    <rect x="25.6" y="17" width="5.4" height="30" rx="1.1" />
-    <rect x="15.5" y="29.4" width="11.5" height="5.2" />
+    <rect x="12" y="17" width="5.4" height="30" rx="1" />
+    <rect x="26" y="17" width="5.4" height="30" rx="1" />
+    <rect x="16" y="29.4" width="11.4" height="5.2" />
   </g>
 
-  <!-- T (site purple #B497FF -> #8E64F2) -->
-  <g fill="url(#tPurple)">
-    <rect x="34.5" y="17" width="19" height="5.4" rx="1.1" />
-    <rect x="41.3" y="20.5" width="5.4" height="26.5" rx="1.1" />
+  <!-- T -->
+  <g fill="#B497FF">
+    <rect x="34.5" y="17" width="18.5" height="5.4" rx="1" />
+    <rect x="41.1" y="20.5" width="5.4" height="26.5" rx="1" />
   </g>
 </svg>

@@ -154,14 +154,14 @@ export function MethodologySection({
   return (
     <section
       id="metodoloji"
-      className="scroll-mt-[76px] pt-12 sm:pt-16 lg:scroll-mt-[116px]"
+      className="scroll-mt-[76px] border-t border-[#352F2C] pt-11 sm:pt-14 lg:scroll-mt-[116px]"
     >
       <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-7 sm:flex-row sm:items-end sm:gap-4">
         <div>
-          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
-            05 · AĞIRLIK YAPISI, VERİ KALİTESİ VE METODOLOJİ
+          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+            05 · Ağırlık Yapısı, Veri Kalitesi ve Metodoloji
           </p>
-          <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[34px]">
+          <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
             9/12 COICOP-2018 Kapsamı, Proxy Ağırlıklar ve Açık Veri
           </h2>
         </div>
@@ -170,7 +170,7 @@ export function MethodologySection({
           <a
             href="/referanslar"
             onClick={handleReferencesLink}
-            className="zen-btn-secondary inline-flex h-10 shrink-0 items-center px-4 text-[12.5px]"
+            className="zen-btn-secondary inline-flex h-9 shrink-0 items-center px-3.5 text-[12.5px]"
           >
             Referanslar &amp; Kaynakça →
           </a>
@@ -181,17 +181,17 @@ export function MethodologySection({
                 report.weightProfile === 'tuik_2026' ? 'student_budget' : 'tuik_2026'
               )
             }
-            className="zen-btn-primary inline-flex h-10 shrink-0 items-center px-4 text-[12.5px]"
+            className="zen-btn-primary inline-flex h-9 shrink-0 items-center px-3.5 text-[12.5px]"
           >
             {report.weightProfile === 'student_budget'
-              ? "Ağırlık Profili: TÜİK 2026'ya Geç"
+              ? "TÜİK 2026 Profiline Geç"
               : 'Öğrenci Sepetine Dön'}
           </button>
         </div>
       </div>
 
       {/* Weights Comparison Table */}
-      <div className="zen-card overflow-hidden rounded-[18px]">
+      <div className="zen-card overflow-hidden rounded-xl">
         <div className="zen-panel-bar px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
@@ -290,7 +290,7 @@ export function MethodologySection({
                   <td
                     className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${
                       report.weightProfile === 'student_budget'
-                        ? 'bg-[#7C4FE8]/15 text-[#D4C2FF]'
+                        ? 'bg-white/[0.04] text-[#D4C2FF]'
                         : 'text-[#E7E0DB]'
                     }`}
                   >
@@ -299,7 +299,7 @@ export function MethodologySection({
                   <td
                     className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${
                       report.weightProfile === 'tuik_2026'
-                        ? 'bg-[#7C4FE8]/15 text-[#D4C2FF]'
+                        ? 'bg-white/[0.04] text-[#D4C2FF]'
                         : 'text-[#A19A96]'
                     }`}
                   >
@@ -351,7 +351,7 @@ export function MethodologySection({
 
       {/* Data Quality & Coverage Table + Open Data Export */}
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="zen-card overflow-hidden rounded-[18px] lg:col-span-7">
+        <div className="zen-card overflow-hidden rounded-xl lg:col-span-7">
           <div className="zen-panel-bar flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5">
             <div>
               <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
@@ -363,8 +363,8 @@ export function MethodologySection({
               </p>
             </div>
             {dataQuality.isPreliminary && (
-              <span className="rounded-full border border-[#F5B971]/40 bg-[#F5B971]/12 px-2.5 py-0.5 font-mono-code text-[10.5px] font-semibold text-[#F5B971]">
-                Öncü Veri Aktif
+              <span className="font-mono-code text-[11px] font-medium text-[#F5B971]">
+                Öncü Veri
               </span>
             )}
           </div>
@@ -423,7 +423,7 @@ export function MethodologySection({
                   <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
                     Tarihsel ham tarife arşivi
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono-code text-[#A19A96] sm:px-5">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code text-[#A19A96] sm:px-5">
                     2023–2024 arşivi repoda korunur (2025 YoY hesabı için)
                   </td>
                 </tr>
@@ -433,10 +433,10 @@ export function MethodologySection({
         </div>
 
         {/* Open Data Download & Survey Contribution Card */}
-        <div className="zen-card flex flex-col justify-between rounded-[18px] p-4 sm:p-6 lg:col-span-5">
+        <div className="zen-card flex flex-col justify-between rounded-xl p-4 sm:p-6 lg:col-span-5">
           <div>
-            <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
-              AÇIK VERİ VE TEKRARLANABİLİRLİK
+            <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+              Açık Veri ve Tekrarlanabilirlik
             </p>
             <h3 className="mt-1.5 text-[15px] font-semibold text-[#FDF5F1] sm:text-[16px]">
               Açık Veri İndir (JSON / CSV)
@@ -455,7 +455,7 @@ export function MethodologySection({
               <button
                 type="button"
                 onClick={handleDownloadJson}
-                className="zen-btn-primary inline-flex h-10 items-center gap-2 px-4 text-[13px]"
+                className="zen-btn-primary inline-flex h-9 items-center gap-2 px-4 text-[12.5px]"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 JSON İndir
@@ -463,19 +463,19 @@ export function MethodologySection({
               <button
                 type="button"
                 onClick={handleDownloadCsv}
-                className="zen-btn-secondary inline-flex h-10 items-center gap-2 px-4 text-[13px]"
+                className="zen-btn-secondary inline-flex h-9 items-center gap-2 px-4 text-[12.5px]"
               >
-                <Download className="h-3.5 w-3.5 text-[#B497FF]" aria-hidden="true" />
+                <Download className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
                 CSV İndir
               </button>
             </div>
           </div>
 
-          <div className="mt-5 rounded-xl border border-[#7C4FE8]/35 bg-[#7C4FE8]/[0.08] p-4 no-print">
+          <div className="mt-5 border-t border-[#2E2824] pt-4 no-print">
             <p className="text-[13px] font-semibold text-[#FDF5F1]">
               Hacettepe Öğrenci Harcama Anketi
             </p>
-            <p className="mt-1 text-[12px] leading-relaxed text-[#CDC6C1]">
+            <p className="mt-1 text-[12px] leading-relaxed text-[#B5AEA9]">
               {weightSource.isProxy
                 ? `Kırklareli 2021–22 geçici proxy ağırlıklarından gerçek Hacettepe ağırlıklarına geçmek için ${weightSource.minResponses} anonim yanıt hedefleniyor (güncel: ${weightSource.responseCount}/${weightSource.minResponses}).`
                 : `Anket aktif (${weightSource.responseCount} yanıt). Yeni anonim katkılar ağırlıkları düzenli olarak günceller.`}
@@ -483,7 +483,7 @@ export function MethodologySection({
             <a
               href="/anket"
               onClick={handleSurveyLink}
-              className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#D4C2FF] underline decoration-[#B497FF]/50 underline-offset-4 transition-colors hover:text-white"
+              className="mt-2.5 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#B497FF] underline decoration-[#B497FF]/45 underline-offset-4 transition-colors hover:text-[#D4C2FF]"
             >
               Ankete katıl (2 dk, sıfır kişisel veri)
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -494,7 +494,7 @@ export function MethodologySection({
 
       {/* Excluded Groups & Transparency Notes */}
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <div className="zen-card rounded-[18px] p-4 sm:p-6">
+        <div className="zen-card rounded-xl p-4 sm:p-6">
           <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
             Kapsam Dışı Bırakılan 3 COICOP-2018 Grubu (TÜİK %16,30)
           </h3>
@@ -522,7 +522,7 @@ export function MethodologySection({
           </ul>
         </div>
 
-        <div className="zen-card rounded-[18px] p-4 sm:p-6">
+        <div className="zen-card rounded-xl p-4 sm:p-6">
           <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
             Veri Güven Seviyeleri ve Otomatik Güncelleme
           </h3>
@@ -532,7 +532,7 @@ export function MethodologySection({
               return (
                 <span
                   key={lvl}
-                  className={`rounded-full border px-2.5 py-0.5 font-mono-code text-[10.5px] font-medium ${meta.className}`}
+                  className={`rounded border px-2 py-0.5 font-mono-code text-[10.5px] font-medium ${meta.className}`}
                 >
                   {meta.label}
                 </span>

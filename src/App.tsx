@@ -81,7 +81,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     if (this.state.hasError) {
       return (
         <div className="mx-auto max-w-[680px] px-4 py-16 sm:py-24">
-          <div className="zen-card rounded-[18px] p-6 sm:p-8" role="alert">
+          <div className="zen-card rounded-xl p-6 sm:p-8" role="alert">
             <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#F56665]">
               GÖRÜNTÜLEME HATASI
             </p>
@@ -100,14 +100,14 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
               <button
                 type="button"
                 onClick={this.handleRecoverHome}
-                className="zen-btn-primary inline-flex h-11 items-center justify-center px-6 text-[14px]"
+                className="zen-btn-primary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
               >
                 Ana Rapora Dön
               </button>
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="zen-btn-secondary inline-flex h-11 items-center justify-center px-5 text-[14px]"
+                className="zen-btn-secondary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
               >
                 Sayfayı Yenile
               </button>
@@ -127,7 +127,7 @@ function RouteFallback() {
       role="status"
       aria-live="polite"
     >
-      <div className="zen-card rounded-[18px] p-6 sm:p-8">
+      <div className="zen-card rounded-xl p-6 sm:p-8">
         <div className="h-3 w-36 animate-pulse rounded bg-white/10" />
         <div className="mt-4 h-8 w-2/3 animate-pulse rounded bg-white/10" />
         <div className="mt-3 h-4 w-1/2 animate-pulse rounded bg-white/10" />
@@ -154,7 +154,7 @@ function NotFoundCard({
 
   return (
     <div className="mx-auto max-w-[680px] px-4 py-16 sm:py-24">
-      <section className="zen-card rounded-[18px] p-6 sm:p-8">
+      <section className="zen-card rounded-xl p-6 sm:p-8">
         <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
           404 · SAYFA BULUNAMADI
         </p>
@@ -169,21 +169,21 @@ function NotFoundCard({
           <a
             href="/"
             onClick={(e) => handleLink(e, onNavigateHome)}
-            className="zen-btn-primary inline-flex h-11 items-center justify-center px-6 text-[14px]"
+            className="zen-btn-primary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
           >
             Ana Rapora Dön
           </a>
           <a
             href="/anket"
             onClick={(e) => handleLink(e, onNavigateSurvey)}
-            className="zen-btn-secondary inline-flex h-11 items-center justify-center px-5 text-[14px]"
+            className="zen-btn-secondary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
           >
             Harcama Anketi
           </a>
           <a
             href="/referanslar"
             onClick={(e) => handleLink(e, onNavigateReferences)}
-            className="zen-btn-secondary inline-flex h-11 items-center justify-center px-5 text-[14px]"
+            className="zen-btn-secondary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
           >
             Referanslar
           </a>
@@ -293,7 +293,7 @@ export default function App() {
     <div className="min-h-screen bg-[#1A1512] text-[#FDF5F1]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-[#7C4FE8] focus:px-4 focus:py-2 focus:text-[13px] focus:font-semibold focus:text-white focus:shadow-lg no-print"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[#7C4FE8] focus:px-4 focus:py-2 focus:text-[13px] focus:font-semibold focus:text-white focus:shadow-lg no-print"
       >
         Ana içeriğe atla
       </a>
@@ -329,39 +329,31 @@ export default function App() {
               onNavigateReferences={navigateToReferences}
             />
           ) : (
-            <>
-              <div className="mx-auto max-w-[1220px] space-y-12 px-3.5 pb-14 sm:space-y-16 sm:px-6 sm:pb-16">
-                <HeroReportCard
-                  report={report}
-                  onSelectGroupInExplorer={handleSelectGroupInExplorer}
-                  onChangeWeightProfile={setWeightProfile}
-                  onNavigateSurvey={navigateToSurvey}
-                  onNavigateReferences={navigateToReferences}
-                />
-                <HeadlineChartSection report={report} />
-                <GroupComparisonSection
-                  report={report}
-                  onSelectGroupInExplorer={handleSelectGroupInExplorer}
-                />
-                <BasketExplorerSection
-                  report={report}
-                  focusedGroupId={focusedGroup.groupId}
-                  focusNonce={focusedGroup.nonce}
-                />
-              </div>
-
-              {/* Full-Bleed Hacettepe Royal Purple Contrast Band */}
+            <div className="mx-auto max-w-[1220px] space-y-12 px-3.5 pb-14 sm:space-y-16 sm:px-6 sm:pb-16">
+              <HeroReportCard
+                report={report}
+                onSelectGroupInExplorer={handleSelectGroupInExplorer}
+                onNavigateSurvey={navigateToSurvey}
+                onNavigateReferences={navigateToReferences}
+              />
+              <HeadlineChartSection report={report} />
+              <GroupComparisonSection
+                report={report}
+                onSelectGroupInExplorer={handleSelectGroupInExplorer}
+              />
+              <BasketExplorerSection
+                report={report}
+                focusedGroupId={focusedGroup.groupId}
+                focusNonce={focusedGroup.nonce}
+              />
               <FoodIntegrationSection report={report} />
-
-              <div className="mx-auto max-w-[1220px] px-3.5 sm:px-6">
-                <MethodologySection
-                  report={report}
-                  onChangeWeightProfile={setWeightProfile}
-                  onNavigateSurvey={navigateToSurvey}
-                  onNavigateReferences={navigateToReferences}
-                />
-              </div>
-            </>
+              <MethodologySection
+                report={report}
+                onChangeWeightProfile={setWeightProfile}
+                onNavigateSurvey={navigateToSurvey}
+                onNavigateReferences={navigateToReferences}
+              />
+            </div>
           )}
         </ErrorBoundary>
       </main>

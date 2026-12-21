@@ -304,10 +304,10 @@ export function BasketExplorerSection({
       className="scroll-mt-[112px] border-t border-[#352F2C] pt-11 sm:pt-14 lg:scroll-mt-[84px]"
     >
       <div className="mb-5 sm:mb-7">
-        <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
-          03 · ENFLASYON · SEPETİN KIRILIMI
+        <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+          03 · Sepet Kırılımı
         </p>
-        <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[34px]">
+        <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
           Sepet Gezgini
         </h2>
         <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-[#CDC6C1] sm:text-[14.5px]">
@@ -322,7 +322,7 @@ export function BasketExplorerSection({
         <div
           role="group"
           aria-label="Sepet filtresi"
-          className="zen-seg no-scrollbar inline-flex max-w-full gap-0.5 self-start overflow-x-auto text-[11.5px] sm:text-[12.5px]"
+          className="zen-seg no-scrollbar inline-flex max-w-full gap-0.5 self-start overflow-x-auto text-[11.5px] sm:text-[12px]"
         >
           {filterTabs.map(([id, label]) => (
             <button
@@ -330,9 +330,9 @@ export function BasketExplorerSection({
               type="button"
               aria-pressed={filterMode === id}
               onClick={() => setFilterMode(id)}
-              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-4 ${
+              className={`shrink-0 whitespace-nowrap rounded-[5px] px-3 py-1.5 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 ${
                 filterMode === id
-                  ? 'bg-white text-[#1D1612]'
+                  ? 'bg-[#FDF5F1] text-[#1A1512]'
                   : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
               }`}
             >
@@ -344,7 +344,7 @@ export function BasketExplorerSection({
         <div className="flex flex-1 items-center justify-end gap-2 sm:flex-initial">
           <div className="relative w-full sm:w-72">
             <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A19A96]"
+              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A19A96]"
               aria-hidden="true"
             />
             <input
@@ -355,14 +355,14 @@ export function BasketExplorerSection({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Yurt, EGO, ŞOK, Yemekhane ara..."
               aria-label="Sepet içinde kalem ara"
-              className="w-full rounded-full border border-[#352F2C] bg-white/[0.03] py-2 pl-9 pr-9 text-[13px] text-[#FDF5F1] placeholder:text-[#A19A96] focus:border-[#B497FF] focus:outline-none"
+              className="w-full rounded-lg border border-[#352F2C] bg-[#16120F] py-2 pl-9 pr-9 text-[13px] text-[#FDF5F1] placeholder:text-[#8C8580] focus:border-[#B497FF] focus:outline-none"
             />
             {isSearching && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Aramayı temizle"
-                className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[#CDC6C1] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+                className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-[#CDC6C1] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -383,7 +383,7 @@ export function BasketExplorerSection({
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1 rounded-full border border-[#352F2C] bg-white/[0.03] px-2.5 py-1 font-mono-code text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+              className="inline-flex items-center gap-1 rounded-md border border-[#352F2C] bg-transparent px-2.5 py-1 font-mono-code text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               Sıfırla
@@ -393,16 +393,16 @@ export function BasketExplorerSection({
             <button
               type="button"
               onClick={toggleAllGroups}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#352F2C] bg-white/[0.03] px-2.5 py-1 font-mono-code text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#352F2C] bg-transparent px-2.5 py-1 font-mono-code text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
             >
               {allVisibleExpanded ? (
                 <>
-                  <ChevronsDownUp className="h-3.5 w-3.5 text-[#B497FF]" aria-hidden="true" />
+                  <ChevronsDownUp className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
                   Tümünü Kapat
                 </>
               ) : (
                 <>
-                  <ChevronsUpDown className="h-3.5 w-3.5 text-[#B497FF]" aria-hidden="true" />
+                  <ChevronsUpDown className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
                   Tümünü Aç
                 </>
               )}
@@ -415,7 +415,7 @@ export function BasketExplorerSection({
       <button
         type="button"
         onClick={openMobileSheet}
-        className="no-print mb-3.5 flex min-h-[48px] w-full items-center justify-between gap-3 rounded-[16px] border border-[#7C4FE8]/45 bg-[#1D1815] px-3.5 py-2.5 text-left transition-colors active:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] lg:hidden"
+        className="no-print mb-3.5 flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border border-[#352F2C] bg-[#1D1815] px-3.5 py-2.5 text-left transition-colors active:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] lg:hidden"
       >
         <div className="flex min-w-0 items-center gap-2.5">
           <span
@@ -431,7 +431,7 @@ export function BasketExplorerSection({
             </span>
           </div>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#7C4FE8] px-3 py-1.5 text-[11.5px] font-semibold text-white">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#7C4FE8] px-3 py-1.5 text-[11.5px] font-semibold text-white">
           <LineChartIcon className="h-3.5 w-3.5" aria-hidden="true" />
           İncele
         </span>
@@ -440,7 +440,7 @@ export function BasketExplorerSection({
       {/* 2-Column Split Workspace */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* Left: Responsive Hierarchical Table */}
-        <div className="zen-card overflow-hidden rounded-[18px] lg:col-span-7">
+        <div className="zen-card overflow-hidden rounded-xl lg:col-span-7">
           {/* Mobile Header (< sm) */}
           <div className="zen-panel-bar flex items-center justify-between px-3.5 py-2.5 font-mono-code text-[10px] font-medium uppercase tracking-[0.06em] text-[#A19A96] sm:hidden">
             <span>Grup / Kalem</span>
@@ -455,7 +455,7 @@ export function BasketExplorerSection({
               <div className="col-span-2 text-right">Yıllık</div>
               <div className="col-span-2 text-right">2025=100</div>
             </div>
-            <div className="w-[78px] shrink-0 text-right">Detay</div>
+            <div className="w-[74px] shrink-0 text-right">Detay</div>
           </div>
 
           <div className="divide-y divide-[#2E2824]">
@@ -467,7 +467,7 @@ export function BasketExplorerSection({
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="mt-3.5 inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#7C4FE8] px-4 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#8E64F2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+                  className="zen-btn-primary mt-3.5 inline-flex min-h-[38px] items-center gap-1.5 px-4 py-2 text-[12.5px]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   Filtreleri Sıfırla
@@ -490,7 +490,9 @@ export function BasketExplorerSection({
                   {/* Unified Group Row: Strictly 2 Clean Controls (Accordion Toggle + İncele Button) */}
                   <div
                     className={`flex items-center gap-2 px-3 py-1.5 text-[13px] transition-colors sm:px-4 ${
-                      isSelectedGroup ? 'bg-[#7C4FE8]/15' : 'bg-[#231E1A] hover:bg-[#29231F]'
+                      isSelectedGroup
+                        ? 'border-l-2 border-[#B497FF] bg-white/[0.06]'
+                        : 'bg-[#231E1A] hover:bg-[#29231F]'
                     }`}
                   >
                     {/* Control 1: Accordion Expand/Collapse */}
@@ -498,7 +500,7 @@ export function BasketExplorerSection({
                       type="button"
                       onClick={() => toggleGroupExpand(group.id)}
                       aria-expanded={isOpen}
-                      className="flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-2 rounded-lg py-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:grid sm:grid-cols-12 sm:items-center sm:gap-2"
+                      className="flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-2 rounded-md py-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:grid sm:grid-cols-12 sm:items-center sm:gap-2"
                     >
                       <div className="flex min-w-0 items-center gap-2 sm:col-span-6">
                         <span className="shrink-0 text-[#A19A96]" aria-hidden="true">
@@ -565,10 +567,10 @@ export function BasketExplorerSection({
                       onClick={() => handleSelectEntry(`group:${group.id}`)}
                       aria-label={`${group.name} grubunu incele`}
                       aria-pressed={isSelectedGroup}
-                      className={`inline-flex min-h-[44px] w-[72px] shrink-0 items-center justify-center gap-1 rounded-full border px-2.5 text-[11.5px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:min-h-[36px] sm:w-[78px] ${
+                      className={`inline-flex min-h-[40px] w-[68px] shrink-0 items-center justify-center rounded-md border px-2 text-[11.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:min-h-[32px] sm:w-[74px] ${
                         isSelectedGroup
                           ? 'border-[#B497FF] bg-[#7C4FE8] text-white'
-                          : 'border-[#3D3632] bg-white/[0.04] text-[#E7E0DB] hover:border-[#B497FF]/60 hover:bg-[#7C4FE8]/20 hover:text-white'
+                          : 'border-[#3D3632] bg-transparent text-[#CDC6C1] hover:border-white/30 hover:bg-white/[0.04] hover:text-white'
                       }`}
                     >
                       İncele
@@ -604,8 +606,8 @@ export function BasketExplorerSection({
                             aria-pressed={isSelectedItem}
                             className={`block w-full text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#B497FF] ${
                               isSelectedItem
-                                ? 'bg-[#7C4FE8]/15 ring-1 ring-inset ring-[#B497FF]/40'
-                                : 'hover:bg-white/[0.03] active:bg-white/[0.04]'
+                                ? 'border-l-2 border-[#B497FF] bg-white/[0.05]'
+                                : 'hover:bg-white/[0.025] active:bg-white/[0.04]'
                             }`}
                           >
                             {/* Mobile Row Layout (< sm) */}
@@ -617,7 +619,7 @@ export function BasketExplorerSection({
                                 <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#A19A96]">
                                   <span className="truncate">{item.sourceLabel}</span>
                                   {!item.inIndex && (
-                                    <span className="shrink-0 rounded-full border border-[#352F2C] bg-white/[0.04] px-1.5 py-0.5 font-mono-code text-[9.5px] text-[#CDC6C1]">
+                                    <span className="shrink-0 rounded border border-[#352F2C] bg-white/[0.03] px-1.5 py-0.5 font-mono-code text-[9.5px] text-[#CDC6C1]">
                                       Ek İzleme
                                     </span>
                                   )}
@@ -648,9 +650,9 @@ export function BasketExplorerSection({
                                   )}
                                 </div>
                                 {yoyVal !== null && (
-                                  <div className="ml-auto mt-1 h-1 w-16 overflow-hidden rounded-full bg-[#2E2824]">
+                                  <div className="ml-auto mt-1 h-1 w-16 overflow-hidden rounded-sm bg-[#2E2824]">
                                     <div
-                                      className="h-full rounded-full"
+                                      className="h-full rounded-sm"
                                       style={{
                                         width: `${barWidth}%`,
                                         backgroundColor: barColor,
@@ -669,7 +671,7 @@ export function BasketExplorerSection({
                                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#A19A96]">
                                     <span>{item.sourceLabel}</span>
                                     {!item.inIndex && (
-                                      <span className="rounded-full border border-[#352F2C] bg-white/[0.04] px-1.5 py-0.5 font-mono-code text-[9.5px] text-[#CDC6C1]">
+                                      <span className="rounded border border-[#352F2C] bg-white/[0.03] px-1.5 py-0.5 font-mono-code text-[9.5px] text-[#CDC6C1]">
                                         Ek İzleme
                                       </span>
                                     )}
@@ -690,9 +692,9 @@ export function BasketExplorerSection({
                                       >
                                         {formatPct(yoyVal, 1)}
                                       </span>
-                                      <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#2E2824]">
+                                      <div className="mt-1 h-1 w-full overflow-hidden rounded-sm bg-[#2E2824]">
                                         <div
-                                          className="h-full rounded-full"
+                                          className="h-full rounded-sm"
                                           style={{
                                             width: `${barWidth}%`,
                                             backgroundColor: barColor,
@@ -710,7 +712,7 @@ export function BasketExplorerSection({
                                 </div>
                               </div>
 
-                              <div className="flex w-[78px] shrink-0 justify-end">
+                              <div className="flex w-[74px] shrink-0 justify-end">
                                 <span
                                   className={`font-mono-code text-[11px] ${
                                     isSelectedItem ? 'font-semibold text-[#B497FF]' : 'text-[#8C8580]'
@@ -732,7 +734,7 @@ export function BasketExplorerSection({
         </div>
 
         {/* Right: Sticky Inspector Card (Desktop lg+) with viewport max-height scroll */}
-        <aside className="zen-card chart-scroll hidden rounded-[18px] p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-5 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+        <aside className="zen-card chart-scroll hidden rounded-xl p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-5 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
           {selection.kind === 'group' ? (
             <GroupInspector
               group={selection.group}
@@ -764,12 +766,12 @@ export function BasketExplorerSection({
           >
             <div
               ref={sheetDialogRef}
-              className="flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-t-[22px] border-t border-[#3D3632] bg-[#1D1815] shadow-2xl"
+              className="flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-t-2xl border-t border-[#3D3632] bg-[#1D1815] shadow-2xl"
             >
               {/* Sheet Drag Handle & Header */}
               <div className="flex shrink-0 items-center justify-between border-b border-[#2E2824] px-4 py-3">
                 <div className="flex items-center gap-2">
-                  <span className="h-1.5 w-8 rounded-full bg-[#463F3B]" aria-hidden="true" />
+                  <span className="h-1 w-8 rounded-full bg-[#463F3B]" aria-hidden="true" />
                   <span className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                     Kalem Detayı &amp; Grafik
                   </span>
@@ -779,7 +781,7 @@ export function BasketExplorerSection({
                   type="button"
                   onClick={closeMobileSheet}
                   aria-label="Detay panelini kapat"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#352F2C] bg-white/[0.04] text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#352F2C] bg-white/[0.03] text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -843,9 +845,9 @@ function GroupInspector({
       </h3>
       <p className="mt-1.5 text-[13px] leading-relaxed text-[#CDC6C1]">{group.description}</p>
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+      <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#352F2C] bg-[#352F2C]">
+        <div className="bg-[#1A1512] p-3">
+          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
             Yıllık ({formatPeriodShort(report.latestPeriod)})
           </span>
           <span
@@ -856,8 +858,8 @@ function GroupInspector({
             {formatPct(group.latestYoY, 2)}
           </span>
         </div>
-        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+        <div className="bg-[#1A1512] p-3">
+          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
             Puan Katkısı
           </span>
           <span
@@ -868,16 +870,16 @@ function GroupInspector({
             {formatPoints(contrib, 2)}
           </span>
         </div>
-        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+        <div className="bg-[#1A1512] p-3">
+          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
             Sepet Ağırlığı
           </span>
           <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
             %{formatNumber(weight, 2)}
           </span>
         </div>
-        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+        <div className="bg-[#1A1512] p-3">
+          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
             2025=100 Kümülatif
           </span>
           <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
@@ -888,7 +890,7 @@ function GroupInspector({
 
       <div className="mt-5">
         <p className="mb-2 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
-          GRUP ENDEKS SEYRİ (OCA 2025 = 100)
+          Grup Endeks Seyri (Oca 2025 = 100)
         </p>
         <InteractiveChartFrame
           title={`${group.name} · Grup Endeks Seyri (Oca 2025 = 100)`}
@@ -942,7 +944,7 @@ function GroupInspector({
                   stroke={accentColor}
                   strokeWidth={2}
                   fill={accentColor}
-                  fillOpacity={0.16}
+                  fillOpacity={0.12}
                 />
                 {isExpanded && chartData.length > 6 && (
                   <Brush
@@ -1015,7 +1017,7 @@ function ItemInspector({
           {group.code} · {group.shortName}
         </span>
         <span
-          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono-code text-[10px] font-medium ${badge.className}`}
+          className={`inline-flex items-center rounded border px-2 py-0.5 font-mono-code text-[10px] font-medium ${badge.className}`}
         >
           {badge.label}
         </span>
@@ -1026,17 +1028,17 @@ function ItemInspector({
       </h3>
       <p className="mt-1 font-mono-code text-[11.5px] text-[#A19A96]">{item.sourceLabel}</p>
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+      <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#352F2C] bg-[#352F2C]">
+        <div className="bg-[#1A1512] p-3">
+          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
             Güncel ({item.unit})
           </span>
           <span className="font-display mt-1 block tabular-nums text-xl font-medium text-[#B497FF]">
             {isIndexUnit ? formatNumber(item.latestPrice, 1) : formatTRY(item.latestPrice)}
           </span>
         </div>
-        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+        <div className="bg-[#1A1512] p-3">
+          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
             Yıllık Değişim
           </span>
           <span
@@ -1047,16 +1049,16 @@ function ItemInspector({
             {formatPct(item.yoyChange, 1)}
           </span>
         </div>
-        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+        <div className="bg-[#1A1512] p-3">
+          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
             {item.cumulativeChange !== null ? '2025=100 Kümülatif' : 'Toplam Değişim'}
           </span>
           <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
             {formatPct(cumVal, 1, true)}
           </span>
         </div>
-        <div className="rounded-[14px] border border-[#352F2C] bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10.5px] uppercase text-[#A19A96]">
+        <div className="bg-[#1A1512] p-3">
+          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
             Grup İçi Pay
           </span>
           <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
@@ -1068,7 +1070,7 @@ function ItemInspector({
       {chartData.length >= 2 && (
         <div className="mt-5">
           <p className="mb-2 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
-            2025–2026 FİYAT / ENDEKS SEYRİ ({item.unit})
+            2025–2026 Fiyat / Endeks Seyri ({item.unit})
           </p>
           <InteractiveChartFrame
             title={item.name}
@@ -1124,7 +1126,7 @@ function ItemInspector({
                     stroke={accentColor}
                     strokeWidth={2}
                     fill={accentColor}
-                    fillOpacity={0.16}
+                    fillOpacity={0.12}
                   />
                   {isExpanded && chartData.length > 6 && (
                     <Brush
@@ -1146,7 +1148,7 @@ function ItemInspector({
       <div className="mt-5 border-t border-[#2E2824] pt-4">
         <div className="mb-2.5 flex items-center justify-between gap-2">
           <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
-            GÖZLEM TARİHÇESİ · 2025+ ({displayObs.length} KAYIT)
+            Gözlem Tarihçesi · 2025+ ({displayObs.length} kayıt)
           </p>
           {archiveObs.length > 0 && (
             <span className="font-mono-code text-[10px] text-[#A19A96]">
@@ -1156,12 +1158,9 @@ function ItemInspector({
         </div>
 
         {displayObs.length > 0 ? (
-          <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
+          <div className="max-h-52 divide-y divide-[#292320] overflow-y-auto rounded-lg border border-[#2E2824] bg-[#1A1512]">
             {displayObs.map((obs, idx) => (
-              <div
-                key={`${obs.date}-${idx}`}
-                className="rounded-xl border border-[#2E2824] bg-[#1A1512] px-3 py-2.5 text-[12px]"
-              >
+              <div key={`${obs.date}-${idx}`} className="px-3 py-2.5 text-[12px]">
                 <div className="flex items-center justify-between gap-2 font-mono-code tabular-nums">
                   <span className="text-[#A19A96]">
                     {obs.period ? `${obs.period} · ` : ''}
@@ -1178,7 +1177,7 @@ function ItemInspector({
             ))}
           </div>
         ) : (
-          <p className="rounded-xl border border-[#2E2824] bg-[#1A1512] px-3 py-2.5 text-[12px] text-[#A19A96]">
+          <p className="rounded-lg border border-[#2E2824] bg-[#1A1512] px-3 py-2.5 text-[12px] text-[#A19A96]">
             2025 sonrasında yeni tarife değişikliği gözlenmedi; güncel değer son arşiv gözleminden
             taşınır.
           </p>
@@ -1190,10 +1189,10 @@ function ItemInspector({
               type="button"
               onClick={() => setShowArchive((prev) => !prev)}
               aria-expanded={showArchive}
-              className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#352F2C] bg-white/[0.02] px-3 py-2 font-mono-code text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/25 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+              className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#352F2C] bg-transparent px-3 py-2 font-mono-code text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/25 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
             >
               <span className="inline-flex items-center gap-1.5">
-                <Archive className="h-3.5 w-3.5 text-[#B497FF]" aria-hidden="true" />
+                <Archive className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
                 2023–2024 arşivi ({archiveObs.length} kayıt)
               </span>
               {showArchive ? (
@@ -1204,12 +1203,9 @@ function ItemInspector({
             </button>
 
             {showArchive && (
-              <div className="mt-2 max-h-48 space-y-2 overflow-y-auto pr-1">
+              <div className="mt-2 max-h-48 divide-y divide-[#292320] overflow-y-auto rounded-lg border border-[#2E2824] bg-[#16120F]">
                 {archiveObs.map((obs, idx) => (
-                  <div
-                    key={`archive-${obs.date}-${idx}`}
-                    className="rounded-xl border border-[#2E2824] bg-[#16120F] px-3 py-2 text-[11.5px]"
-                  >
+                  <div key={`archive-${obs.date}-${idx}`} className="px-3 py-2 text-[11.5px]">
                     <div className="flex items-center justify-between gap-2 font-mono-code tabular-nums">
                       <span className="text-[#A19A96]">
                         {obs.period ? `${obs.period} · ` : ''}

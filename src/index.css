@@ -5,11 +5,11 @@
     --bg-canvas: #1A1512;
     --bg-surface: #1E1916;
     --bg-elevated: #27221E;
-    --bg-glass: rgba(26, 21, 18, 0.88);
+    --bg-glass: rgba(26, 21, 18, 0.92);
     --chart-bg: #1D1815;
     --border-subtle: #352F2C;
     --border-default: rgba(255, 255, 255, 0.22);
-    --border-hover: rgba(255, 255, 255, 0.45);
+    --border-hover: rgba(255, 255, 255, 0.42);
     --accent-primary: #7C4FE8;
     --accent-primary-hover: #6B42D6;
     --accent-primary-active: #5A34BD;
@@ -41,7 +41,7 @@
   :focus-visible {
     outline: 2px solid #B497FF;
     outline-offset: 2px;
-    border-radius: 6px;
+    border-radius: 4px;
   }
 }
 
@@ -65,24 +65,23 @@
 }
 
 .zen-panel-bar {
-  background-color: rgba(255, 255, 255, 0.03);
+  background-color: rgba(255, 255, 255, 0.025);
   border-bottom: 1px solid #352F2C;
 }
 
-/* Primary (purple variant) & secondary pill buttons */
+/* Primary & secondary architectural buttons */
 .zen-btn-primary {
   background-color: #7C4FE8;
   color: #FFFFFF;
-  border-radius: 999px;
+  border-radius: 8px;
   font-weight: 500;
-  transition: background-color 150ms ease, transform 120ms ease;
+  transition: background-color 140ms ease;
 }
 .zen-btn-primary:hover {
   background-color: #6B42D6;
 }
 .zen-btn-primary:active {
   background-color: #5A34BD;
-  transform: scale(0.985);
 }
 .zen-btn-primary:focus-visible {
   outline: 2px solid #B497FF;
@@ -92,38 +91,32 @@
 .zen-btn-secondary {
   background-color: transparent;
   color: #FDF5F1;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
   font-weight: 500;
-  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
 .zen-btn-secondary:hover {
-  background-color: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.45);
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.38);
 }
 .zen-btn-secondary:active {
-  background-color: rgba(255, 255, 255, 0.1);
-  transform: scale(0.985);
+  background-color: rgba(255, 255, 255, 0.09);
 }
 .zen-btn-secondary:focus-visible {
   outline: 2px solid #B497FF;
   outline-offset: 2px;
 }
 
-/* Pill segmented control */
+/* Compact segmented control */
 .zen-seg {
   border: 1px solid #352F2C;
-  background-color: rgba(255, 255, 255, 0.04);
-  border-radius: 999px;
-  padding: 4px;
+  background-color: #16120F;
+  border-radius: 8px;
+  padding: 3px;
 }
 
-.zen-dot-field {
-  background-image: radial-gradient(rgba(180, 151, 255, 0.25) 1px, transparent 1px);
-  background-size: 22px 22px;
-}
-
-/* Hide scrollbars cleanly for horizontal pill rails */
+/* Hide scrollbars cleanly for horizontal rails */
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -146,7 +139,7 @@
 }
 .chart-scroll::-webkit-scrollbar-thumb {
   background-color: #463F3B;
-  border-radius: 9999px;
+  border-radius: 4px;
 }
 
 /* Prevent Recharts focus box outline flashing on touch tap */
@@ -196,8 +189,7 @@
     print-color-adjust: exact;
   }
 
-  .no-print,
-  .zen-dot-field {
+  .no-print {
     display: none !important;
   }
 
@@ -253,28 +245,12 @@
     border-bottom: 1px solid #d4d4d8 !important;
   }
 
-  /* Purple contrast bands rendered with light tint + crisp dark ink */
-  section#gida-webtufe,
-  section[class*="bg-[#7C4FE8]"],
-  [class*="bg-[#7C4FE8]"] {
-    background-color: #f5f3ff !important;
-    border-top: 1px solid #c4b5fd !important;
-    border-bottom: 1px solid #c4b5fd !important;
-    color: #111111 !important;
-  }
-
-  section#gida-webtufe .zen-card,
-  section#gida-webtufe div[class*="bg-"] {
-    background-color: #ffffff !important;
-    border-color: #d4d4d8 !important;
-  }
-
   a {
     color: #3b1f8e !important;
     text-decoration: underline !important;
   }
 
-  /* Buttons and pills on paper */
+  /* Buttons and segmented controls on paper */
   .zen-btn-primary,
   .zen-btn-secondary,
   .zen-seg {

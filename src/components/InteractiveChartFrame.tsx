@@ -338,14 +338,14 @@ function InteractiveCanvas({
           role="group"
           aria-label="Grafik yakınlaştırma kontrolleri"
         >
-          <div className="inline-flex items-center rounded-full border border-[#352F2C] bg-[#1A1512] p-0.5">
+          <div className="inline-flex items-center rounded-md border border-[#352F2C] bg-[#16120F] p-0.5">
             <button
               type="button"
               onClick={handleZoomOut}
               disabled={zoom <= MIN_ZOOM + 0.01}
               aria-label="Grafiği uzaklaştır"
               title="Uzaklaştır"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#CDC6C1] transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex h-7 w-7 items-center justify-center rounded text-[#CDC6C1] transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -355,9 +355,9 @@ function InteractiveCanvas({
               onClick={() => setZoom((z) => (z > 1.05 ? 1 : 2))}
               aria-label={zoom > 1.05 ? 'Yakınlaştırmayı sıfırla' : '2x yakınlaştır'}
               title={zoom > 1.05 ? 'Sıfırla (1x)' : '2x Yakınlaştır'}
-              className={`min-w-[38px] rounded-full px-1.5 py-0.5 text-center font-mono-code text-[11px] font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] ${
+              className={`min-w-[36px] rounded px-1.5 py-0.5 text-center font-mono-code text-[11px] font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] ${
                 zoom > 1.05
-                  ? 'bg-[#7C4FE8]/25 text-[#B497FF]'
+                  ? 'bg-white/[0.1] text-[#FDF5F1]'
                   : 'text-[#A19A96] hover:text-[#FDF5F1]'
               }`}
             >
@@ -370,7 +370,7 @@ function InteractiveCanvas({
               disabled={zoom >= MAX_ZOOM - 0.01}
               aria-label="Grafiği yakınlaştır"
               title="Yakınlaştır"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#CDC6C1] transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex h-7 w-7 items-center justify-center rounded text-[#CDC6C1] transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] disabled:cursor-not-allowed disabled:opacity-35"
             >
               <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -382,7 +382,7 @@ function InteractiveCanvas({
               onClick={handleResetZoom}
               aria-label="Görünümü sıfırla"
               title="Sıfırla"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#352F2C] bg-[#1A1512] text-[#A19A96] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#352F2C] bg-[#16120F] text-[#A19A96] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -395,11 +395,11 @@ function InteractiveCanvas({
               onClick={onRequestExpand}
               aria-label="Grafiği tam ekranda detaylı incele"
               title="Detaylı Görünüm"
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full border border-[#352F2C] bg-[#1A1512] text-[11.5px] font-medium text-[#CDC6C1] transition-colors hover:border-[#7C4FE8]/60 hover:bg-white/[0.04] hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] ${
+              className={`inline-flex h-8 items-center gap-1.5 rounded-md border border-[#352F2C] bg-[#16120F] text-[11.5px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:bg-white/[0.04] hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] ${
                 compact ? 'w-8 justify-center' : 'px-2.5'
               }`}
             >
-              <Maximize2 className="h-3.5 w-3.5 text-[#B497FF]" aria-hidden="true" />
+              <Maximize2 className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
               {!compact && <span className="hidden sm:inline">Detay</span>}
             </button>
           )}
@@ -465,14 +465,14 @@ function InteractiveCanvas({
             onClick={() => panBy(-1)}
             disabled={!scrollState.canLeft}
             aria-label="Grafiği sola kaydır"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#352F2C] bg-[#1A1512] text-[#CDC6C1] transition-colors hover:bg-white/[0.06] disabled:opacity-30"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#352F2C] bg-[#16120F] text-[#CDC6C1] transition-colors hover:bg-white/[0.06] disabled:opacity-30"
           >
             <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
 
-          <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-[#2B2521]">
+          <div className="relative h-1.5 flex-1 overflow-hidden rounded-sm bg-[#2B2521]">
             <div
-              className="absolute top-0 h-full rounded-full bg-[#7C4FE8] transition-[left] duration-75"
+              className="absolute top-0 h-full rounded-sm bg-[#7C4FE8] transition-[left] duration-75"
               style={{
                 width: `${scrollState.thumbPct}%`,
                 left: `${scrollState.ratio * (100 - scrollState.thumbPct)}%`,
@@ -485,7 +485,7 @@ function InteractiveCanvas({
             onClick={() => panBy(1)}
             disabled={!scrollState.canRight}
             aria-label="Grafiği sağa kaydır"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#352F2C] bg-[#1A1512] text-[#CDC6C1] transition-colors hover:bg-white/[0.06] disabled:opacity-30"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#352F2C] bg-[#16120F] text-[#CDC6C1] transition-colors hover:bg-white/[0.06] disabled:opacity-30"
           >
             <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -613,14 +613,11 @@ export function InteractiveChartFrame({
           >
             <div
               ref={modalRef}
-              className="flex h-[88dvh] max-h-[760px] w-full max-w-5xl flex-col rounded-[20px] border border-[#352F2C] bg-[#1A1512] p-4 shadow-2xl sm:p-6"
+              className="flex h-[88dvh] max-h-[760px] w-full max-w-5xl flex-col rounded-xl border border-[#352F2C] bg-[#1A1512] p-4 shadow-2xl sm:p-6"
             >
               <div className="mb-3 flex items-start justify-between gap-3 border-b border-[#2E2824] pb-3">
                 <div className="min-w-0">
-                  <p className="font-mono-code text-[10px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
-                    DETAYLI GRAFİK İNCELEME · YAKINLAŞTIR &amp; YANA KAYDIR
-                  </p>
-                  <h3 className="mt-0.5 text-[15px] font-semibold leading-snug text-[#FDF5F1] sm:text-[17px]">
+                  <h3 className="text-[15px] font-semibold leading-snug text-[#FDF5F1] sm:text-[17px]">
                     {title}
                   </h3>
                   {subtitle && (
@@ -632,7 +629,7 @@ export function InteractiveChartFrame({
                   type="button"
                   onClick={closeModal}
                   aria-label="Detaylı görünümü kapat"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#352F2C] bg-white/[0.04] text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#352F2C] bg-white/[0.03] text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -651,8 +648,8 @@ export function InteractiveChartFrame({
               </InteractiveCanvas>
 
               <p className="mt-2.5 text-center font-mono-code text-[10.5px] text-[#A19A96]">
-                İpucu: İki parmakla yakınlaştırabilir, + / − düğmeleriyle büyütebilir ve alt aralık
-                çubuğundan dönem seçebilirsiniz.
+                İki parmakla veya + / − düğmeleriyle yakınlaştırabilir, alt aralık çubuğundan dönem
+                seçebilirsiniz.
               </p>
             </div>
           </div>,

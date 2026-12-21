@@ -173,10 +173,10 @@ export function GroupComparisonSection({
     >
       <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-7 sm:flex-row sm:items-end sm:gap-4">
         <div>
-          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
-            02 · HARCAMA GRUPLARI ANALİZİ
+          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+            02 · Harcama Grupları Analizi
           </p>
-          <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[34px]">
+          <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
             Harcama Gruplarına Göre Tarihsel Gelişim ve Enflasyona Katkı
           </h2>
         </div>
@@ -184,15 +184,15 @@ export function GroupComparisonSection({
         <div
           role="group"
           aria-label="Harcama grubu metriği"
-          className="no-print zen-seg inline-flex gap-0.5 self-start text-[11.5px] sm:self-auto sm:text-[12.5px]"
+          className="no-print zen-seg inline-flex gap-0.5 self-start text-[11.5px] sm:self-auto sm:text-[12px]"
         >
           <button
             type="button"
             aria-pressed={metric === 'index'}
             onClick={() => setMetric('index')}
-            className={`whitespace-nowrap rounded-full px-3 py-1.5 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-4 ${
+            className={`whitespace-nowrap rounded-[5px] px-3 py-1.5 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 ${
               metric === 'index'
-                ? 'bg-white text-[#1D1612]'
+                ? 'bg-[#FDF5F1] text-[#1A1512]'
                 : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
             }`}
           >
@@ -202,9 +202,9 @@ export function GroupComparisonSection({
             type="button"
             aria-pressed={metric === 'yoy'}
             onClick={() => setMetric('yoy')}
-            className={`whitespace-nowrap rounded-full px-3 py-1.5 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-4 ${
+            className={`whitespace-nowrap rounded-[5px] px-3 py-1.5 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 ${
               metric === 'yoy'
-                ? 'bg-white text-[#1D1612]'
+                ? 'bg-[#FDF5F1] text-[#1A1512]'
                 : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
             }`}
           >
@@ -214,7 +214,7 @@ export function GroupComparisonSection({
       </div>
 
       {/* Main Multi-Group Historical Chart */}
-      <div className="zen-card rounded-[18px] p-4 sm:p-6">
+      <div className="zen-card rounded-xl p-4 sm:p-6">
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#2E2824] pb-3 sm:mb-4 sm:pb-3.5">
           <div>
             <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
@@ -225,15 +225,15 @@ export function GroupComparisonSection({
               ekleyebilirsiniz.
             </p>
           </div>
-          <div className="no-print flex items-center gap-2">
+          <div className="no-print flex items-center gap-1.5">
             <button
               type="button"
               aria-pressed={isCoreFourActive}
               onClick={() => setSelectedGroups(CORE_FOUR_GROUPS)}
-              className={`rounded-full border px-2.5 py-1 font-mono-code text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:text-[11.5px] ${
+              className={`rounded-md border px-2.5 py-1 font-mono-code text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:text-[11.5px] ${
                 isCoreFourActive
-                  ? 'border-[#B497FF]/60 bg-[#7C4FE8]/20 text-[#FDF5F1]'
-                  : 'border-[#352F2C] bg-white/[0.02] text-[#CDC6C1] hover:border-white/30 hover:text-[#FDF5F1]'
+                  ? 'border-white/30 bg-white/[0.08] text-[#FDF5F1]'
+                  : 'border-[#352F2C] bg-transparent text-[#B6AFAB] hover:border-white/25 hover:text-[#FDF5F1]'
               }`}
             >
               Ana 4 Grup
@@ -242,10 +242,10 @@ export function GroupComparisonSection({
               type="button"
               aria-pressed={isAllActive}
               onClick={() => setSelectedGroups(allGroupIds)}
-              className={`rounded-full border px-2.5 py-1 font-mono-code text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:text-[11.5px] ${
+              className={`rounded-md border px-2.5 py-1 font-mono-code text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:text-[11.5px] ${
                 isAllActive
-                  ? 'border-[#B497FF]/60 bg-[#7C4FE8]/20 text-[#FDF5F1]'
-                  : 'border-[#352F2C] bg-white/[0.02] text-[#B497FF] hover:border-[#B497FF]/50 hover:text-[#FDF5F1]'
+                  ? 'border-white/30 bg-white/[0.08] text-[#FDF5F1]'
+                  : 'border-[#352F2C] bg-transparent text-[#B6AFAB] hover:border-white/25 hover:text-[#FDF5F1]'
               }`}
             >
               Tümünü Seç ({report.groups.length})
@@ -253,11 +253,11 @@ export function GroupComparisonSection({
           </div>
         </div>
 
-        {/* Interactive Group Filter Chips */}
+        {/* Interactive Group Filter Controls */}
         <div
           role="group"
           aria-label="Harcama grubu seçimi"
-          className="mb-4 flex flex-wrap gap-1.5 sm:mb-5 sm:gap-2"
+          className="mb-4 flex flex-wrap gap-1.5 sm:mb-5"
         >
           {report.groups.map((g) => {
             const active = selectedGroups.includes(g.id);
@@ -269,10 +269,10 @@ export function GroupComparisonSection({
                 type="button"
                 onClick={() => toggleGroup(g.id)}
                 aria-pressed={active}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-[12px] ${
+                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:gap-2 sm:px-3 sm:py-1.5 sm:text-[12px] ${
                   active
                     ? 'border-white/25 bg-white/[0.06] text-[#FDF5F1]'
-                    : 'border-[#352F2C] bg-transparent text-[#A19A96] hover:border-white/25 hover:text-[#E7E0DB]'
+                    : 'border-[#352F2C] bg-transparent text-[#A19A96] hover:border-white/20 hover:text-[#E7E0DB]'
                 }`}
               >
                 {isDashed ? (
@@ -349,7 +349,7 @@ export function GroupComparisonSection({
                     );
                     const compactGrid = isCompactViewport && sorted.length > 5;
                     return (
-                      <div className="max-w-[260px] rounded-xl border border-[#3D3632] bg-[#16120E]/95 px-2.5 py-2 text-[11px] shadow-xl sm:max-w-none sm:px-3.5 sm:py-2.5 sm:text-[12px]">
+                      <div className="max-w-[260px] rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-2.5 py-2 text-[11px] shadow-xl sm:max-w-none sm:px-3.5 sm:py-2.5 sm:text-[12px]">
                         <p className="mb-1.5 font-mono-code text-[10.5px] font-semibold uppercase text-[#A19A96] sm:text-[11px]">
                           {formatPeriodFull(period)}
                           {metric === 'index' ? ' · Oca 2025 = 100' : ''}
@@ -421,8 +421,8 @@ export function GroupComparisonSection({
 
       {/* Secondary 2-Column Figures */}
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Şekil 3: Contribution Bars (Sign-Aware Positive & Negative Support) */}
-        <div className="zen-card rounded-[18px] p-4 sm:p-6">
+        {/* Şekil 3: Contribution Bars */}
+        <div className="zen-card rounded-xl p-4 sm:p-6">
           <div className="mb-4 border-b border-[#2E2824] pb-3.5">
             <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
               Şekil 3 · Yıllık Enflasyona Puan Katkısı ({formatPeriodFull(report.latestPeriod)})
@@ -433,7 +433,7 @@ export function GroupComparisonSection({
             </p>
           </div>
 
-          <div className="space-y-2.5 sm:space-y-3">
+          <div className="space-y-2 sm:space-y-2.5">
             {contributionData.map((row) => {
               const isNegative = row.contrib < 0;
               const absVal = Math.abs(row.contrib);
@@ -446,15 +446,15 @@ export function GroupComparisonSection({
                   key={row.id}
                   type="button"
                   onClick={() => onSelectGroupInExplorer(row.id)}
-                  className="group block w-full rounded-xl p-2 text-left transition-colors hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+                  className="group block w-full rounded-lg p-2 text-left transition-colors hover:bg-white/[0.035] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
                 >
                   <div className="flex items-start justify-between gap-2 text-[12.5px] sm:items-baseline sm:text-[13px]">
                     <div className="min-w-0">
-                      <span className="inline-flex flex-wrap items-center gap-1.5 font-medium leading-snug text-[#E7E0DB] transition-colors group-hover:text-[#B497FF]">
+                      <span className="inline-flex flex-wrap items-center gap-1.5 font-medium leading-snug text-[#E7E0DB] transition-colors group-hover:text-[#FDF5F1]">
                         <span>{row.fullName}</span>
                         {isNegative && (
-                          <span className="rounded-full border border-[#34D399]/35 bg-[#34D399]/12 px-1.5 py-0.5 font-mono-code text-[9.5px] font-medium text-[#34D399]">
-                            Düşüş
+                          <span className="font-mono-code text-[10px] font-medium text-[#34D399]">
+                            (düşüş)
                           </span>
                         )}
                       </span>
@@ -475,9 +475,9 @@ export function GroupComparisonSection({
                       </span>
                     </div>
                   </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#2E2824]">
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-[#2E2824]">
                     <div
-                      className="h-full rounded-full transition-all"
+                      className="h-full rounded-sm transition-all"
                       style={{ width: `${pctWidth}%`, backgroundColor: barColor }}
                     />
                   </div>
@@ -488,7 +488,7 @@ export function GroupComparisonSection({
         </div>
 
         {/* Şekil 4: Monthly Shocks */}
-        <div className="zen-card rounded-[18px] p-4 sm:p-6">
+        <div className="zen-card rounded-xl p-4 sm:p-6">
           <div className="mb-4 border-b border-[#2E2824] pb-3.5">
             <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
               Şekil 4 · Aylık Enflasyon Şok Takvimi ({monthlyShockData.length} Ay, %)
@@ -538,7 +538,7 @@ export function GroupComparisonSection({
                       if (!active || !payload?.length) return null;
                       const pt = payload[0].payload;
                       return (
-                        <div className="rounded-xl border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[12px] shadow-xl tabular-nums">
+                        <div className="rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[12px] shadow-xl tabular-nums">
                           <p className="font-mono-code text-[11px] uppercase text-[#A19A96]">
                             {formatPeriodFull(pt.period)}
                           </p>
@@ -553,7 +553,7 @@ export function GroupComparisonSection({
                       );
                     }}
                   />
-                  <Bar dataKey="mom" radius={[4, 4, 0, 0]} maxBarSize={28}>
+                  <Bar dataKey="mom" radius={[3, 3, 0, 0]} maxBarSize={28}>
                     {monthlyShockData.map((entry, idx) => {
                       const isLatest = idx === monthlyShockData.length - 1;
                       const isSpike = entry.mom >= 4.0;

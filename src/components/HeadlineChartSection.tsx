@@ -94,8 +94,6 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
       ? `Aynı ayın bir önceki yıla göre yüzdesel değişimi (${latestWtShort} Web TÜFE: yıllık ${formatPct(report.latestWebTufeYoY, 2)}, aylık ${formatPct(report.latestWebTufeMoM, 2, true)}).`
       : `Web TÜFE kamuya açık değerlendirme raporları (Şub 2025 – ${latestWtShort}) ve TÜİK resmi serisiyle ortak tabanda (Oca 2025 = 100) kıyas.`;
 
-  // Consistent line language across BOTH benchmark_2025 and yoy:
-  // HÜ-TÜFE: solid purple | Web TÜFE: solid coral | TÜİK Resmi: dashed amber (strokeDasharray="5 4")
   const legendItems: ChartLegendItem[] = useMemo(() => {
     if (mode === 'index') {
       return [{ label: 'HÜ-TÜFE (Oca 2025 = 100)', color: '#B497FF' }];
@@ -130,10 +128,10 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
     >
       <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-7 sm:flex-row sm:items-end sm:gap-4">
         <div>
-          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
-            01 · GENEL EĞİLİM VE KARŞILAŞTIRMA
+          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+            01 · Genel Eğilim ve Karşılaştırma
           </p>
-          <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[34px]">
+          <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
             HÜ-TÜFE Genel Seyri ve Web TÜFE / TÜİK Kıyaslaması
           </h2>
         </div>
@@ -143,7 +141,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
           <div
             role="group"
             aria-label="Grafik görünümü"
-            className="zen-seg no-scrollbar inline-flex max-w-full gap-0.5 overflow-x-auto text-[11.5px] sm:text-[12.5px]"
+            className="zen-seg no-scrollbar inline-flex max-w-full gap-0.5 overflow-x-auto text-[11.5px] sm:text-[12px]"
           >
             {(
               [
@@ -157,9 +155,9 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                 type="button"
                 aria-pressed={mode === id}
                 onClick={() => setMode(id)}
-                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-4 ${
+                className={`shrink-0 whitespace-nowrap rounded-[5px] px-3 py-1.5 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 ${
                   mode === id
-                    ? 'bg-white text-[#1D1612]'
+                    ? 'bg-[#FDF5F1] text-[#1A1512]'
                     : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
                 }`}
               >
@@ -187,9 +185,9 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   type="button"
                   aria-pressed={range === id}
                   onClick={() => setRange(id)}
-                  className={`whitespace-nowrap rounded-full px-2.5 py-1.5 font-mono-code font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3 ${
+                  className={`whitespace-nowrap rounded-[5px] px-2.5 py-1.5 font-mono-code font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3 ${
                     range === id
-                      ? 'bg-white text-[#1D1612]'
+                      ? 'bg-[#FDF5F1] text-[#1A1512]'
                       : 'text-[#A19A96] hover:text-[#FDF5F1]'
                   }`}
                 >
@@ -202,45 +200,31 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
       </div>
 
       {/* Figure Card */}
-      <div className="zen-card rounded-[18px] p-4 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-[#2E2824] pb-3.5 sm:mb-5">
-          <div className="min-w-0">
-            <h3 className="text-[14px] font-semibold leading-snug text-[#FDF5F1] sm:text-[15px]">
-              {chartTitle}
-            </h3>
-            <p className="mt-0.5 text-[12px] leading-relaxed text-[#A19A96] sm:text-[12.5px]">
-              {chartSubtitle}
-            </p>
-          </div>
-          <span className="shrink-0 rounded-full border border-[#352F2C] bg-white/[0.03] px-2.5 py-0.5 font-mono-code text-[10.5px] text-[#B6AFAB] sm:text-[11px]">
-            {report.weightProfile === 'tuik_2026' ? 'TÜİK 2026 ORANTILI' : 'ÖĞRENCİ SEPETİ'}
-          </span>
+      <div className="zen-card rounded-xl p-4 sm:p-6">
+        <div className="mb-4 border-b border-[#2E2824] pb-3.5 sm:mb-5">
+          <h3 className="text-[14px] font-semibold leading-snug text-[#FDF5F1] sm:text-[15px]">
+            {chartTitle}
+          </h3>
+          <p className="mt-0.5 text-[12px] leading-relaxed text-[#A19A96] sm:text-[12.5px]">
+            {chartSubtitle}
+          </p>
         </div>
 
-        {/* Compact 3-up Benchmark KPI Cards (Period & Base Context Visible on Mobile & Desktop) */}
+        {/* Hairline-divided 3-up Benchmark Summary Strip */}
         {mode === 'benchmark_2025' && (
-          <div className="mb-4 grid grid-cols-3 gap-2 sm:mb-5 sm:gap-2.5">
+          <div className="mb-4 grid grid-cols-3 divide-x divide-[#2E2824] border-b border-[#2E2824] pb-4 sm:mb-5">
             {benchmarkSummary.hu && (
-              <div className="flex flex-col justify-between rounded-[14px] border border-[#352F2C] bg-[#1A1512] px-2.5 py-2 sm:flex-row sm:items-center sm:px-3.5 sm:py-2.5">
-                <div className="flex items-start gap-1.5 sm:items-center sm:gap-2">
-                  <span
-                    className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#B497FF] sm:mt-0 sm:h-2.5 sm:w-2.5"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-[11px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
-                      HÜ-TÜFE
-                    </p>
-                    <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10px]">
-                      <span className="sm:hidden">{benchmarkSummary.hu.label} · 25=100</span>
-                      <span className="hidden sm:inline">
-                        {benchmarkSummary.hu.label} · Oca 25=100
-                      </span>
-                    </p>
-                  </div>
+              <div className="pr-2 sm:flex sm:items-center sm:justify-between sm:pr-4">
+                <div className="min-w-0">
+                  <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
+                    HÜ-TÜFE
+                  </p>
+                  <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
+                    {benchmarkSummary.hu.label} · 25=100
+                  </p>
                 </div>
-                <div className="mt-1.5 font-mono-code tabular-nums sm:mt-0 sm:text-right">
-                  <p className="text-[13.5px] font-semibold text-[#B497FF] sm:text-[14.5px]">
+                <div className="mt-1 font-mono-code tabular-nums sm:mt-0 sm:text-right">
+                  <p className="text-[14px] font-semibold text-[#B497FF] sm:text-[15px]">
                     {formatNumber(benchmarkSummary.hu.value, 2)}
                   </p>
                   <p className="text-[10px] text-[#CDC6C1] sm:text-[10.5px]">
@@ -250,26 +234,17 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
               </div>
             )}
             {benchmarkSummary.wt && (
-              <div className="flex flex-col justify-between rounded-[14px] border border-[#352F2C] bg-[#1A1512] px-2.5 py-2 sm:flex-row sm:items-center sm:px-3.5 sm:py-2.5">
-                <div className="flex items-start gap-1.5 sm:items-center sm:gap-2">
-                  <span
-                    className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#F56665] sm:mt-0 sm:h-2.5 sm:w-2.5"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-[11px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
-                      Web TÜFE
-                    </p>
-                    <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10px]">
-                      <span className="sm:hidden">{benchmarkSummary.wt.label} · 25=100</span>
-                      <span className="hidden sm:inline">
-                        {benchmarkSummary.wt.label} · Oca 25=100
-                      </span>
-                    </p>
-                  </div>
+              <div className="px-2 sm:flex sm:items-center sm:justify-between sm:px-4">
+                <div className="min-w-0">
+                  <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
+                    Web TÜFE
+                  </p>
+                  <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
+                    {benchmarkSummary.wt.label} · 25=100
+                  </p>
                 </div>
-                <div className="mt-1.5 font-mono-code tabular-nums sm:mt-0 sm:text-right">
-                  <p className="text-[13.5px] font-semibold text-[#F56665] sm:text-[14.5px]">
+                <div className="mt-1 font-mono-code tabular-nums sm:mt-0 sm:text-right">
+                  <p className="text-[14px] font-semibold text-[#F56665] sm:text-[15px]">
                     {formatNumber(benchmarkSummary.wt.value, 2)}
                   </p>
                   <p className="text-[10px] text-[#CDC6C1] sm:text-[10.5px]">
@@ -279,26 +254,17 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
               </div>
             )}
             {benchmarkSummary.tuik && (
-              <div className="flex flex-col justify-between rounded-[14px] border border-[#352F2C] bg-[#1A1512] px-2.5 py-2 sm:flex-row sm:items-center sm:px-3.5 sm:py-2.5">
-                <div className="flex items-start gap-1.5 sm:items-center sm:gap-2">
-                  <span
-                    className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#F5B971] sm:mt-0 sm:h-2.5 sm:w-2.5"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-[11px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
-                      TÜİK Resmi
-                    </p>
-                    <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10px]">
-                      <span className="sm:hidden">{benchmarkSummary.tuik.label} · 25=100</span>
-                      <span className="hidden sm:inline">
-                        {benchmarkSummary.tuik.label} · Oca 25=100
-                      </span>
-                    </p>
-                  </div>
+              <div className="pl-2 sm:flex sm:items-center sm:justify-between sm:pl-4">
+                <div className="min-w-0">
+                  <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
+                    TÜİK Resmi
+                  </p>
+                  <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
+                    {benchmarkSummary.tuik.label} · 25=100
+                  </p>
                 </div>
-                <div className="mt-1.5 font-mono-code tabular-nums sm:mt-0 sm:text-right">
-                  <p className="text-[13.5px] font-semibold text-[#F5B971] sm:text-[14.5px]">
+                <div className="mt-1 font-mono-code tabular-nums sm:mt-0 sm:text-right">
+                  <p className="text-[14px] font-semibold text-[#F5B971] sm:text-[15px]">
                     {formatNumber(benchmarkSummary.tuik.value, 2)}
                   </p>
                   <p className="text-[10px] text-[#CDC6C1] sm:text-[10.5px]">
@@ -310,20 +276,20 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
           </div>
         )}
 
-        {/* Compact 3-up YoY KPI Cards (Safe null fallback to '—') */}
+        {/* Hairline-divided 3-up YoY Summary Strip */}
         {mode === 'yoy' && (
-          <div className="mb-4 grid grid-cols-3 gap-2 sm:mb-5 sm:gap-2.5">
-            <div className="flex flex-col justify-between rounded-[14px] border border-[#352F2C] bg-[#1A1512] px-2.5 py-2 sm:flex-row sm:items-center sm:px-3.5 sm:py-2.5">
+          <div className="mb-4 grid grid-cols-3 divide-x divide-[#2E2824] border-b border-[#2E2824] pb-4 sm:mb-5">
+            <div className="pr-2 sm:flex sm:items-center sm:justify-between sm:pr-4">
               <div className="min-w-0">
-                <p className="truncate text-[11px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
+                <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
                   HÜ-TÜFE
                 </p>
-                <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10px]">
+                <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
                   {latestPeriodShort} · Yıllık
                 </p>
               </div>
-              <div className="mt-1.5 font-mono-code tabular-nums sm:mt-0 sm:text-right">
-                <p className="text-[13.5px] font-semibold text-[#B497FF] sm:text-[14.5px]">
+              <div className="mt-1 font-mono-code tabular-nums sm:mt-0 sm:text-right">
+                <p className="text-[14px] font-semibold text-[#B497FF] sm:text-[15px]">
                   {formatPct(report.latestHeadline.yoy, 2)}
                 </p>
                 <p className="text-[10px] text-[#CDC6C1] sm:text-[10.5px]">
@@ -332,17 +298,17 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
               </div>
             </div>
 
-            <div className="flex flex-col justify-between rounded-[14px] border border-[#352F2C] bg-[#1A1512] px-2.5 py-2 sm:flex-row sm:items-center sm:px-3.5 sm:py-2.5">
+            <div className="px-2 sm:flex sm:items-center sm:justify-between sm:px-4">
               <div className="min-w-0">
-                <p className="truncate text-[11px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
+                <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
                   Web TÜFE
                 </p>
-                <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10px]">
+                <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
                   {latestWtShort} · Yıllık
                 </p>
               </div>
-              <div className="mt-1.5 font-mono-code tabular-nums sm:mt-0 sm:text-right">
-                <p className="text-[13.5px] font-semibold text-[#F56665] sm:text-[14.5px]">
+              <div className="mt-1 font-mono-code tabular-nums sm:mt-0 sm:text-right">
+                <p className="text-[14px] font-semibold text-[#F56665] sm:text-[15px]">
                   {formatPct(report.latestWebTufeYoY, 2)}
                 </p>
                 <p className="text-[10px] text-[#CDC6C1] sm:text-[10.5px]">
@@ -351,17 +317,17 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
               </div>
             </div>
 
-            <div className="flex flex-col justify-between rounded-[14px] border border-[#352F2C] bg-[#1A1512] px-2.5 py-2 sm:flex-row sm:items-center sm:px-3.5 sm:py-2.5">
+            <div className="pl-2 sm:flex sm:items-center sm:justify-between sm:pl-4">
               <div className="min-w-0">
-                <p className="truncate text-[11px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
+                <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
                   TÜİK Resmi
                 </p>
-                <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10px]">
+                <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
                   {latestTuikYoY?.label ?? latestWtShort} · Yıllık
                 </p>
               </div>
-              <div className="mt-1.5 font-mono-code tabular-nums sm:mt-0 sm:text-right">
-                <p className="text-[13.5px] font-semibold text-[#F5B971] sm:text-[14.5px]">
+              <div className="mt-1 font-mono-code tabular-nums sm:mt-0 sm:text-right">
+                <p className="text-[14px] font-semibold text-[#F5B971] sm:text-[15px]">
                   {formatPct(latestTuikYoY?.yoy, 2)}
                 </p>
                 <p className="text-[10px] text-[#CDC6C1] sm:text-[10.5px]">
@@ -389,12 +355,6 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   data={chartData}
                   margin={{ top: 10, right: isCompactViewport ? 10 : 16, left: 0, bottom: 0 }}
                 >
-                  <defs>
-                    <linearGradient id="zenPurpleGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#9B72FF" stopOpacity={0.28} />
-                      <stop offset="95%" stopColor="#9B72FF" stopOpacity={0.0} />
-                    </linearGradient>
-                  </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
                   <XAxis
                     dataKey="label"
@@ -417,7 +377,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                       if (!active || !payload?.length) return null;
                       const pt = payload[0].payload;
                       return (
-                        <div className="max-w-[230px] rounded-xl border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[11.5px] shadow-xl sm:max-w-none sm:px-3.5 sm:py-2.5 sm:text-[12px]">
+                        <div className="max-w-[230px] rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[11.5px] shadow-xl sm:max-w-none sm:px-3.5 sm:py-2.5 sm:text-[12px]">
                           <p className="font-mono-code text-[10.5px] font-semibold uppercase text-[#A19A96] sm:text-[11px]">
                             {formatPeriodFull(pt.period)} · Oca 2025 = 100
                           </p>
@@ -458,10 +418,11 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     dataKey="index"
                     name="HÜ-TÜFE (Oca 2025 = 100)"
                     stroke="#B497FF"
-                    strokeWidth={2.5}
-                    fill="url(#zenPurpleGrad)"
+                    strokeWidth={2.2}
+                    fill="#9B72FF"
+                    fillOpacity={0.1}
                     dot={zoom >= 2 ? { r: 2.5, fill: '#B497FF' } : false}
-                    activeDot={{ r: 4.5, fill: '#B497FF', stroke: '#1A1512', strokeWidth: 2 }}
+                    activeDot={{ r: 4, fill: '#B497FF', stroke: '#1A1512', strokeWidth: 2 }}
                   />
                   {isExpanded && chartData.length > 6 && (
                     <Brush
@@ -500,7 +461,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                       if (!active || !payload?.length) return null;
                       const pt = payload[0].payload;
                       return (
-                        <div className="max-w-[230px] rounded-xl border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[11.5px] shadow-xl sm:max-w-none sm:px-3.5 sm:py-2.5 sm:text-[12px]">
+                        <div className="max-w-[230px] rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[11.5px] shadow-xl sm:max-w-none sm:px-3.5 sm:py-2.5 sm:text-[12px]">
                           <p className="font-mono-code text-[10.5px] font-semibold uppercase text-[#A19A96] sm:text-[11px]">
                             {formatPeriodFull(pt.period)}
                           </p>
@@ -601,7 +562,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                       if (!active || !payload?.length) return null;
                       const pt = payload[0].payload;
                       return (
-                        <div className="max-w-[230px] rounded-xl border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[11.5px] shadow-xl sm:max-w-none sm:px-3.5 sm:py-2.5 sm:text-[12px]">
+                        <div className="max-w-[230px] rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[11.5px] shadow-xl sm:max-w-none sm:px-3.5 sm:py-2.5 sm:text-[12px]">
                           <p className="font-mono-code text-[10.5px] font-semibold uppercase text-[#A19A96] sm:text-[11px]">
                             {formatPeriodFull(pt.period)} · Oca 2025 = 100
                           </p>

@@ -70,23 +70,22 @@ export function Header({
     onNavigateReferences();
   };
 
-  const periodBadge = formatPeriodShort(latestPeriod).toLocaleUpperCase('tr-TR');
+  const periodBadge = formatPeriodShort(latestPeriod);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#352F2C] bg-[#1A1512]/90 backdrop-blur-md no-print">
-      {/* Main single-row bar (compact 56px on mobile, 68px on desktop) */}
-      <div className="mx-auto flex h-14 max-w-[1220px] items-center justify-between gap-2 px-3.5 sm:h-[68px] sm:gap-3 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-[#352F2C] bg-[#1A1512]/95 backdrop-blur-sm no-print">
+      {/* Main single-row bar */}
+      <div className="mx-auto flex h-14 max-w-[1220px] items-center justify-between gap-2 px-3.5 sm:h-16 sm:gap-3 sm:px-6">
         <a
           href="/"
           onClick={(e) => handleHomeLinkClick(e)}
-          className="flex shrink-0 items-center gap-2 rounded-md py-0.5 sm:gap-3"
+          className="flex shrink-0 items-center gap-2.5 rounded py-0.5 sm:gap-3"
           aria-label="HÜ-TÜFE Ana Sayfa"
         >
-          <span className="font-display text-[19px] font-semibold tracking-[-0.03em] text-[#FDF5F1] sm:text-[21px]">
+          <span className="font-display text-[19px] font-semibold tracking-[-0.03em] text-[#FDF5F1] sm:text-[20px]">
             HÜ-<span className="text-[#B497FF]">TÜFE</span>
           </span>
-          <span className="hidden items-center gap-1.5 rounded-full border border-[#352F2C] bg-white/[0.03] px-2.5 py-1 font-mono-code text-[10.5px] uppercase tracking-[0.04em] text-[#B6AFAB] sm:inline-flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#B497FF]" aria-hidden="true" />
+          <span className="hidden border-l border-[#352F2C] pl-3 font-mono-code text-[11px] text-[#A19A96] sm:inline">
             {periodBadge}
           </span>
         </a>
@@ -97,10 +96,10 @@ export function Header({
             href="/"
             onClick={(e) => handleHomeLinkClick(e)}
             aria-current={activePage === 'home' ? 'page' : undefined}
-            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+            className={`whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
               activePage === 'home'
-                ? 'bg-white/[0.09] text-[#FDF5F1]'
-                : 'text-[#CDC6C1] hover:bg-white/[0.05] hover:text-[#FDF5F1]'
+                ? 'bg-white/[0.08] text-[#FDF5F1]'
+                : 'text-[#CDC6C1] hover:bg-white/[0.04] hover:text-[#FDF5F1]'
             }`}
           >
             Genel Rapor
@@ -109,25 +108,22 @@ export function Header({
             href="/anket"
             onClick={handleSurveyClick}
             aria-current={activePage === 'survey' ? 'page' : undefined}
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+            className={`whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
               activePage === 'survey'
-                ? 'bg-[#7C4FE8]/25 text-[#FDF5F1] ring-1 ring-[#B497FF]/45'
-                : 'text-[#CDC6C1] hover:bg-white/[0.05] hover:text-[#FDF5F1]'
+                ? 'bg-white/[0.08] text-[#FDF5F1]'
+                : 'text-[#CDC6C1] hover:bg-white/[0.04] hover:text-[#FDF5F1]'
             }`}
           >
-            <span>Harcama Anketi</span>
-            <span className="rounded-full bg-[#7C4FE8]/25 px-1.5 py-0.5 font-mono-code text-[9.5px] font-semibold uppercase tracking-[0.04em] text-[#D4C2FF]">
-              Katıl
-            </span>
+            Harcama Anketi
           </a>
           <a
             href="/referanslar"
             onClick={handleReferencesClick}
             aria-current={activePage === 'references' ? 'page' : undefined}
-            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+            className={`whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
               activePage === 'references'
-                ? 'bg-white/[0.09] text-[#FDF5F1]'
-                : 'text-[#CDC6C1] hover:bg-white/[0.05] hover:text-[#FDF5F1]'
+                ? 'bg-white/[0.08] text-[#FDF5F1]'
+                : 'text-[#CDC6C1] hover:bg-white/[0.04] hover:text-[#FDF5F1]'
             }`}
           >
             Referanslar
@@ -141,7 +137,7 @@ export function Header({
             target="_blank"
             rel="noreferrer"
             aria-label="GitHub Deposu"
-            className="hidden h-9 w-9 items-center justify-center rounded-full text-[#CDC6C1] transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1] sm:inline-flex"
+            className="hidden h-8 w-8 items-center justify-center rounded-md text-[#B6AFAB] transition-colors hover:bg-white/[0.05] hover:text-[#FDF5F1] sm:inline-flex"
           >
             <Github className="h-4 w-4" aria-hidden="true" />
           </a>
@@ -149,9 +145,9 @@ export function Header({
           <button
             type="button"
             onClick={() => window.print()}
-            className="zen-btn-secondary hidden h-9 items-center gap-1.5 whitespace-nowrap px-3.5 text-[12.5px] lg:inline-flex"
+            className="zen-btn-secondary hidden h-8 items-center gap-1.5 whitespace-nowrap px-3 text-[12px] lg:inline-flex"
           >
-            <Printer className="h-3.5 w-3.5 text-[#B6AFAB]" aria-hidden="true" />
+            <Printer className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
             PDF
           </button>
 
@@ -165,9 +161,9 @@ export function Header({
                 type="button"
                 onClick={() => onChangeWeightProfile('student_budget')}
                 aria-pressed={weightProfile === 'student_budget'}
-                className={`whitespace-nowrap rounded-full px-2.5 py-1 font-semibold transition-colors sm:px-3 sm:py-1.5 ${
+                className={`whitespace-nowrap rounded-[5px] px-2.5 py-1 font-semibold transition-colors sm:px-3 ${
                   weightProfile === 'student_budget'
-                    ? 'bg-white text-[#1D1612]'
+                    ? 'bg-[#FDF5F1] text-[#1A1512]'
                     : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
                 }`}
               >
@@ -177,9 +173,9 @@ export function Header({
                 type="button"
                 onClick={() => onChangeWeightProfile('tuik_2026')}
                 aria-pressed={weightProfile === 'tuik_2026'}
-                className={`whitespace-nowrap rounded-full px-2.5 py-1 font-semibold transition-colors sm:px-3 sm:py-1.5 ${
+                className={`whitespace-nowrap rounded-[5px] px-2.5 py-1 font-semibold transition-colors sm:px-3 ${
                   weightProfile === 'tuik_2026'
-                    ? 'bg-white text-[#1D1612]'
+                    ? 'bg-[#FDF5F1] text-[#1A1512]'
                     : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
                 }`}
               >
@@ -195,7 +191,7 @@ export function Header({
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-menu"
             aria-label={mobileMenuOpen ? 'Gezinti menüsünü kapat' : 'Gezinti menüsünü aç'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#352F2C] bg-white/[0.03] text-[#FDF5F1] transition-colors hover:border-white/30 hover:bg-white/[0.07] md:hidden"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#352F2C] bg-white/[0.02] text-[#FDF5F1] transition-colors hover:border-white/30 hover:bg-white/[0.06] md:hidden"
           >
             {mobileMenuOpen ? (
               <X className="h-4 w-4" aria-hidden="true" />
@@ -210,27 +206,24 @@ export function Header({
       {activePage === 'home' && (
         <nav
           aria-label="Rapor içi hızlı geçiş"
-          className="hidden border-t border-[#2A2420] bg-[#1A1512]/70 lg:block"
+          className="hidden border-t border-[#292320] bg-[#1A1512] lg:block"
         >
           <div className="mx-auto flex h-9 max-w-[1220px] items-center justify-between px-6">
-            <div className="flex items-center gap-1">
-              <span className="mr-2 font-mono-code text-[10px] uppercase tracking-[0.08em] text-[#A19A96]">
-                Bölümler:
-              </span>
+            <div className="flex items-center gap-4">
               {HOME_SECTION_LINKS.map((item) => (
                 <a
                   key={item.hash}
                   href={`/${item.hash}`}
                   onClick={(e) => handleHomeLinkClick(e, item.hash)}
-                  className="rounded-full px-2.5 py-1 text-[12px] font-medium text-[#B6AFAB] transition-colors hover:bg-white/[0.05] hover:text-[#FDF5F1]"
+                  className="text-[12px] font-medium text-[#A19A96] transition-colors hover:text-[#FDF5F1]"
                 >
                   {item.label}
                 </a>
               ))}
             </div>
-            <span className="font-mono-code text-[10.5px] text-[#A19A96]">
-              Baz: Oca 2025 = 100 · Profil:{' '}
-              <span className="text-[#D4C2FF]">
+            <span className="font-mono-code text-[11px] text-[#A19A96]">
+              Oca 2025 = 100 ·{' '}
+              <span className="text-[#CDC6C1]">
                 {weightProfile === 'student_budget' ? 'Öğrenci Sepeti' : 'TÜİK 2026 Norm.'}
               </span>
             </span>
@@ -250,35 +243,32 @@ export function Header({
               href="/"
               onClick={(e) => handleHomeLinkClick(e)}
               aria-current={activePage === 'home' ? 'page' : undefined}
-              className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors ${
+              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors ${
                 activePage === 'home'
                   ? 'bg-white/[0.08] text-[#FDF5F1]'
                   : 'text-[#CDC6C1] hover:bg-white/[0.04] hover:text-[#FDF5F1]'
               }`}
             >
               <span>Genel Rapor</span>
-              <span className="font-mono-code text-[10.5px] text-[#A19A96]">{periodBadge}</span>
+              <span className="font-mono-code text-[11px] text-[#A19A96]">{periodBadge}</span>
             </a>
             <a
               href="/anket"
               onClick={handleSurveyClick}
               aria-current={activePage === 'survey' ? 'page' : undefined}
-              className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors ${
+              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors ${
                 activePage === 'survey'
-                  ? 'bg-[#7C4FE8]/25 text-[#FDF5F1]'
+                  ? 'bg-white/[0.08] text-[#FDF5F1]'
                   : 'text-[#CDC6C1] hover:bg-white/[0.04] hover:text-[#FDF5F1]'
               }`}
             >
               <span>Harcama Anketi</span>
-              <span className="rounded-full bg-[#7C4FE8]/25 px-2 py-0.5 font-mono-code text-[10px] font-semibold text-[#D4C2FF]">
-                Katıl
-              </span>
             </a>
             <a
               href="/referanslar"
               onClick={handleReferencesClick}
               aria-current={activePage === 'references' ? 'page' : undefined}
-              className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors ${
+              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors ${
                 activePage === 'references'
                   ? 'bg-white/[0.08] text-[#FDF5F1]'
                   : 'text-[#CDC6C1] hover:bg-white/[0.04] hover:text-[#FDF5F1]'
@@ -299,7 +289,7 @@ export function Header({
                     key={item.hash}
                     href={`/${item.hash}`}
                     onClick={(e) => handleHomeLinkClick(e, item.hash)}
-                    className="rounded-full border border-[#352F2C] bg-[#1A1512] px-3 py-1.5 text-[12px] font-medium text-[#CDC6C1] hover:border-white/30 hover:text-[#FDF5F1]"
+                    className="rounded-md border border-[#352F2C] bg-[#1A1512] px-2.5 py-1.5 text-[12px] font-medium text-[#CDC6C1] hover:border-white/30 hover:text-[#FDF5F1]"
                   >
                     {item.label}
                   </a>
