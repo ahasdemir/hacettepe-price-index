@@ -567,7 +567,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
           <div className="mt-7 border-t border-[#2E2824] pt-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#B6AFAB]">
-                Kaydedilen Sepet Dağılımın vs Kırklareli Proxy
+                Kaydedilen Sepet Dağılımın vs Mevcut Ağırlıklar
               </h2>
               <span className="font-mono-code text-[12px] text-[#CDC6C1]">
                 Toplam: {formatTRY(submitSuccess.totalTry)}
@@ -805,7 +805,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                       >
                         {parsedStats.totalTry > 0
                           ? formatPct(share, 1)
-                          : `Proxy ${formatPct(group.proxyWeight, 1)}`}
+                          : `Mevcut ${formatPct(group.proxyWeight, 1)}`}
                       </span>
 
                       <div className="relative w-36 sm:w-32">
@@ -1166,7 +1166,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                   Sepet Kıyaslaması
                 </p>
                 <h2 className="font-display mt-1 text-[19px] font-medium tracking-[-0.015em] text-[#FDF5F1]">
-                  Kırklareli Proxy vs Senin Sepetin
+                  Mevcut Ağırlıklar vs Senin Sepetin
                 </h2>
               </div>
               <div className="text-right font-mono-code">
@@ -1185,7 +1185,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 <span>
                   {parsedStats.totalTry > 0
                     ? 'Senin anlık harcama dağılımın (%100)'
-                    : 'Örnek görünüm: Kırklareli 2021–22 Proxy (%100)'}
+                    : 'Örnek görünüm: Mevcut Ağırlık Dağılımı (%100)'}
                 </span>
                 <span className="tabular-nums">
                   {parsedStats.totalTry > 0 ? '%100,0' : 'Başlamak için tutar gir'}
@@ -1223,7 +1223,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-3.5 rounded-sm bg-[#544E4B]" aria-hidden="true" />
-                Kırklareli Proxy (n=393)
+                Mevcut Referans (Cengiz & Saruç, 2023)
               </span>
             </div>
 
@@ -1307,7 +1307,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 <strong className="font-semibold text-[#FDF5F1]">
                   {parsedStats.topDiffGroup.shortLabel}
                 </strong>{' '}
-                kaleminde: Kırklareli proxy ortalamasına kıyasla{' '}
+                kaleminde: mevcut referans ortalamasına kıyasla{' '}
                 <strong className="font-mono-code font-semibold text-[#FDF5F1]">
                   {formatPoints(parsedStats.topDiffVal, 1)}
                 </strong>{' '}

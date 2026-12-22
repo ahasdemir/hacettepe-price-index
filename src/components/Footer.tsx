@@ -45,10 +45,9 @@ export function Footer({
             HÜ-<span className="text-[#B497FF]">TÜFE</span>
           </p>
           <p className="mt-2 max-w-2xl leading-relaxed text-[#B5AEA9]">
-            Kaynaklar: Cengiz &amp; Saruç (2023) geçici proxy ağırlıkları, Hacettepe Öğrenci
-            Harcama Anketi, Web TÜFE (webtufe.com), TÜİK COICOP-2018 (2026), Hacettepe Üniversitesi
-            SKSDB, GSB KYK, ABB EGO / UKOME, Ankara Minibüsçüler Odası, Cepte Şok / okatalog ve
-            r/Hacettepe tarihli arşivleri.
+            Kaynaklar: Hacettepe Üniversitesi SKSDB, GSB KYK, ABB EGO / UKOME, Ankara Minibüsçüler
+            Odası, Web TÜFE (webtufe.com), TÜİK COICOP-2018 (2026), Cepte Şok / okatalog, Hacettepe
+            Öğrenci Harcama Anketi ve r/Hacettepe tarihli arşivleri.
           </p>
           <nav
             aria-label="Alt menü bağlantıları"

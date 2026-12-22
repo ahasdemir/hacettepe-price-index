@@ -226,7 +226,7 @@ function resolveStudentWeights(): {
       responseCount,
       minResponses,
       isProxy: true,
-      shortLabel: 'Kırklareli 2021–22 Proxy',
+      shortLabel: 'Öğrenci Sepeti',
       detailLabel: `Geçici proxy: Cengiz & Saruç (2023) Kırklareli 2021–22 anketi (n = 393). Hacettepe anketi ${responseCount}/${minResponses} yanıtta — n ≥ ${minResponses} olduğunda otomatik devreye girer.`,
     },
   };

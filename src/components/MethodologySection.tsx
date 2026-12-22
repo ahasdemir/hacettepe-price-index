@@ -162,7 +162,7 @@ export function MethodologySection({
             05 · Ağırlık Yapısı, Veri Kalitesi ve Metodoloji
           </p>
           <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
-            9/12 COICOP-2018 Kapsamı, Proxy Ağırlıklar ve Açık Veri
+            9/12 COICOP-2018 Kapsamı, Sepet Ağırlıkları ve Açık Veri
           </h2>
         </div>
 
@@ -184,7 +184,7 @@ export function MethodologySection({
             className="zen-btn-primary inline-flex h-9 shrink-0 items-center px-3.5 text-[12.5px]"
           >
             {report.weightProfile === 'student_budget'
-              ? "TÜİK 2026 Profiline Geç"
+              ? 'TÜİK 2026 Profiline Geç'
               : 'Öğrenci Sepetine Dön'}
           </button>
         </div>
@@ -195,7 +195,7 @@ export function MethodologySection({
         <div className="zen-panel-bar px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
-              Tablo 1 · Öğrenci Sepeti ({weightSource.shortLabel}) ve TÜİK 2026 Ağırlıkları (9/12 Grup)
+              Tablo 1 · Öğrenci Sepeti ve TÜİK 2026 Ağırlıkları (9/12 Grup)
             </h3>
             <span className="inline-flex items-center gap-1 font-mono-code text-[10.5px] text-[#B5AEA9] sm:hidden">
               <MoveHorizontal className="h-3 w-3" aria-hidden="true" />
@@ -211,24 +211,25 @@ export function MethodologySection({
             &apos;si).{' '}
             {weightSource.isProxy ? (
               <>
-                Hacettepe öğrenci harcama anketinde{' '}
+                Hacettepe öğrenci anketi{' '}
                 <strong className="font-mono-code tabular-nums text-[#FDF5F1]">
                   n ≥ {weightSource.minResponses}
                 </strong>{' '}
-                geçerli yanıta ulaşana kadar (güncel:{' '}
+                eşiğine ulaşana kadar (güncel:{' '}
                 <strong className="font-mono-code tabular-nums text-[#D4C2FF]">
                   {weightSource.responseCount}/{weightSource.minResponses}
                 </strong>
-                ) <strong className="text-[#FDF5F1]">{ACADEMIC_CALIBRATION_META.shortCitation}</strong>{' '}
-                Kırklareli 2021–22 anketi (kapsanan 9 grup = %
-                {formatNumber(ACADEMIC_CALIBRATION_META.coveredSharePct, 2)} → %100,00){' '}
-                <strong className="text-[#FDF5F1]">geçici proxy</strong> olarak kullanılmaktadır.{' '}
+                ), ağırlıklar{' '}
+                <strong className="text-[#FDF5F1]">{ACADEMIC_CALIBRATION_META.shortCitation}</strong>{' '}
+                Kırklareli Üniversitesi öğrenci harcama araştırmasından (kapsanan 9 grup = %
+                {formatNumber(ACADEMIC_CALIBRATION_META.coveredSharePct, 2)} → %100,00) geçici
+                olarak uyarlanmıştır.{' '}
                 <a
                   href="/anket"
                   onClick={handleSurveyLink}
                   className="font-medium text-[#B497FF] underline decoration-[#B497FF]/45 underline-offset-4 transition-colors hover:text-[#D4C2FF]"
                 >
-                  Hacettepe anketine katılarak doğrudan ağırlık üretimine katkı ver →
+                  Hacettepe anketine katıl →
                 </a>
               </>
             ) : (
@@ -256,7 +257,7 @@ export function MethodologySection({
                   Harcama Grubu
                 </th>
                 <th className="px-3 py-3 text-right">
-                  {weightSource.isProxy ? 'Öğrenci (Proxy)' : 'Öğrenci (Anket)'}
+                  {weightSource.isProxy ? 'Öğrenci Sepeti' : 'Öğrenci (Anket)'}
                 </th>
                 <th className="px-3 py-3 text-right">TÜİK 2026 Norm.</th>
                 <th className="px-3 py-3 text-right">TÜİK 2026 Orij.</th>
@@ -477,7 +478,7 @@ export function MethodologySection({
             </p>
             <p className="mt-1 text-[12px] leading-relaxed text-[#B5AEA9]">
               {weightSource.isProxy
-                ? `Kırklareli 2021–22 geçici proxy ağırlıklarından gerçek Hacettepe ağırlıklarına geçmek için ${weightSource.minResponses} anonim yanıt hedefleniyor (güncel: ${weightSource.responseCount}/${weightSource.minResponses}).`
+                ? `Hacettepe’ye özgü ağırlıkların devreye girmesi için ${weightSource.minResponses} anonim yanıt hedefleniyor (güncel: ${weightSource.responseCount}/${weightSource.minResponses}).`
                 : `Anket aktif (${weightSource.responseCount} yanıt). Yeni anonim katkılar ağırlıkları düzenli olarak günceller.`}
             </p>
             <a
@@ -501,11 +502,9 @@ export function MethodologySection({
           <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#B5AEA9] sm:text-[13px]">
             12 COICOP-2018 ana grubundan kampüse özgü doğrudan tarife veya güvenilir fiyat serisi
             bulunmayan 3 grup sepet dışında tutulmuştur. Kapsanan 9 grup TÜİK 2026 sepetinin{' '}
-            <strong className="text-[#FDF5F1]">%83,70</strong>&apos;ini, geçici proxy olan
-            Kırklareli 2021–22 öğrenci sepetinin ise{' '}
-            <strong className="text-[#FDF5F1]">%92,17</strong>&apos;sini temsil eder ve her iki
-            profil ayrı ayrı %100,00&apos;e normalize edilir (iki kaynak farklı iller ve yıllar
-            içerdiğinden kapsam dışı kalemler birebir örtüşmez):
+            <strong className="text-[#FDF5F1]">%83,70</strong>&apos;ini, mevcut öğrenci harcama
+            sepetinin ise <strong className="text-[#FDF5F1]">%92,17</strong>&apos;sini temsil eder
+            ve her iki profil ayrı ayrı %100,00&apos;e normalize edilir:
           </p>
           <ul className="mt-4 space-y-2 text-[12.5px] text-[#CDC6C1] tabular-nums">
             {EXCLUDED_TUIK_GROUPS.map((ex) => (
@@ -541,10 +540,9 @@ export function MethodologySection({
           </div>
           <ul className="mt-4 space-y-2.5 text-[12.5px] leading-relaxed text-[#CDC6C1]">
             <li>
-              <strong className="text-[#FDF5F1]">Geçici Proxy &amp; Anket Geçişi:</strong> Hacettepe
-              öğrenci anketi n ≥ {weightSource.minResponses} eşiğine ulaşana kadar Kırklareli
-              2021–22 anketi (Cengiz &amp; Saruç, 2023) geçici proxy olarak kullanılır; eşik
-              aşıldığında doğrudan Hacettepe ağırlıkları devreye girer.
+              <strong className="text-[#FDF5F1]">Anket Ağırlık Geçişi:</strong> Hacettepe öğrenci
+              harcama anketi n ≥ {weightSource.minResponses} eşiğine ulaştığında sepet ağırlıkları
+              anket ortalamalarıyla otomatik güncellenir.
             </li>
             <li>
               <strong className="text-[#FDF5F1]">Resmi Tarifeler (Basamak Seri):</strong> Hacettepe
@@ -554,7 +552,7 @@ export function MethodologySection({
             </li>
             <li>
               <strong className="text-[#FDF5F1]">ŞOK Market &amp; Web TÜFE Gıda:</strong> Kamuya açık
-              günlük ŞOK geçmişi olmadığından doğrulanmış katalog noktaları arasındaki boş aylar Web
+              günlük ŞOK geçmişi olmadığından doğrulanan katalog noktaları arasındaki boş aylar Web
               TÜFE Gıda aylık serisiyle zincirlenmiştir.
             </li>
             <li>

@@ -89,7 +89,7 @@ export function HeroReportCard({
                   onClick={handleSurveyLink}
                   className="text-[#D4C2FF] underline decoration-[#B497FF]/40 underline-offset-4 transition-colors hover:text-[#FDF5F1]"
                 >
-                  {weightSource.shortLabel} ({weightSource.responseCount}/
+                  Öğrenci Sepeti (anket {weightSource.responseCount}/
                   {weightSource.minResponses})
                 </a>
               </>
