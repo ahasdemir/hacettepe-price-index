@@ -1,7 +1,7 @@
 {
   "metadata": {
     "project": "hacettepe-price-index",
-    "generated_at": "2026-12-20",
+    "generated_at": "2026-12-22",
     "currency": "TRY",
     "coverage": "2022-09 to 2026-12",
     "notes": "Resmi tarifeler (Hacettepe SKSDB, GSB/KYK, ABB EGO/UKOME, Ankara Dolmuş Esnafı) kesin yürürlük tarihleriyle derlenmiştir. ŞOK Market için kamuya açık günlük geçmiş fiyat arşivi bulunmadığından doğrulanmış katalog gözlemleri ve Aralık 2026 güncel Cepte Şok fiyatları ayrı işaretlenmiştir."
@@ -348,7 +348,8 @@
             { "date": "2025-07-15", "price": 349, "confidence": "press_reported", "source": "aydinlik.com.tr / bursadabugun.com", "note": "2025 yaz dönemi ŞOK raf fiyatı" },
             { "date": "2025-10-15", "price": 385, "confidence": "press_reported", "source": "yerkoygazetesi.com.tr / antalyahakkinda.com / sikayetvar.com", "note": "Ekim 2025 zincir market sıvı yağ listesi" },
             { "date": "2026-12-19", "price": 454, "price_min": 429, "price_max": 479, "confidence": "verified", "source": "sokmarket.com.tr" },
-            { "date": "2026-12-20", "price": 429, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 454 TL -> 429 TL (%-5,51) · Evin Ayçiçek Yağı Pet 5 L", "source": "https://www.sokmarket.com.tr/evin-aycicek-yagi-pet-5-l-p-6486" }
+            { "date": "2026-12-20", "price": 429, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 454 TL -> 429 TL (%-5,51) · Evin Ayçiçek Yağı Pet 5 L", "source": "https://www.sokmarket.com.tr/evin-aycicek-yagi-pet-5-l-p-6486" },
+            { "date": "2026-12-22", "price": 479, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 429 TL -> 479 TL (+%11,66) · Evin Ayçiçek Yağı Pet 5 L", "source": "https://www.sokmarket.com.tr/evin-aycicek-yagi-pet-5-l-p-6486" }
           ]
         },
         {
@@ -467,7 +468,8 @@
             { "date": "2025-04-15", "price": 169, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2025-06-01", "price": 169, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2026-12-19", "price": 154, "price_min": 139, "price_max": 169, "confidence": "verified", "source": "sokmarket.com.tr" },
-            { "date": "2026-12-20", "price": 139, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 154 TL -> 139 TL (%-9,74) · Anadolu Çiftliği M Yumurta 30'lu (53-63 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-m-yumurta-30-lu-53-63-g-p-4948" }
+            { "date": "2026-12-20", "price": 139, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 154 TL -> 139 TL (%-9,74) · Anadolu Çiftliği M Yumurta 30'lu (53-63 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-m-yumurta-30-lu-53-63-g-p-4948" },
+            { "date": "2026-12-22", "price": 179, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 139 TL -> 179 TL (+%28,78) · Anadolu Çiftliği M Yumurta 30'lu (53-63 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-m-yumurta-30-lu-53-63-g-p-4948" }
           ]
         }
       ]
