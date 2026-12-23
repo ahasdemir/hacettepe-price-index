@@ -1,7 +1,7 @@
 {
   "metadata": {
     "project": "hacettepe-price-index",
-    "generated_at": "2026-12-22",
+    "generated_at": "2026-12-23",
     "currency": "TRY",
     "coverage": "2022-09 to 2026-12",
     "notes": "Resmi tarifeler (Hacettepe SKSDB, GSB/KYK, ABB EGO/UKOME, Ankara Dolmuş Esnafı) kesin yürürlük tarihleriyle derlenmiştir. ŞOK Market için kamuya açık günlük geçmiş fiyat arşivi bulunmadığından doğrulanmış katalog gözlemleri ve Aralık 2026 güncel Cepte Şok fiyatları ayrı işaretlenmiştir."
@@ -453,7 +453,8 @@
             { "date": "2024-07-01", "price": 43.2, "price_min": 36.5, "price_max": 49.9, "confidence": "catalog_archive", "source": "akakce.com" },
             { "date": "2025-11-01", "price": 82.45, "price_min": 75, "price_max": 89.9, "confidence": "catalog_archive", "source": "akakce.com" },
             { "date": "2026-12-19", "price": 79.9, "price_min": 70, "price_max": 80, "confidence": "verified", "source": "akakce.com / fiyatbilgisi.net" },
-            { "date": "2026-12-20", "price": 105, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 79,90 TL -> 105 TL (+%31,41) · Anadolu Çiftliği L Yumurta 15'li (63-72 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821" }
+            { "date": "2026-12-20", "price": 105, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 79,90 TL -> 105 TL (+%31,41) · Anadolu Çiftliği L Yumurta 15'li (63-72 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821" },
+            { "date": "2026-12-23", "price": 109, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 105 TL -> 109 TL (+%3,81) · Anadolu Çiftliği L Yumurta 15'li (63-72 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821" }
           ]
         },
         {
@@ -469,7 +470,8 @@
             { "date": "2025-06-01", "price": 169, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2026-12-19", "price": 154, "price_min": 139, "price_max": 169, "confidence": "verified", "source": "sokmarket.com.tr" },
             { "date": "2026-12-20", "price": 139, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 154 TL -> 139 TL (%-9,74) · Anadolu Çiftliği M Yumurta 30'lu (53-63 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-m-yumurta-30-lu-53-63-g-p-4948" },
-            { "date": "2026-12-22", "price": 179, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 139 TL -> 179 TL (+%28,78) · Anadolu Çiftliği M Yumurta 30'lu (53-63 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-m-yumurta-30-lu-53-63-g-p-4948" }
+            { "date": "2026-12-22", "price": 179, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 139 TL -> 179 TL (+%28,78) · Anadolu Çiftliği M Yumurta 30'lu (53-63 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-m-yumurta-30-lu-53-63-g-p-4948" },
+            { "date": "2026-12-23", "price": 189, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 179 TL -> 189 TL (+%5,59) · Anadolu Çiftliği M Yumurta 30'lu (53-63 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-m-yumurta-30-lu-53-63-g-p-4948" }
           ]
         }
       ]
