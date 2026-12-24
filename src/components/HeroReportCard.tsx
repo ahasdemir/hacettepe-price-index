@@ -12,7 +12,7 @@ import {
 
 interface HeroReportCardProps {
   report: IndexReport;
-  onSelectGroupInExplorer: (groupId: GroupId) => void;
+  onSelectGroupInExplorer: (groupId: GroupId, subgroupId?: string | null) => void;
   onNavigateSurvey: () => void;
   onNavigateReferences: () => void;
 }
@@ -192,8 +192,8 @@ export function HeroReportCard({
 
           <p className="mt-4 font-mono-code text-[11px] leading-relaxed text-[#A19A96]">
             Oca 2025 – {latestPeriodShort} ({report.displayMonthCount} ay) · {report.groups.length}{' '}
-            grup · {report.totalSeriesCount} seri · {report.totalObservationCount} gözlem ·{' '}
-            Güncelleme: {formatDateTR(report.lastDataUpdated)} ·{' '}
+            ana grup · {report.totalSubgroupCount} alt grup · Güncelleme:{' '}
+            {formatDateTR(report.lastDataUpdated)} ·{' '}
             <a
               href="/referanslar"
               onClick={handleReferencesLink}
@@ -221,7 +221,9 @@ export function HeroReportCard({
                   <button
                     key={highlight.id}
                     type="button"
-                    onClick={() => onSelectGroupInExplorer(highlight.groupId)}
+                    onClick={() =>
+                      onSelectGroupInExplorer(highlight.groupId, highlight.subgroupId ?? null)
+                    }
                     className="group block w-full px-4 py-3.5 text-left transition-colors hover:bg-white/[0.03]"
                   >
                     <div className="flex items-baseline justify-between gap-3">

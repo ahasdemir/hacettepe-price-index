@@ -11,59 +11,30 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { IndexReport, TrackedItem } from '../types';
+import type { ExpenditureSubgroup, GroupId, IndexReport } from '../types';
 import {
   formatNumber,
   formatPct,
   formatPeriodFull,
   formatPeriodShort,
-  formatTRY,
 } from '../utils/format';
 import { InteractiveChartFrame, type ChartLegendItem } from './InteractiveChartFrame';
 
 interface FoodIntegrationSectionProps {
   report: IndexReport;
+  onSelectSubgroupInExplorer?: (groupId: GroupId, subgroupId: string) => void;
 }
 
-function selectTopItems(
-  items: TrackedItem[],
-  pinnedIds: string[],
-  limit: number
-): TrackedItem[] {
-  const candidates = items.filter(
-    (item) => !item.seriesMode.startsWith('webtufe_') && !item.unit.startsWith('Endeks')
-  );
-  const byId = new Map(candidates.map((i) => [i.id, i]));
-  const picked: TrackedItem[] = [];
-  const used = new Set<string>();
-
-  for (const id of pinnedIds) {
-    const found = byId.get(id);
-    if (found && picked.length < limit) {
-      picked.push(found);
-      used.add(found.id);
-    }
-  }
-
-  if (picked.length < limit) {
-    const remaining = candidates
-      .filter((i) => !used.has(i.id))
-      .sort((a, b) => {
-        const scoreA = Math.abs(a.yoyChange ?? a.cumulativeChange ?? a.totalChange ?? 0);
-        const scoreB = Math.abs(b.yoyChange ?? b.cumulativeChange ?? b.totalChange ?? 0);
-        if (scoreB !== scoreA) return scoreB - scoreA;
-        return b.latestDate.localeCompare(a.latestDate);
-      });
-    for (const item of remaining) {
-      if (picked.length >= limit) break;
-      picked.push(item);
-    }
-  }
-
-  return picked;
+interface CampusFoodSubgroupRow {
+  subgroup: ExpenditureSubgroup;
+  parentShortName: string;
+  parentColor: string;
 }
 
-export function FoodIntegrationSection({ report }: FoodIntegrationSectionProps) {
+export function FoodIntegrationSection({
+  report,
+  onSelectSubgroupInExplorer,
+}: FoodIntegrationSectionProps) {
   const foodSeries2025 = useMemo(
     () =>
       report.headlineSeries
@@ -93,38 +64,33 @@ export function FoodIntegrationSection({ report }: FoodIntegrationSectionProps) 
 
   const latestWtFull = formatPeriodFull(report.latestWebTufePeriod);
   const latestWtShort = formatPeriodShort(report.latestWebTufePeriod);
+  const latestPeriodShort = formatPeriodShort(report.latestPeriod);
   const prelimSuffix = report.latestWebTufeIsPrelim ? ' (öncü)' : '';
 
   const diningGroup = report.groups.find((g) => g.id === 'yemekhane_kafe');
   const foodGroup = report.groups.find((g) => g.id === 'gida');
 
-  // Curated 8 key campus dining & Beytepe market staples
-  const featuredCampusItems = useMemo(() => {
-    const diningTop = diningGroup
-      ? selectTopItems(
-          diningGroup.items,
-          [
-            'hu_yemekhane_ogun_ogrenci',
-            'hu_yemekhane_ogun_rezervasyonsuz',
-            'hu_yemekhane_kahvalti_ogrenci',
-            'coffeelab_filtre_kahve',
-          ],
-          4
-        )
-      : [];
-    const marketTop = foodGroup
-      ? selectTopItems(
-          foodGroup.items,
-          [
-            'sok_evin_aycicek_1l',
-            'sok_deren_harman_cay_1kg',
-            'sok_piyale_makarna_500g',
-            'sok_mis_bakraclik_sut_1l',
-          ],
-          4
-        )
-      : [];
-    return [...diningTop, ...marketTop].slice(0, 8);
+  const campusFoodSubgroups = useMemo<CampusFoodSubgroupRow[]>(() => {
+    const rows: CampusFoodSubgroupRow[] = [];
+    if (diningGroup) {
+      for (const subgroup of diningGroup.subgroups) {
+        rows.push({
+          subgroup,
+          parentShortName: diningGroup.shortName,
+          parentColor: diningGroup.color,
+        });
+      }
+    }
+    if (foodGroup) {
+      for (const subgroup of foodGroup.subgroups) {
+        rows.push({
+          subgroup,
+          parentShortName: foodGroup.shortName,
+          parentColor: foodGroup.color,
+        });
+      }
+    }
+    return rows;
   }, [diningGroup, foodGroup]);
 
   const foodSubgroups = report.latestFoodSubgroups;
@@ -143,10 +109,9 @@ export function FoodIntegrationSection({ report }: FoodIntegrationSectionProps) 
           Gıda ve Beslenme: Hacettepe + Web TÜFE
         </h2>
         <p className="mt-2 max-w-3xl text-[13.5px] leading-relaxed text-[#CDC6C1] sm:text-[14.5px]">
-          Beslenme ve gıda sepetinde birincil veri olarak Hacettepe Merkez Yemekhane ve Beytepe
-          ŞOK Market / kampüs işletmeleri yer alır; günlük geçmişi olmayan taze gıda alt grupları{' '}
+          Beslenme ve gıda sepeti, Hacettepe yemekhane ve kampüs market alt grupları ile{' '}
           <strong className="font-semibold text-[#FDF5F1]">webtufe.com</strong> Gıda ve Alkolsüz
-          İçecekler serisiyle tamamlanır.
+          İçecekler alt grup değişimlerini tek çerçevede birleştirir.
         </p>
       </div>
 
@@ -317,61 +282,114 @@ export function FoodIntegrationSection({ report }: FoodIntegrationSectionProps) 
         </InteractiveChartFrame>
       </div>
 
-      {/* Side-by-Side Standard Editorial Tables */}
+      {/* Side-by-Side Standard Editorial Subgroup Tables */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Left: Concise Top 8 Hacettepe Campus & Market Staples */}
+        {/* Left: Hacettepe Food & Campus Dining Subgroups */}
         <div className="zen-card flex flex-col overflow-hidden rounded-xl">
           <div className="zen-panel-bar px-4 py-3.5 sm:px-5">
             <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
-              Hacettepe Yemekhane, Kafe &amp; Beytepe ŞOK Market
+              Hacettepe Gıda &amp; Beslenme Alt Grupları
             </h3>
             <p className="mt-0.5 text-[12px] text-[#A19A96]">
-              Birincil kampüs ve market sepetinden öne çıkan 8 kalem
+              Yemekhane, kafe ve market alt grup değişimleri ({latestPeriodShort})
             </p>
           </div>
           <div className="chart-scroll flex-1 overflow-x-auto">
             <table className="w-full text-left text-[12px] sm:text-[12.5px]">
               <thead>
                 <tr className="border-b border-[#2E2824] font-mono-code text-[10px] uppercase text-[#A19A96] sm:text-[10.5px]">
-                  <th className="px-3.5 py-2.5 sm:px-5">Kalem</th>
-                  <th className="px-2 py-2.5 text-right sm:px-3">Güncel</th>
-                  <th className="px-3.5 py-2.5 text-right sm:px-5">Yıllık / 25=100</th>
+                  <th className="px-3.5 py-2.5 sm:px-5">Alt Grup</th>
+                  <th className="px-2 py-2.5 text-right">Ağırlık</th>
+                  <th className="px-2 py-2.5 text-right">Aylık</th>
+                  <th className="px-3.5 py-2.5 text-right sm:px-5">Yıllık</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#292320] tabular-nums">
-                {featuredCampusItems.map((item) => {
-                  const isNegYoY = item.yoyChange !== null && item.yoyChange < 0;
+                {campusFoodSubgroups.map(({ subgroup, parentShortName, parentColor }) => {
+                  const isNegMoM = subgroup.latestMoM !== null && subgroup.latestMoM < 0;
+                  const isNegYoY = subgroup.latestYoY !== null && subgroup.latestYoY < 0;
+                  const isInteractive = Boolean(onSelectSubgroupInExplorer);
+
                   return (
-                    <tr key={item.id} className="hover:bg-white/[0.03]">
+                    <tr
+                      key={subgroup.id}
+                      className={`hover:bg-white/[0.03] ${isInteractive ? 'cursor-pointer' : ''}`}
+                      onClick={
+                        isInteractive
+                          ? () => onSelectSubgroupInExplorer?.(subgroup.groupId, subgroup.id)
+                          : undefined
+                      }
+                    >
                       <td className="px-3.5 py-2.5 sm:px-5">
-                        <div className="font-medium leading-snug text-[#E7E0DB]">
-                          {item.shortName}
-                        </div>
-                        <div className="font-mono-code text-[10px] text-[#A19A96]">
-                          {item.unit}
-                        </div>
+                        {isInteractive ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onSelectSubgroupInExplorer?.(subgroup.groupId, subgroup.id);
+                            }}
+                            className="block w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+                          >
+                            <div className="flex items-center gap-1.5 font-medium leading-snug text-[#E7E0DB] hover:text-[#FDF5F1]">
+                              <span
+                                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: parentColor }}
+                                aria-hidden="true"
+                              />
+                              <span className="font-mono-code text-[10.5px] text-[#A19A96]">
+                                {subgroup.code}
+                              </span>
+                              <span>{subgroup.shortName}</span>
+                            </div>
+                            <div className="mt-0.5 pl-3 font-mono-code text-[10px] text-[#A19A96]">
+                              {parentShortName}
+                            </div>
+                          </button>
+                        ) : (
+                          <>
+                            <div className="flex items-center gap-1.5 font-medium leading-snug text-[#E7E0DB]">
+                              <span
+                                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: parentColor }}
+                                aria-hidden="true"
+                              />
+                              <span className="font-mono-code text-[10.5px] text-[#A19A96]">
+                                {subgroup.code}
+                              </span>
+                              <span>{subgroup.shortName}</span>
+                            </div>
+                            <div className="mt-0.5 pl-3 font-mono-code text-[10px] text-[#A19A96]">
+                              {parentShortName}
+                            </div>
+                          </>
+                        )}
                       </td>
-                      <td className="whitespace-nowrap px-2 py-2.5 text-right font-mono-code font-semibold text-[#FDF5F1] sm:px-3">
-                        {formatTRY(item.latestPrice)}
+                      <td className="whitespace-nowrap px-2 py-2.5 text-right font-mono-code text-[#A19A96]">
+                        %{formatNumber(subgroup.headlineWeight, 1)}
+                      </td>
+                      <td
+                        className={`whitespace-nowrap px-2 py-2.5 text-right font-mono-code font-medium ${
+                          isNegMoM ? 'text-[#34D399]' : 'text-[#CDC6C1]'
+                        }`}
+                      >
+                        {formatPct(subgroup.latestMoM, 2, true)}
                       </td>
                       <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono-code sm:px-5">
-                        {item.yoyChange !== null ? (
+                        {subgroup.latestYoY !== null ? (
                           <span
                             className={`font-semibold ${
                               isNegYoY ? 'text-[#34D399]' : 'text-[#B497FF]'
                             }`}
                           >
-                            {formatPct(item.yoyChange, 1)}
+                            {formatPct(subgroup.latestYoY, 2)}
                           </span>
-                        ) : item.cumulativeChange !== null ? (
+                        ) : (
                           <span className="inline-flex flex-col items-end leading-tight">
                             <span className="font-semibold text-[#E7E0DB]">
-                              {formatPct(item.cumulativeChange, 1, true)}
+                              {formatPct(subgroup.cumulativeChange, 1, true)}
                             </span>
                             <span className="text-[9.5px] text-[#A19A96]">25=100</span>
                           </span>
-                        ) : (
-                          <span className="text-[#8C8580]">—</span>
                         )}
                       </td>
                     </tr>
@@ -386,7 +404,7 @@ export function FoodIntegrationSection({ report }: FoodIntegrationSectionProps) 
               href="#sepet-gezgini"
               className="inline-flex items-center gap-1.5 font-mono-code text-[11.5px] font-medium text-[#B497FF] transition-colors hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
             >
-              <span>Tüm gıda kalemlerini Sepet Gezgini&apos;nde incele</span>
+              <span>Tüm alt grupları Sepet Gezgini&apos;nde incele</span>
               <span aria-hidden="true">→</span>
             </a>
           </div>

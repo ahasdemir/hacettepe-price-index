@@ -4,7 +4,7 @@
  *
  * Reads scheduled web snapshots from `data/automated_snapshots.json` and:
  *   1. Merges verified, validated item observations into `data/prices.json`
- *      (Atatepe Cafe 9 series, Çatı Açık Büfe 2 series, ŞOK Market 13 series).
+ *      (Atatepe Cafe 9 series, Çatı Açık Büfe 2 series, ŞOK Market 24 series [20 gıda + 4 hijyen], OfisGross 3 series).
  *   2. Merges verified Web TÜFE RSC monthly series, TÜİK headline updates, and
  *      top food subgroups into `data/webtufe_and_weights.json`.
  *   3. Detects Hacettepe SKSDB / Atletik official PDF tariff changes compared
@@ -234,11 +234,42 @@ function findAtletikTariffPrice(sksdbSource, tableKey, rowLabel, colIndex) {
   };
 }
 
+function findOfisgrossProductPrice(ofisSource, itemId, fallbackMatcher, excludeRe = null) {
+  if (!ofisSource || (ofisSource.status !== 'ok' && ofisSource.status !== 'partial')) return null;
+
+  const direct = ofisSource.data?.tracked_items?.[itemId];
+  if (direct && isValidNumber(direct.price_try)) {
+    return {
+      price: direct.price_try,
+      detail: direct.name || itemId,
+      sourceUrl: direct.url || 'https://www.ofisgross.com.tr',
+    };
+  }
+
+  const products = ofisSource.data?.sampled_products;
+  if (!Array.isArray(products) || products.length === 0) return null;
+
+  for (const product of products) {
+    const name = normalizeText(product?.name);
+    if (!name || !fallbackMatcher.test(name)) continue;
+    if (excludeRe && excludeRe.test(name)) continue;
+    const price = product?.price_try;
+    if (isValidNumber(price)) {
+      return {
+        price,
+        detail: product.name,
+        sourceUrl: product.url || 'https://www.ofisgross.com.tr',
+      };
+    }
+  }
+  return null;
+}
+
 function findSokProductPrice(sokSource, itemId, fallbackMatcher, excludeRe = null) {
   if (!sokSource || (sokSource.status !== 'ok' && sokSource.status !== 'partial')) return null;
 
   const direct = sokSource.data?.tracked_items?.[itemId];
-  if (direct && isValidNumber(direct.price_try)) {
+  if (direct && direct.in_stock !== false && isValidNumber(direct.price_try)) {
     return {
       price: direct.price_try,
       detail: direct.name || itemId,
@@ -250,6 +281,7 @@ function findSokProductPrice(sokSource, itemId, fallbackMatcher, excludeRe = nul
   if (!Array.isArray(products) || products.length === 0) return null;
 
   for (const product of products) {
+    if (product?.in_stock === false) continue;
     const name = normalizeText(product?.name);
     if (!name || !fallbackMatcher.test(name)) continue;
     if (excludeRe && excludeRe.test(name)) continue;
@@ -398,43 +430,151 @@ export const SNAPSHOT_MAPPINGS = [
   },
 
   // -------------------------------------------------------------------------
-  // ŞOK Market (sokmarket.com.tr — 13 tracked student staple SKUs)
+  // ŞOK Market (sokmarket.com.tr — 20 food + 4 hygiene/personal care SKUs)
   // -------------------------------------------------------------------------
   ...[
-    { itemId: 'sok_evin_aycicek_1l', re: /evin.*ay[çc]i[çc]ek.*1\s*(?:l|lt|litre)/i, minPrice: 20, maxPrice: 1_500 },
-    { itemId: 'sok_evin_aycicek_5l', re: /evin.*ay[çc]i[çc]ek.*5\s*(?:l|lt|litre)/i, minPrice: 80, maxPrice: 5_000 },
-    { itemId: 'sok_deren_harman_cay_1kg', re: /deren.*harman.*(?:1\s*kg|1000\s*g)/i, minPrice: 40, maxPrice: 2_500 },
-    { itemId: 'sok_deren_rize_cay_1kg', re: /deren.*rize.*(?:1\s*kg|1000\s*g)/i, minPrice: 40, maxPrice: 2_500 },
+    { itemId: 'sok_evin_aycicek_1l', re: /evin.*ay[çc]i[çc]ek.*(?<![\d.,])1\s*(?:l|lt|litre)\b/i, minPrice: 20, maxPrice: 1_500 },
+    { itemId: 'sok_evin_aycicek_5l', re: /evin.*ay[çc]i[çc]ek.*(?<![\d.,])5\s*(?:l|lt|litre)\b/i, minPrice: 80, maxPrice: 5_000 },
+    { itemId: 'sok_deren_harman_cay_1kg', re: /deren.*harman.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i, minPrice: 40, maxPrice: 2_500 },
+    { itemId: 'sok_deren_rize_cay_1kg', re: /deren.*rize.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i, minPrice: 40, maxPrice: 2_500 },
     {
       itemId: 'sok_piyale_makarna_500g',
-      re: /piyale.*(?:burgu|spagetti|boncuk|kelebek|fiyonk|y[üu]ks[üu]k|ince\s+uzun|makarna).*500\s*g/i,
+      re: /piyale.*(?:burgu|spagetti|boncuk|kelebek|fiyonk|y[üu]ks[üu]k|ince\s+uzun|makarna).*(?<![\d.,])500\s*g\b/i,
       excludeRe: /sos|mac&cheese|haz[ıi]r|bulyon/i,
       minPrice: 5,
       maxPrice: 500,
     },
-    { itemId: 'sok_mis_bakraclik_sut_1l', re: /mis.*bakra[çc]l[ıi]k.*s[üu]t.*1\s*(?:l|lt)/i, minPrice: 15, maxPrice: 800 },
-    { itemId: 'sok_mis_uht_yarim_yagli_sut_1l', re: /mis.*yar[ıi]m\s+ya[ğg]l[ıi].*1\s*(?:l|lt)/i, minPrice: 10, maxPrice: 800 },
-    { itemId: 'sok_mis_uht_tam_yagli_sut_1l', re: /mis.*uht.*(?:tam\s+ya[ğg]l[ıi]|%3[.,]1).*1\s*(?:l|lt)/i, minPrice: 10, maxPrice: 800 },
+    { itemId: 'sok_mis_bakraclik_sut_1l', re: /mis.*bakra[çc]l[ıi]k.*s[üu]t.*(?<![\d.,])1\s*(?:l|lt|litre)\b/i, minPrice: 15, maxPrice: 800 },
+    { itemId: 'sok_mis_uht_yarim_yagli_sut_1l', re: /mis.*yar[ıi]m\s+ya[ğg]l[ıi].*(?<![\d.,])1\s*(?:l|lt|litre)\b/i, minPrice: 10, maxPrice: 800 },
+    { itemId: 'sok_mis_uht_tam_yagli_sut_1l', re: /mis.*uht.*(?:tam\s+ya[ğg]l[ıi]|%3[.,]1).*(?<![\d.,])1\s*(?:l|lt|litre)\b/i, minPrice: 10, maxPrice: 800 },
     {
       itemId: 'sok_anadolu_pilavlik_bulgur_1kg',
-      re: /anadolu\s+mutfa[ğg][ıi].*pilavl[ıi]k\s+bulgur.*(?:1\s*kg|1000\s*g)/i,
+      re: /anadolu\s+mutfa[ğg][ıi].*pilavl[ıi]k\s+bulgur.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i,
       excludeRe: /esmer|iri/i,
       minPrice: 10,
       maxPrice: 800,
     },
-    { itemId: 'sok_anadolu_osmancik_pirinc_1kg', re: /anadolu\s+mutfa[ğg][ıi].*osmanc[ıi]k\s+pirin[çc].*(?:1\s*kg|1000\s*g)/i, minPrice: 15, maxPrice: 1_200 },
-    { itemId: 'sok_anadolu_kirmizi_mercimek_1kg', re: /anadolu\s+mutfa[ğg][ıi].*k[ıi]rm[ıi]z[ıi]\s+mercimek.*(?:1\s*kg|1000\s*g)/i, minPrice: 10, maxPrice: 1_000 },
-    { itemId: 'sok_yumurta_15_l', re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*15/i, minPrice: 20, maxPrice: 1_200 },
-    { itemId: 'sok_yumurta_30_m', re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*30/i, minPrice: 35, maxPrice: 2_000 },
-  ].map(({ itemId, re, excludeRe, minPrice, maxPrice }) => ({
+    { itemId: 'sok_anadolu_osmancik_pirinc_1kg', re: /anadolu\s+mutfa[ğg][ıi].*osmanc[ıi]k\s+pirin[çc].*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i, minPrice: 15, maxPrice: 1_200 },
+    { itemId: 'sok_anadolu_kirmizi_mercimek_1kg', re: /anadolu\s+mutfa[ğg][ıi].*k[ıi]rm[ıi]z[ıi]\s+mercimek.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i, minPrice: 10, maxPrice: 1_000 },
+    { itemId: 'sok_yumurta_15_l', re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*(?<!\d)15(?!\d)/i, minPrice: 20, maxPrice: 1_200 },
+    { itemId: 'sok_yumurta_30_m', re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*(?<!\d)30(?!\d)/i, minPrice: 35, maxPrice: 2_000 },
+    {
+      itemId: 'sok_mis_beyaz_peynir_500g',
+      re: /mis.*tam\s+ya[ğg]l[ıi]\s+beyaz\s+peynir.*(?<![\d.,])500\s*g\b/i,
+      excludeRe: /dilimli|s[üu]zme|lor/i,
+      minPrice: 30,
+      maxPrice: 1_500,
+    },
+    {
+      itemId: 'sok_mis_yogurt_1500g',
+      re: /mis.*yo[ğg]urt.*yar[ıi]m\s+ya[ğg]l[ıi].*(?<![\d.,])(?:1500\s*g|1[.,]5\s*kg)\b/i,
+      excludeRe: /s[üu]zme|tava/i,
+      minPrice: 25,
+      maxPrice: 1_200,
+    },
+    {
+      itemId: 'sok_uno_tost_ekmegi_550g',
+      re: /uno.*anadolu.*tost\s+ekme[ğg]i.*(?<![\d.,])550\s*g\b/i,
+      minPrice: 15,
+      maxPrice: 800,
+    },
+    {
+      itemId: 'sok_pilic_bonfile_kg',
+      re: /gedik.*pili[çc]\s+bonfile.*kg\b/i,
+      excludeRe: /soslu|marine|[şs]initzel/i,
+      minPrice: 80,
+      maxPrice: 3_500,
+    },
+    {
+      itemId: 'sok_domates_kg',
+      re: /^domates\s+(?:1\s*)?kg$/i,
+      minPrice: 10,
+      maxPrice: 1_000,
+    },
+    {
+      itemId: 'sok_patates_kg',
+      re: /^patates\s+(?:1\s*)?kg$/i,
+      minPrice: 5,
+      maxPrice: 600,
+    },
+    {
+      itemId: 'sok_su_5l',
+      re: /saka.*su.*(?<![\d.,])5\s*(?:l|lt|litre)\b/i,
+      minPrice: 10,
+      maxPrice: 500,
+    },
+    {
+      itemId: 'sok_elidor_sampuan_400ml',
+      categoryKey: 'kisisel_bakim_temizlik',
+      re: /elidor.*an[ıi]nda\s+onar[ıi]c[ıi].*[şs]ampuan.*(?<![\d.,])400\s*ml\b/i,
+      minPrice: 40,
+      maxPrice: 1_500,
+    },
+    {
+      itemId: 'sok_colgate_dis_macunu_75ml',
+      categoryKey: 'kisisel_bakim_temizlik',
+      re: /colgate.*[üu][çc]l[üu]\s+etki.*di[şs]\s+macunu.*(?<![\d.,])75\s*ml\b/i,
+      minPrice: 20,
+      maxPrice: 800,
+    },
+    {
+      itemId: 'sok_confort_tuvalet_kagidi_16li',
+      categoryKey: 'kisisel_bakim_temizlik',
+      re: /confort.*tuvalet\s+ka[ğg][ıi]d[ıi].*(?<!\d)16(?!\d)/i,
+      excludeRe: /geri\s+d[öo]n[üu][şs][üu]m/i,
+      minPrice: 40,
+      maxPrice: 1_500,
+    },
+    {
+      itemId: 'sok_mintax_camasir_deterjani_1690ml',
+      categoryKey: 'kisisel_bakim_temizlik',
+      re: /mintax.*s[ıi]v[ıi]\s+[çc]ama[şs][ıi]r\s+deterjan[ıi].*(?<![\d.,])1690\s*ml\b/i,
+      minPrice: 40,
+      maxPrice: 1_500,
+    },
+  ].map(({ itemId, categoryKey = 'sok_market', re, excludeRe, minPrice, maxPrice }) => ({
     sourceKey: 'sok_market',
     sourceLabel: 'ŞOK Market (sokmarket.com.tr)',
-    categoryKey: 'sok_market',
+    categoryKey,
     itemId,
     minPrice,
     maxPrice,
     extract(run) {
       return findSokProductPrice(run.sources?.sok_market, itemId, re, excludeRe);
+    },
+  })),
+
+  // -------------------------------------------------------------------------
+  // OfisGross Kırtasiye (ofisgross.com.tr — 3 tracked student stationery SKUs)
+  // -------------------------------------------------------------------------
+  ...[
+    {
+      itemId: 'ofisgross_a4_fotokopi_500lu',
+      re: /nav[iİı]gator.*a4.*80\s*gr.*500/i,
+      minPrice: 60,
+      maxPrice: 2_500,
+    },
+    {
+      itemId: 'ofisgross_spiralli_defter_a4',
+      re: /g[iıİ]pta.*thebook.*a4.*100/i,
+      minPrice: 40,
+      maxPrice: 2_500,
+    },
+    {
+      itemId: 'ofisgross_tukenmez_kalem',
+      re: /penton[iİı]c.*t[üu]kenmez.*s[iİı]yah.*0[.,]7/i,
+      minPrice: 5,
+      maxPrice: 500,
+    },
+  ].map(({ itemId, re, excludeRe, minPrice, maxPrice }) => ({
+    sourceKey: 'ofisgross',
+    sourceLabel: 'OfisGross (ofisgross.com.tr)',
+    categoryKey: 'kirtasiye_ofisgross',
+    itemId,
+    minPrice,
+    maxPrice,
+    extract(run) {
+      return findOfisgrossProductPrice(run.sources?.ofisgross, itemId, re, excludeRe);
     },
   })),
 

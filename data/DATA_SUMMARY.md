@@ -1,6 +1,6 @@
 # Hacettepe Fiyat Endeksi — Geçmiş Veri Seti (2022–2026)
 
-> Derleme tarihi: **20 Aralık 2026**
+> Derleme tarihi: **22 Aralık 2026** (136 seri · 542 gözlem · 9 COICOP-2018 grubu + 10. grup hazırlık serileri)
 > Makine tarafından okunabilir tam veri: [prices.json](./prices.json)
 
 ---
@@ -100,7 +100,7 @@
 | **Anadolu Çiftliği 30'lu M Yumurta** | Haz 2025: 169,00 | **139–169 TL** |
 
 ### ŞOK Market Verisini İleriye Dönük Nasıl Zenginleştirebiliriz?
-1. **Günlük Otomatik Arşiv (Web TÜFE yaklaşımı):** GitHub Actions / cron ile her gün seçilen 15–20 ŞOK öz marka ürününün güncel fiyatını `sokmarket.com.tr` veya `marketfiyati.org.tr` üzerinden kaydedip kendi zaman serimizi oluşturmak.
+1. **Günlük Otomatik Arşiv (Aktif — `scripts/collect_prices.mjs`):** GitHub Actions cron ile `sokmarket.com.tr` Next.js RSC arama sonuçlarından **24 öğrenci ürünü** (20 temel gıda + 4 kişisel bakım/hijyen SKU) düzenli olarak toplanıp `data/prices.json` içine aktarılır; 2026-12 başlangıçlı yeni seriler yıllık zincirleme motoruyla **2027-01** itibarıyla endekse baz kırılması olmadan katılır.
 2. **Geçmiş 2023–2025 Boşluklarını Doldurmak:** ŞOK haftalık aktüel broşür görsellerinden (Wayback Machine / `okatalog.com` / `cimri.com`) eksik aylar için manuel/OCR veri girişi veya öğrencilerin eski Cepte Şok / fiş kayıtlarından topluluk katkısı (crowdsourcing).
 
 ---
@@ -241,3 +241,55 @@
 
 - **Giyim (5 alt grup):** Kadın ve kız çocuk giysileri (ağırlık %3,32; yıllık +%18,81) · Erkek ve erkek çocuk giysileri (%3,11; +%24,59) · Erkek ayakkabıları (%0,55; +%5,54) · Kadın ayakkabıları (%0,38; +%0,34) · Diğer giyim eşyaları (%0,27; −%6,37)
 - **Alkol-tütün (4 alt grup):** Sigaralar (%2,25; +%27,71) · İçkiler ve likörler (%0,29; +%22,90) · Biralar (%0,28; +%39,12) · Şarap, üzümden (%0,05; +%4,96)
+---
+
+## 11. Ankara Enerji ve Su Faturaları (2023–2026, Vergiler Dahil)
+
+*Kaynak: EPDK resmî elektrik tarifeleri, Başkentgaz (`baskentdogalgaz.com.tr`) BASKENT01/02 perakende satış çizelgeleri ve ABB / ASKİ 1. Kademe mesken su + atıksu tarifeleri. Konut & Barınma grubunun %20'sini oluşturur (EPDK %8 · Başkentgaz %7 · ASKİ %5).*
+
+| Kalem | Oca 2023 | 2024 Sonu | 2025 Sonu | Ara 2026 |
+|---|---:|---:|---:|---:|
+| **EPDK Mesken Elektrik (Düşük Kademe)** | 1,735 TL/kWh | 2,072 TL/kWh | 2,590 TL/kWh | **3,238 TL/kWh** *(Nis 2026 zammı)* |
+| **Başkentgaz Konut Doğalgaz (Kademe-1)** | 5,98 TL/m³ | 9,58 TL/m³ | 13,07 TL/m³ | **17,56 TL/m³** *(Kademe-2: 26,41 TL)* |
+| **ASKİ Mesken Su + Atıksu (1. Kademe)** | 14,54 TL/m³ | 26,70 TL/m³ | 46,53 TL/m³ | **60,08 TL/m³** |
+
+---
+
+## 12. Şehirlerarası Ulaşım (Ankara–İstanbul, 2023–2026, TL/bilet)
+
+*Kaynak: TCDD Taşımacılık resmî YHT tarifeleri ve AŞTİ resmî rayiç cetveli (`asti.com.tr`) + basın piyasa arşivi. Ulaştırma grubunda %17 ağırlık taşır (YHT %10 · AŞTİ Otobüs %7).*
+
+| Hat / Mod | 2023 | 2024 | 2025 | 2026 Güncel |
+|---|---:|---:|---:|---:|
+| **TCDD YHT Ankara–İstanbul (Ekonomi)** | 248 → 430 TL | 540 TL | 780 TL | **990 TL** *(Oca 930 → Ağu 2026 990 TL)* |
+| **AŞTİ Ankara–İstanbul Otobüs** | 315 → 480 TL | 450 TL | 500 → 625 TL | **995 TL** *(AŞTİ 01.07.2026 resmi rayiç; piyasa 525–1.100 TL)* |
+
+---
+
+## 13. Ankara Kültür-Sanat & Dijital Öğrenci Abonelikleri (2023–2026)
+
+- **Spor, Dinlence ve Kültür (%45 kültür-sanat + %55 HacettepeAtletik):**
+  - **Devlet Tiyatroları Ankara (Öğrenci):** 2023: `30 → 45 TL` → 2024: `70 TL` → 2025: `120 TL` → 2026: **`120 TL`**
+  - **Büyülü Fener Kızılay — Ankara Film Festivali (Öğrenci):** 2023: `90 TL` → 2024: `130 TL` → 2025: `170 TL` → 2026: **`300 TL`**
+  - **MüzeKart İndirimli / Akademi (18+ Öğrenci):** 2023–2024: `30 TL` → 2025: `50 TL` → 2026: **`100 → 150 TL`**
+- **Bilgi ve İletişim (Dijital Abonelikler — %12 grup ağırlığı: %6 + %6):**
+  - **Spotify Premium Öğrenci:** Oca 2023 `10,49 TL` → Şub 2023 `14,99 TL` → Tem 2023 `21,99 TL` → Şub 2024 `32,99 TL` → Eki 2025 `55,00 TL` → Eki 2026 **`60,00 TL`**
+  - **YouTube Premium Öğrenci:** Oca 2023 `19,49 TL` → Kas 2023 `37,99 TL` → Kas 2024 `52,99 TL` → Haz 2026 **`79,99 TL`**
+  - **Güncel Teyitler (Ara 2026):** Vodafone FreeZone `5G Plus Genç 20 GB` **480 TL/ay** · Yeni Rakı 70 cl (1937) **1.375 TL** (Mey Diageo 10 Eyl 2026 listesi sabit).
+
+---
+
+## 14. Kırtasiye Canlı Takibi & 10. Grup Hazırlığı (Kişisel Bakım / Hijyen)
+
+- **OfisGross Kırtasiye (`kirtasiye_ofisgross`, 3 canlı SKU — `<main>...</main>` kapsamlı otomatik toplayıcı):**
+  - Navigator A4 80 gr 500'lü Fotokopi Kağıdı (**225 TL**) · Gıpta TheBook A4 100 Yp Spiralli Defter (**350 TL**) · Pentonic 0.7 mm Siyah Tükenmez Kalem (**30 TL**)
+- **Kişisel Bakım, Hijyen ve Temizlik (`kisisel_bakim_temizlik` — gelecek 10. grup hazırlığı):**
+  - **Ankara Berberler Odası Saç Kesimi (2. Sınıf Tavan, Resmî):** Tem 2023 `170 TL` → Oca 2024 `240 TL` → Oca 2025 `450 TL` → Oca 2026 **`550 TL`** *(3. sınıf 430 / 1. sınıf 850 TL)*
+  - **Cepte Şok Canlı Hijyen Sepeti (Ara 2026 başlangıç):** Elidor Anında Onarıcı Şampuan 400 ml (**164 TL**) · Colgate Üçlü Etki Diş Macunu 75 ml (**99 TL**) · Confort Tuvalet Kağıdı 16'lı (**127 TL**) · Mintax Sıvı Çamaşır Deterjanı 1690 ml (**139,90 TL**)
+
+---
+
+## 15. Yıllık Zincirleme Laspeyres Metodolojisi (Chain-Linking, `2027-01`+)
+
+- **2025–2026 dönemi:** 67 çekirdek (`inIndex: true`) kalem üzerinden `2025-01 = 100` sabit bazlı Laspeyres endeksi hesaplanır.
+- **2027 ve sonrası (`computeChainLinkedGroupIndex`):** Her yıl Ocak ayında (`YYYY-01`), bir önceki Aralık ayına (`(YYYY-1)-12`) ait doğrulanmış baz fiyatına sahip yeni canlı takip serileri (9 yeni ŞOK temel gıda ürünü, Atatepe Cafe, Çatı Açık Büfe, OfisGross kırtasiye, Endeksa Çankaya/Etimesgut ilçe kiraları) sıfır baz sıçramasıyla (`G(t) = G(Aralık) × AltEndeks_Y(t) / 100`) yıllık zincirleme yoluyla sepete katılır.

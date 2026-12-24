@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Archive,
   ChevronDown,
   ChevronRight,
   ChevronsDownUp,
@@ -22,28 +21,28 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { ExpenditureGroup, GroupId, IndexReport, TrackedItem } from '../types';
+import type { ExpenditureGroup, ExpenditureSubgroup, GroupId, IndexReport } from '../types';
 import {
-  confidenceBadgeMeta,
-  formatDateTR,
   formatNumber,
   formatPct,
   formatPeriodFull,
   formatPeriodShort,
   formatPoints,
-  formatTRY,
 } from '../utils/format';
 import { InteractiveChartFrame } from './InteractiveChartFrame';
 
 interface BasketExplorerSectionProps {
   report: IndexReport;
   focusedGroupId?: GroupId | null;
+  focusedSubgroupId?: string | null;
   focusNonce?: number;
 }
 
+type ViewMode = 'tree' | 'yoy' | 'mom';
+
 type Selection =
   | { kind: 'group'; group: ExpenditureGroup }
-  | { kind: 'item'; item: TrackedItem; group: ExpenditureGroup };
+  | { kind: 'subgroup'; subgroup: ExpenditureSubgroup; group: ExpenditureGroup };
 
 const GROUP_ACCENT_COLORS: Record<GroupId, string> = {
   gida: '#B497FF',
@@ -63,10 +62,11 @@ const FOCUSABLE_SELECTOR =
 export function BasketExplorerSection({
   report,
   focusedGroupId = null,
+  focusedSubgroupId = null,
   focusNonce,
 }: BasketExplorerSectionProps) {
   const [search, setSearch] = useState('');
-  const [filterMode, setFilterMode] = useState<'all' | 'indexed' | 'supplementary'>('all');
+  const [viewMode, setViewMode] = useState<ViewMode>('tree');
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
     gida: true,
@@ -84,18 +84,29 @@ export function BasketExplorerSection({
   const sheetCloseBtnRef = useRef<HTMLButtonElement | null>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
 
-  const supplementaryCount = report.totalSeriesCount - report.indexedSeriesCount;
+  const groupById = useMemo(
+    () => new Map<GroupId, ExpenditureGroup>(report.groups.map((g) => [g.id, g])),
+    [report.groups]
+  );
 
   const defaultSelection = useMemo<Selection>(() => {
+    if (focusedSubgroupId) {
+      for (const g of report.groups) {
+        const sub = g.subgroups.find((s) => s.id === focusedSubgroupId);
+        if (sub) return { kind: 'subgroup', subgroup: sub, group: g };
+      }
+    }
     if (focusedGroupId) {
-      const g = report.groups.find((gr) => gr.id === focusedGroupId);
+      const g = groupById.get(focusedGroupId);
       if (g) return { kind: 'group', group: g };
     }
-    const diningGroup = report.groups.find((gr) => gr.id === 'yemekhane_kafe') ?? report.groups[0];
-    const yemekhane = diningGroup.items.find((i) => i.id === 'hu_yemekhane_ogun_ogrenci');
-    if (yemekhane) return { kind: 'item', item: yemekhane, group: diningGroup };
+    const diningGroup = groupById.get('yemekhane_kafe') ?? report.groups[0];
+    const yemekhaneSub = diningGroup.subgroups.find((s) => s.id === 'yemekhane_merkez');
+    if (yemekhaneSub) {
+      return { kind: 'subgroup', subgroup: yemekhaneSub, group: diningGroup };
+    }
     return { kind: 'group', group: report.groups[0] };
-  }, [report.groups, focusedGroupId]);
+  }, [report.groups, groupById, focusedGroupId, focusedSubgroupId]);
 
   const [selectionId, setSelectionId] = useState<string | null>(null);
 
@@ -103,18 +114,18 @@ export function BasketExplorerSection({
     if (!selectionId) return defaultSelection;
     if (selectionId.startsWith('group:')) {
       const gid = selectionId.replace('group:', '') as GroupId;
-      const g = report.groups.find((gr) => gr.id === gid);
+      const g = groupById.get(gid);
       if (g) return { kind: 'group', group: g };
     }
-    if (selectionId.startsWith('item:')) {
-      const iid = selectionId.replace('item:', '');
+    if (selectionId.startsWith('subgroup:')) {
+      const sid = selectionId.replace('subgroup:', '');
       for (const g of report.groups) {
-        const it = g.items.find((x) => x.id === iid);
-        if (it) return { kind: 'item', item: it, group: g };
+        const sub = g.subgroups.find((s) => s.id === sid);
+        if (sub) return { kind: 'subgroup', subgroup: sub, group: g };
       }
     }
     return defaultSelection;
-  }, [selectionId, report.groups, defaultSelection]);
+  }, [selectionId, report.groups, groupById, defaultSelection]);
 
   const openMobileSheet = useCallback(() => {
     if (document.activeElement instanceof HTMLElement) {
@@ -127,15 +138,21 @@ export function BasketExplorerSection({
     setMobileSheetOpen(false);
   }, []);
 
-  // Re-open group & inspector whenever focusedGroupId or focusNonce changes (even on repeat clicks)
+  // Re-open group or subgroup & inspector whenever external focus changes (even on repeat clicks)
   useEffect(() => {
-    if (!focusedGroupId) return;
-    setExpandedGroups((prev) => ({ ...prev, [focusedGroupId]: true }));
-    setSelectionId(`group:${focusedGroupId}`);
+    if (!focusedGroupId && !focusedSubgroupId) return;
+    if (focusedGroupId) {
+      setExpandedGroups((prev) => ({ ...prev, [focusedGroupId]: true }));
+    }
+    if (focusedSubgroupId) {
+      setSelectionId(`subgroup:${focusedSubgroupId}`);
+    } else if (focusedGroupId) {
+      setSelectionId(`group:${focusedGroupId}`);
+    }
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       openMobileSheet();
     }
-  }, [focusedGroupId, focusNonce, openMobileSheet]);
+  }, [focusedGroupId, focusedSubgroupId, focusNonce, openMobileSheet]);
 
   // Body scroll lock, focus trap, Escape close & focus restoration for Mobile Bottom Sheet
   useEffect(() => {
@@ -207,37 +224,54 @@ export function BasketExplorerSection({
     const q = search.trim().toLocaleLowerCase('tr-TR');
     return report.groups
       .map((g) => {
-        const items = g.items.filter((item) => {
-          if (filterMode === 'indexed' && !item.inIndex) return false;
-          if (filterMode === 'supplementary' && item.inIndex) return false;
-          if (!q) return true;
+        const groupMatches =
+          !q ||
+          g.name.toLocaleLowerCase('tr-TR').includes(q) ||
+          g.shortName.toLocaleLowerCase('tr-TR').includes(q) ||
+          g.code.includes(q);
+        const subgroups = g.subgroups.filter((sub) => {
+          if (!q || groupMatches) return true;
           return (
-            item.shortName.toLocaleLowerCase('tr-TR').includes(q) ||
-            item.name.toLocaleLowerCase('tr-TR').includes(q) ||
-            item.sourceLabel.toLocaleLowerCase('tr-TR').includes(q) ||
-            g.name.toLocaleLowerCase('tr-TR').includes(q)
+            sub.shortName.toLocaleLowerCase('tr-TR').includes(q) ||
+            sub.name.toLocaleLowerCase('tr-TR').includes(q) ||
+            sub.description.toLocaleLowerCase('tr-TR').includes(q) ||
+            sub.code.includes(q)
           );
         });
-        return { group: g, items };
+        return { group: g, subgroups };
       })
-      .filter(({ group, items }) => {
-        if (!q) return items.length > 0;
-        return items.length > 0 || group.name.toLocaleLowerCase('tr-TR').includes(q);
-      });
-  }, [report.groups, search, filterMode]);
+      .filter(({ subgroups }) => subgroups.length > 0);
+  }, [report.groups, search]);
 
-  const matchedItemCount = useMemo(
-    () => filteredGroups.reduce((sum, entry) => sum + entry.items.length, 0),
+  const rankedSubgroups = useMemo(() => {
+    const flat = filteredGroups.flatMap(({ group, subgroups }) =>
+      subgroups.map((subgroup) => ({ group, subgroup }))
+    );
+    if (viewMode === 'yoy') {
+      return [...flat].sort(
+        (a, b) => (b.subgroup.latestYoY ?? -9999) - (a.subgroup.latestYoY ?? -9999)
+      );
+    }
+    if (viewMode === 'mom') {
+      return [...flat].sort(
+        (a, b) => (b.subgroup.latestMoM ?? -9999) - (a.subgroup.latestMoM ?? -9999)
+      );
+    }
+    return flat;
+  }, [filteredGroups, viewMode]);
+
+  const matchedSubgroupCount = useMemo(
+    () => filteredGroups.reduce((sum, entry) => sum + entry.subgroups.length, 0),
     [filteredGroups]
   );
 
-  // Dynamic maximum absolute YoY scale (>= 100%) so high-inflation items don't saturate an 80% cap
+  // Dynamic maximum absolute YoY scale (>= 100%) so high-inflation subgroups don't saturate
   const maxAbsYoY = useMemo(() => {
-    const vals = report.allItems
-      .map((i) => (i.yoyChange !== null ? Math.abs(i.yoyChange) : 0))
+    const vals = report.allSubgroups
+      .map((s) => (s.latestYoY !== null ? Math.abs(s.latestYoY) : 0))
       .filter((v) => Number.isFinite(v));
     return Math.max(100, ...vals);
-  }, [report.allItems]);
+  }, [report.allSubgroups]);
 
   const allVisibleExpanded = useMemo(() => {
     if (filteredGroups.length === 0) return false;
@@ -257,25 +291,25 @@ export function BasketExplorerSection({
 
   const resetFilters = () => {
     setSearch('');
-    setFilterMode('all');
+    setViewMode('tree');
   };
 
-  // Build inspector chart data strictly from 2025-01 = 100 series (group.series / item.series)
   const inspectorChartData = useMemo(() => {
     if (selection.kind === 'group') {
       return selection.group.series.map((pt) => ({
         period: pt.period,
         label: pt.label,
         value: Number(pt.index.toFixed(2)),
+        mom: pt.mom,
+        yoy: pt.yoy,
       }));
     }
-    const { item } = selection;
-    const isIndexUnit =
-      item.seriesMode.startsWith('webtufe_') || item.unit.startsWith('Endeks');
-    return item.series.map((pt) => ({
+    return selection.subgroup.series.map((pt) => ({
       period: pt.period,
       label: pt.label,
-      value: Number((isIndexUnit ? (pt.index ?? pt.price) : pt.price).toFixed(2)),
+      value: Number(pt.index.toFixed(2)),
+      mom: pt.mom,
+      yoy: pt.yoy,
     }));
   }, [selection]);
 
@@ -284,19 +318,203 @@ export function BasketExplorerSection({
   };
 
   const activeSummaryLabel =
-    selection.kind === 'group' ? selection.group.name : selection.item.shortName;
+    selection.kind === 'group' ? selection.group.name : selection.subgroup.shortName;
   const activeSummaryColor =
     GROUP_ACCENT_COLORS[selection.group.id] ?? selection.group.color;
 
-  const filterTabs: Array<readonly ['all' | 'indexed' | 'supplementary', string]> = [
-    ['all', `Tümü (${report.totalSeriesCount})`],
-    ['indexed', `Endeks (${report.indexedSeriesCount})`],
-    ...(supplementaryCount > 0
-      ? ([['supplementary', `Ek İzleme (${supplementaryCount})`]] as const)
-      : []),
+  const viewTabs: Array<readonly [ViewMode, string]> = [
+    ['tree', `Grup Kırılımı (${report.groups.length})`],
+    ['yoy', 'Yıllık Sıralama'],
+    ['mom', 'Aylık Sıralama'],
   ];
 
   const isSearching = search.trim().length > 0;
+
+  const renderSubgroupRow = (
+    subgroup: ExpenditureSubgroup,
+    group: ExpenditureGroup,
+    showParentBadge: boolean
+  ) => {
+    const isSelectedSub =
+      selection.kind === 'subgroup' && selection.subgroup.id === subgroup.id;
+    const groupColor = GROUP_ACCENT_COLORS[group.id] ?? group.color;
+    const yoyVal = subgroup.latestYoY;
+    const momVal = subgroup.latestMoM;
+    const isNegYoY = yoyVal !== null && yoyVal < 0;
+    const isNegMoM = momVal !== null && momVal < 0;
+    const barWidth =
+      yoyVal !== null
+        ? Math.min(100, Math.max(4, (Math.abs(yoyVal) / maxAbsYoY) * 100))
+        : 0;
+    const barColor = isNegYoY ? '#34D399' : groupColor;
+    const baseTag =
+      subgroup.basePeriod === report.displayStartPeriod
+        ? '25=100'
+        : `${formatPeriodShort(subgroup.basePeriod)}=100`;
+
+    return (
+      <button
+        key={subgroup.id}
+        type="button"
+        onClick={() => handleSelectEntry(`subgroup:${subgroup.id}`)}
+        aria-pressed={isSelectedSub}
+        className={`block w-full text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#B497FF] ${
+          isSelectedSub
+            ? 'border-l-2 border-[#B497FF] bg-white/[0.05]'
+            : 'hover:bg-white/[0.025] active:bg-white/[0.04]'
+        }`}
+      >
+        {/* Mobile Row Layout (< sm) */}
+        <div className="flex min-h-[52px] items-center justify-between gap-3 px-3.5 py-2.5 sm:hidden">
+          <div className={`min-w-0 flex-1 ${showParentBadge ? '' : 'pl-2'}`}>
+            <div className="flex items-center gap-1.5">
+              {showParentBadge && (
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: groupColor }}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="text-[13px] font-medium leading-snug text-[#E7E0DB]">
+                {subgroup.shortName}
+              </span>
+            </div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono-code text-[10px] text-[#A19A96] tabular-nums">
+              <span>{subgroup.code}</span>
+              <span>·</span>
+              <span>Ağırlık %{formatNumber(subgroup.headlineWeight, 2)}</span>
+              {showParentBadge && (
+                <>
+                  <span>·</span>
+                  <span className="truncate font-sans">{group.shortName}</span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="shrink-0 text-right font-mono-code tabular-nums">
+            <div className="flex items-center justify-end gap-2">
+              <span
+                className={`text-[11px] ${
+                  isNegMoM
+                    ? 'text-[#34D399]'
+                    : momVal === 0
+                    ? 'text-[#8C8580]'
+                    : 'text-[#CDC6C1]'
+                }`}
+              >
+                {formatPct(momVal, 1, true)}
+              </span>
+              <span
+                className={`text-[13px] font-semibold ${
+                  isNegYoY ? 'text-[#34D399]' : 'text-[#FDF5F1]'
+                }`}
+              >
+                {formatPct(yoyVal, 1)}
+              </span>
+            </div>
+            {yoyVal !== null && (
+              <div className="ml-auto mt-1 h-1 w-20 overflow-hidden rounded-sm bg-[#2E2824]">
+                <div
+                  className="h-full rounded-sm"
+                  style={{ width: `${barWidth}%`, backgroundColor: barColor }}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Desktop / Tablet Row Layout (sm+) */}
+        <div className="hidden items-center gap-2 px-4 py-2.5 text-[12.5px] sm:flex">
+          <div className="grid flex-1 grid-cols-12 items-center gap-2">
+            <div className={`col-span-5 pr-2 ${showParentBadge ? 'pl-1' : 'pl-6'}`}>
+              <div className="flex items-center gap-2">
+                {showParentBadge && (
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: groupColor }}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="font-medium leading-snug text-[#E7E0DB]">
+                  {subgroup.shortName}
+                </span>
+              </div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono-code text-[10.5px] text-[#A19A96] tabular-nums">
+                <span>{subgroup.code}</span>
+                {showParentBadge ? (
+                  <>
+                    <span>·</span>
+                    <span className="font-sans text-[#B5AEA9]">{group.shortName}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>·</span>
+                    <span>Grup içi %{formatNumber(subgroup.intraGroupWeight, 1)}</span>
+                  </>
+                )}
+                <span>·</span>
+                <span>
+                  {baseTag}: {formatPct(subgroup.cumulativeChange, 1, true)}
+                </span>
+              </div>
+            </div>
+
+            <div className="col-span-2 whitespace-nowrap text-right font-mono-code text-[12px] text-[#CDC6C1] tabular-nums">
+              %{formatNumber(subgroup.headlineWeight, 2)}
+            </div>
+
+            <div
+              className={`col-span-2 whitespace-nowrap text-right font-mono-code text-[12px] tabular-nums ${
+                isNegMoM
+                  ? 'font-medium text-[#34D399]'
+                  : momVal === 0
+                  ? 'text-[#8C8580]'
+                  : 'font-medium text-[#E7E0DB]'
+              }`}
+            >
+              {formatPct(momVal, 1, true)}
+            </div>
+
+            <div className="col-span-3 pl-2 text-right font-mono-code tabular-nums">
+              {yoyVal !== null ? (
+                <div>
+                  <span
+                    className={`font-semibold ${
+                      isNegYoY ? 'text-[#34D399]' : 'text-[#FDF5F1]'
+                    }`}
+                  >
+                    {formatPct(yoyVal, 1)}
+                  </span>
+                  <div className="mt-1 h-1 w-full overflow-hidden rounded-sm bg-[#2E2824]">
+                    <div
+                      className="h-full rounded-sm"
+                      style={{
+                        width: `${barWidth}%`,
+                        backgroundColor: barColor,
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <span className="text-[#8C8580]">—</span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex w-[74px] shrink-0 justify-end">
+            <span
+              className={`font-mono-code text-[11px] ${
+                isSelectedSub ? 'font-semibold text-[#B497FF]' : 'text-[#8C8580]'
+              }`}
+            >
+              {isSelectedSub ? 'Seçili' : 'Detay →'}
+            </span>
+          </div>
+        </div>
+      </button>
+    );
+  };
 
   return (
     <section
@@ -305,15 +523,19 @@ export function BasketExplorerSection({
     >
       <div className="mb-5 sm:mb-7">
         <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
-          03 · Sepet Kırılımı
+          03 · Alt Grup Kırılımı
         </p>
         <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
-          Sepet Gezgini
+          Sepet Gezgini · Ana Gruplar ve Alt Gruplar
         </h2>
         <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-[#CDC6C1] sm:text-[14.5px]">
-          Tüm harcama gruplarını ve kampüs kalemlerini inceleyin. Bir kaleme veya grubun{' '}
-          <strong className="font-semibold text-[#FDF5F1]">İncele</strong> düğmesine dokunduğunuzda
-          yakınlaştırılabilir 2025=100 grafiği ve kesin gözlem kayıtları açılır.
+          9 ana harcama grubunun altındaki{' '}
+          <strong className="font-semibold text-[#FDF5F1]">
+            {report.totalSubgroupCount} alt grubun
+          </strong>{' '}
+          sepet ağırlıklarını, aylık ve yıllık endeks değişimlerini inceleyin. Bir alt gruba veya
+          grubun <strong className="font-semibold text-[#FDF5F1]">İncele</strong> düğmesine
+          dokunduğunuzda yakınlaştırılabilir endeks grafiği ve aylık değişim serisi açılır.
         </p>
       </div>
 
@@ -321,17 +543,17 @@ export function BasketExplorerSection({
       <div className="no-print mb-3.5 flex flex-col gap-3 sm:mb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div
           role="group"
-          aria-label="Sepet filtresi"
+          aria-label="Görünüm ve sıralama seçimi"
           className="zen-seg no-scrollbar inline-flex max-w-full gap-0.5 self-start overflow-x-auto text-[11.5px] sm:text-[12px]"
         >
-          {filterTabs.map(([id, label]) => (
+          {viewTabs.map(([id, label]) => (
             <button
               key={id}
               type="button"
-              aria-pressed={filterMode === id}
-              onClick={() => setFilterMode(id)}
+              aria-pressed={viewMode === id}
+              onClick={() => setViewMode(id)}
               className={`shrink-0 whitespace-nowrap rounded-[5px] px-3 py-1.5 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 ${
-                filterMode === id
+                viewMode === id
                   ? 'bg-[#FDF5F1] text-[#1A1512]'
                   : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
               }`}
@@ -353,8 +575,8 @@ export function BasketExplorerSection({
               inputMode="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Yurt, EGO, ŞOK, Yemekhane ara..."
-              aria-label="Sepet içinde kalem ara"
+              placeholder="Yurt, EGO, Yemekhane, Gıda ara..."
+              aria-label="Alt grup veya ana grup ara"
               className="w-full rounded-lg border border-[#352F2C] bg-[#16120F] py-2 pl-9 pr-9 text-[13px] text-[#FDF5F1] placeholder:text-[#8C8580] focus:border-[#B497FF] focus:outline-none"
             />
             {isSearching && (
@@ -374,12 +596,12 @@ export function BasketExplorerSection({
       {/* Live Match Counter + Expand/Collapse All Bar */}
       <div className="no-print mb-3.5 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#A19A96]">
         <p aria-live="polite" className="font-mono-code tabular-nums">
-          <strong className="font-semibold text-[#FDF5F1]">{matchedItemCount}</strong> /{' '}
-          {report.totalSeriesCount} kalem · {filteredGroups.length} grup gösteriliyor
+          <strong className="font-semibold text-[#FDF5F1]">{matchedSubgroupCount}</strong> /{' '}
+          {report.totalSubgroupCount} alt grup · {filteredGroups.length} ana grup gösteriliyor
           {isSearching ? ` (“${search.trim()}”)` : ''}
         </p>
         <div className="flex items-center gap-2">
-          {(isSearching || filterMode !== 'all') && (
+          {(isSearching || viewMode !== 'tree') && (
             <button
               type="button"
               onClick={resetFilters}
@@ -389,7 +611,7 @@ export function BasketExplorerSection({
               Sıfırla
             </button>
           )}
-          {!isSearching && filteredGroups.length > 0 && (
+          {viewMode === 'tree' && !isSearching && filteredGroups.length > 0 && (
             <button
               type="button"
               onClick={toggleAllGroups}
@@ -424,7 +646,7 @@ export function BasketExplorerSection({
           />
           <div className="min-w-0">
             <span className="block font-mono-code text-[10px] uppercase tracking-wider text-[#A19A96]">
-              Seçili Kalem · Grafik &amp; Tarihçe
+              Seçili {selection.kind === 'group' ? 'Ana Grup' : 'Alt Grup'} · Endeks &amp; Seyir
             </span>
             <span className="block truncate text-[13px] font-semibold text-[#FDF5F1]">
               {activeSummaryLabel}
@@ -439,21 +661,23 @@ export function BasketExplorerSection({
 
       {/* 2-Column Split Workspace */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        {/* Left: Responsive Hierarchical Table */}
+        {/* Left: Responsive Hierarchical / Ranked Subgroup Table */}
         <div className="zen-card overflow-hidden rounded-xl lg:col-span-7">
           {/* Mobile Header (< sm) */}
           <div className="zen-panel-bar flex items-center justify-between px-3.5 py-2.5 font-mono-code text-[10px] font-medium uppercase tracking-[0.06em] text-[#A19A96] sm:hidden">
-            <span>Grup / Kalem</span>
-            <span>Güncel · Yıllık</span>
+            <span>{viewMode === 'tree' ? 'Ana Grup / Alt Grup' : 'Alt Grup'}</span>
+            <span>Aylık · Yıllık</span>
           </div>
 
           {/* Desktop / Tablet Header (sm+) */}
           <div className="zen-panel-bar hidden items-center gap-2 px-4 py-3 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96] sm:flex">
             <div className="grid flex-1 grid-cols-12 items-center gap-2">
-              <div className="col-span-6">Grup / Kalem</div>
-              <div className="col-span-2 text-right">Güncel</div>
-              <div className="col-span-2 text-right">Yıllık</div>
-              <div className="col-span-2 text-right">2025=100</div>
+              <div className="col-span-5">
+                {viewMode === 'tree' ? 'Ana Grup / Alt Grup' : 'Alt Grup'}
+              </div>
+              <div className="col-span-2 text-right">Ağırlık</div>
+              <div className="col-span-2 text-right">Aylık</div>
+              <div className="col-span-3 text-right">Yıllık</div>
             </div>
             <div className="w-[74px] shrink-0 text-right">Detay</div>
           </div>
@@ -462,7 +686,7 @@ export function BasketExplorerSection({
             {filteredGroups.length === 0 && (
               <div className="px-4 py-10 text-center">
                 <p className="text-[13.5px] text-[#CDC6C1]">
-                  Aramanız ve seçili filtreyle eşleşen kalem bulunamadı.
+                  Aramanızla eşleşen ana grup veya alt grup bulunamadı.
                 </p>
                 <button
                   type="button"
@@ -475,290 +699,163 @@ export function BasketExplorerSection({
               </div>
             )}
 
-            {filteredGroups.map(({ group, items }) => {
-              const isOpen = isSearching || Boolean(expandedGroups[group.id]);
-              const isSelectedGroup =
-                selection.kind === 'group' && selection.group.id === group.id;
-              const groupWeight =
-                report.weightProfile === 'tuik_2026'
-                  ? group.tuik2026NormalizedWeight
-                  : group.studentBudgetWeight;
-              const groupColor = GROUP_ACCENT_COLORS[group.id] ?? group.color;
+            {viewMode === 'tree'
+              ? filteredGroups.map(({ group, subgroups }) => {
+                  const isOpen = isSearching || Boolean(expandedGroups[group.id]);
+                  const isSelectedGroup =
+                    selection.kind === 'group' && selection.group.id === group.id;
+                  const groupWeight =
+                    report.weightProfile === 'tuik_2026'
+                      ? group.tuik2026NormalizedWeight
+                      : group.studentBudgetWeight;
+                  const groupColor = GROUP_ACCENT_COLORS[group.id] ?? group.color;
+                  const isNegMoM = group.latestMoM !== null && group.latestMoM < 0;
 
-              return (
-                <div key={group.id}>
-                  {/* Unified Group Row: Strictly 2 Clean Controls (Accordion Toggle + İncele Button) */}
-                  <div
-                    className={`flex items-center gap-2 px-3 py-1.5 text-[13px] transition-colors sm:px-4 ${
-                      isSelectedGroup
-                        ? 'border-l-2 border-[#B497FF] bg-white/[0.06]'
-                        : 'bg-[#231E1A] hover:bg-[#29231F]'
-                    }`}
-                  >
-                    {/* Control 1: Accordion Expand/Collapse */}
-                    <button
-                      type="button"
-                      onClick={() => toggleGroupExpand(group.id)}
-                      aria-expanded={isOpen}
-                      className="flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-2 rounded-md py-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:grid sm:grid-cols-12 sm:items-center sm:gap-2"
-                    >
-                      <div className="flex min-w-0 items-center gap-2 sm:col-span-6">
-                        <span className="shrink-0 text-[#A19A96]" aria-hidden="true">
-                          {isOpen ? (
-                            <ChevronDown className="h-4 w-4" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4" />
-                          )}
-                        </span>
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: groupColor }}
-                          aria-hidden="true"
-                        />
-                        <span className="min-w-0">
-                          <span className="block truncate font-semibold text-[#FDF5F1]">
-                            {group.name}
-                          </span>
-                          <span className="block font-mono-code text-[10.5px] font-normal text-[#A19A96] tabular-nums">
-                            <span className="sm:hidden">
-                              Ağırlık %{formatNumber(groupWeight, 1)} · Endeks{' '}
-                              {formatNumber(group.latestIndex, 1)}
-                            </span>
-                            <span className="hidden sm:inline">
-                              Ağırlık %{formatNumber(groupWeight, 1)} · {items.length} kalem
-                            </span>
-                          </span>
-                        </span>
-                      </div>
-
-                      {/* Mobile inline right metric summary */}
-                      <div className="shrink-0 text-right font-mono-code tabular-nums sm:hidden">
-                        <span
-                          className={`block text-[12.5px] font-semibold ${
-                            (group.latestYoY ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#B497FF]'
-                          }`}
-                        >
-                          {formatPct(group.latestYoY, 1)}
-                        </span>
-                        <span className="block text-[10px] text-[#A19A96]">
-                          {formatPct(group.cumulativeChange, 1, true)}
-                        </span>
-                      </div>
-
-                      {/* Desktop columns */}
-                      <div className="hidden whitespace-nowrap text-right font-mono-code text-[12px] font-medium text-[#CDC6C1] tabular-nums sm:col-span-2 sm:block">
-                        {formatNumber(group.latestIndex, 1)}
-                      </div>
+                  return (
+                    <div key={group.id}>
+                      {/* Unified Group Row: Accordion Toggle + İncele Button */}
                       <div
-                        className={`hidden whitespace-nowrap text-right font-mono-code font-semibold tabular-nums sm:col-span-2 sm:block ${
-                          (group.latestYoY ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#B497FF]'
+                        className={`flex items-center gap-2 px-3 py-1.5 text-[13px] transition-colors sm:px-4 ${
+                          isSelectedGroup
+                            ? 'border-l-2 border-[#B497FF] bg-white/[0.06]'
+                            : 'bg-[#231E1A] hover:bg-[#29231F]'
                         }`}
                       >
-                        {formatPct(group.latestYoY, 1)}
-                      </div>
-                      <div className="hidden whitespace-nowrap text-right font-mono-code text-[12px] font-medium text-[#CDC6C1] tabular-nums sm:col-span-2 sm:block">
-                        {formatPct(group.cumulativeChange, 1, true)}
-                      </div>
-                    </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleGroupExpand(group.id)}
+                          aria-expanded={isOpen}
+                          className="flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-2 rounded-md py-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:grid sm:grid-cols-12 sm:items-center sm:gap-2"
+                        >
+                          <div className="flex min-w-0 items-center gap-2 sm:col-span-5">
+                            <span className="shrink-0 text-[#A19A96]" aria-hidden="true">
+                              {isOpen ? (
+                                <ChevronDown className="h-4 w-4" />
+                              ) : (
+                                <ChevronRight className="h-4 w-4" />
+                              )}
+                            </span>
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: groupColor }}
+                              aria-hidden="true"
+                            />
+                            <span className="min-w-0">
+                              <span className="block truncate font-semibold text-[#FDF5F1]">
+                                {group.name}
+                              </span>
+                              <span className="block font-mono-code text-[10.5px] font-normal text-[#A19A96] tabular-nums">
+                                <span className="sm:hidden">
+                                  %{formatNumber(groupWeight, 1)} · {subgroups.length} alt grup
+                                </span>
+                                <span className="hidden sm:inline">
+                                  {subgroups.length} alt grup · 25=100:{' '}
+                                  {formatPct(group.cumulativeChange, 1, true)}
+                                </span>
+                              </span>
+                            </span>
+                          </div>
 
-                    {/* Control 2: Dedicated "İncele" Button */}
-                    <button
-                      type="button"
-                      onClick={() => handleSelectEntry(`group:${group.id}`)}
-                      aria-label={`${group.name} grubunu incele`}
-                      aria-pressed={isSelectedGroup}
-                      className={`inline-flex min-h-[40px] w-[68px] shrink-0 items-center justify-center rounded-md border px-2 text-[11.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:min-h-[32px] sm:w-[74px] ${
-                        isSelectedGroup
-                          ? 'border-[#B497FF] bg-[#7C4FE8] text-white'
-                          : 'border-[#3D3632] bg-transparent text-[#CDC6C1] hover:border-white/30 hover:bg-white/[0.04] hover:text-white'
-                      }`}
-                    >
-                      İncele
-                    </button>
-                  </div>
+                          {/* Mobile inline right metric summary */}
+                          <div className="shrink-0 text-right font-mono-code tabular-nums sm:hidden">
+                            <span
+                              className={`block text-[12.5px] font-semibold ${
+                                (group.latestYoY ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#B497FF]'
+                              }`}
+                            >
+                              {formatPct(group.latestYoY, 1)}
+                            </span>
+                            <span
+                              className={`block text-[10px] ${
+                                isNegMoM ? 'text-[#34D399]' : 'text-[#A19A96]'
+                              }`}
+                            >
+                              Aylık {formatPct(group.latestMoM, 1, true)}
+                            </span>
+                          </div>
 
-                  {/* Child Items */}
-                  {isOpen && (
-                    <div className="divide-y divide-[#292320] bg-[#1A1512]">
-                      {items.map((item) => {
-                        const isSelectedItem =
-                          selection.kind === 'item' && selection.item.id === item.id;
-                        const yoyVal = item.yoyChange;
-                        const isNegYoY = yoyVal !== null && yoyVal < 0;
-                        const barWidth =
-                          yoyVal !== null
-                            ? Math.min(100, Math.max(4, (Math.abs(yoyVal) / maxAbsYoY) * 100))
-                            : 0;
-                        const barColor = isNegYoY ? '#34D399' : groupColor;
-                        const priceText =
-                          item.seriesMode.startsWith('webtufe_') ||
-                          item.unit.startsWith('Endeks')
-                            ? formatNumber(item.latestPrice, 1)
-                            : formatTRY(item.latestPrice);
-                        const cumVal = item.cumulativeChange ?? item.totalChange;
-                        const cumText = cumVal !== null ? formatPct(cumVal, 1, true) : null;
-
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => handleSelectEntry(`item:${item.id}`)}
-                            aria-pressed={isSelectedItem}
-                            className={`block w-full text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#B497FF] ${
-                              isSelectedItem
-                                ? 'border-l-2 border-[#B497FF] bg-white/[0.05]'
-                                : 'hover:bg-white/[0.025] active:bg-white/[0.04]'
+                          {/* Desktop columns */}
+                          <div className="hidden whitespace-nowrap text-right font-mono-code text-[12px] font-semibold text-[#FDF5F1] tabular-nums sm:col-span-2 sm:block">
+                            %{formatNumber(groupWeight, 2)}
+                          </div>
+                          <div
+                            className={`hidden whitespace-nowrap text-right font-mono-code text-[12px] font-medium tabular-nums sm:col-span-2 sm:block ${
+                              isNegMoM ? 'text-[#34D399]' : 'text-[#CDC6C1]'
                             }`}
                           >
-                            {/* Mobile Row Layout (< sm) */}
-                            <div className="flex min-h-[48px] items-center justify-between gap-3 px-3.5 py-2.5 sm:hidden">
-                              <div className="min-w-0 flex-1 pl-2">
-                                <div className="text-[13px] font-medium leading-snug text-[#E7E0DB]">
-                                  {item.shortName}
-                                </div>
-                                <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#A19A96]">
-                                  <span className="truncate">{item.sourceLabel}</span>
-                                  {!item.inIndex && (
-                                    <span className="shrink-0 rounded border border-[#352F2C] bg-white/[0.03] px-1.5 py-0.5 font-mono-code text-[9.5px] text-[#CDC6C1]">
-                                      Ek İzleme
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
+                            {formatPct(group.latestMoM, 1, true)}
+                          </div>
+                          <div
+                            className={`hidden whitespace-nowrap text-right font-mono-code font-semibold tabular-nums sm:col-span-3 sm:block ${
+                              (group.latestYoY ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#B497FF]'
+                            }`}
+                          >
+                            {formatPct(group.latestYoY, 1)}
+                          </div>
+                        </button>
 
-                              <div className="shrink-0 text-right font-mono-code tabular-nums">
-                                <div className="whitespace-nowrap text-[13px] font-semibold text-[#FDF5F1]">
-                                  {priceText}
-                                </div>
-                                <div className="mt-0.5 flex items-center justify-end gap-1.5 text-[11px]">
-                                  {yoyVal !== null ? (
-                                    <span
-                                      className={`font-semibold ${
-                                        isNegYoY ? 'text-[#34D399]' : 'text-[#B497FF]'
-                                      }`}
-                                    >
-                                      {formatPct(yoyVal, 1)}
-                                    </span>
-                                  ) : (
-                                    <span className="text-[#8C8580]">—</span>
-                                  )}
-                                  {cumText && (
-                                    <span className="text-[10px] text-[#A19A96]">
-                                      · {item.cumulativeChange !== null ? '25=100' : 'Top.'}{' '}
-                                      {cumText}
-                                    </span>
-                                  )}
-                                </div>
-                                {yoyVal !== null && (
-                                  <div className="ml-auto mt-1 h-1 w-16 overflow-hidden rounded-sm bg-[#2E2824]">
-                                    <div
-                                      className="h-full rounded-sm"
-                                      style={{
-                                        width: `${barWidth}%`,
-                                        backgroundColor: barColor,
-                                      }}
-                                    />
-                                  </div>
-                                )}
-                              </div>
-                            </div>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectEntry(`group:${group.id}`)}
+                          aria-label={`${group.name} grubunu incele`}
+                          aria-pressed={isSelectedGroup}
+                          className={`inline-flex min-h-[40px] w-[68px] shrink-0 items-center justify-center rounded-md border px-2 text-[11.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:min-h-[32px] sm:w-[74px] ${
+                            isSelectedGroup
+                              ? 'border-[#B497FF] bg-[#7C4FE8] text-white'
+                              : 'border-[#3D3632] bg-transparent text-[#CDC6C1] hover:border-white/30 hover:bg-white/[0.04] hover:text-white'
+                          }`}
+                        >
+                          İncele
+                        </button>
+                      </div>
 
-                            {/* Desktop / Tablet Row Layout (sm+) */}
-                            <div className="hidden items-center gap-2 px-4 py-2.5 text-[12.5px] sm:flex">
-                              <div className="grid flex-1 grid-cols-12 items-center gap-2">
-                                <div className="col-span-6 pl-6 pr-2">
-                                  <div className="font-medium text-[#E7E0DB]">{item.shortName}</div>
-                                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#A19A96]">
-                                    <span>{item.sourceLabel}</span>
-                                    {!item.inIndex && (
-                                      <span className="rounded border border-[#352F2C] bg-white/[0.03] px-1.5 py-0.5 font-mono-code text-[9.5px] text-[#CDC6C1]">
-                                        Ek İzleme
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-
-                                <div className="col-span-2 whitespace-nowrap text-right font-mono-code font-medium text-[#FDF5F1] tabular-nums">
-                                  {priceText}
-                                </div>
-
-                                <div className="col-span-2 pl-2 text-right font-mono-code tabular-nums">
-                                  {yoyVal !== null ? (
-                                    <div>
-                                      <span
-                                        className={`font-semibold ${
-                                          isNegYoY ? 'text-[#34D399]' : 'text-[#FDF5F1]'
-                                        }`}
-                                      >
-                                        {formatPct(yoyVal, 1)}
-                                      </span>
-                                      <div className="mt-1 h-1 w-full overflow-hidden rounded-sm bg-[#2E2824]">
-                                        <div
-                                          className="h-full rounded-sm"
-                                          style={{
-                                            width: `${barWidth}%`,
-                                            backgroundColor: barColor,
-                                          }}
-                                        />
-                                      </div>
-                                    </div>
-                                  ) : (
-                                    <span className="text-[#8C8580]">—</span>
-                                  )}
-                                </div>
-
-                                <div className="col-span-2 whitespace-nowrap text-right font-mono-code text-[12px] text-[#A19A96] tabular-nums">
-                                  {cumText ?? '—'}
-                                </div>
-                              </div>
-
-                              <div className="flex w-[74px] shrink-0 justify-end">
-                                <span
-                                  className={`font-mono-code text-[11px] ${
-                                    isSelectedItem ? 'font-semibold text-[#B497FF]' : 'text-[#8C8580]'
-                                  }`}
-                                >
-                                  {isSelectedItem ? 'Seçili' : 'Detay →'}
-                                </span>
-                              </div>
-                            </div>
-                          </button>
-                        );
-                      })}
+                      {/* Child Subgroups */}
+                      {isOpen && (
+                        <div className="divide-y divide-[#292320] bg-[#1A1512]">
+                          {subgroups.map((sub) => renderSubgroupRow(sub, group, false))}
+                        </div>
+                      )}
                     </div>
+                  );
+                })
+              : (
+                <div className="divide-y divide-[#292320] bg-[#1A1512]">
+                  {rankedSubgroups.map(({ subgroup, group }) =>
+                    renderSubgroupRow(subgroup, group, true)
                   )}
                 </div>
-              );
-            })}
+              )}
           </div>
         </div>
 
-        {/* Right: Sticky Inspector Card (Desktop lg+) with viewport max-height scroll */}
+        {/* Right: Sticky Inspector Card (Desktop lg+) */}
         <aside className="zen-card chart-scroll hidden rounded-xl p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-5 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
           {selection.kind === 'group' ? (
             <GroupInspector
               group={selection.group}
               report={report}
               chartData={inspectorChartData}
+              onSelectSubgroup={(subId) => handleSelectEntry(`subgroup:${subId}`)}
             />
           ) : (
-            <ItemInspector
-              item={selection.item}
+            <SubgroupInspector
+              subgroup={selection.subgroup}
               group={selection.group}
-              displayStartPeriod={report.displayStartPeriod}
+              latestPeriod={report.latestPeriod}
               chartData={inspectorChartData}
+              onSelectGroup={(gid) => handleSelectEntry(`group:${gid}`)}
             />
           )}
         </aside>
       </div>
 
-      {/* Mobile Bottom Sheet Inspector (< lg) with Focus Trap & Focus Restore */}
+      {/* Mobile Bottom Sheet Inspector (< lg) */}
       {mobileSheetOpen &&
         createPortal(
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Sepet kalemi detay inceleme"
+            aria-label="Alt grup detay inceleme"
             className="no-print fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm lg:hidden"
             onClick={(e) => {
               if (e.target === e.currentTarget) closeMobileSheet();
@@ -768,12 +865,11 @@ export function BasketExplorerSection({
               ref={sheetDialogRef}
               className="flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-t-2xl border-t border-[#3D3632] bg-[#1D1815] shadow-2xl"
             >
-              {/* Sheet Drag Handle & Header */}
               <div className="flex shrink-0 items-center justify-between border-b border-[#2E2824] px-4 py-3">
                 <div className="flex items-center gap-2">
                   <span className="h-1 w-8 rounded-full bg-[#463F3B]" aria-hidden="true" />
                   <span className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
-                    Kalem Detayı &amp; Grafik
+                    {selection.kind === 'group' ? 'Ana Grup Özeti' : 'Alt Grup Detayı & Grafik'}
                   </span>
                 </div>
                 <button
@@ -793,13 +889,15 @@ export function BasketExplorerSection({
                     group={selection.group}
                     report={report}
                     chartData={inspectorChartData}
+                    onSelectSubgroup={(subId) => setSelectionId(`subgroup:${subId}`)}
                   />
                 ) : (
-                  <ItemInspector
-                    item={selection.item}
+                  <SubgroupInspector
+                    subgroup={selection.subgroup}
                     group={selection.group}
-                    displayStartPeriod={report.displayStartPeriod}
+                    latestPeriod={report.latestPeriod}
                     chartData={inspectorChartData}
+                    onSelectGroup={(gid) => setSelectionId(`group:${gid}`)}
                   />
                 )}
               </div>
@@ -811,22 +909,30 @@ export function BasketExplorerSection({
   );
 }
 
+interface InspectorChartPoint {
+  period: string;
+  label: string;
+  value: number;
+  mom: number | null;
+  yoy: number | null;
+}
+
 function GroupInspector({
   group,
   report,
   chartData,
+  onSelectSubgroup,
 }: {
   group: ExpenditureGroup;
   report: IndexReport;
-  chartData: Array<{ period: string; label: string; value: number }>;
+  chartData: InspectorChartPoint[];
+  onSelectSubgroup: (subgroupId: string) => void;
 }) {
   const weight =
     report.weightProfile === 'tuik_2026'
       ? group.tuik2026NormalizedWeight
       : group.studentBudgetWeight;
   const contrib = report.latestHeadline.groupYoYContrib[group.id] ?? 0;
-  const indexedCount = group.items.filter((i) => i.inIndex).length;
-  const supplementaryCount = group.items.length - indexedCount;
   const accentColor = GROUP_ACCENT_COLORS[group.id] ?? group.color;
 
   return (
@@ -925,15 +1031,20 @@ function GroupInspector({
                   allowEscapeViewBox={{ x: false, y: false }}
                   content={({ active, payload }) => {
                     if (!active || !payload?.length) return null;
-                    const pt = payload[0].payload;
+                    const pt = payload[0].payload as InspectorChartPoint;
                     return (
                       <div className="rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-1.5 text-[12px] tabular-nums">
                         <p className="font-mono-code text-[10.5px] text-[#A19A96]">
                           {formatPeriodFull(pt.period)} · Oca 2025 = 100
                         </p>
                         <p className="font-mono-code font-semibold text-[#FDF5F1]">
-                          {formatNumber(pt.value, 1)}
+                          Endeks: {formatNumber(pt.value, 1)}
                         </p>
+                        {pt.mom !== null && (
+                          <p className="font-mono-code text-[11px] text-[#CDC6C1]">
+                            Aylık: {formatPct(pt.mom, 2, true)}
+                          </p>
+                        )}
                       </div>
                     );
                   }}
@@ -961,268 +1072,299 @@ function GroupInspector({
         </InteractiveChartFrame>
       </div>
 
-      <div className="mt-4 border-t border-[#2E2824] pt-3 text-[12px] text-[#A19A96]">
-        Bu grupta <strong className="text-[#FDF5F1]">{indexedCount}</strong> endeks içi seri
-        {supplementaryCount > 0 ? (
-          <>
-            {' '}
-            ve <strong className="text-[#FDF5F1]">{supplementaryCount}</strong> adet ek izleme
-            serisi
-          </>
-        ) : null}{' '}
-        yer alıyor.
+      {/* Clickable Subgroup Breakdown */}
+      <div className="mt-5 border-t border-[#2E2824] pt-4">
+        <p className="mb-2.5 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+          Alt Grup Kırılımı ({group.subgroups.length} Alt Grup)
+        </p>
+        <div className="divide-y divide-[#292320] overflow-hidden rounded-lg border border-[#2E2824] bg-[#1A1512]">
+          {group.subgroups.map((sub) => (
+            <button
+              key={sub.id}
+              type="button"
+              onClick={() => onSelectSubgroup(sub.id)}
+              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12px] transition-colors hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#B497FF]"
+            >
+              <div className="min-w-0">
+                <span className="block truncate font-medium text-[#E7E0DB]">{sub.shortName}</span>
+                <span className="block font-mono-code text-[10px] text-[#A19A96] tabular-nums">
+                  {sub.code} · Grup içi %{formatNumber(sub.intraGroupWeight, 1)}
+                </span>
+              </div>
+              <div className="shrink-0 text-right font-mono-code tabular-nums">
+                <span
+                  className={`block font-semibold ${
+                    (sub.latestYoY ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#FDF5F1]'
+                  }`}
+                >
+                  {formatPct(sub.latestYoY, 1)}
+                </span>
+                <span className="block text-[10px] text-[#A19A96]">
+                  Aylık {formatPct(sub.latestMoM, 1, true)}
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
 }
 
-function ItemInspector({
-  item,
+function SubgroupInspector({
+  subgroup,
   group,
-  displayStartPeriod,
+  latestPeriod,
   chartData,
+  onSelectGroup,
 }: {
-  item: TrackedItem;
+  subgroup: ExpenditureSubgroup;
   group: ExpenditureGroup;
-  displayStartPeriod: string;
-  chartData: Array<{ period: string; label: string; value: number }>;
+  latestPeriod: string;
+  chartData: InspectorChartPoint[];
+  onSelectGroup: (groupId: GroupId) => void;
 }) {
-  const badge = confidenceBadgeMeta(item.confidence);
-  const isIndexUnit =
-    item.seriesMode.startsWith('webtufe_') || item.unit.startsWith('Endeks');
   const accentColor = GROUP_ACCENT_COLORS[group.id] ?? group.color;
+  const baseShort = formatPeriodShort(subgroup.basePeriod);
+  const baseFull = formatPeriodFull(subgroup.basePeriod);
+  const [showAllMonths, setShowAllMonths] = useState(false);
 
-  const displayObs = useMemo(() => [...item.displayObservations].reverse(), [item.displayObservations]);
-  const archiveObs = useMemo(
-    () =>
-      [...item.rawObservations]
-        .filter((o) => o.date.slice(0, 7) < displayStartPeriod)
-        .reverse(),
-    [item.rawObservations, displayStartPeriod]
-  );
-
-  const [showArchive, setShowArchive] = useState(false);
-
-  // Reset archive toggle when switching items (auto-open if item only has pre-2025 observations)
   useEffect(() => {
-    setShowArchive(displayObs.length === 0 && archiveObs.length > 0);
-  }, [item.id, displayObs.length, archiveObs.length]);
+    setShowAllMonths(false);
+  }, [subgroup.id]);
 
-  const cumVal = item.cumulativeChange ?? item.totalChange;
+  const recentPeriods = useMemo(() => [...subgroup.series].reverse(), [subgroup.series]);
+  const visiblePeriods = showAllMonths ? recentPeriods : recentPeriods.slice(0, 6);
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
-          {group.code} · {group.shortName}
-        </span>
-        <span
-          className={`inline-flex items-center rounded border px-2 py-0.5 font-mono-code text-[10px] font-medium ${badge.className}`}
+        <button
+          type="button"
+          onClick={() => onSelectGroup(group.id)}
+          className="inline-flex items-center gap-1.5 font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96] transition-colors hover:text-[#FDF5F1]"
         >
-          {badge.label}
+          <span
+            className="h-2 w-2 rounded-full"
+            style={{ backgroundColor: accentColor }}
+            aria-hidden="true"
+          />
+          {group.code} · {group.shortName}
+        </button>
+        <span className="inline-flex items-center rounded border border-[#352F2C] bg-white/[0.03] px-2 py-0.5 font-mono-code text-[10px] font-medium text-[#CDC6C1]">
+          Alt Grup {subgroup.code}
         </span>
       </div>
 
-      <h3 className="font-display mt-2 text-[18px] font-medium leading-snug tracking-[-0.02em] text-[#FDF5F1]">
-        {item.name}
+      <h3 className="font-display mt-2 text-[19px] font-medium leading-snug tracking-[-0.02em] text-[#FDF5F1]">
+        {subgroup.name}
       </h3>
-      <p className="mt-1 font-mono-code text-[11.5px] text-[#A19A96]">{item.sourceLabel}</p>
+      <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#CDC6C1]">
+        {subgroup.description}
+      </p>
 
+      {/* 4-up Subgroup KPI Strip */}
       <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#352F2C] bg-[#352F2C]">
         <div className="bg-[#1A1512] p-3">
           <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
-            Güncel ({item.unit})
-          </span>
-          <span className="font-display mt-1 block tabular-nums text-xl font-medium text-[#B497FF]">
-            {isIndexUnit ? formatNumber(item.latestPrice, 1) : formatTRY(item.latestPrice)}
-          </span>
-        </div>
-        <div className="bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
-            Yıllık Değişim
+            Yıllık ({formatPeriodShort(latestPeriod)})
           </span>
           <span
             className={`font-display mt-1 block tabular-nums text-xl font-medium ${
-              (item.yoyChange ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#FDF5F1]'
+              (subgroup.latestYoY ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#B497FF]'
             }`}
           >
-            {formatPct(item.yoyChange, 1)}
+            {formatPct(subgroup.latestYoY, 2)}
           </span>
         </div>
+
         <div className="bg-[#1A1512] p-3">
           <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
-            {item.cumulativeChange !== null ? '2025=100 Kümülatif' : 'Toplam Değişim'}
+            Aylık ({formatPeriodShort(latestPeriod)})
           </span>
-          <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
-            {formatPct(cumVal, 1, true)}
+          <span
+            className={`font-display mt-1 block tabular-nums text-xl font-medium ${
+              (subgroup.latestMoM ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#FDF5F1]'
+            }`}
+          >
+            {formatPct(subgroup.latestMoM, 2, true)}
           </span>
         </div>
+
         <div className="bg-[#1A1512] p-3">
           <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
-            Grup İçi Pay
+            Sepet Ağırlığı
           </span>
           <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
-            {item.inIndex ? `%${item.intraGroupWeight}` : 'Ek İzleme'}
+            %{formatNumber(subgroup.headlineWeight, 2)}
+          </span>
+          <span className="mt-0.5 block font-mono-code text-[10px] text-[#A19A96] tabular-nums">
+            Grup içi %{formatNumber(subgroup.intraGroupWeight, 1)}
+            {subgroup.headlineYoYContrib !== null
+              ? ` · ${formatPoints(subgroup.headlineYoYContrib, 2).replace(' puan', ' p')}`
+              : ''}
+          </span>
+        </div>
+
+        <div className="bg-[#1A1512] p-3">
+          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
+            {baseShort} = 100
+          </span>
+          <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
+            {formatPct(subgroup.cumulativeChange, 1, true)}
+          </span>
+          <span className="mt-0.5 block font-mono-code text-[10px] text-[#A19A96] tabular-nums">
+            Endeks: {formatNumber(subgroup.latestIndex, 1)}
           </span>
         </div>
       </div>
 
-      {chartData.length >= 2 && (
-        <div className="mt-5">
-          <p className="mb-2 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
-            2025–2026 Fiyat / Endeks Seyri ({item.unit})
-          </p>
-          <InteractiveChartFrame
-            title={item.name}
-            subtitle={`${item.sourceLabel} · Birim: ${item.unit}`}
-            pointCount={chartData.length}
-            heightClass="h-[185px]"
-            minPointPx={24}
-            compact={true}
-            surfaceBg="#1D1815"
-            srSummary={`${item.name} güncel değeri ${isIndexUnit ? formatNumber(item.latestPrice, 1) : formatTRY(item.latestPrice)}, yıllık değişim ${formatPct(item.yoyChange, 1)}.`}
-          >
-            {({ isExpanded, tickGap, yAxisWidth }) => (
-              <ResponsiveContainer width="100%" height="100%" debounce={40}>
-                <AreaChart data={chartData} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
-                  <XAxis
+      {/* Subgroup Index Trajectory Chart */}
+      <div className="mt-5">
+        <p className="mb-2 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+          Alt Grup Endeks Seyri ({baseShort} = 100)
+        </p>
+        <InteractiveChartFrame
+          title={`${subgroup.name} · Endeks Seyri (${baseFull} = 100)`}
+          subtitle={`${group.code} ${group.name} · Alt Grup ${subgroup.code}`}
+          pointCount={chartData.length}
+          heightClass="h-[195px]"
+          minPointPx={24}
+          compact={true}
+          surfaceBg="#1D1815"
+          srSummary={`${subgroup.name} alt grubu ${baseFull} = 100 endeksi ${formatNumber(subgroup.latestIndex, 2)}, aylık değişim ${formatPct(subgroup.latestMoM, 2, true)}, yıllık değişim ${formatPct(subgroup.latestYoY, 2)}.`}
+        >
+          {({ isExpanded, tickGap, yAxisWidth }) => (
+            <ResponsiveContainer width="100%" height="100%" debounce={40}>
+              <AreaChart data={chartData} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 10, fill: '#A19A96' }}
+                  tickLine={false}
+                  axisLine={{ stroke: '#352F2C' }}
+                  minTickGap={tickGap}
+                />
+                <YAxis
+                  tick={{ fontSize: 10, fill: '#A19A96' }}
+                  tickLine={false}
+                  axisLine={false}
+                  domain={['auto', 'auto']}
+                  width={yAxisWidth}
+                />
+                <ReferenceLine y={100} stroke="#544E4B" strokeDasharray="3 3" />
+                <Tooltip
+                  allowEscapeViewBox={{ x: false, y: false }}
+                  content={({ active, payload }) => {
+                    if (!active || !payload?.length) return null;
+                    const pt = payload[0].payload as InspectorChartPoint;
+                    return (
+                      <div className="rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-1.5 text-[12px] tabular-nums">
+                        <p className="font-mono-code text-[10.5px] text-[#A19A96]">
+                          {formatPeriodFull(pt.period)} · {baseShort} = 100
+                        </p>
+                        <p className="font-mono-code font-semibold text-[#FDF5F1]">
+                          Endeks: {formatNumber(pt.value, 2)}
+                        </p>
+                        {pt.mom !== null && (
+                          <p className="font-mono-code text-[11px] text-[#CDC6C1]">
+                            Aylık: {formatPct(pt.mom, 2, true)}
+                          </p>
+                        )}
+                        {pt.yoy !== null && (
+                          <p className="font-mono-code text-[11px] text-[#B497FF]">
+                            Yıllık: {formatPct(pt.yoy, 2)}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="value"
+                  stroke={accentColor}
+                  strokeWidth={2}
+                  fill={accentColor}
+                  fillOpacity={0.14}
+                />
+                {isExpanded && chartData.length > 6 && (
+                  <Brush
                     dataKey="label"
-                    tick={{ fontSize: 10, fill: '#A19A96' }}
-                    tickLine={false}
-                    axisLine={{ stroke: '#352F2C' }}
-                    minTickGap={tickGap}
+                    height={24}
+                    stroke="#7C4FE8"
+                    fill="#16120F"
+                    travellerWidth={10}
                   />
-                  <YAxis
-                    tick={{ fontSize: 10, fill: '#A19A96' }}
-                    tickLine={false}
-                    axisLine={false}
-                    domain={['auto', 'auto']}
-                    width={yAxisWidth + 4}
-                  />
-                  {isIndexUnit && (
-                    <ReferenceLine y={100} stroke="#544E4B" strokeDasharray="3 3" />
-                  )}
-                  <Tooltip
-                    allowEscapeViewBox={{ x: false, y: false }}
-                    content={({ active, payload }) => {
-                      if (!active || !payload?.length) return null;
-                      const pt = payload[0].payload;
-                      return (
-                        <div className="rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-1.5 text-[12px] tabular-nums">
-                          <p className="font-mono-code text-[10.5px] text-[#A19A96]">
-                            {pt.period.length === 7 ? formatPeriodFull(pt.period) : pt.label}
-                          </p>
-                          <p className="font-mono-code font-semibold text-[#B497FF]">
-                            {isIndexUnit ? formatNumber(pt.value, 2) : formatTRY(pt.value)}
-                          </p>
-                        </div>
-                      );
-                    }}
-                  />
-                  <Area
-                    type={item.seriesMode === 'step' ? 'stepAfter' : 'monotone'}
-                    dataKey="value"
-                    stroke={accentColor}
-                    strokeWidth={2}
-                    fill={accentColor}
-                    fillOpacity={0.12}
-                  />
-                  {isExpanded && chartData.length > 6 && (
-                    <Brush
-                      dataKey="label"
-                      height={24}
-                      stroke="#7C4FE8"
-                      fill="#16120F"
-                      travellerWidth={10}
-                    />
-                  )}
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
-          </InteractiveChartFrame>
-        </div>
-      )}
+                )}
+              </AreaChart>
+            </ResponsiveContainer>
+          )}
+        </InteractiveChartFrame>
+      </div>
 
-      {/* Exact Dated Observation History (2025+ Primary + Collapsible 2023–2024 Archive) */}
+      {/* Aggregated Monthly Index & % Change Table (No raw prices / no raw observations) */}
       <div className="mt-5 border-t border-[#2E2824] pt-4">
         <div className="mb-2.5 flex items-center justify-between gap-2">
           <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
-            Gözlem Tarihçesi · 2025+ ({displayObs.length} kayıt)
+            Aylık Endeks ve Değişim Serisi
           </p>
-          {archiveObs.length > 0 && (
-            <span className="font-mono-code text-[10px] text-[#A19A96]">
-              Toplam {item.rawObservations.length} kayıt
-            </span>
-          )}
+          <span className="font-mono-code text-[10px] text-[#8C8580]">
+            {subgroup.series.length} ay
+          </span>
         </div>
 
-        {displayObs.length > 0 ? (
-          <div className="max-h-52 divide-y divide-[#292320] overflow-y-auto rounded-lg border border-[#2E2824] bg-[#1A1512]">
-            {displayObs.map((obs, idx) => (
-              <div key={`${obs.date}-${idx}`} className="px-3 py-2.5 text-[12px]">
-                <div className="flex items-center justify-between gap-2 font-mono-code tabular-nums">
-                  <span className="text-[#A19A96]">
-                    {obs.period ? `${obs.period} · ` : ''}
-                    {formatDateTR(obs.date)}
-                  </span>
-                  <strong className="shrink-0 text-[#FDF5F1]">
-                    {isIndexUnit ? formatNumber(obs.price, 2) : formatTRY(obs.price)}
-                  </strong>
-                </div>
-                {obs.note && (
-                  <p className="mt-1 text-[11.5px] leading-snug text-[#CDC6C1]">{obs.note}</p>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="rounded-lg border border-[#2E2824] bg-[#1A1512] px-3 py-2.5 text-[12px] text-[#A19A96]">
-            2025 sonrasında yeni tarife değişikliği gözlenmedi; güncel değer son arşiv gözleminden
-            taşınır.
-          </p>
-        )}
+        <div className="overflow-hidden rounded-lg border border-[#2E2824] bg-[#1A1512]">
+          <table className="w-full text-left font-mono-code text-[11.5px] tabular-nums">
+            <thead>
+              <tr className="border-b border-[#2E2824] text-[10px] uppercase text-[#A19A96]">
+                <th className="px-3 py-2 font-medium">Dönem</th>
+                <th className="px-2 py-2 text-right font-medium">Endeks</th>
+                <th className="px-2 py-2 text-right font-medium">Aylık</th>
+                <th className="px-3 py-2 text-right font-medium">Yıllık</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#292320]">
+              {visiblePeriods.map((pt) => (
+                <tr key={pt.period} className="hover:bg-white/[0.025]">
+                  <td className="px-3 py-1.5 text-[#E7E0DB]">{pt.label}</td>
+                  <td className="px-2 py-1.5 text-right text-[#CDC6C1]">
+                    {formatNumber(pt.index, 1)}
+                  </td>
+                  <td
+                    className={`px-2 py-1.5 text-right ${
+                      (pt.mom ?? 0) < 0
+                        ? 'text-[#34D399]'
+                        : pt.mom === 0
+                        ? 'text-[#8C8580]'
+                        : 'text-[#E7E0DB]'
+                    }`}
+                  >
+                    {formatPct(pt.mom, 2, true)}
+                  </td>
+                  <td
+                    className={`px-3 py-1.5 text-right font-medium ${
+                      (pt.yoy ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#B497FF]'
+                    }`}
+                  >
+                    {formatPct(pt.yoy, 1)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-        {archiveObs.length > 0 && (
-          <div className="mt-3">
-            <button
-              type="button"
-              onClick={() => setShowArchive((prev) => !prev)}
-              aria-expanded={showArchive}
-              className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#352F2C] bg-transparent px-3 py-2 font-mono-code text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/25 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <Archive className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
-                2023–2024 arşivi ({archiveObs.length} kayıt)
-              </span>
-              {showArchive ? (
-                <ChevronDown className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
-              ) : (
-                <ChevronRight className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
-              )}
-            </button>
-
-            {showArchive && (
-              <div className="mt-2 max-h-48 divide-y divide-[#292320] overflow-y-auto rounded-lg border border-[#2E2824] bg-[#16120F]">
-                {archiveObs.map((obs, idx) => (
-                  <div key={`archive-${obs.date}-${idx}`} className="px-3 py-2 text-[11.5px]">
-                    <div className="flex items-center justify-between gap-2 font-mono-code tabular-nums">
-                      <span className="text-[#A19A96]">
-                        {obs.period ? `${obs.period} · ` : ''}
-                        {formatDateTR(obs.date)}
-                      </span>
-                      <strong className="shrink-0 text-[#E7E0DB]">
-                        {isIndexUnit ? formatNumber(obs.price, 2) : formatTRY(obs.price)}
-                      </strong>
-                    </div>
-                    {obs.note && (
-                      <p className="mt-1 text-[11px] leading-snug text-[#B6AFAB]">{obs.note}</p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+        {recentPeriods.length > 6 && (
+          <button
+            type="button"
+            onClick={() => setShowAllMonths((prev) => !prev)}
+            className="mt-2.5 w-full rounded-md border border-[#352F2C] bg-transparent py-1.5 font-mono-code text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+          >
+            {showAllMonths
+              ? 'Son 6 Ayı Göster'
+              : `Tüm Dönemi Göster (${recentPeriods.length} ay)`}
+          </button>
         )}
       </div>
     </div>

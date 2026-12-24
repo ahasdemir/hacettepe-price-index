@@ -6,7 +6,15 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { loadSnapshotStore } from '../scripts/collect_prices.mjs';
+import {
+  buildElementaryBaskets,
+  computeJevonsElementaryIndex,
+  extractOfisgrossCategoryProducts,
+  loadSnapshotStore,
+  OFISGROSS_ELEMENTARY_BASKETS,
+  SOK_ELEMENTARY_BASKETS,
+  SOK_TRACKED_SPECS,
+} from '../scripts/collect_prices.mjs';
 import {
   detectTariffAlerts,
   mergeQuarantineAnomalies,
@@ -439,6 +447,182 @@ describe('validate_data.mjs', () => {
 });
 
 describe('collect_prices.mjs', () => {
+  it('ignores header mega-menu promo acrylic paint links and extracts real stationery inside <main> on OfisGross', () => {
+    const sampleHtml = `
+      <html>
+        <header>
+          <a href="/urun/artdeco-akrilik-boya" title="ARTDECO 140 ML AKRİLİK BOYA">65,00 TL</a>
+        </header>
+        <main>
+          <div class="product">
+            <a href="/urun/navigator-a4-80-gr-500lu-pk" title="NAVİGATOR A4 80 GR 500LU PK">
+              <span>225,00 TL</span>
+            </a>
+          </div>
+          <div class="product">
+            <a href="/urun/pentonic-tukenmez-kalem-siyah-0-7-mm-7024-14131" title="PENTONİC TÜKENMEZ KALEM SİYAH 0.7 MM 7024">
+              <span>30,00 TL</span>
+            </a>
+          </div>
+        </main>
+      </html>
+    `;
+    const products = extractOfisgrossCategoryProducts(
+      sampleHtml,
+      'https://www.ofisgross.com.tr/kategori/fotokopi-kagitlari'
+    );
+    expect(products).toHaveLength(2);
+    expect(products.some((p: { name: string }) => /AKRİLİK BOYA/i.test(p.name))).toBe(false);
+    expect(products[0]).toMatchObject({
+      name: 'NAVİGATOR A4 80 GR 500LU PK',
+      price_try: 225,
+      url: 'https://www.ofisgross.com.tr/urun/navigator-a4-80-gr-500lu-pk',
+    });
+  });
+
+  it('syncs OfisGross stationery and new ŞOK staple SKUs into prices.json', () => {
+    const pricesDoc = {
+      metadata: {
+        project: 'hacettepe-price-index',
+        generated_at: '2026-12-22',
+        currency: 'TRY',
+        coverage: '2022-09 to 2026-12',
+      },
+      categories: {
+        sok_market: {
+          label: 'ŞOK Market',
+          items: [
+            {
+              id: 'sok_mis_beyaz_peynir_500g',
+              name: 'Mis Tam Yağlı Beyaz Peynir 500 g',
+              observations: [{ date: '2026-12-22', price: 112, confidence: 'verified' }],
+            },
+          ],
+        },
+        kirtasiye_ofisgross: {
+          label: 'Kırtasiye',
+          items: [
+            {
+              id: 'ofisgross_a4_fotokopi_500lu',
+              name: 'Navigator A4',
+              observations: [{ date: '2026-12-22', price: 225, confidence: 'verified' }],
+            },
+          ],
+        },
+      },
+    };
+    const snapshotsDoc = {
+      runs: [
+        {
+          date: '2026-12-28',
+          sources: {
+            sok_market: {
+              status: 'ok',
+              data: {
+                tracked_items: {
+                  sok_mis_beyaz_peynir_500g: {
+                    name: 'Mis Tam Yağlı Beyaz Peynir 500 g',
+                    price_try: 119.5,
+                    url: 'https://www.sokmarket.com.tr/mis-beyaz-peynir',
+                  },
+                },
+              },
+            },
+            ofisgross: {
+              status: 'ok',
+              data: {
+                tracked_items: {
+                  ofisgross_a4_fotokopi_500lu: {
+                    name: 'NAVİGATOR A4 80 GR 500LU PK',
+                    price_try: 240,
+                    url: 'https://www.ofisgross.com.tr/urun/navigator-a4-80-gr-500lu-pk',
+                  },
+                },
+              },
+            },
+          },
+        },
+      ],
+    };
+
+    const synced = syncSnapshotsToPrices(snapshotsDoc, pricesDoc);
+    expect(synced.changed).toBe(true);
+    expect(synced.report.inserted).toHaveLength(2);
+    expect(synced.updatedPrices.categories.sok_market.items[0].observations.at(-1).price).toBe(119.5);
+    expect(
+      synced.updatedPrices.categories.kirtasiye_ofisgross.items[0].observations.at(-1).price
+    ).toBe(240);
+  });
+
+  it('syncs ŞOK personal care & hygiene SKUs into kisisel_bakim_temizlik while excluding recycled toilet paper', () => {
+    const pricesDoc = {
+      metadata: {
+        project: 'hacettepe-price-index',
+        generated_at: '2026-12-22',
+        currency: 'TRY',
+        coverage: '2022-09 to 2026-12',
+      },
+      categories: {
+        kisisel_bakim_temizlik: {
+          label: 'Kişisel Bakım ve Temizlik',
+          items: [
+            {
+              id: 'sok_elidor_sampuan_400ml',
+              name: 'Elidor Şampuan 400 ml',
+              observations: [{ date: '2026-12-22', price: 164, confidence: 'verified' }],
+            },
+            {
+              id: 'sok_confort_tuvalet_kagidi_16li',
+              name: "Confort Tuvalet Kağıdı 16'lı",
+              observations: [{ date: '2026-12-22', price: 127, confidence: 'verified' }],
+            },
+          ],
+        },
+      },
+    };
+
+    const snapshotsDoc = {
+      runs: [
+        {
+          date: '2026-12-29',
+          sources: {
+            sok_market: {
+              status: 'ok',
+              data: {
+                tracked_items: {
+                  sok_elidor_sampuan_400ml: {
+                    name: 'Elidor Anında Onarıcı Bakım Şampuan 400 ml',
+                    price_try: 175,
+                    url: 'https://www.sokmarket.com.tr/elidor-aninda-onarici-bakim-sampuan-400-ml-p-2046',
+                  },
+                },
+                sampled_products: [
+                  {
+                    name: "Confort Geri Dönüşümlü Tuvalet Kağıdı 16'lı",
+                    price_try: 95,
+                    url: 'https://www.sokmarket.com.tr/confort-geri-donusum',
+                  },
+                  {
+                    name: "Confort Tuvalet Kağıdı 16'lı",
+                    price_try: 135,
+                    url: 'https://www.sokmarket.com.tr/confort-tuvalet-kagidi-16-li-p-541856',
+                  },
+                ],
+              },
+            },
+          },
+        },
+      ],
+    };
+
+    const synced = syncSnapshotsToPrices(snapshotsDoc, pricesDoc);
+    expect(synced.changed).toBe(true);
+    expect(synced.report.inserted).toHaveLength(2);
+    const items = synced.updatedPrices.categories.kisisel_bakim_temizlik.items;
+    expect(items[0].observations.at(-1).price).toBe(175);
+    expect(items[1].observations.at(-1).price).toBe(135);
+  });
+
   it('throws on corrupted JSON in loadSnapshotStore instead of silently resetting history', async () => {
     const dir = await makeTempDir('hpi-corrupt-snap-');
     const badJsonPath = join(dir, 'corrupt.json');
@@ -588,5 +772,137 @@ describe('aggregate_survey_weights.mjs', () => {
 
     // Active output must also satisfy validateSurveyWeights
     expect(() => validateSurveyWeights(activeDoc)).not.toThrow();
+  });
+});
+
+describe('Multi-SKU Jevons elementary baskets (collect_prices.mjs)', () => {
+  it('computes exact matched-sample geometric mean relative and stays immune to stockouts & new SKUs', () => {
+    const prev = [
+      { key: 'id:101', name: 'Anadolu Mutfağı Kırmızı Mercimek 1 kg', price_try: 60 },
+      { key: 'id:102', name: 'Anadolu Mutfağı Yeşil Mercimek 1 kg', price_try: 50 },
+      { key: 'id:103', name: 'Anadolu Mutfağı Sarı Mercimek 1 kg', price_try: 80 },
+    ];
+    // id:101 went out of stock; id:104 is a new expensive SKU; id:102 rose +20%, id:103 flat (0%)
+    const curr = [
+      { key: 'id:102', name: 'Anadolu Mutfağı Yeşil Mercimek 1 kg', price_try: 60 }, // 1.20x
+      { key: 'id:103', name: 'Anadolu Mutfağı Sarı Mercimek 1 kg', price_try: 80 }, // 1.00x
+      { key: 'id:104', name: 'Organik İthal Mercimek 1 kg', price_try: 250 }, // unmatched new SKU
+    ];
+
+    const res = computeJevonsElementaryIndex(prev, curr);
+    const expectedRelative = Math.sqrt(1.2 * 1.0); // geometric mean of matched SKUs
+    expect(res.matched_count).toBe(2);
+    expect(res.excluded_outliers).toBe(0);
+    expect(res.prev_count).toBe(3);
+    expect(res.curr_count).toBe(3);
+    expect(res.relative).toBeCloseTo(expectedRelative, 5);
+    expect(res.pct_change).toBeCloseTo((expectedRelative - 1) * 100, 1);
+  });
+
+  it('filters extreme single-SKU outliers outside [0.4x, 2.5x] and handles empty overlap cleanly', () => {
+    const prev = [
+      { key: 'id:1', name: 'Ürün A', price_try: 100 },
+      { key: 'id:2', name: 'Ürün B', price_try: 100 },
+    ];
+    const curr = [
+      { key: 'id:1', name: 'Ürün A', price_try: 110 }, // +10% valid
+      { key: 'id:2', name: 'Ürün B', price_try: 900 }, // 9x scraper glitch -> excluded
+    ];
+    const filtered = computeJevonsElementaryIndex(prev, curr);
+    expect(filtered.matched_count).toBe(1);
+    expect(filtered.excluded_outliers).toBe(1);
+    expect(filtered.relative).toBeCloseTo(1.1, 5);
+    expect(filtered.pct_change).toBeCloseTo(10, 2);
+
+    const empty = computeJevonsElementaryIndex(prev, [{ key: 'id:99', name: 'Başka', price_try: 50 }]);
+    expect(empty.matched_count).toBe(0);
+    expect(empty.relative).toBeNull();
+    expect(empty.pct_change).toBeNull();
+  });
+
+  it('builds in-stock multi-SKU elementary baskets with median and geometric mean stats', () => {
+    const products = [
+      { id: '1', name: 'Anadolu Mutfağı Yeşil Mercimek 1 kg', price_try: 60, in_stock: true },
+      { id: '2', name: 'Anadolu Mutfağı Sarı Mercimek 1 kg', price_try: 90, in_stock: true },
+      { id: '3', name: 'Anadolu Mutfağı Kırmızı Mercimek 1 kg', price_try: 50, in_stock: false },
+      { id: '4', name: 'Evin Ayçiçek Yağı 1 L', price_try: 100, in_stock: true },
+    ];
+    const baskets = buildElementaryBaskets(products, [
+      { basketId: 'mercimek_1kg', re: /mercimek.*1\s*kg/i },
+      { basketId: 'aycicek_1l', re: /ayçiçek.*1\s*l/i },
+    ]);
+
+    expect(baskets.mercimek_1kg.sample_count).toBe(2); // out-of-stock excluded
+    expect(baskets.mercimek_1kg.median_try).toBe(75);
+    expect(baskets.mercimek_1kg.geom_mean_try).toBeCloseTo(Math.sqrt(60 * 90), 2);
+    expect(baskets.mercimek_1kg.items).toHaveLength(2);
+    expect(baskets.aycicek_1l.sample_count).toBe(1);
+    expect(baskets.aycicek_1l.median_try).toBe(100);
+  });
+
+  it('guards against volume/weight regex collisions, Turkish uppercase İ, footer links, and price truncation bias', () => {
+    // 1. OfisGross <main>...</main> slicing + Turkish ALL-CAPS AKRİLİK BOYA inside <main> and <footer>
+    const trickyHtml = `
+      <html>
+        <main>
+          <a href="/urun/artdeco-akrilik" title="ARTDECO 140 ML AKRİLİK BOYA"><span>65,00 TL</span></a>
+          <a href="/urun/gipta-defter" title="GIPTA 5498 THEBOOK SP. SERT KP.DF. A4 100YP.ÇİZGİLİ"><span>350,00 TL</span></a>
+        </main>
+        <footer>
+          <a href="/urun/footer-promo" title="NAVİGATOR A4 80 GR 500LU PK"><span>99,00 TL</span></a>
+        </footer>
+      </html>
+    `;
+    const ofisProducts = extractOfisgrossCategoryProducts(trickyHtml, 'https://www.ofisgross.com.tr/kategori/defter');
+    expect(ofisProducts).toHaveLength(1);
+    expect(ofisProducts[0].name).toContain('GIPTA');
+
+    // 2. Real OFISGROSS_ELEMENTARY_BASKETS matches DF. abbreviation & excludes ALL-CAPS 50'Lİ pen pack
+    const ofisBaskets = buildElementaryBaskets(
+      [
+        { name: 'GIPTA 5498 THEBOOK SP. SERT KP.DF. A4 100YP.ÇİZGİLİ', price_try: 350, url: 'https://www.ofisgross.com.tr/urun/gipta-5498' },
+        { name: "PENTONİC TÜKENMEZ KALEM SİYAH 0.7 MM 50'Lİ PAKET", price_try: 900, url: 'https://www.ofisgross.com.tr/urun/pentonic-50li' },
+        { name: 'PENTONİC TÜKENMEZ KALEM SİYAH 0.7 MM', price_try: 30, url: 'https://www.ofisgross.com.tr/urun/pentonic-tek' },
+      ],
+      OFISGROSS_ELEMENTARY_BASKETS
+    );
+    expect(ofisBaskets.defter_a4.sample_count).toBe(1);
+    expect(ofisBaskets.tukenmez_kalem.sample_count).toBe(1);
+    expect(ofisBaskets.tukenmez_kalem.median_try).toBe(30);
+
+    // 3. Real SOK_TRACKED_SPECS & SOK_ELEMENTARY_BASKETS reject 0.5 L / 1.5 L / 1500 g / Yumurtalı Erişte traps
+    const norm = (s: string) => s.toLocaleLowerCase('tr-TR');
+    const specById = new Map(SOK_TRACKED_SPECS.map((s: any) => [s.itemId, s]));
+    expect(specById.get('sok_su_5l').re.test(norm('Saka Su 0.5 L'))).toBe(false);
+    expect(specById.get('sok_su_5l').re.test(norm('Saka Su 1.5 L'))).toBe(false);
+    expect(specById.get('sok_su_5l').re.test(norm('Saka Su 5 L'))).toBe(true);
+    expect(specById.get('sok_evin_aycicek_5l').re.test(norm('Evin Ayçiçek Yağı 1.5 L'))).toBe(false);
+    expect(specById.get('sok_evin_aycicek_5l').re.test(norm('Evin Ayçiçek Yağı 5 L'))).toBe(true);
+    expect(specById.get('sok_mis_beyaz_peynir_500g').re.test(norm('Mis Tam Yağlı Beyaz Peynir 1500 g'))).toBe(false);
+    expect(specById.get('sok_elidor_sampuan_400ml').re.test(norm('ELİDOR ANINDA ONARICI ŞAMPUAN 400 ML'))).toBe(true);
+
+    const sokBaskets = buildElementaryBaskets(
+      [
+        { id: '1', name: 'Piyale Yumurtalı Erişte 150 g', price_try: 30, in_stock: true },
+        { id: '2', name: "Anadolu Çiftliği Yumurta 15'li L", price_try: 90, in_stock: true },
+        { id: '3', name: "Anadolu Çiftliği Yumurta 30'lu M", price_try: 165, in_stock: true },
+        { id: '4', name: 'Mis Tam Yağlı Beyaz Peynir 1500 g', price_try: 310, in_stock: true },
+        { id: '5', name: 'Mis Tam Yağlı Beyaz Peynir 500 g', price_try: 112, in_stock: true },
+      ],
+      SOK_ELEMENTARY_BASKETS
+    );
+    expect(sokBaskets.yumurta_15.sample_count).toBe(1);
+    expect(sokBaskets.yumurta_30.sample_count).toBe(1);
+    expect(sokBaskets.beyaz_peynir_500g.sample_count).toBe(1);
+    expect(sokBaskets.beyaz_peynir_500g.median_try).toBe(112);
+
+    // 4. Deterministic key-sorted slicing (no upward price truncation bias when > maxItemsPerBasket)
+    const many = [
+      { id: 'a', name: 'Mercimek 1 kg A', price_try: 200, in_stock: true },
+      { id: 'b', name: 'Mercimek 1 kg B', price_try: 50, in_stock: true },
+      { id: 'c', name: 'Mercimek 1 kg C', price_try: 60, in_stock: true },
+    ];
+    const sliced = buildElementaryBaskets(many, [{ basketId: 'm', re: /mercimek/i }], { maxItemsPerBasket: 2 });
+    expect(sliced.m.items.map((x: { key: string }) => x.key)).toEqual(['id:a', 'id:b']);
   });
 });

@@ -4,6 +4,7 @@ import webtufeJson from '../../data/webtufe_and_weights.json';
 import type {
   DataQualityMetrics,
   ExpenditureGroup,
+  ExpenditureSubgroup,
   GroupId,
   GroupSeriesPoint,
   HeadlineHighlight,
@@ -11,20 +12,27 @@ import type {
   IndexReport,
   ItemSeriesPoint,
   PriceObservation,
+  SubgroupSeriesPoint,
   TrackedItem,
   WebTufeSubgroup,
   WeightProfileId,
   WeightSourceMeta,
 } from '../types';
-import { formatNumber, formatPct, formatPeriodShort, formatTRY } from '../utils/format';
+import { formatNumber, formatPct, formatPeriodShort } from '../utils/format';
 import { CALIBRATION_WEIGHT_BY_GROUP } from './academicCalibration';
 import {
   buildAllItemDefinitions,
   type ItemDefinition,
   type WebTufeChainIndices,
 } from './itemRegistry';
+import {
+  buildWebTufeApparelSubgroups,
+  normalizeSubgroupWeightsTo100,
+  SUBGROUP_SPECS,
+} from './subgroupCatalog';
 
 export const DISPLAY_START_PERIOD = '2025-01' as const;
+export const FIRST_CHAIN_LINK_YEAR = 2027;
 
 const INTERNAL_START_YEAR = 2023;
 const INTERNAL_BASE_PERIOD = '2023-01';
@@ -321,6 +329,195 @@ const BENCHMARKS = buildBenchmarkIndices();
 interface InternalItemRecord {
   item: TrackedItem;
   internalMonthlyIndex: Record<string, number>;
+  internalMonthlyPrice: Record<string, number>;
+}
+
+export interface ChainLinkItemInput {
+  id: string;
+  inIndex: boolean;
+  intraGroupWeight: number;
+  chainFromPeriod?: string;
+  chainWeight?: number;
+  internalMonthlyIndex: Record<string, number>;
+  internalMonthlyPrice: Record<string, number>;
+}
+
+export interface ChainLinkedGroupResult {
+  indexByPeriod: Record<string, number>;
+  chainLinkYears: number[];
+  activeBasketCountsByYear: Record<number, number>;
+  /** Exact intra-group item weights active in the latest evaluated period */
+  latestActiveWeights: Record<string, number>;
+}
+
+/**
+ * Computes a group monthly Laspeyres index with annual December chain-linking
+ * starting in `firstChainYear` (default: 2027).
+ *
+ * - For years < firstChainYear (2023–2026): fixed-base Laspeyres over core `inIndex`
+ *   items anchored at 2025-01 = 100 (preserving exact historical continuity).
+ * - For each year Y >= firstChainYear: active basket includes core items PLUS any
+ *   newly tracked series with `chainFromPeriod <= Y-01`, `chainWeight > 0`, and a
+ *   positive link-month price at `(Y-1)-12`. Each period in year Y is chained onto
+ *   `index[(Y-1)-12]` using relative price movements from `(Y-1)-12`, guaranteeing
+ *   zero base discontinuity when new series enter the basket.
+ */
+export function computeChainLinkedGroupIndex(
+  periods: string[],
+  items: ChainLinkItemInput[],
+  firstChainYear: number = FIRST_CHAIN_LINK_YEAR
+): ChainLinkedGroupResult {
+  const coreItems = items.filter((it) => it.inIndex && it.intraGroupWeight > 0);
+  const coreWeightSum = coreItems.reduce((sum, it) => sum + it.intraGroupWeight, 0);
+
+  const indexByPeriod: Record<string, number> = {};
+  const chainLinkYears: number[] = [];
+  const activeBasketCountsByYear: Record<number, number> = {};
+  const coreWeightsMap: Record<string, number> = {};
+  for (const it of coreItems) {
+    coreWeightsMap[it.id] = it.intraGroupWeight;
+  }
+  let latestActiveWeights: Record<string, number> = { ...coreWeightsMap };
+
+  if (coreItems.length === 0 || coreWeightSum <= 0) {
+    for (const p of periods) indexByPeriod[p] = 100;
+    return { indexByPeriod, chainLinkYears, activeBasketCountsByYear, latestActiveWeights: {} };
+  }
+
+  // Group periods by calendar year in chronological order
+  const periodsByYear = new Map<number, string[]>();
+  for (const p of periods) {
+    const year = Number.parseInt(p.slice(0, 4), 10);
+    const list = periodsByYear.get(year) ?? [];
+    list.push(p);
+    periodsByYear.set(year, list);
+  }
+
+  const getCoreFixedIndex = (p: string): number => {
+    let weightedSum = 0;
+    for (const it of coreItems) {
+      weightedSum += (it.intraGroupWeight / coreWeightSum) * (it.internalMonthlyIndex[p] ?? 100);
+    }
+    return weightedSum;
+  };
+
+  let hasChained = false;
+
+  for (const [year, yearPeriods] of [...periodsByYear.entries()].sort((a, b) => a[0] - b[0])) {
+    if (year < firstChainYear) {
+      activeBasketCountsByYear[year] = coreItems.length;
+      latestActiveWeights = { ...coreWeightsMap };
+      for (const p of yearPeriods) {
+        indexByPeriod[p] = getCoreFixedIndex(p);
+      }
+      continue;
+    }
+
+    const linkPeriod = `${year - 1}-12`;
+    const linkGroupIdx = indexByPeriod[linkPeriod];
+    if (typeof linkGroupIdx !== 'number' || !Number.isFinite(linkGroupIdx) || linkGroupIdx <= 0) {
+      activeBasketCountsByYear[year] = coreItems.length;
+      latestActiveWeights = { ...coreWeightsMap };
+      for (const p of yearPeriods) {
+        indexByPeriod[p] = getCoreFixedIndex(p);
+      }
+      continue;
+    }
+
+    const yearStartPeriod = `${year}-01`;
+    const basket: Array<{
+      id: string;
+      isCore: boolean;
+      weight: number;
+      linkVal: number;
+      usePrice: boolean;
+      item: ChainLinkItemInput;
+    }> = [];
+
+    for (const it of coreItems) {
+      const priceLink = it.internalMonthlyPrice[linkPeriod];
+      const idxLink = it.internalMonthlyIndex[linkPeriod];
+      if (typeof priceLink === 'number' && Number.isFinite(priceLink) && priceLink > 0) {
+        basket.push({
+          id: it.id,
+          isCore: true,
+          weight: it.intraGroupWeight,
+          linkVal: priceLink,
+          usePrice: true,
+          item: it,
+        });
+      } else if (typeof idxLink === 'number' && Number.isFinite(idxLink) && idxLink > 0) {
+        basket.push({
+          id: it.id,
+          isCore: true,
+          weight: it.intraGroupWeight,
+          linkVal: idxLink,
+          usePrice: false,
+          item: it,
+        });
+      }
+    }
+
+    let admittedNewCount = 0;
+    for (const it of items) {
+      if (it.inIndex) continue;
+      if (!it.chainWeight || it.chainWeight <= 0) continue;
+      if (!it.chainFromPeriod || it.chainFromPeriod > yearStartPeriod) continue;
+      const priceLink = it.internalMonthlyPrice[linkPeriod];
+      if (typeof priceLink !== 'number' || !Number.isFinite(priceLink) || priceLink <= 0) continue;
+      basket.push({
+        id: it.id,
+        isCore: false,
+        weight: it.chainWeight,
+        linkVal: priceLink,
+        usePrice: true,
+        item: it,
+      });
+      admittedNewCount += 1;
+    }
+
+    // Preserve pure fixed-base Laspeyres for groups that have never admitted chained items
+    if (admittedNewCount === 0 && !hasChained) {
+      activeBasketCountsByYear[year] = coreItems.length;
+      latestActiveWeights = { ...coreWeightsMap };
+      for (const p of yearPeriods) {
+        indexByPeriod[p] = getCoreFixedIndex(p);
+      }
+      continue;
+    }
+
+    const totalBasketWeight = basket.reduce((sum, b) => sum + b.weight, 0);
+    if (totalBasketWeight <= 0) {
+      activeBasketCountsByYear[year] = coreItems.length;
+      latestActiveWeights = { ...coreWeightsMap };
+      for (const p of yearPeriods) {
+        indexByPeriod[p] = getCoreFixedIndex(p);
+      }
+      continue;
+    }
+
+    hasChained = true;
+    chainLinkYears.push(year);
+    activeBasketCountsByYear[year] = basket.length;
+    latestActiveWeights = Object.fromEntries(basket.map((b) => [b.id, b.weight]));
+
+    for (const p of yearPeriods) {
+      let subIndex = 0;
+      for (const entry of basket) {
+        const rawVal = entry.usePrice
+          ? entry.item.internalMonthlyPrice[p]
+          : entry.item.internalMonthlyIndex[p];
+        const currentVal =
+          typeof rawVal === 'number' && Number.isFinite(rawVal) && rawVal > 0
+            ? rawVal
+            : entry.linkVal;
+        subIndex += (entry.weight / totalBasketWeight) * (currentVal / entry.linkVal) * 100;
+      }
+      indexByPeriod[p] = linkGroupIdx * (subIndex / 100);
+    }
+  }
+
+  return { indexByPeriod, chainLinkYears, activeBasketCountsByYear, latestActiveWeights };
 }
 
 /**
@@ -347,7 +544,7 @@ function buildInternalItemSeries(
   if (wtChain) {
     for (const p of INTERNAL_PERIODS) {
       internalIndex[p] = wtChain[p];
-      internalPrice[p] = Number(wtChain[p].toFixed(2));
+      internalPrice[p] = wtChain[p];
     }
     return { internalPrice, internalIndex };
   }
@@ -357,10 +554,28 @@ function buildInternalItemSeries(
   }
 
   if (mode === 'snapshot_only') {
-    const latest = observations[observations.length - 1];
-    const p = latest.date.slice(0, 7) >= DISPLAY_START_PERIOD ? latest.date.slice(0, 7) : LATEST_PERIOD;
-    internalPrice[p] = latest.price;
-    internalIndex[p] = 100;
+    const firstObsPeriod = observations[0].date.slice(0, 7);
+    const startPeriod =
+      firstObsPeriod >= DISPLAY_START_PERIOD ? firstObsPeriod : DISPLAY_START_PERIOD;
+    const basePrice = observations[0].price;
+    for (const p of INTERNAL_PERIODS) {
+      if (p < startPeriod) continue;
+      let active: PriceObservation | null = null;
+      for (const obs of observations) {
+        if (obs.date.slice(0, 7) <= p) {
+          active = obs;
+        }
+      }
+      if (active) {
+        internalPrice[p] = active.price;
+        internalIndex[p] = basePrice > 0 ? (active.price / basePrice) * 100 : 100;
+      }
+    }
+    if (Object.keys(internalPrice).length === 0) {
+      const latest = observations[observations.length - 1];
+      internalPrice[LATEST_PERIOD] = latest.price;
+      internalIndex[LATEST_PERIOD] = 100;
+    }
     return { internalPrice, internalIndex };
   }
 
@@ -505,7 +720,7 @@ function hydrateItem(def: ItemDefinition): InternalItemRecord {
   let threeYearChange: number | null = null;
   let totalChange: number | null = null;
 
-  if (def.inIndex && internalIndex[LATEST_PERIOD] && internalIndex[PREV_YEAR_PERIOD]) {
+  if ((def.inIndex || Boolean(def.chainFromPeriod)) && internalIndex[LATEST_PERIOD] && internalIndex[PREV_YEAR_PERIOD]) {
     yoyChange = ((internalIndex[LATEST_PERIOD] / internalIndex[PREV_YEAR_PERIOD]) - 1) * 100;
   }
   if (def.inIndex && internalIndex[LATEST_PERIOD] !== undefined) {
@@ -528,6 +743,7 @@ function hydrateItem(def: ItemDefinition): InternalItemRecord {
 
   return {
     internalMonthlyIndex: internalIndex,
+    internalMonthlyPrice: internalPrice,
     item: {
       ...def,
       rawObservations: def.observations,
@@ -592,7 +808,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Ulaştırma',
     color: '#F5B971',
     description:
-      'Ankara EGO aylık sınırsız öğrenci abonmanı, öğrenci/tam tek biniş, Ankara dolmuş tarifeleri ile Hacettepe araç tanıtım pulu ve Sıhhiye otopark ücretleri.',
+      'Ankara EGO aylık sınırsız öğrenci abonmanı, öğrenci/tam tek biniş, Ankara dolmuş tarifeleri, TCDD YHT & AŞTİ Ankara–İstanbul şehirlerarası biletleri ile Hacettepe araç tanıtım pulu ve Sıhhiye otopark ücretleri.',
     tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.ulastirma,
     tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.ulastirma,
     studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.ulastirma,
@@ -605,7 +821,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Konut, su, elektrik, gaz',
     color: '#5EEAD4',
     description:
-      'Hacettepe Beytepe ve Sıhhiye Yurtları, Öğrenci Evleri, Konukevleri, KYK tarifeleri ile BETAM Sahibindex ve Endeksa Beytepe–Çankaya–Etimesgut kiralık konut endeksleri.',
+      'Hacettepe Beytepe ve Sıhhiye Yurtları, Öğrenci Evleri, Konukevleri ve KYK tarifeleri (%54), BETAM Ankara kiralık konut endeksi (%26) ile EPDK elektrik, Başkentgaz doğalgaz ve ASKİ Ankara su faturaları (%20).',
     tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.barinma,
     tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.barinma,
     studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.barinma,
@@ -618,7 +834,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Lokantalar ve konaklama hizmetleri',
     color: '#F56665',
     description:
-      'Hacettepe Merkez Yemekhane (2021–2026 tüm zamlar), fakülte kantini çay/tost, CoffeeLAB ve Coffy BAM; takibe alınan diğer kampüs işletmeleri fiyat güncellemeleri geldikçe sepete eklenir.',
+      'Hacettepe Merkez Yemekhane rezervasyonlu/rezervasyonsuz öğün ve kahvaltı tarifeleri (%65), CoffeeLAB & Coffy BAM (%20) ve fakülte kantini çay/tost (%15); diğer kampüs işletmeleri otomatik takiptedir.',
     tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.yemekhane_kafe,
     tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.yemekhane_kafe,
     studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.yemekhane_kafe,
@@ -644,7 +860,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Eğlence, dinlence, spor ve kültür',
     color: '#E879F9',
     description:
-      'Hacettepe Atletik (Beytepe Olimpik Yüzme Havuzu ve Fitness Merkezi öğrenci, personel/emekli ve mezun paketleri, günübirlik kullanım) ve kütüphane kullanım tarifeleri.',
+      'Hacettepe Atletik havuz/fitness üyelikleri (%55) ile Ankara Devlet Tiyatroları öğrenci bileti, Büyülü Fener Ankara Film Festivali öğrenci bileti ve DÖSİMM MüzeKart İndirimli tarifeleri (%45).',
     tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.spor_kultur,
     tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.spor_kultur,
     studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.spor_kultur,
@@ -657,7 +873,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Bilgi ve iletişim',
     color: '#34D399',
     description:
-      'Öğrenci odaklı Turkcell GNÇ, Vodafone FreeZone ve Türk Telekom Selfy mobil paketleri, TurkNet tek fiyat ev/yurt interneti, BTK TKÜ ve Web TÜFE İletişim serisi.',
+      'Turkcell GNÇ, Vodafone FreeZone ve Türk Telekom Selfy mobil paketleri, TurkNet ev/yurt interneti, BTK TKÜ, Spotify & YouTube Premium Öğrenci abonelikleri ve Web TÜFE İletişim serisi.',
     tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.bilgi_iletisim,
     tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.bilgi_iletisim,
     studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.bilgi_iletisim,
@@ -683,7 +899,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Eğitim hizmetleri',
     color: '#A19A96',
     description:
-      'Resmî Gazete 2022–2026 devlet üniversitesi katkı payı kararları, Hacettepe Sosyal Bilimler Enstitüsü 2023–2026 tezsiz yüksek lisans kredi tarifeleri, HÜ-TÖMER ve ÖSYM sınav ücretleri.',
+      'ÖSYM ALES, YDS, KPSS Lisans ve YKS sınav ücretleri (%60), Resmî Gazete katkı payı ve Hacettepe SBE tezsiz yüksek lisans kredi tarifeleri (%40); kırtasiye ürünleri OfisGross canlı takibindedir.',
     tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.egitim_kampus,
     tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.egitim_kampus,
     studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.egitim_kampus,
@@ -710,11 +926,146 @@ const VISIBLE_RECORDS_CACHE: InternalItemRecord[] = ALL_RECORDS_CACHE.filter((re
   isVisibleSeries(rec.item)
 );
 
+function buildGroupSubgroups(params: {
+  groupId: GroupId;
+  groupRecords: InternalItemRecord[];
+  activeWeights: Record<string, number>;
+  groupWeight: number;
+  weightTotal: number;
+  groupYoYContrib: number | null;
+  prevYearHeadlineIndex: number | null;
+}): ExpenditureSubgroup[] {
+  const {
+    groupId,
+    groupRecords,
+    activeWeights,
+    groupWeight,
+    weightTotal,
+    groupYoYContrib,
+    prevYearHeadlineIndex,
+  } = params;
+
+  if (groupId === 'giyim') {
+    const wtApparel = buildWebTufeApparelSubgroups(groupWeight, groupYoYContrib);
+    if (wtApparel.length > 0) return wtApparel;
+  }
+
+  const recordById = new Map(groupRecords.map((rec) => [rec.item.id, rec]));
+  const specs = SUBGROUP_SPECS.filter((s) => s.groupId === groupId);
+
+  const rawEntries = specs
+    .map((spec) => {
+      const subRecords = spec.itemIds
+        .map((id) => recordById.get(id))
+        .filter((rec): rec is InternalItemRecord => Boolean(rec));
+
+      const rawActiveWeight = subRecords.reduce(
+        (sum, rec) => sum + (activeWeights[rec.item.id] ?? 0),
+        0
+      );
+      return { spec, subRecords, rawActiveWeight };
+    })
+    .filter((entry) => entry.rawActiveWeight > 0 && entry.subRecords.length > 0);
+
+  if (rawEntries.length === 0) return [];
+
+  const totalRawWeight = rawEntries.reduce((sum, e) => sum + e.rawActiveWeight, 0);
+  const normalizedIntra = normalizeSubgroupWeightsTo100(rawEntries.map((e) => e.rawActiveWeight));
+
+  return rawEntries.map((entry, idx) => {
+    const chainResult = computeChainLinkedGroupIndex(
+      INTERNAL_PERIODS,
+      entry.subRecords.map((rec) => ({
+        id: rec.item.id,
+        inIndex: rec.item.inIndex,
+        intraGroupWeight: rec.item.intraGroupWeight,
+        chainFromPeriod: rec.item.chainFromPeriod,
+        chainWeight: rec.item.chainWeight,
+        internalMonthlyIndex: rec.internalMonthlyIndex,
+        internalMonthlyPrice: rec.internalMonthlyPrice,
+      }))
+    );
+
+    const fullIdx = chainResult.indexByPeriod;
+    const fullMoM: Record<string, number | null> = {};
+    const fullYoY: Record<string, number | null> = {};
+
+    for (let t = 0; t < INTERNAL_PERIODS.length; t++) {
+      const p = INTERNAL_PERIODS[t];
+      if (t > 0) {
+        const prevP = INTERNAL_PERIODS[t - 1];
+        fullMoM[p] = ((fullIdx[p] / fullIdx[prevP]) - 1) * 100;
+      } else {
+        fullMoM[p] = null;
+      }
+      if (t >= 12) {
+        const prevY = INTERNAL_PERIODS[t - 12];
+        fullYoY[p] = ((fullIdx[p] / fullIdx[prevY]) - 1) * 100;
+      } else {
+        fullYoY[p] = null;
+      }
+    }
+
+    const series: SubgroupSeriesPoint[] = DISPLAY_PERIODS.map((p) => ({
+      period: p,
+      label: formatPeriodShort(p),
+      index: Number(fullIdx[p].toFixed(2)),
+      mom: fullMoM[p] !== null ? Number(fullMoM[p]!.toFixed(2)) : null,
+      yoy: fullYoY[p] !== null ? Number(fullYoY[p]!.toFixed(2)) : null,
+    }));
+
+    const latestIndex = Number(fullIdx[LATEST_PERIOD].toFixed(2));
+    const cumulativeChange = Number((latestIndex - 100).toFixed(2));
+    const intraGroupWeight = normalizedIntra[idx];
+    const headlineWeight = Number(((groupWeight * intraGroupWeight) / 100).toFixed(2));
+
+    let headlineYoYContrib: number | null = null;
+    if (
+      prevYearHeadlineIndex !== null &&
+      prevYearHeadlineIndex > 0 &&
+      fullIdx[PREV_YEAR_PERIOD] !== undefined
+    ) {
+      const exactWeightShare =
+        (groupWeight / weightTotal) * (entry.rawActiveWeight / totalRawWeight);
+      headlineYoYContrib = Number(
+        (
+          ((exactWeightShare * (fullIdx[LATEST_PERIOD] - fullIdx[PREV_YEAR_PERIOD])) /
+            prevYearHeadlineIndex) *
+          100
+        ).toFixed(2)
+      );
+    }
+
+    return {
+      id: entry.spec.id,
+      groupId,
+      code: entry.spec.code,
+      name: entry.spec.name,
+      shortName: entry.spec.shortName,
+      description: entry.spec.description,
+      dataOrigin: entry.spec.dataOrigin,
+      intraGroupWeight,
+      headlineWeight,
+      basePeriod: DISPLAY_START_PERIOD,
+      series,
+      latestIndex,
+      cumulativeChange,
+      latestMoM: fullMoM[LATEST_PERIOD] !== null ? Number(fullMoM[LATEST_PERIOD]!.toFixed(2)) : null,
+      latestYoY: fullYoY[LATEST_PERIOD] !== null ? Number(fullYoY[LATEST_PERIOD]!.toFixed(2)) : null,
+      headlineYoYContrib,
+      underlyingSeriesCount: entry.subRecords.filter(
+        (rec) => (activeWeights[rec.item.id] ?? 0) > 0
+      ).length,
+    };
+  });
+}
+
 function computeDataQuality(
   groups: ExpenditureGroup[],
   getGroupWeight: (g: ExpenditureGroup) => number,
   weightTotal: number,
-  isPreliminary: boolean
+  isPreliminary: boolean,
+  activeWeightsByGroup: Record<GroupId, Record<string, number>>
 ): DataQualityMetrics {
   let directRaw = 0;
   let proxyRaw = 0;
@@ -723,12 +1074,18 @@ function computeDataQuality(
 
   for (const g of groups) {
     const groupShare = (getGroupWeight(g) / weightTotal) * 100;
-    const indexedItems = g.items.filter((i) => i.inIndex && i.intraGroupWeight > 0);
-    const intraTotal = indexedItems.reduce((s, i) => s + i.intraGroupWeight, 0);
+    const activeWeights = activeWeightsByGroup[g.id] ?? {};
+    const activeEntries = g.items
+      .map((item) => ({
+        item,
+        weight: activeWeights[item.id] ?? (item.inIndex ? item.intraGroupWeight : 0),
+      }))
+      .filter((entry) => entry.weight > 0);
+    const intraTotal = activeEntries.reduce((s, e) => s + e.weight, 0);
     if (intraTotal <= 0) continue;
 
-    for (const item of indexedItems) {
-      const headlineShare = groupShare * (item.intraGroupWeight / intraTotal);
+    for (const { item, weight } of activeEntries) {
+      const headlineShare = groupShare * (weight / intraTotal);
       const isProxyChain = item.seriesMode.startsWith('webtufe_') || item.confidence === 'webtufe';
       const isCommunity =
         item.confidence === 'community_reported' || item.confidence === 'community_estimate';
@@ -763,69 +1120,68 @@ function computeDataQuality(
 
 function buildHeadlineHighlights(
   groups: ExpenditureGroup[],
-  allItems: TrackedItem[],
+  allSubgroups: ExpenditureSubgroup[],
   displayMonthCount: number,
   latestWebTufeFoodYoY: number | null
 ): HeadlineHighlight[] {
   const byGroup = new Map(groups.map((g) => [g.id, g]));
-  const byItem = new Map(allItems.map((i) => [i.id, i]));
+  const bySub = new Map(allSubgroups.map((s) => [s.id, s]));
 
   const diningGroup = byGroup.get('yemekhane_kafe')!;
   const transportGroup = byGroup.get('ulastirma')!;
   const housingGroup = byGroup.get('barinma')!;
   const foodGroup = byGroup.get('gida')!;
 
-  const yemekhane = byItem.get('hu_yemekhane_ogun_ogrenci');
-  const yemekhaneUnreserved = byItem.get('hu_yemekhane_ogun_rezervasyonsuz');
-  const egoAbonman = byItem.get('ego_ogrenci_abonman');
-  const dolmusOgrenci = byItem.get('dolmus_ogrenci');
-  const yurt4k = byItem.get('hu_yurt_4k_standart');
-  const oe2k = byItem.get('hu_beytepe_oe_2k_14m2');
-  const kyk6 = byItem.get('kyk_tip_6');
+  const yemekhaneSub = bySub.get('yemekhane_merkez');
+  const egoSub = bySub.get('ulastirma_ego');
+  const dolmusSub = bySub.get('ulastirma_dolmus');
+  const yurtSub = bySub.get('barinma_hu_yurt');
+  const kiraSub = bySub.get('barinma_kira');
+  const enerjiSub = bySub.get('barinma_enerji_su');
 
-  const yemekhaneJan25 = yemekhane?.monthlyPrice[DISPLAY_START_PERIOD];
-  const yemekhaneTitle = yemekhane
-    ? yemekhaneUnreserved
-      ? `Merkez Yemekhane öğrenci öğünü ${formatTRY(yemekhaneJan25)} → ${formatTRY(yemekhane.latestPrice)} (rezervasyonsuz ${formatTRY(yemekhaneUnreserved.latestPrice)}).`
-      : `Merkez Yemekhane öğrenci öğünü ${formatTRY(yemekhaneJan25)} → ${formatTRY(yemekhane.latestPrice)} seviyesine çıktı.`
+  const yemekhaneTitle = yemekhaneSub
+    ? `Kampüs Yemekhane alt grubu son 12 ayda ${formatPct(yemekhaneSub.latestYoY, 1)}, 2025=100 bazında ${formatPct(yemekhaneSub.cumulativeChange, 1, true)} yükseldi.`
     : `Yemekhane & Kafe grubu 2025=100 bazında ${formatNumber(diningGroup.latestIndex, 1)} düzeyinde.`;
 
   const transportTitle =
-    egoAbonman && dolmusOgrenci
-      ? `EGO öğrenci abonmanı ${formatTRY(egoAbonman.monthlyPrice[DISPLAY_START_PERIOD])} → ${formatTRY(egoAbonman.latestPrice)}, öğrenci dolmuşu ${formatTRY(dolmusOgrenci.latestPrice)} oldu.`
+    egoSub && dolmusSub
+      ? `EGO Toplu Taşıma alt grubu yıllık ${formatPct(egoSub.latestYoY, 1)}, Minibüs & Dolmuş alt grubu ${formatPct(dolmusSub.latestYoY, 1)} arttı.`
       : `Ulaştırma grubu 2025=100 bazında ${formatNumber(transportGroup.latestIndex, 1)} düzeyinde.`;
 
   const housingTitle =
-    yurt4k && oe2k && kyk6
-      ? `Beytepe 4K yurt ${formatTRY(yurt4k.latestPrice)}, Öğrenci Evleri ${formatTRY(oe2k.latestPrice)}, kampüs KYK Tip 6 ${formatTRY(kyk6.latestPrice)} oldu.`
+    yurtSub && kiraSub && enerjiSub
+      ? `Üniversite Yurtları yıllık ${formatPct(yurtSub.latestYoY, 1)}, Kiralık Konut ${formatPct(kiraSub.latestYoY, 1)}, Enerji & Su ${formatPct(enerjiSub.latestYoY, 1)} değişti.`
       : `Konut & Barınma grubu 2025=100 bazında ${formatNumber(housingGroup.latestIndex, 1)} düzeyinde.`;
 
   return [
     {
       id: 'yemekhane',
       groupId: 'yemekhane_kafe',
+      subgroupId: yemekhaneSub?.id,
       kicker: 'Yemekhane & Kafe',
       title: yemekhaneTitle,
       metric:
-        yemekhane?.yoyChange !== null && yemekhane?.yoyChange !== undefined
-          ? `${formatPct(yemekhane.yoyChange, 1, true)} öğün YoY`
+        yemekhaneSub?.latestYoY !== null && yemekhaneSub?.latestYoY !== undefined
+          ? `${formatPct(yemekhaneSub.latestYoY, 1, true)} alt grup YoY`
           : `${formatPct(diningGroup.latestYoY, 1, true)} grup YoY`,
       detail: `Grup yıllık ${formatPct(diningGroup.latestYoY, 1)} · 2025=100 kümülatif ${formatPct(diningGroup.cumulativeChange, 1, true)}`,
     },
     {
       id: 'ulastirma',
       groupId: 'ulastirma',
+      subgroupId: egoSub?.id,
       kicker: 'Ulaştırma',
       title: transportTitle,
       metric:
-        egoAbonman?.yoyChange !== null && egoAbonman?.yoyChange !== undefined
-          ? `${formatPct(egoAbonman.yoyChange, 1, true)} abonman YoY`
+        egoSub?.latestYoY !== null && egoSub?.latestYoY !== undefined
+          ? `${formatPct(egoSub.latestYoY, 1, true)} EGO YoY`
           : `${formatPct(transportGroup.latestYoY, 1, true)} grup YoY`,
       detail: `Grup yıllık ${formatPct(transportGroup.latestYoY, 1)} · 2025=100 kümülatif ${formatPct(transportGroup.cumulativeChange, 1, true)}`,
     },
     {
       id: 'barinma',
       groupId: 'barinma',
+      subgroupId: yurtSub?.id,
       kicker: 'Konut & Barınma',
       title: housingTitle,
       metric: `${formatPct(housingGroup.latestYoY, 1, true)} grup YoY`,
@@ -834,8 +1190,9 @@ function buildHeadlineHighlights(
     {
       id: 'gida',
       groupId: 'gida',
+      subgroupId: 'gida_taze_genel',
       kicker: 'Gıda & Market',
-      title: `Beytepe ŞOK temel ürünleri ve Web TÜFE Gıda serisi ${displayMonthCount} aylık endeksi sürüklüyor.`,
+      title: `Temel gıda alt grupları ve Web TÜFE Gıda zinciri ${displayMonthCount} aylık endeksi sürüklüyor.`,
       metric:
         latestWebTufeFoodYoY !== null
           ? `${formatPct(latestWebTufeFoodYoY, 2, true)} Web TÜFE Gıda`
@@ -856,32 +1213,38 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
   const internalGroupIndices = {} as Record<GroupId, Record<string, number>>;
   const internalGroupMoM = {} as Record<GroupId, Record<string, number | null>>;
   const internalGroupYoY = {} as Record<GroupId, Record<string, number | null>>;
+  const chainLinkYearSet = new Set<number>();
+  const activeWeightsByGroup = {} as Record<GroupId, Record<string, number>>;
+  const recordsByGroup = {} as Record<GroupId, InternalItemRecord[]>;
 
   const groups: ExpenditureGroup[] = GROUP_CONFIG.map((cfg) => {
     const records = VISIBLE_RECORDS_CACHE.filter((rec) => rec.item.groupId === cfg.id);
+    recordsByGroup[cfg.id] = records;
     const items = records.map((rec) => rec.item);
-    const indexedRecords = records.filter(
-      (rec) => rec.item.inIndex && rec.item.intraGroupWeight > 0
-    );
-    const totalIntraWeight = indexedRecords.reduce(
-      (sum, rec) => sum + rec.item.intraGroupWeight,
-      0
-    );
 
-    const fullIdx: Record<string, number> = {};
+    const chainResult = computeChainLinkedGroupIndex(
+      INTERNAL_PERIODS,
+      records.map((rec) => ({
+        id: rec.item.id,
+        inIndex: rec.item.inIndex,
+        intraGroupWeight: rec.item.intraGroupWeight,
+        chainFromPeriod: rec.item.chainFromPeriod,
+        chainWeight: rec.item.chainWeight,
+        internalMonthlyIndex: rec.internalMonthlyIndex,
+        internalMonthlyPrice: rec.internalMonthlyPrice,
+      }))
+    );
+    for (const yr of chainResult.chainLinkYears) {
+      chainLinkYearSet.add(yr);
+    }
+    activeWeightsByGroup[cfg.id] = chainResult.latestActiveWeights;
+
+    const fullIdx = chainResult.indexByPeriod;
     const fullMoM: Record<string, number | null> = {};
     const fullYoY: Record<string, number | null> = {};
 
     for (let t = 0; t < INTERNAL_PERIODS.length; t++) {
       const p = INTERNAL_PERIODS[t];
-      // Weighted Laspeyres index anchored at 2025-01 = 100
-      let weightedSum = 0;
-      for (const rec of indexedRecords) {
-        weightedSum +=
-          (rec.item.intraGroupWeight / totalIntraWeight) * rec.internalMonthlyIndex[p];
-      }
-      fullIdx[p] = weightedSum;
-
       if (t > 0) {
         const prevP = INTERNAL_PERIODS[t - 1];
         fullMoM[p] = ((fullIdx[p] / fullIdx[prevP]) - 1) * 100;
@@ -929,6 +1292,7 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
 
     return {
       ...cfg,
+      subgroups: [],
       items,
       series,
       monthlyIndex,
@@ -1021,6 +1385,25 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
     };
   });
 
+  const latestHeadline = headlineSeries[headlineSeries.length - 1];
+  const previousHeadline = headlineSeries[headlineSeries.length - 2] ?? latestHeadline;
+  const prevYearHeadlineIndex =
+    INTERNAL_PERIODS.length >= 13 ? internalHeadlineIndex[PREV_YEAR_PERIOD] : null;
+
+  // Populate COICOP / Web TÜFE-style subgroups for every main expenditure group
+  for (const g of groups) {
+    g.subgroups = buildGroupSubgroups({
+      groupId: g.id,
+      groupRecords: recordsByGroup[g.id] ?? [],
+      activeWeights: activeWeightsByGroup[g.id] ?? {},
+      groupWeight: getGroupWeight(g),
+      weightTotal,
+      groupYoYContrib: latestHeadline.groupYoYContrib[g.id] ?? null,
+      prevYearHeadlineIndex,
+    });
+  }
+
+  const allSubgroups = groups.flatMap((g) => g.subgroups);
   const allItems = VISIBLE_RECORDS_CACHE.map((rec) => rec.item);
   const totalObservationCount = allItems.reduce((acc, item) => acc + item.observations.length, 0);
 
@@ -1036,8 +1419,6 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
   const latestWebTufeFoodYoY = latestWtRow?.food_wt_yoy ?? null;
   const latestWebTufeFoodMoM = latestWtRow?.food_wt_mom ?? null;
 
-  const latestHeadline = headlineSeries[headlineSeries.length - 1];
-  const previousHeadline = headlineSeries[headlineSeries.length - 2] ?? latestHeadline;
   const latestIndex = latestHeadline.index;
   const cumulativeChange = Number((latestIndex - 100).toFixed(2));
 
@@ -1045,12 +1426,13 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
     groups,
     getGroupWeight,
     weightTotal,
-    latestWebTufeIsPrelim
+    latestWebTufeIsPrelim,
+    activeWeightsByGroup
   );
 
   const headlineHighlights = buildHeadlineHighlights(
     groups,
-    allItems,
+    allSubgroups,
     headlineSeries.length,
     latestWebTufeFoodYoY
   );
@@ -1062,6 +1444,13 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
     latestPeriod: LATEST_PERIOD,
     previousYearPeriod: PREV_YEAR_PERIOD,
     lastDataUpdated: LAST_DATA_UPDATED,
+    chainLinkYears: [...chainLinkYearSet].sort((a, b) => a - b),
+    stagedChainSeriesCount: ALL_RECORDS_CACHE.filter(
+      (rec) =>
+        !rec.item.inIndex &&
+        Boolean(rec.item.chainFromPeriod) &&
+        (rec.item.chainWeight ?? 0) > 0
+    ).length,
     latestIndex,
     cumulativeChange,
     latestWebTufePeriod,
@@ -1076,6 +1465,8 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
     dataQuality,
     headlineHighlights,
     groups,
+    allSubgroups,
+    totalSubgroupCount: allSubgroups.length,
     allItems,
     headlineSeries,
     timeline: headlineSeries,

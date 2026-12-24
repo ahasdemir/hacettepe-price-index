@@ -198,8 +198,9 @@ export default function App() {
   const [weightProfile, setWeightProfile] = useState<WeightProfileId>('student_budget');
   const [focusedGroup, setFocusedGroup] = useState<{
     groupId: GroupId | null;
+    subgroupId: string | null;
     nonce: number;
-  }>({ groupId: null, nonce: 0 });
+  }>({ groupId: null, subgroupId: null, nonce: 0 });
 
   const mainRef = useRef<HTMLElement | null>(null);
   const hasMountedRef = useRef(false);
@@ -283,11 +284,18 @@ export default function App() {
     }
   }, []);
 
-  const handleSelectGroupInExplorer = useCallback((groupId: GroupId) => {
-    setFocusedGroup((prev) => ({ groupId, nonce: prev.nonce + 1 }));
-    const el = document.getElementById('sepet-gezgini');
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, []);
+  const handleSelectGroupInExplorer = useCallback(
+    (groupId: GroupId, subgroupId?: string | null) => {
+      setFocusedGroup((prev) => ({
+        groupId,
+        subgroupId: subgroupId ?? null,
+        nonce: prev.nonce + 1,
+      }));
+      const el = document.getElementById('sepet-gezgini');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+    []
+  );
 
   return (
     <div className="min-h-screen bg-[#1A1512] text-[#FDF5F1]">
@@ -344,9 +352,13 @@ export default function App() {
               <BasketExplorerSection
                 report={report}
                 focusedGroupId={focusedGroup.groupId}
+                focusedSubgroupId={focusedGroup.subgroupId}
                 focusNonce={focusedGroup.nonce}
               />
-              <FoodIntegrationSection report={report} />
+              <FoodIntegrationSection
+                report={report}
+                onSelectSubgroupInExplorer={handleSelectGroupInExplorer}
+              />
               <MethodologySection
                 report={report}
                 onChangeWeightProfile={setWeightProfile}

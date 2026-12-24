@@ -45,6 +45,42 @@ export interface GroupSeriesPoint {
   yoy: number | null;
 }
 
+export interface SubgroupSeriesPoint {
+  period: string; // YYYY-MM (>= basePeriod)
+  label: string;
+  index: number; // basePeriod = 100
+  mom: number | null;
+  yoy: number | null;
+}
+
+export interface ExpenditureSubgroup {
+  id: string;
+  groupId: GroupId;
+  code: string; // e.g. '01.1'
+  name: string;
+  shortName: string;
+  description: string;
+  dataOrigin: 'hacettepe' | 'webtufe' | 'ankara_resmi' | 'mixed';
+  /** Weight within its parent expenditure group (sums to 100.00 across subgroups of a group) */
+  intraGroupWeight: number;
+  /** Weight within the active headline basket (student_budget or tuik_2026) */
+  headlineWeight: number;
+  /** Period anchored at 100.0 ('2025-01' for core subgroups, '2025-12' for Web TÜFE apparel sub-series) */
+  basePeriod: string;
+  /** Display-window monthly index and change series */
+  series: SubgroupSeriesPoint[];
+  /** Latest index value on basePeriod = 100 base */
+  latestIndex: number;
+  /** Cumulative % change since basePeriod (Number((latestIndex - 100).toFixed(2))) */
+  cumulativeChange: number;
+  latestMoM: number | null;
+  latestYoY: number | null;
+  /** Exact additive YoY contribution to headline inflation (null for post-2025-01 external sub-series) */
+  headlineYoYContrib: number | null;
+  /** Count of underlying raw series aggregated into this subgroup */
+  underlyingSeriesCount: number;
+}
+
 export interface TrackedItem {
   id: string;
   groupId: GroupId;
@@ -57,6 +93,10 @@ export interface TrackedItem {
   intraGroupWeight: number;
   /** Whether item enters the Laspeyres index */
   inIndex: boolean;
+  /** Optional January period (e.g. '2027-01') from which a newly tracked live series enters via annual December chain-linking */
+  chainFromPeriod?: string;
+  /** Relative intra-group weight used when entering via annual chain-linking from chainFromPeriod onwards */
+  chainWeight?: number;
   /** 'step' carries last observed tariff forward; 'webtufe_*_chain' uses monthly Web TÜFE group chain; 'interpolated_chain' bridges sparse snapshots with Web TÜFE food MoM */
   seriesMode:
     | 'step'
@@ -100,6 +140,9 @@ export interface ExpenditureGroup {
   tuik2026OriginalWeight: number; // e.g. 24.44
   tuik2026NormalizedWeight: number; // exact sum = 100.00 across 9 covered groups
   studentBudgetWeight: number; // active survey or Kırklareli 2021-22 proxy (exact sum = 100.00)
+  /** Public COICOP / Web TÜFE-style subgroups aggregating the underlying series */
+  subgroups: ExpenditureSubgroup[];
+  /** Underlying raw price series used internally by the Laspeyres engine */
   items: TrackedItem[];
   /** Display-window series (period >= 2025-01, 2025-01 = 100.0) */
   series: GroupSeriesPoint[];
@@ -176,6 +219,7 @@ export interface DataQualityMetrics {
 export interface HeadlineHighlight {
   id: string;
   groupId: GroupId;
+  subgroupId?: string;
   kicker: string;
   title: string;
   metric: string;
@@ -189,6 +233,10 @@ export interface IndexReport {
   latestPeriod: string;
   previousYearPeriod: string;
   lastDataUpdated: string; // YYYY-MM-DD
+  /** Calendar years (>= 2027) in which annual December chain-linking admitted newly tracked live series */
+  chainLinkYears: number[];
+  /** Number of tracked live series staged with `chainFromPeriod` & `chainWeight` for annual December chain-linking */
+  stagedChainSeriesCount: number;
   /** Latest headline index on 2025-01 = 100 base */
   latestIndex: number;
   /** Cumulative % change on 2025-01 = 100 base (Number((latestIndex - 100).toFixed(2))) */
@@ -205,6 +253,9 @@ export interface IndexReport {
   dataQuality: DataQualityMetrics;
   headlineHighlights: HeadlineHighlight[];
   groups: ExpenditureGroup[];
+  /** Flat list of all public COICOP / Web TÜFE-style subgroups across all 9 main groups */
+  allSubgroups: ExpenditureSubgroup[];
+  totalSubgroupCount: number;
   allItems: TrackedItem[];
   /** Headline time series for period >= 2025-01 (2025-01 = 100.0) */
   headlineSeries: HeadlinePoint[];

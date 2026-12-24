@@ -79,11 +79,14 @@ export function MethodologySection({
       displayMonthCount: report.displayMonthCount,
       latestPeriod: report.latestPeriod,
       lastDataUpdated: report.lastDataUpdated,
+      chainLinkYears: report.chainLinkYears,
+      stagedChainSeriesCount: report.stagedChainSeriesCount,
       weightProfile: report.weightProfile,
       weightSource: report.weightSource,
       dataQuality: report.dataQuality,
       latestIndex: report.latestIndex,
       cumulativeChange: report.cumulativeChange,
+      totalSubgroupCount: report.totalSubgroupCount,
       headlineSeries: report.headlineSeries,
       groups: report.groups.map((g) => ({
         id: g.id,
@@ -98,9 +101,24 @@ export function MethodologySection({
         cumulativeChange: g.cumulativeChange,
         latestMoM: g.latestMoM,
         latestYoY: g.latestYoY,
-        indexedSeriesCount: g.items.filter((i) => i.inIndex).length,
-        totalSeriesCount: g.items.length,
+        subgroupCount: g.subgroups.length,
         series: g.series,
+        subgroups: g.subgroups.map((sg) => ({
+          id: sg.id,
+          code: sg.code,
+          name: sg.name,
+          shortName: sg.shortName,
+          dataOrigin: sg.dataOrigin,
+          intraGroupWeight: sg.intraGroupWeight,
+          headlineWeight: sg.headlineWeight,
+          basePeriod: sg.basePeriod,
+          latestIndex: sg.latestIndex,
+          cumulativeChange: sg.cumulativeChange,
+          latestMoM: sg.latestMoM,
+          latestYoY: sg.latestYoY,
+          headlineYoYContrib: sg.headlineYoYContrib,
+          series: sg.series,
+        })),
       })),
     };
     triggerBlobDownload(
@@ -262,7 +280,7 @@ export function MethodologySection({
                 <th className="px-3 py-3 text-right">TÜİK 2026 Norm.</th>
                 <th className="px-3 py-3 text-right">TÜİK 2026 Orij.</th>
                 <th className="px-3 py-3 text-right">Yıllık</th>
-                <th className="px-4 py-3 text-right sm:px-5">Seri</th>
+                <th className="px-4 py-3 text-right sm:px-5">Alt Grup</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#292320] font-mono-code tabular-nums">
@@ -313,7 +331,7 @@ export function MethodologySection({
                     {formatPct(g.latestYoY, 2)}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-right text-[#A19A96] sm:px-5">
-                    {g.items.filter((i) => i.inIndex).length} / {g.items.length}
+                    {g.subgroups.length}
                   </td>
                 </tr>
               ))}
@@ -342,7 +360,7 @@ export function MethodologySection({
                   {formatPct(report.latestHeadline.yoy, 2)}
                 </td>
                 <td className="whitespace-nowrap px-4 py-3.5 text-right sm:px-5">
-                  {report.indexedSeriesCount} / {report.totalSeriesCount}
+                  {report.totalSubgroupCount}
                 </td>
               </tr>
             </tbody>
@@ -422,6 +440,16 @@ export function MethodologySection({
                 </tr>
                 <tr>
                   <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
+                    Yıllık Aralık zincirleme (2027+)
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code text-[#CDC6C1] sm:px-5">
+                    {report.chainLinkYears.length > 0
+                      ? `Aktif (${report.chainLinkYears.join(', ')})`
+                      : `${report.stagedChainSeriesCount} ek seri hazır (2027-01)`}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
                     Tarihsel ham tarife arşivi
                   </td>
                   <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code text-[#A19A96] sm:px-5">
@@ -444,8 +472,8 @@ export function MethodologySection({
             </h3>
             <p className="mt-2 text-[12.5px] leading-relaxed text-[#CDC6C1]">
               Aktif ağırlık profilindeki ({report.weightProfile === 'student_budget' ? 'Öğrenci Sepeti' : 'TÜİK 2026'})
-              2025-01 = 100 bazlı manşet serisi ve 9 harcama grubunun aylık endekslerini doğrudan
-              tarayıcınızdan indirebilirsiniz. Son veri güncellemesi:{' '}
+              2025-01 = 100 bazlı manşet serisi, 9 ana grup ve {report.totalSubgroupCount} alt grubun
+              aylık endekslerini doğrudan tarayıcınızdan indirebilirsiniz. Son veri güncellemesi:{' '}
               <span className="font-mono-code text-[#FDF5F1]">
                 {formatDateTR(report.lastDataUpdated)}
               </span>
@@ -497,11 +525,12 @@ export function MethodologySection({
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="zen-card rounded-xl p-4 sm:p-6">
           <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
-            Kapsam Dışı Bırakılan 3 COICOP-2018 Grubu (TÜİK %16,30)
+            Kapsam Dışı Bırakılan COICOP-2018 Grupları (TÜİK %16,30)
           </h3>
           <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#B5AEA9] sm:text-[13px]">
-            12 COICOP-2018 ana grubundan kampüse özgü doğrudan tarife veya güvenilir fiyat serisi
-            bulunmayan 3 grup sepet dışında tutulmuştur. Kapsanan 9 grup TÜİK 2026 sepetinin{' '}
+            TÜİK 2026 COICOP-2018 sınıflamasındaki 13 ana gruptan kampüse özgü doğrudan tarife veya
+            güvenilir fiyat serisi bulunmayan 4 bölüm (Çeşitli + Sigorta/Finans birleşik 3 satırda)
+            sepet dışında tutulmuştur. Kapsanan 9 grup TÜİK 2026 sepetinin{' '}
             <strong className="text-[#FDF5F1]">%83,70</strong>&apos;ini, mevcut öğrenci harcama
             sepetinin ise <strong className="text-[#FDF5F1]">%92,17</strong>&apos;sini temsil eder
             ve her iki profil ayrı ayrı %100,00&apos;e normalize edilir:
@@ -546,21 +575,24 @@ export function MethodologySection({
             </li>
             <li>
               <strong className="text-[#FDF5F1]">Resmi Tarifeler (Basamak Seri):</strong> Hacettepe
-              SKSDB yurt/öğrenci evi/konukevi/yemekhane/Atletik, GSB KYK, ABB EGO ve Ankara dolmuş
-              ücretleri kesin yürürlük tarihleriyle ileri taşınmıştır; 2023–2024 arşivi repoda
-              saklanır.
+              SKSDB yurt/öğrenci evi/konukevi/yemekhane/Atletik, GSB KYK, ABB EGO, Ankara dolmuş,
+              EPDK elektrik, Başkentgaz doğalgaz, ASKİ su, TCDD YHT, AŞTİ Ankara–İstanbul otobüs,
+              Devlet Tiyatroları, Büyülü Fener AFF, MüzeKart, ÖSYM sınav ücretleri ve Spotify/YouTube
+              Öğrenci abonelikleri kesin yürürlük tarihleriyle ileri taşınmıştır; 2023–2024 arşivi
+              repoda saklanır.
             </li>
             <li>
-              <strong className="text-[#FDF5F1]">ŞOK Market &amp; Web TÜFE Gıda:</strong> Kamuya açık
-              günlük ŞOK geçmişi olmadığından doğrulanan katalog noktaları arasındaki boş aylar Web
-              TÜFE Gıda aylık serisiyle zincirlenmiştir.
+              <strong className="text-[#FDF5F1]">ŞOK Market, Alt Sepet Dağılımları &amp; Web TÜFE:</strong>{' '}
+              24 ŞOK SKU&apos;su ve 15 ürün ailesinin günlük kesitsel fiyat dağılımları (medyan,
+              geometrik ortalama ve eşleşmiş-örneklem Jevons altyapısı) arşivlenir; kamuya açık geçmişi
+              bulunmayan 2025–2026 dönem aralıkları Web TÜFE Gıda aylık serisiyle zincirlenir.
             </li>
             <li>
-              <strong className="text-[#FDF5F1]">Otomatik Güncelleme (GitHub Actions):</strong> Her
-              gün 07:00 UTC (10:00 TRT) çalışan cron işiyle Web TÜFE, Atatepe Cafe (FineDine QR),
-              Çatı Açık Büfe, Hacettepe SKSDB/Atletik PDF&apos;leri, Ofiss Kırtasiye ve ŞOK Market
-              kontrolleri otomatik olarak arşivlenir; yalnızca baz kaydı bulunan yeni kalemler ilk
-              fiyat güncellemeleri geldikçe sitede otomatik görünür hale gelir.
+              <strong className="text-[#FDF5F1]">Yıllık Aralık Zincirlemesi &amp; Otomatik Takip:</strong>{' '}
+              Her gün 07:00 UTC (10:00 TRT) çalışan GitHub Actions cron işiyle Web TÜFE, Atatepe Cafe,
+              Çatı Açık Büfe, Hacettepe SKSDB/Atletik, ÖSYM, OfisGross (3 SKU) ve ŞOK Market (24 SKU)
+              otomatik arşivlenir; baz dönemi 2026-12 olan canlı seriler 2027-01&apos;den itibaren
+              Aralık köprüsüyle endekse sıçramasız dahil edilir.
             </li>
           </ul>
           <p className="mt-3.5 text-[12px] text-[#A19A96] no-print">

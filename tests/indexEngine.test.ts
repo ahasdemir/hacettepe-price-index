@@ -4,6 +4,7 @@ import {
   SOFTWARE_DATASET_CITATION,
 } from '../src/data/academicCalibration';
 import {
+  computeChainLinkedGroupIndex,
   computeIndexReport,
   DISPLAY_START_PERIOD,
 } from '../src/data/indexEngine';
@@ -139,6 +140,50 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
       }
     });
 
+    it('aggregates all 9 groups into Web TÜFE-style COICOP subgroups with consistent Laspeyres math', () => {
+      expect(report.totalSubgroupCount).toBe(report.allSubgroups.length);
+      expect(report.totalSubgroupCount).toBeGreaterThanOrEqual(30);
+
+      const seenIds = new Set<string>();
+      const headlineWeightSum = report.allSubgroups.reduce(
+        (acc, sg) => acc + sg.headlineWeight,
+        0
+      );
+      expect(Math.abs(headlineWeightSum - 100)).toBeLessThanOrEqual(0.2);
+
+      for (const g of report.groups) {
+        expect(g.subgroups.length).toBeGreaterThan(0);
+        const intraSum = g.subgroups.reduce((acc, sg) => acc + sg.intraGroupWeight, 0);
+        expect(Math.abs(intraSum - 100)).toBeLessThanOrEqual(0.01);
+
+        for (const sg of g.subgroups) {
+          expect(seenIds.has(sg.id)).toBe(false);
+          seenIds.add(sg.id);
+          expect(sg.groupId).toBe(g.id);
+          expect(sg.code.startsWith(`${g.code}.`)).toBe(true);
+          expect(sg.series.length).toBeGreaterThan(0);
+          expect(Number.isFinite(sg.latestIndex)).toBe(true);
+          expect(sg.latestIndex).toBeGreaterThan(0);
+          expect(sg.cumulativeChange).toBe(Number((sg.latestIndex - 100).toFixed(2)));
+          for (const pt of sg.series) {
+            expect(Number.isFinite(pt.index)).toBe(true);
+            expect(pt.index).toBeGreaterThan(0);
+            if (pt.mom !== null) expect(Number.isFinite(pt.mom)).toBe(true);
+            if (pt.yoy !== null) expect(Number.isFinite(pt.yoy)).toBe(true);
+          }
+        }
+
+        // For direct/hybrid groups (2025-01=100 base), weighted subgroup indices must match parent group latestIndex
+        if (g.id !== 'giyim') {
+          const reconstructed = g.subgroups.reduce(
+            (acc, sg) => acc + (sg.intraGroupWeight / 100) * sg.latestIndex,
+            0
+          );
+          expect(Math.abs(reconstructed - g.latestIndex)).toBeLessThanOrEqual(0.05);
+        }
+      }
+    });
+
     it('reports accurate weightSource metadata while survey is collecting', () => {
       expect(report.weightSource.isProxy).toBe(true);
       expect(report.weightSource.status).toBe('collecting');
@@ -171,7 +216,7 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
       expect(typeof isPreliminary).toBe('boolean');
     });
 
-    it('returns at least 4 dynamic headlineHighlights with valid groupId and metric', () => {
+    it('returns at least 4 dynamic headlineHighlights with valid groupId, subgroup percentages, and no raw TL prices', () => {
       expect(report.headlineHighlights.length).toBeGreaterThanOrEqual(4);
       for (const card of report.headlineHighlights) {
         expect(VALID_GROUP_IDS.has(card.groupId)).toBe(true);
@@ -180,10 +225,85 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
         expect(card.title.trim().length).toBeGreaterThan(0);
         expect(card.metric.trim().length).toBeGreaterThan(0);
         expect(card.detail.trim().length).toBeGreaterThan(0);
+        expect(`${card.title} ${card.metric} ${card.detail}`).not.toContain('₺');
       }
     });
   }
 );
+
+describe('Basket diversification & representativeness invariants', () => {
+  const report = computeIndexReport('student_budget');
+  const groupById = new Map(report.groups.map((g) => [g.id, g]));
+
+  it('balances barinma across dorms, Ankara rent, and energy/water utilities', () => {
+    const barinma = groupById.get('barinma')!;
+    const indexed = barinma.items.filter((i) => i.inIndex && i.intraGroupWeight > 0);
+    const weightOf = (ids: string[]) =>
+      indexed.filter((i) => ids.includes(i.id)).reduce((s, i) => s + i.intraGroupWeight, 0);
+
+    expect(weightOf(['betam_ankara_kira_m2'])).toBeGreaterThanOrEqual(25);
+    expect(weightOf(['baskentgaz_ankara_dogalgaz_m3'])).toBeGreaterThanOrEqual(5);
+    expect(
+      weightOf([
+        'epdk_elektrik_mesken_dusuk',
+        'baskentgaz_ankara_dogalgaz_m3',
+        'aski_ankara_su_mesken_k1',
+      ])
+    ).toBeGreaterThanOrEqual(20);
+  });
+
+  it('diversifies spor_kultur with Ankara theater, cinema, and museum student tariffs', () => {
+    const sk = groupById.get('spor_kultur')!;
+    const indexed = sk.items.filter((i) => i.inIndex && i.intraGroupWeight > 0);
+    const cultureWeight = indexed
+      .filter((i) =>
+        ['dt_ankara_ogrenci_bilet', 'sinema_ankara_aff_ogrenci', 'muzekart_indirimli_ogrenci'].includes(
+          i.id
+        )
+      )
+      .reduce((s, i) => s + i.intraGroupWeight, 0);
+
+    expect(cultureWeight).toBeGreaterThanOrEqual(40);
+  });
+
+  it('includes ÖSYM exam fees as indexed items inside egitim_kampus', () => {
+    const edu = groupById.get('egitim_kampus')!;
+    const indexed = edu.items.filter((i) => i.inIndex && i.intraGroupWeight > 0);
+    const osymWeight = indexed
+      .filter((i) => i.id.startsWith('osym_'))
+      .reduce((s, i) => s + i.intraGroupWeight, 0);
+
+    expect(osymWeight).toBeGreaterThanOrEqual(55);
+  });
+
+  it('includes intercity rail & AŞTİ bus in ulastirma and student digital subscriptions in bilgi_iletisim', () => {
+    const transport = groupById.get('ulastirma')!;
+    const yht = transport.items.find((i) => i.id === 'tcdd_yht_ankara_istanbul');
+    const asti = transport.items.find((i) => i.id === 'asti_ankara_istanbul_otobus');
+    expect(yht?.inIndex).toBe(true);
+    expect(yht?.intraGroupWeight).toBeGreaterThanOrEqual(10);
+    expect(asti?.inIndex).toBe(true);
+    expect(asti?.intraGroupWeight).toBeGreaterThanOrEqual(5);
+
+    const comms = groupById.get('bilgi_iletisim')!;
+    const subWeight = comms.items
+      .filter((i) => i.inIndex && ['spotify_premium_ogrenci', 'youtube_premium_ogrenci'].includes(i.id))
+      .reduce((s, i) => s + i.intraGroupWeight, 0);
+    expect(subWeight).toBeGreaterThanOrEqual(10);
+  });
+
+  it('tracks both reserved and unreserved campus dining while capping community estimates', () => {
+    const dining = groupById.get('yemekhane_kafe')!;
+    const rezsiz = dining.items.find((i) => i.id === 'hu_yemekhane_ogun_rezervasyonsuz');
+    expect(rezsiz?.inIndex).toBe(true);
+    expect(rezsiz?.intraGroupWeight).toBeGreaterThanOrEqual(10);
+
+    const estimateWeight = dining.items
+      .filter((i) => i.inIndex && i.confidence === 'community_estimate')
+      .reduce((s, i) => s + i.intraGroupWeight, 0);
+    expect(estimateWeight).toBeLessThanOrEqual(15);
+  });
+});
 
 describe('Turkish numeric formatters (formatPct & formatPoints)', () => {
   it('formats negative, signed positive, unsigned, zero, and null percentages correctly', () => {
@@ -224,5 +344,227 @@ describe('Academic bibliography separation', () => {
     expect(SOFTWARE_DATASET_CITATION.authorsAndYear).toMatch(/Hasdemir/i);
     expect(SOFTWARE_DATASET_CITATION.apaPlainText).toMatch(/Hasdemir/i);
     expect(SOFTWARE_DATASET_CITATION.url).toContain('hacettepe-price-index');
+  });
+});
+
+describe('Annual chain-linked Laspeyres (computeChainLinkedGroupIndex)', () => {
+  const periods = ['2025-01', '2026-12', '2027-01', '2027-02', '2027-03'];
+
+  it('admits newly tracked 2026-12 items at 2027-01 with zero base discontinuity and exact proportional sensitivity', () => {
+    const result = computeChainLinkedGroupIndex(periods, [
+      {
+        id: 'core_a',
+        inIndex: true,
+        intraGroupWeight: 60,
+        internalMonthlyIndex: {
+          '2025-01': 100,
+          '2026-12': 150,
+          '2027-01': 150,
+          '2027-02': 150,
+          '2027-03': 165, // +10% vs 2026-12
+        },
+        internalMonthlyPrice: {
+          '2025-01': 100,
+          '2026-12': 150,
+          '2027-01': 150,
+          '2027-02': 150,
+          '2027-03': 165,
+        },
+      },
+      {
+        id: 'core_b',
+        inIndex: true,
+        intraGroupWeight: 40,
+        internalMonthlyIndex: {
+          '2025-01': 100,
+          '2026-12': 125,
+          '2027-01': 125,
+          '2027-02': 125,
+          '2027-03': 125,
+        },
+        internalMonthlyPrice: {
+          '2025-01': 40,
+          '2026-12': 50,
+          '2027-01': 50,
+          '2027-02': 50,
+          '2027-03': 50,
+        },
+      },
+      {
+        id: 'new_live_item',
+        inIndex: false,
+        intraGroupWeight: 0,
+        chainFromPeriod: '2027-01',
+        chainWeight: 25, // 25 / (60+40+25) = 20% of 2027 chained basket
+        internalMonthlyIndex: {
+          '2026-12': 100,
+          '2027-01': 100,
+          '2027-02': 120,
+          '2027-03': 120,
+        },
+        internalMonthlyPrice: {
+          '2026-12': 200,
+          '2027-01': 200, // flat at entry
+          '2027-02': 240, // +20% vs 2026-12
+          '2027-03': 240,
+        },
+      },
+      {
+        id: 'missing_link_anchor',
+        inIndex: false,
+        intraGroupWeight: 0,
+        chainFromPeriod: '2027-01',
+        chainWeight: 15,
+        internalMonthlyIndex: { '2027-01': 100, '2027-02': 200 },
+        internalMonthlyPrice: { '2027-01': 50, '2027-02': 100 }, // no 2026-12 price -> must be skipped
+      },
+    ]);
+
+    // Pre-2027: exact fixed-base Laspeyres (0.6*150 + 0.4*125 = 140)
+    expect(result.indexByPeriod['2025-01']).toBeCloseTo(100, 8);
+    expect(result.indexByPeriod['2026-12']).toBeCloseTo(140, 8);
+    expect(result.activeBasketCountsByYear[2026]).toBe(2);
+
+    // 2027-01: new_live_item admitted (missing_link_anchor skipped), flat prices => ZERO step jump
+    expect(result.chainLinkYears).toEqual([2027]);
+    expect(result.activeBasketCountsByYear[2027]).toBe(3);
+    expect(result.indexByPeriod['2027-01']).toBeCloseTo(140, 8);
+
+    // 2027-02: only new_live_item rose +20% with 25/125 = 20% weight => +4.0% on 140 = 145.6
+    expect(result.indexByPeriod['2027-02']).toBeCloseTo(145.6, 8);
+
+    // 2027-03: core_a +10% (60/125 = 48% weight -> +4.8%) & new_live_item +20% (20% weight -> +4.0%) => +8.8% on 140 = 152.32
+    expect(result.indexByPeriod['2027-03']).toBeCloseTo(152.32, 8);
+    expect(result.latestActiveWeights).toEqual({
+      core_a: 60,
+      core_b: 40,
+      new_live_item: 25,
+    });
+  });
+
+  it('chains smoothly across multiple years (2025 -> 2027 -> 2028) without discontinuity', () => {
+    const multiPeriods = ['2025-01', '2026-12', '2027-01', '2027-12', '2028-01', '2028-02'];
+    const result = computeChainLinkedGroupIndex(multiPeriods, [
+      {
+        id: 'core_a',
+        inIndex: true,
+        intraGroupWeight: 50,
+        internalMonthlyIndex: {
+          '2025-01': 100,
+          '2026-12': 120,
+          '2027-01': 120,
+          '2027-12': 150, // +25% in 2027
+          '2028-01': 150,
+          '2028-02': 165, // +10% in 2028
+        },
+        internalMonthlyPrice: {
+          '2025-01': 100,
+          '2026-12': 120,
+          '2027-01': 120,
+          '2027-12': 150,
+          '2028-01': 150,
+          '2028-02': 165,
+        },
+      },
+      {
+        id: 'live_2027',
+        inIndex: false,
+        intraGroupWeight: 0,
+        chainFromPeriod: '2027-01',
+        chainWeight: 50, // equal weight with core_a in 2027 & 2028
+        internalMonthlyIndex: {
+          '2026-12': 100,
+          '2027-01': 100,
+          '2027-12': 110, // +10% in 2027
+          '2028-01': 110,
+          '2028-02': 132, // +20% in 2028
+        },
+        internalMonthlyPrice: {
+          '2026-12': 50,
+          '2027-01': 50,
+          '2027-12': 55,
+          '2028-01': 55,
+          '2028-02': 66,
+        },
+      },
+    ]);
+
+    expect(result.chainLinkYears).toEqual([2027, 2028]);
+    expect(result.indexByPeriod['2026-12']).toBeCloseTo(120, 8);
+    expect(result.indexByPeriod['2027-01']).toBeCloseTo(120, 8);
+    // 2027-12: average of +25% and +10% = +17.5% on 120 => 141.0
+    expect(result.indexByPeriod['2027-12']).toBeCloseTo(141, 8);
+    // 2028-01: flat at second link => ZERO jump (141.0)
+    expect(result.indexByPeriod['2028-01']).toBeCloseTo(141, 8);
+    // 2028-02: average of +10% and +20% = +15% on 141.0 => 162.15
+    expect(result.indexByPeriod['2028-02']).toBeCloseTo(162.15, 8);
+  });
+
+  it('preserves pure fixed-base Laspeyres in 2027+ when a group has no chained items', () => {
+    const result = computeChainLinkedGroupIndex(
+      ['2025-01', '2026-12', '2027-01'],
+      [
+        {
+          id: 'core_a',
+          inIndex: true,
+          intraGroupWeight: 50,
+          internalMonthlyIndex: { '2025-01': 100, '2026-12': 200, '2027-01': 220 },
+          internalMonthlyPrice: { '2025-01': 10, '2026-12': 20, '2027-01': 22 },
+        },
+        {
+          id: 'core_b',
+          inIndex: true,
+          intraGroupWeight: 50,
+          internalMonthlyIndex: { '2025-01': 100, '2026-12': 100, '2027-01': 100 },
+          internalMonthlyPrice: { '2025-01': 10, '2026-12': 10, '2027-01': 10 },
+        },
+      ]
+    );
+
+    expect(result.chainLinkYears).toEqual([]);
+    // Exact fixed-base Laspeyres: 0.5*220 + 0.5*100 = 160 (NOT re-weighted 157.5)
+    expect(result.indexByPeriod['2027-01']).toBeCloseTo(160, 8);
+    expect(result.latestActiveWeights).toEqual({ core_a: 50, core_b: 50 });
+  });
+
+  it('exposes stagedChainSeriesCount > 0 on production report ready for 2027-01 linking', () => {
+    const report = computeIndexReport('student_budget');
+    expect(report.stagedChainSeriesCount).toBeGreaterThanOrEqual(15);
+  });
+
+  it('falls back to internalMonthlyIndex when a core item lacks price at link month and stays chained in 2028 if chained items drop out', () => {
+    const result = computeChainLinkedGroupIndex(
+      ['2025-01', '2026-12', '2027-01', '2027-12', '2028-01', '2028-02'],
+      [
+        {
+          id: 'core_idx_only',
+          inIndex: true,
+          intraGroupWeight: 100,
+          internalMonthlyIndex: {
+            '2025-01': 100,
+            '2026-12': 120,
+            '2027-01': 120,
+            '2027-12': 132,
+            '2028-01': 132,
+            '2028-02': 145.2,
+          },
+          internalMonthlyPrice: {},
+        },
+        {
+          id: 'temp_2027_live',
+          inIndex: false,
+          intraGroupWeight: 0,
+          chainFromPeriod: '2027-01',
+          chainWeight: 100,
+          internalMonthlyIndex: { '2026-12': 100, '2027-01': 100 },
+          internalMonthlyPrice: { '2026-12': 50, '2027-01': 60 },
+        },
+      ]
+    );
+
+    expect(result.chainLinkYears).toEqual([2027, 2028]);
+    expect(result.indexByPeriod['2027-01']).toBeCloseTo(132, 8);
+    expect(result.indexByPeriod['2028-01']).toBeCloseTo(result.indexByPeriod['2027-12'], 8);
+    expect(result.indexByPeriod['2028-02']).toBeCloseTo(result.indexByPeriod['2027-12'] * 1.1, 8);
   });
 });

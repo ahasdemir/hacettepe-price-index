@@ -1611,44 +1611,348 @@ function extractEcommerceProductsFromHtml(html, baseUrl, limit = 5) {
   return products;
 }
 
+const OFISGROSS_CATEGORY_TARGETS = [
+  { key: 'fotokopi_kagitlari', url: 'https://www.ofisgross.com.tr/kategori/fotokopi-kagitlari' },
+  { key: 'defterler', url: 'https://www.ofisgross.com.tr/kategori/defterler' },
+  { key: 'tukenmez_kalemler', url: 'https://www.ofisgross.com.tr/kategori/tukenmez-kalemler' },
+];
+
+const OFISGROSS_TRACKED_SPECS = [
+  {
+    itemId: 'ofisgross_a4_fotokopi_500lu',
+    re: /nav[iİı]gator.*a4.*80\s*gr.*500/i,
+  },
+  {
+    itemId: 'ofisgross_spiralli_defter_a4',
+    re: /g[iıİ]pta.*thebook.*a4.*100/i,
+  },
+  {
+    itemId: 'ofisgross_tukenmez_kalem',
+    re: /penton[iİı]c.*t[üu]kenmez.*s[iİı]yah.*0[.,]7/i,
+  },
+];
+
+function normalizeTrLower(value) {
+  return String(value || '')
+    .toLocaleLowerCase('tr-TR')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function extractOfisgrossCategoryProducts(html, baseUrl, limit = 40) {
+  if (!html) return [];
+  // Scope strictly to <main>...</main> to avoid header mega-menu and footer promotional banners
+  const raw = String(html);
+  const mainIdx = raw.search(/<main\b/i);
+  let scopedHtml = mainIdx >= 0 ? raw.slice(mainIdx) : raw;
+  const mainEndIdx = scopedHtml.search(/<\/main>/i);
+  if (mainEndIdx >= 0) {
+    scopedHtml = scopedHtml.slice(0, mainEndIdx);
+  }
+  return extractEcommerceProductsFromHtml(scopedHtml, baseUrl, limit).filter(
+    (p) => !/akrilik\s+boya/i.test(normalizeTrLower(p.name))
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Multi-SKU Jevons Elementary Baskets (matched-sample geometric mean)
+// ---------------------------------------------------------------------------
+
+function normalizeElementarySkuKey(item) {
+  if (item?.key && String(item.key).trim()) return String(item.key).trim();
+  if (item?.id && String(item.id).trim()) return `id:${String(item.id).trim()}`;
+  if (item?.url && String(item.url).trim()) {
+    try {
+      const pathname = new URL(String(item.url)).pathname.replace(/\/+$/, '').toLowerCase();
+      if (pathname && pathname !== '/' && pathname !== '/arama') {
+        return `url:${pathname}`;
+      }
+    } catch {
+      // fall through to normalized product name
+    }
+  }
+  const name = normalizeTrLower(item?.name).replace(/[^a-z0-9çğıöşüâîû]+/gi, ' ').trim();
+  return name ? `name:${name}` : '';
+}
+
+/**
+ * Computes a matched-sample Jevons (geometric mean) elementary price relative
+ * between two SKU snapshots (prevItems -> currItems).
+ *
+ * Only SKUs present in both periods with positive finite prices are matched,
+ * preventing composition bias when individual products go out of stock or new
+ * SKUs appear. Extreme single-SKU outliers outside [minRatio, maxRatio] are
+ * excluded from the geometric mean and counted in `excluded_outliers`.
+ */
+export function computeJevonsElementaryIndex(
+  prevItems,
+  currItems,
+  { minRatio = 0.4, maxRatio = 2.5 } = {}
+) {
+  const prevMap = new Map();
+  for (const it of Array.isArray(prevItems) ? prevItems : []) {
+    const key = normalizeElementarySkuKey(it);
+    const price = Number(it?.price_try);
+    if (!key || !Number.isFinite(price) || price <= 0) continue;
+    if (!prevMap.has(key)) prevMap.set(key, price);
+  }
+
+  const currMap = new Map();
+  for (const it of Array.isArray(currItems) ? currItems : []) {
+    const key = normalizeElementarySkuKey(it);
+    const price = Number(it?.price_try);
+    if (!key || !Number.isFinite(price) || price <= 0) continue;
+    if (!currMap.has(key)) currMap.set(key, price);
+  }
+
+  let logRatioSum = 0;
+  let matchedCount = 0;
+  let excludedOutliers = 0;
+
+  for (const [key, currPrice] of currMap.entries()) {
+    const prevPrice = prevMap.get(key);
+    if (prevPrice === undefined) continue;
+    const ratio = currPrice / prevPrice;
+    if (!Number.isFinite(ratio) || ratio < minRatio || ratio > maxRatio) {
+      excludedOutliers += 1;
+      continue;
+    }
+    logRatioSum += Math.log(ratio);
+    matchedCount += 1;
+  }
+
+  if (matchedCount === 0) {
+    return {
+      matched_count: 0,
+      excluded_outliers: excludedOutliers,
+      prev_count: prevMap.size,
+      curr_count: currMap.size,
+      relative: null,
+      pct_change: null,
+    };
+  }
+
+  const relative = Math.exp(logRatioSum / matchedCount);
+  const pctChange = (relative - 1) * 100;
+  return {
+    matched_count: matchedCount,
+    excluded_outliers: excludedOutliers,
+    prev_count: prevMap.size,
+    curr_count: currMap.size,
+    relative: Number(relative.toFixed(6)),
+    pct_change: Number(pctChange.toFixed(2)),
+  };
+}
+
+/**
+ * Groups scraped store products into multi-SKU elementary baskets so that
+ * daily snapshots retain cross-SKU price distributions (median & geometric
+ * mean) and matched-sample SKU keys immune to single-SKU stockouts.
+ */
+export function buildElementaryBaskets(
+  products,
+  basketSpecs,
+  { maxItemsPerBasket = 25 } = {}
+) {
+  const list = Array.isArray(products) ? products : [];
+  const baskets = {};
+
+  for (const spec of Array.isArray(basketSpecs) ? basketSpecs : []) {
+    const matched = [];
+    const seenKeys = new Set();
+
+    for (const p of list) {
+      if (!p || typeof p.name !== 'string') continue;
+      if (p.in_stock === false) continue;
+      const price = Number(p.price_try);
+      if (!Number.isFinite(price) || price <= 0) continue;
+      const normName = normalizeTrLower(p.name);
+      if (!spec.re.test(normName)) continue;
+      if (spec.excludeRe && spec.excludeRe.test(normName)) continue;
+
+      const key = normalizeElementarySkuKey(p);
+      if (!key || seenKeys.has(key)) continue;
+      seenKeys.add(key);
+
+      matched.push({
+        key,
+        name: p.name,
+        price_try: Number(price.toFixed(2)),
+      });
+    }
+
+    // Sort deterministically by key (NOT by price) so maxItemsPerBasket never introduces upward price truncation bias
+    matched.sort((a, b) => a.key.localeCompare(b.key));
+    const prices = matched.map((m) => m.price_try).sort((a, b) => a - b);
+    let medianTry = null;
+    let geomMeanTry = null;
+    if (prices.length > 0) {
+      const mid = Math.floor(prices.length / 2);
+      medianTry =
+        prices.length % 2 === 1
+          ? prices[mid]
+          : Number(((prices[mid - 1] + prices[mid]) / 2).toFixed(2));
+      const logSum = prices.reduce((acc, v) => acc + Math.log(v), 0);
+      geomMeanTry = Number(Math.exp(logSum / prices.length).toFixed(2));
+    }
+
+    baskets[spec.basketId] = {
+      sample_count: matched.length,
+      median_try: medianTry,
+      geom_mean_try: geomMeanTry,
+      min_try: prices.length > 0 ? prices[0] : null,
+      max_try: prices.length > 0 ? prices[prices.length - 1] : null,
+      items: matched.slice(0, maxItemsPerBasket),
+    };
+  }
+
+  return baskets;
+}
+
+export const OFISGROSS_ELEMENTARY_BASKETS = [
+  { basketId: 'fotokopi_a4_500lu', re: /a4.*(?:80\s*gr|fotokopi).*(?<![\d.,])500/i },
+  { basketId: 'defter_a4', re: /(?:defter|\bdf\.?\b).*\ba4\b|\ba4\b.*(?:defter|\bdf\.?\b)/i },
+  { basketId: 'tukenmez_kalem', re: /t[üu]kenmez.*kalem/i, excludeRe: /stand|kutu|(?<![\d.,])50["'’]?l[ıi]/i },
+];
+
+export const SOK_ELEMENTARY_BASKETS = [
+  { basketId: 'aycicek_yagi_1l', re: /ay[çc]i[çc]ek.*(?<![\d.,])1\s*(?:l|lt|litre)\b/i },
+  { basketId: 'cay_1kg', re: /[çc]ay.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i, excludeRe: /po[şs]et|demlik|bitki|ye[şs]il/i },
+  { basketId: 'makarna_500g', re: /(?:makarna|spagetti|burgu|kelebek|fiyonk|boncuk).*(?<![\d.,])500\s*g\b/i, excludeRe: /sos|mac&cheese|haz[ıi]r|bulyon/i },
+  { basketId: 'sut_1l', re: /s[üu]t.*(?<![\d.,])1\s*(?:l|lt|litre)\b/i, excludeRe: /badem|yulaf|soya|hindistan|kakaolu|muzlu|[çc]ilekli/i },
+  { basketId: 'mercimek_1kg', re: /mercimek.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i },
+  { basketId: 'bulgur_1kg', re: /bulgur.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i },
+  { basketId: 'pirinc_1kg', re: /pirin[çc].*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i },
+  { basketId: 'yumurta_15', re: /yumurta.*(?<!\d)15(?!\d)/i, excludeRe: /eri[şs]te|makarna|çikolata|sürpriz/i },
+  { basketId: 'yumurta_30', re: /yumurta.*(?<!\d)30(?!\d)/i, excludeRe: /eri[şs]te|makarna|çikolata|sürpriz/i },
+  { basketId: 'beyaz_peynir_500g', re: /beyaz\s+peynir.*(?<![\d.,])500\s*g\b/i, excludeRe: /dilimli|lor/i },
+  { basketId: 'yogurt_1500g', re: /yo[ğg]urt.*(?<![\d.,])(?:1500\s*g|1[.,]5\s*kg)\b/i, excludeRe: /s[üu]zme|tava/i },
+  { basketId: 'sampuan', re: /[şs]ampuan.*(?<![\d.,])(?:350|400|450|500)\s*ml\b/i },
+  { basketId: 'dis_macunu', re: /di[şs]\s+macunu.*(?<![\d.,])(?:75|100)\s*ml\b/i },
+  { basketId: 'tuvalet_kagidi_16li', re: /tuvalet\s+ka[ğg][ıi]d[ıi].*(?<!\d)16(?!\d)/i },
+  { basketId: 'camasir_deterjani_sivi', re: /s[ıi]v[ıi].*[çc]ama[şs][ıi]r\s+deterjan[ıi]|[çc]ama[şs][ıi]r\s+deterjan[ıi].*s[ıi]v[ıi]/i, excludeRe: /kaps[üu]l|toz/i },
+];
+
 async function collectOfisgross() {
-  const homeUrl = 'https://www.ofisgross.com.tr/';
-  const homeRes = await fetchResource(homeUrl);
+  const allProducts = [];
+  const seen = new Set();
+  const checked = [];
+  let blockedCount = 0;
+  let okCount = 0;
+  let lastError = null;
 
-  if (homeRes.blocked) {
-    return {
-      status: 'blocked',
-      data: { url: homeRes.finalUrl, http_status: homeRes.status, reason: homeRes.error },
-    };
-  }
+  for (const target of OFISGROSS_CATEGORY_TARGETS) {
+    const res = await fetchResource(target.url);
+    checked.push({
+      category: target.key,
+      url: res.finalUrl,
+      http_status: res.status,
+      blocked: res.blocked,
+      attempts: res.attempts ?? null,
+    });
 
-  if (!homeRes.ok) {
-    return {
-      status: 'error',
-      data: { url: homeUrl, http_status: homeRes.status, error: homeRes.error },
-    };
-  }
+    if (res.blocked) {
+      blockedCount += 1;
+      lastError = res.error;
+      break;
+    }
+    if (!res.ok) {
+      lastError = res.error;
+      continue;
+    }
 
-  let sampledProducts = extractEcommerceProductsFromHtml(homeRes.text, homeRes.finalUrl, 5);
-  let sourceUrl = homeRes.finalUrl;
-
-  // Fallback to a stationery search page if homepage lists no inline prices
-  if (sampledProducts.length === 0) {
-    const searchUrl = 'https://www.ofisgross.com.tr/arama?q=pritt';
-    const searchRes = await fetchResource(searchUrl);
-    if (searchRes.ok) {
-      sampledProducts = extractEcommerceProductsFromHtml(searchRes.text, searchRes.finalUrl, 5);
-      if (sampledProducts.length > 0) sourceUrl = searchRes.finalUrl;
+    okCount += 1;
+    const found = extractOfisgrossCategoryProducts(res.text, res.finalUrl, 40);
+    checked[checked.length - 1].products_found = found.length;
+    for (const item of found) {
+      const key = `${item.name.toLowerCase()}|${item.price_try}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        allProducts.push({ ...item, category: target.key });
+      }
     }
   }
 
+  const expectedTracked = OFISGROSS_TRACKED_SPECS.length;
+
+  if (blockedCount > 0 && allProducts.length === 0) {
+    return {
+      status: 'blocked',
+      data: {
+        checked,
+        reason: lastError || 'Blocked by bot/WAF protection',
+        tracked_matched: 0,
+        tracked_total: expectedTracked,
+        missing_tracked_ids: OFISGROSS_TRACKED_SPECS.map((s) => s.itemId),
+        tracked_items: {},
+        elementary_baskets: {},
+        sampled_products: [],
+      },
+    };
+  }
+
+  if (okCount === 0) {
+    return {
+      status: 'error',
+      data: {
+        checked,
+        error: lastError || 'All category requests failed',
+        tracked_matched: 0,
+        tracked_total: expectedTracked,
+        missing_tracked_ids: OFISGROSS_TRACKED_SPECS.map((s) => s.itemId),
+        tracked_items: {},
+        elementary_baskets: {},
+        sampled_products: [],
+      },
+    };
+  }
+
+  const trackedItems = {};
+  const missingTrackedIds = [];
+  let trackedMatched = 0;
+  for (const spec of OFISGROSS_TRACKED_SPECS) {
+    const match = allProducts.find((p) => {
+      const normName = normalizeTrLower(p.name);
+      return spec.re.test(normName) && (!spec.excludeRe || !spec.excludeRe.test(normName));
+    });
+    if (match) {
+      trackedMatched += 1;
+      trackedItems[spec.itemId] = {
+        name: match.name,
+        category: match.category,
+        price_try: match.price_try,
+        currency: match.currency || 'TRY',
+        url: match.url,
+      };
+    } else {
+      missingTrackedIds.push(spec.itemId);
+    }
+  }
+  const elementaryBaskets = buildElementaryBaskets(allProducts, OFISGROSS_ELEMENTARY_BASKETS);
+
+  const sampledProducts = [
+    ...Object.values(trackedItems),
+    ...allProducts.filter((p) => !Object.values(trackedItems).some((t) => t.name === p.name)),
+  ].slice(0, 12);
+
+  let status = 'ok';
+  if (allProducts.length === 0) {
+    status = 'error';
+  } else if (trackedMatched < expectedTracked) {
+    status = 'partial';
+  }
+
   return {
-    status: sampledProducts.length > 0 ? 'ok' : 'partial',
+    status,
     data: {
-      url: sourceUrl,
-      http_status: homeRes.status,
-      page_title: extractTitle(homeRes.text),
-      product_count: sampledProducts.length,
+      url: OFISGROSS_CATEGORY_TARGETS[0].url,
+      checked,
+      product_count: allProducts.length,
+      tracked_matched: trackedMatched,
+      tracked_total: expectedTracked,
+      missing_tracked_ids: missingTrackedIds,
+      tracked_items: trackedItems,
+      elementary_baskets: elementaryBaskets,
       sampled_products: sampledProducts,
     },
   };
@@ -1667,30 +1971,89 @@ const SOK_SEARCH_QUERIES = [
   'anadolu pirinc',
   'anadolu mercimek',
   'yumurta',
+  'mis beyaz peynir',
+  'mis yogurt',
+  'tost ekmegi',
+  'pilic bonfile',
+  'domates',
+  'patates',
+  'su 5 l',
+  'sampuan',
+  'dis macunu',
+  'tuvalet kagidi',
+  'camasir deterjani',
 ];
 
-const SOK_TRACKED_SPECS = [
-  { itemId: 'sok_evin_aycicek_1l', re: /evin.*ay[çc]i[çc]ek.*\b1\s*(?:l|lt|litre)\b/i },
-  { itemId: 'sok_evin_aycicek_5l', re: /evin.*ay[çc]i[çc]ek.*\b5\s*(?:l|lt|litre)\b/i },
-  { itemId: 'sok_deren_harman_cay_1kg', re: /deren.*harman.*(?:1\s*kg|1000\s*g)/i },
-  { itemId: 'sok_deren_rize_cay_1kg', re: /deren.*rize.*(?:1\s*kg|1000\s*g)/i },
+export const SOK_TRACKED_SPECS = [
+  { itemId: 'sok_evin_aycicek_1l', re: /evin.*ay[çc]i[çc]ek.*(?<![\d.,])1\s*(?:l|lt|litre)\b/i },
+  { itemId: 'sok_evin_aycicek_5l', re: /evin.*ay[çc]i[çc]ek.*(?<![\d.,])5\s*(?:l|lt|litre)\b/i },
+  { itemId: 'sok_deren_harman_cay_1kg', re: /deren.*harman.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i },
+  { itemId: 'sok_deren_rize_cay_1kg', re: /deren.*rize.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i },
   {
     itemId: 'sok_piyale_makarna_500g',
-    re: /piyale.*(?:burgu|spagetti|boncuk|kelebek|fiyonk|y[üu]ks[üu]k|ince\s+uzun).*500\s*g/i,
+    re: /piyale.*(?:burgu|spagetti|boncuk|kelebek|fiyonk|y[üu]ks[üu]k|ince\s+uzun).*(?<![\d.,])500\s*g\b/i,
     excludeRe: /sos|mac&cheese|haz[ıi]r|bulyon/i,
   },
-  { itemId: 'sok_mis_bakraclik_sut_1l', re: /mis.*bakra[çc]l[ıi]k.*s[üu]t.*1\s*(?:l|lt)/i },
-  { itemId: 'sok_mis_uht_yarim_yagli_sut_1l', re: /mis.*yar[ıi]m\s+ya[ğg]l[ıi].*1\s*(?:l|lt)/i },
-  { itemId: 'sok_mis_uht_tam_yagli_sut_1l', re: /mis.*uht.*(?:tam\s+ya[ğg]l[ıi]|%3[.,]1).*1\s*(?:l|lt)/i },
+  { itemId: 'sok_mis_bakraclik_sut_1l', re: /mis.*bakra[çc]l[ıi]k.*s[üu]t.*(?<![\d.,])1\s*(?:l|lt|litre)\b/i },
+  { itemId: 'sok_mis_uht_yarim_yagli_sut_1l', re: /mis.*yar[ıi]m\s+ya[ğg]l[ıi].*(?<![\d.,])1\s*(?:l|lt|litre)\b/i },
+  { itemId: 'sok_mis_uht_tam_yagli_sut_1l', re: /mis.*uht.*(?:tam\s+ya[ğg]l[ıi]|%3[.,]1).*(?<![\d.,])1\s*(?:l|lt|litre)\b/i },
   {
     itemId: 'sok_anadolu_pilavlik_bulgur_1kg',
-    re: /anadolu\s+mutfa[ğg][ıi].*pilavl[ıi]k\s+bulgur.*(?:1\s*kg|1000\s*g)/i,
+    re: /anadolu\s+mutfa[ğg][ıi].*pilavl[ıi]k\s+bulgur.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i,
     excludeRe: /esmer|iri/i,
   },
-  { itemId: 'sok_anadolu_osmancik_pirinc_1kg', re: /anadolu\s+mutfa[ğg][ıi].*osmanc[ıi]k\s+pirin[çc].*(?:1\s*kg|1000\s*g)/i },
-  { itemId: 'sok_anadolu_kirmizi_mercimek_1kg', re: /anadolu\s+mutfa[ğg][ıi].*k[ıi]rm[ıi]z[ıi]\s+mercimek.*(?:1\s*kg|1000\s*g)/i },
-  { itemId: 'sok_yumurta_15_l', re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*15/i },
-  { itemId: 'sok_yumurta_30_m', re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*30/i },
+  { itemId: 'sok_anadolu_osmancik_pirinc_1kg', re: /anadolu\s+mutfa[ğg][ıi].*osmanc[ıi]k\s+pirin[çc].*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i },
+  { itemId: 'sok_anadolu_kirmizi_mercimek_1kg', re: /anadolu\s+mutfa[ğg][ıi].*k[ıi]rm[ıi]z[ıi]\s+mercimek.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i },
+  { itemId: 'sok_yumurta_15_l', re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*(?<!\d)15(?!\d)/i },
+  { itemId: 'sok_yumurta_30_m', re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*(?<!\d)30(?!\d)/i },
+  {
+    itemId: 'sok_mis_beyaz_peynir_500g',
+    re: /mis.*tam\s+ya[ğg]l[ıi]\s+beyaz\s+peynir.*(?<![\d.,])500\s*g\b/i,
+    excludeRe: /dilimli|s[üu]zme|lor/i,
+  },
+  {
+    itemId: 'sok_mis_yogurt_1500g',
+    re: /mis.*yo[ğg]urt.*yar[ıi]m\s+ya[ğg]l[ıi].*(?<![\d.,])(?:1500\s*g|1[.,]5\s*kg)\b/i,
+    excludeRe: /s[üu]zme|tava/i,
+  },
+  {
+    itemId: 'sok_uno_tost_ekmegi_550g',
+    re: /uno.*anadolu.*tost\s+ekme[ğg]i.*(?<![\d.,])550\s*g\b/i,
+  },
+  {
+    itemId: 'sok_pilic_bonfile_kg',
+    re: /gedik.*pili[çc]\s+bonfile.*kg\b/i,
+    excludeRe: /soslu|marine|[şs]initzel/i,
+  },
+  {
+    itemId: 'sok_domates_kg',
+    re: /^domates\s+(?:1\s*)?kg$/i,
+  },
+  {
+    itemId: 'sok_patates_kg',
+    re: /^patates\s+(?:1\s*)?kg$/i,
+  },
+  {
+    itemId: 'sok_su_5l',
+    re: /saka.*su.*(?<![\d.,])5\s*(?:l|lt|litre)\b/i,
+  },
+  {
+    itemId: 'sok_elidor_sampuan_400ml',
+    re: /elidor.*an[ıi]nda\s+onar[ıi]c[ıi].*[şs]ampuan.*(?<![\d.,])400\s*ml\b/i,
+  },
+  {
+    itemId: 'sok_colgate_dis_macunu_75ml',
+    re: /colgate.*[üu][çc]l[üu]\s+etki.*di[şs]\s+macunu.*(?<![\d.,])75\s*ml\b/i,
+  },
+  {
+    itemId: 'sok_confort_tuvalet_kagidi_16li',
+    re: /confort.*tuvalet\s+ka[ğg][ıi]d[ıi].*(?<!\d)16(?!\d)/i,
+    excludeRe: /geri\s+d[öo]n[üu][şs][üu]m/i,
+  },
+  {
+    itemId: 'sok_mintax_camasir_deterjani_1690ml',
+    re: /mintax.*s[ıi]v[ıi]\s+[çc]ama[şs][ıi]r\s+deterjan[ıi].*(?<![\d.,])1690\s*ml\b/i,
+  },
 ];
 
 export function extractSokProductsFromFlight(html, baseUrl, stats = null) {
@@ -1806,7 +2169,7 @@ async function collectSokMarket() {
     }
   }
 
-  const expectedTracked = SOK_TRACKED_SPECS.length; // 13 izlenen SKU
+  const expectedTracked = SOK_TRACKED_SPECS.length;
 
   if (blockedCount > 0 && allProducts.length === 0) {
     return {
@@ -1817,7 +2180,9 @@ async function collectSokMarket() {
         tracked_matched: 0,
         tracked_total: expectedTracked,
         expected_tracked_products: expectedTracked,
+        missing_tracked_ids: SOK_TRACKED_SPECS.map((s) => s.itemId),
         tracked_items: {},
+        elementary_baskets: {},
         sampled_products: [],
       },
     };
@@ -1832,18 +2197,24 @@ async function collectSokMarket() {
         tracked_matched: 0,
         tracked_total: expectedTracked,
         expected_tracked_products: expectedTracked,
+        missing_tracked_ids: SOK_TRACKED_SPECS.map((s) => s.itemId),
         tracked_items: {},
+        elementary_baskets: {},
         sampled_products: [],
       },
     };
   }
 
   const trackedItems = {};
+  const missingTrackedIds = [];
   let trackedMatched = 0;
   for (const spec of SOK_TRACKED_SPECS) {
-    const match = allProducts.find(
-      (p) => spec.re.test(p.name) && (!spec.excludeRe || !spec.excludeRe.test(p.name))
-    );
+    const matches = allProducts.filter((p) => {
+      const normName = normalizeTrLower(p.name);
+      return spec.re.test(normName) && (!spec.excludeRe || !spec.excludeRe.test(normName));
+    });
+    // Prefer in-stock SKUs so out-of-stock stale prices never shadow active stock
+    const match = matches.find((p) => p.in_stock !== false);
     if (match) {
       trackedMatched += 1;
       trackedItems[spec.itemId] = {
@@ -1855,10 +2226,13 @@ async function collectSokMarket() {
         currency: 'TRY',
         url: match.url,
       };
+    } else {
+      missingTrackedIds.push(spec.itemId);
     }
   }
+  const elementaryBaskets = buildElementaryBaskets(allProducts, SOK_ELEMENTARY_BASKETS);
 
-  // F16: Beklenen izlenen ürün sayısı 13. Eksik/fazla eşleşme sessizce
+  // F16: Beklenen izlenen ürün sayısı SOK_TRACKED_SPECS.length. Eksik/fazla eşleşme sessizce
   // `partial` sayılmaz; uyarı ve gerekirse `error` olarak raporlanır.
   const warnings = [];
   if (allProducts.length === 0) {
@@ -1868,11 +2242,11 @@ async function collectSokMarket() {
   }
   if (trackedMatched === 0) {
     warnings.push(
-      `İzlenen 13 SKU'nun hiçbiri eşleşmedi (0/${expectedTracked}); ${allProducts.length} ürün ayrıştırıldı.`
+      `İzlenen ${expectedTracked} SKU'nun hiçbiri eşleşmedi (0/${expectedTracked}); ${allProducts.length} ürün ayrıştırıldı.`
     );
   } else if (trackedMatched < expectedTracked) {
     warnings.push(
-      `İzlenen SKU eşleşmesi eksik: ${trackedMatched}/${expectedTracked} (${allProducts.length} ürün ayrıştırıldı).`
+      `İzlenen SKU eşleşmesi eksik: ${trackedMatched}/${expectedTracked} (${allProducts.length} ürün ayrıştırıldı; eksik: ${missingTrackedIds.join(', ')}).`
     );
   }
   for (const warning of warnings) {
@@ -1895,8 +2269,10 @@ async function collectSokMarket() {
       tracked_matched: trackedMatched,
       tracked_total: expectedTracked,
       expected_tracked_products: expectedTracked,
+      missing_tracked_ids: missingTrackedIds,
       warnings,
       tracked_items: trackedItems,
+      elementary_baskets: elementaryBaskets,
       sampled_products: Object.values(trackedItems).length > 0
         ? Object.values(trackedItems)
         : allProducts.slice(0, 10),
@@ -2111,7 +2487,7 @@ const SOURCE_SYNC_STATUS = {
   atatepe_cafe: 'synced',
   hacettepe_sksdb: 'partial_sync_atletik_tariff',
   osym_fees: 'audit_only',
-  ofisgross: 'collector_only',
+  ofisgross: 'synced',
   sok_market: 'synced',
 };
 
