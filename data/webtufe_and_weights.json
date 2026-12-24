@@ -2,7 +2,7 @@
   "metadata": {
     "source_webtufe": "https://www.webtufe.com/ (/sepet-gezgini, /raporlar/2025-02 .. 2026-11, homepage Dec 2026 prelim)",
     "source_tuik_weights": "TÜİK COICOP-2018 2026 TÜFE Ana Harcama Grupları Ağırlıkları (2025=100)",
-    "fetched_at": "2026-12-23",
+    "fetched_at": "2026-12-24",
     "source_student_weights": "Cengiz, Y., & Saruç, N. T. (2023). Kırklareli Üniversitesi’nin kent ekonomisine katkısı. Maliye Çalışmaları Dergisi, (69), 31–47. DOI: 10.26650/mcd2023-1269186 (Tablo 7, n=393 lisans öğrencisi, kapsanan 9 COICOP-2018 grubu = %92,17 -> %100 normalize)",
     "latest_webtufe_period": "2026-12"
   },
@@ -478,15 +478,15 @@
       "tuik_mom": null,
       "wt_mom": 0.73,
       "tuik_yoy": null,
-      "wt_yoy": 30.96,
+      "wt_yoy": 30.95,
       "food_tuik_mom": null,
       "food_tuik_yoy": null,
       "food_wt_mom": 2.81,
       "food_wt_yoy": 33.66,
-      "apparel_wt_mom": -2.92,
-      "apparel_wt_yoy": 17.6,
+      "apparel_wt_mom": -2.93,
+      "apparel_wt_yoy": 17.58,
       "apparel_tuik_yoy": null,
-      "comms_wt_mom": 2.09,
+      "comms_wt_mom": 2.1,
       "comms_wt_yoy": 34.22,
       "comms_tuik_yoy": null,
       "alctob_wt_mom": 2.07,
@@ -499,15 +499,15 @@
     {
       "name": "Et, taze, soğutulmuş veya dondurulmuş",
       "weight": 4.14,
-      "mom": 2.95,
-      "yoy": 37.97,
+      "mom": 2.98,
+      "yoy": 38,
       "yoy_contrib": 1.58
     },
     {
       "name": "Ekmek ve unlu mamuller",
       "weight": 3.81,
       "mom": 2.25,
-      "yoy": 31.74,
+      "yoy": 31.75,
       "yoy_contrib": 1.22
     },
     {
@@ -520,8 +520,8 @@
     {
       "name": "Meyvesi yenen sebzeler, taze veya soğutulmuş (domates, biber, salatalık, kabak vb.)",
       "weight": 1.39,
-      "mom": 9.36,
-      "yoy": 112.87,
+      "mom": 9.35,
+      "yoy": 112.86,
       "yoy_contrib": 1.57
     },
     {
@@ -534,8 +534,8 @@
     {
       "name": "Diğer sebzeler, taze veya soğutulmuş (soğan, sarımsak, havuç, mantar, zeytin vb.)",
       "weight": 0.82,
-      "mom": 3.58,
-      "yoy": 40.88,
+      "mom": 3.54,
+      "yoy": 40.83,
       "yoy_contrib": 0.34
     },
     {
@@ -562,7 +562,7 @@
     {
       "name": "Yumurtalar",
       "weight": 0.63,
-      "mom": 1.82,
+      "mom": 1.83,
       "yoy": 17.01,
       "yoy_contrib": 0.11
     },
@@ -576,15 +576,15 @@
     {
       "name": "Çiğ ve tam yağlı süt",
       "weight": 0.6,
-      "mom": 3.76,
-      "yoy": 40.77,
+      "mom": 3.74,
+      "yoy": 40.74,
       "yoy_contrib": 0.25
     },
     {
       "name": "Sert çekirdekli ve yumuşak çekirdekli meyveler, taze",
       "weight": 0.53,
-      "mom": 0.6,
-      "yoy": -17.97,
+      "mom": 0.53,
+      "yoy": -18.02,
       "yoy_contrib": -0.09
     },
     {
@@ -613,21 +613,21 @@
     {
       "name": "Kadın ve kız çocuk giysileri",
       "weight": 3.32,
-      "mom": -3.01,
-      "yoy": 18.31,
+      "mom": -3.02,
+      "yoy": 18.29,
       "yoy_contrib": 0.61
     },
     {
       "name": "Erkek ve erkek çocuk giysileri",
       "weight": 3.11,
-      "mom": -3.23,
-      "yoy": 24.34,
+      "mom": -3.25,
+      "yoy": 24.32,
       "yoy_contrib": 0.76
     },
     {
       "name": "Erkek ayakkabıları",
       "weight": 0.55,
-      "mom": -3.04,
+      "mom": -3.05,
       "yoy": 5.39,
       "yoy_contrib": 0.03
     },
@@ -641,8 +641,8 @@
     {
       "name": "Diğer giyim eşyaları",
       "weight": 0.27,
-      "mom": -2.28,
-      "yoy": -8.67,
+      "mom": -2.29,
+      "yoy": -8.68,
       "yoy_contrib": -0.02
     }
   ],
@@ -746,8 +746,8 @@
     {
       "name": "Kadın ve kız çocuk giysileri",
       "weight": 3.32,
-      "mom": -3.01,
-      "yoy": 18.31,
+      "mom": -3.02,
+      "yoy": 18.29,
       "yoy_contrib": 0.61,
       "monthly": [
         {
@@ -800,15 +800,15 @@
         },
         {
           "period": "2026-12",
-          "mom": -3.01
+          "mom": -3.02
         }
       ]
     },
     {
       "name": "Erkek ve erkek çocuk giysileri",
       "weight": 3.11,
-      "mom": -3.23,
-      "yoy": 24.34,
+      "mom": -3.25,
+      "yoy": 24.32,
       "yoy_contrib": 0.76,
       "monthly": [
         {
@@ -861,14 +861,14 @@
         },
         {
           "period": "2026-12",
-          "mom": -3.23
+          "mom": -3.25
         }
       ]
     },
     {
       "name": "Erkek ayakkabıları",
       "weight": 0.55,
-      "mom": -3.04,
+      "mom": -3.05,
       "yoy": 5.39,
       "yoy_contrib": 0.03,
       "monthly": [
@@ -922,7 +922,7 @@
         },
         {
           "period": "2026-12",
-          "mom": -3.04
+          "mom": -3.05
         }
       ]
     },
@@ -990,8 +990,8 @@
     {
       "name": "Diğer giyim eşyaları",
       "weight": 0.27,
-      "mom": -2.28,
-      "yoy": -8.67,
+      "mom": -2.29,
+      "yoy": -8.68,
       "yoy_contrib": -0.02,
       "monthly": [
         {
@@ -1044,7 +1044,7 @@
         },
         {
           "period": "2026-12",
-          "mom": -2.28
+          "mom": -2.29
         }
       ]
     }
