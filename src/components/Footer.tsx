@@ -43,7 +43,7 @@ export function Footer({
     <footer className="mt-20 border-t border-[#352F2C] bg-[#1A1512] py-12 text-[12.5px] text-[#A19A96]">
       <div className="mx-auto flex max-w-[1220px] flex-col justify-between gap-6 px-4 sm:flex-row sm:items-end sm:px-6">
         <div>
-          <p className="font-display text-[17px] font-semibold tracking-[-0.03em] text-[#FDF5F1]">
+          <p className="font-display text-[18px] font-bold tracking-[-0.04em] text-[#FDF5F1]">
             hü<span className="text-[#B497FF]">tüfe</span>
           </p>
           <p className="mt-2 max-w-2xl leading-relaxed text-[#B5AEA9]">

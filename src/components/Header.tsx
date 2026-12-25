@@ -84,7 +84,7 @@ export function Header({
           className="flex shrink-0 items-center gap-2.5 rounded py-0.5 sm:gap-3"
           aria-label="hütüfe Ana Sayfa"
         >
-          <span className="font-display text-[19px] font-semibold tracking-[-0.03em] text-[#FDF5F1] sm:text-[20px]">
+          <span className="font-display text-[20px] font-bold tracking-[-0.04em] text-[#FDF5F1] sm:text-[22px]">
             hü<span className="text-[#B497FF]">tüfe</span>
           </span>
           <span className="hidden border-l border-[#352F2C] pl-3 font-mono-code text-[11px] text-[#A19A96] sm:inline">
