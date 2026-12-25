@@ -6,6 +6,7 @@ interface FooterProps {
   activePage: AppPage;
   latestPeriod: string;
   lastDataUpdated: string;
+  showSurvey: boolean;
   onNavigateHome: (sectionHash?: string) => void;
   onNavigateSurvey: () => void;
   onNavigateReferences: () => void;
@@ -15,6 +16,7 @@ export function Footer({
   activePage,
   latestPeriod,
   lastDataUpdated,
+  showSurvey,
   onNavigateHome,
   onNavigateSurvey,
   onNavigateReferences,
@@ -42,7 +44,7 @@ export function Footer({
       <div className="mx-auto flex max-w-[1220px] flex-col justify-between gap-6 px-4 sm:flex-row sm:items-end sm:px-6">
         <div>
           <p className="font-display text-[17px] font-semibold tracking-[-0.03em] text-[#FDF5F1]">
-            HÜ-<span className="text-[#B497FF]">TÜFE</span>
+            hü<span className="text-[#B497FF]">tüfe</span>
           </p>
           <p className="mt-2 max-w-2xl leading-relaxed text-[#B5AEA9]">
             Kaynaklar: Hacettepe Üniversitesi SKSDB, GSB KYK, ABB EGO / UKOME, Ankara Minibüsçüler
@@ -65,18 +67,20 @@ export function Footer({
             >
               Genel Rapor
             </a>
-            <a
-              href="/anket"
-              onClick={handleSurveyClick}
-              aria-current={activePage === 'survey' ? 'page' : undefined}
-              className={`font-medium transition-colors ${
-                activePage === 'survey'
-                  ? 'text-[#FDF5F1] underline decoration-[#B497FF] underline-offset-4'
-                  : 'text-[#B5AEA9] hover:text-[#FDF5F1]'
-              }`}
-            >
-              Harcama Anketi
-            </a>
+            {showSurvey && (
+              <a
+                href="/anket"
+                onClick={handleSurveyClick}
+                aria-current={activePage === 'survey' ? 'page' : undefined}
+                className={`font-medium transition-colors ${
+                  activePage === 'survey'
+                    ? 'text-[#FDF5F1] underline decoration-[#B497FF] underline-offset-4'
+                    : 'text-[#B5AEA9] hover:text-[#FDF5F1]'
+                }`}
+              >
+                Harcama Anketi
+              </a>
+            )}
             <a
               href="/referanslar"
               onClick={handleReferencesClick}

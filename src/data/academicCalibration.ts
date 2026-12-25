@@ -24,7 +24,7 @@ export interface AcademicReference {
   /** DOI or canonical URL */
   url?: string;
   urlLabel?: string;
-  /** How this source informs HÜ-TÜFE */
+  /** How this source informs hütüfe */
   usageNote: string;
   /** Key empirical metric or highlight tag */
   highlightTag?: string;
@@ -221,9 +221,9 @@ export const MEPI_COLLEGIAL_NOTE = {
   eyebrow: 'KOMŞU KAMPÜSTEN SELAM · ODTÜ MEPI ÜZERİNE SAMİMİ BİR NOT',
   title: 'Aynı derdi farklı yöntemlerle ölçmek: ODTÜ MEPI (METU SOS) ile yolların kesişmesi',
   paragraphs: [
-    'Açık söylemek gerekirse HÜ-TÜFE fikri ilk aklıma geldiğinde ve ilk verileri toplamaya başladığımda komşu kampüsteki MEPI (METU Price Index) projesinden haberim yoktu. Sepet ağırlıklarını akademik temele oturtmak için literatür taraması yaparken ODTÜ Araştırma ve Organizasyon Topluluğu (METU SOS) Enflasyon Araştırma Ekibi’nin 2023’ten bu yana çok benzer bir motivasyonla sahaya inip İktisat ve Toplum dergisinde düzenli kampüs enflasyonu raporları yayımladığını görmek beni gerçekten çok sevindirdi.',
+    'Açık söylemek gerekirse hütüfe fikri ilk aklıma geldiğinde ve ilk verileri toplamaya başladığımda komşu kampüsteki MEPI (METU Price Index) projesinden haberim yoktu. Sepet ağırlıklarını akademik temele oturtmak için literatür taraması yaparken ODTÜ Araştırma ve Organizasyon Topluluğu (METU SOS) Enflasyon Araştırma Ekibi’nin 2023’ten bu yana çok benzer bir motivasyonla sahaya inip İktisat ve Toplum dergisinde düzenli kampüs enflasyonu raporları yayımladığını görmek beni gerçekten çok sevindirdi.',
     'İki proje aynı sorunun peşinde olsa da yöntem açısından birbirini güzel biçimde tamamlayan farklı yollardan ilerliyor. ODTÜ’deki arkadaşlar kampüs içi gıda işletmelerini bizzat saha ekibiyle dolaşıyor ve doğrudan öğrencilere uyguladıkları tüketim alışkanlığı anketleriyle (anket usulü) kampüs içi yemekhane, kantin ve kafe ağırlıklarını yerinde ölçüyorlar.',
-    'HÜ-TÜFE ise bu noktada iki açıdan ayrışıyor: Birincisi, Hacettepe öğrenci harcama anketinde n ≥ 50 geçerli yanıta ulaşana kadar hakemli literatürdeki Kırklareli 2021–22 ağırlıklarını (Cengiz & Saruç, 2023) geçici proxy olarak kullanıyor; fiyat takibini ise resmi tarife arşivleri, Web TÜFE entegrasyonu ve otomatik web kazıma (GitHub Actions) üzerine kuruyor. İkincisi, kapsamı kampüs içi yeme-içmeyle sınırlı tutmayıp 12 COICOP-2018 ana grubunun 9’unu (TÜİK 2026 sepetinin %83,70’i; Kırklareli 2021–22 öğrenci sepetinin %92,17’si — ev eşyası, sağlık ve kişisel bakım/çeşitli kalemler hariç) 2025=100 bazında canlı olarak raporluyor.',
+    'hütüfe ise bu noktada iki açıdan ayrışıyor: Birincisi, Hacettepe öğrenci harcama anketinde n ≥ 50 geçerli yanıta ulaşana kadar hakemli literatürdeki Kırklareli 2021–22 ağırlıklarını (Cengiz & Saruç, 2023) geçici proxy olarak kullanıyor; fiyat takibini ise resmi tarife arşivleri, Web TÜFE entegrasyonu ve otomatik web kazıma (GitHub Actions) üzerine kuruyor. İkincisi, kapsamı kampüs içi yeme-içmeyle sınırlı tutmayıp 12 COICOP-2018 ana grubunun 9’unu (TÜİK 2026 sepetinin %83,70’i; Kırklareli 2021–22 öğrenci sepetinin %92,17’si — ev eşyası, sağlık ve kişisel bakım/çeşitli kalemler hariç) 2025=100 bazında canlı olarak raporluyor.',
   ],
   closing:
     'Komşu kampüsten ODTÜ SOS Enflasyon Araştırma Ekibi’nin emeğine sağlık — Ankara’nın iki yan yana kampüsünde öğrenci enflasyonunu görünür kılan bu iki bağımsız çalışmanın birbirini beslemesi ve ilham vermesi dileğiyle.',
@@ -233,7 +233,7 @@ export const MEPI_COLLEGIAL_NOTE = {
       detail: 'Doğrudan öğrenci anketi + saha fiyat toplamasıyla kampüs içi yeme-içme enflasyonu (2023–2026, İktisat ve Toplum).',
     },
     {
-      label: 'HÜ-TÜFE (Hacettepe)',
+      label: 'hütüfe (Hacettepe)',
       detail: 'Kırklareli 2021–22 geçici proxy ağırlıkları (Hacettepe anketi n ≥ 50 olana dek) + resmi tarifeler + Web TÜFE ile 9/12 COICOP-2018 gruplu (%83,70 TÜİK / %92,17 öğrenci kapsamı) endeks.',
     },
   ],
@@ -241,7 +241,7 @@ export const MEPI_COLLEGIAL_NOTE = {
 
 /**
  * External peer-reviewed studies and official/independent benchmark data sources.
- * NOTE: HÜ-TÜFE's own software/dataset citation is intentionally kept separate in
+ * NOTE: hütüfe's own software/dataset citation is intentionally kept separate in
  * `SOFTWARE_DATASET_CITATION` so this list remains strictly external literature & sources.
  */
 export const ACADEMIC_REFERENCES: AcademicReference[] = [
@@ -274,7 +274,7 @@ export const ACADEMIC_REFERENCES: AcademicReference[] = [
     url: 'https://www.webtufe.com',
     urlLabel: 'https://www.webtufe.com',
     usageNote:
-      'Bora Kaya tarafından yürütülen bağımsız, yüksek frekanslı web kazıma tabanlı TÜFE projesi (382 madde, 13 ana grup, her ayın 24’ünde kesinleşen zincirleme Laspeyres metodolojisi). HÜ-TÜFE’de hem 2025=100 ortak tabanlı manşet kıyaslama ölçütü hem de Gıda, Giyim & Ayakkabı, Bilgi & İletişim ve Alkol-Tütün gruplarında tamamlayıcı aylık fiyat zinciri olarak kullanılmaktadır.',
+      'Bora Kaya tarafından yürütülen bağımsız, yüksek frekanslı web kazıma tabanlı TÜFE projesi (382 madde, 13 ana grup, her ayın 24’ünde kesinleşen zincirleme Laspeyres metodolojisi). hütüfe’de hem 2025=100 ortak tabanlı manşet kıyaslama ölçütü hem de Gıda, Giyim & Ayakkabı, Bilgi & İletişim ve Alkol-Tütün gruplarında tamamlayıcı aylık fiyat zinciri olarak kullanılmaktadır.',
     highlightTag: '382 Madde · Günlük Web Kazıma · 2025=100',
   },
   {
@@ -307,7 +307,7 @@ export const ACADEMIC_REFERENCES: AcademicReference[] = [
     url: 'https://www.iktisatvetoplum.com',
     urlLabel: 'İktisat ve Toplum · Sayı 184',
     usageNote:
-      'HÜ-TÜFE fikri doğduğunda henüz haberdar olunmamakla birlikte literatür taramasında keşfedilen, komşu ODTÜ kampüsünde doğrudan öğrenci anketleriyle kampüs gıda enflasyonunu ve burs alım gücünü ölçen değerli emsal serinin güncel halkasıdır. HÜ-TÜFE, Hacettepe anketi n ≥ 50 eşiğine ulaşana kadar Kırklareli 2021–22 literatür ağırlıklarını geçici proxy olarak kullanır ve 12 COICOP-2018 grubunun 9’unu (TÜİK sepetinin %83,70’i, Kırklareli öğrenci sepetinin %92,17’si) takip eder.',
+      'hütüfe fikri doğduğunda henüz haberdar olunmamakla birlikte literatür taramasında keşfedilen, komşu ODTÜ kampüsünde doğrudan öğrenci anketleriyle kampüs gıda enflasyonunu ve burs alım gücünü ölçen değerli emsal serinin güncel halkasıdır. hütüfe, Hacettepe anketi n ≥ 50 eşiğine ulaşana kadar Kırklareli 2021–22 literatür ağırlıklarını geçici proxy olarak kullanır ve 12 COICOP-2018 grubunun 9’unu (TÜİK sepetinin %83,70’i, Kırklareli öğrenci sepetinin %92,17’si) takip eder.',
     highlightTag: 'ODTÜ METU SOS · Anket Usulü · Sayı 184',
   },
   {
@@ -427,18 +427,18 @@ export const ACADEMIC_REFERENCES: AcademicReference[] = [
 ];
 
 /**
- * Software & open-dataset citation for HÜ-TÜFE itself (strictly separate from peer-reviewed references).
+ * Software & open-dataset citation for hütüfe itself (strictly separate from peer-reviewed references).
  */
 export const SOFTWARE_DATASET_CITATION: SoftwareDatasetCitation = {
   authorsAndYear: 'Hasdemir, A. (2026).',
-  title: 'HÜ-TÜFE: Hacettepe Öğrenci Fiyat Endeksi (2025=100; 2023–2026 ham arşiv).',
+  title: 'hütüfe: Hacettepe Öğrenci Fiyat Endeksi (2025=100; 2023–2026 ham arşiv).',
   descriptor: 'Açık veri seti ve web uygulaması',
   repository: 'GitHub',
   url: 'https://github.com/ahasdemir/hacettepe-price-index',
   apaPlainText:
-    'Hasdemir, A. (2026). HÜ-TÜFE: Hacettepe Öğrenci Fiyat Endeksi [Açık veri seti ve web uygulaması]. GitHub. https://github.com/ahasdemir/hacettepe-price-index',
+    'Hasdemir, A. (2026). hütüfe: Hacettepe Öğrenci Fiyat Endeksi [Açık veri seti ve web uygulaması]. GitHub. https://github.com/ahasdemir/hacettepe-price-index',
   note:
-    'Bu kayıt hakemli bir akademik makale değil; HÜ-TÜFE açık veri deposu ve web uygulaması için önerilen yazılım/veri seti kaynak gösterimidir.',
+    'Bu kayıt hakemli bir akademik makale değil; hütüfe açık veri deposu ve web uygulaması için önerilen yazılım/veri seti kaynak gösterimidir.',
 };
 
 /** @deprecated Use SOFTWARE_DATASET_CITATION.apaPlainText instead. */

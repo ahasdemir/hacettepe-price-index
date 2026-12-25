@@ -8,6 +8,7 @@ interface HeaderProps {
   activePage: AppPage;
   latestPeriod: string;
   weightProfile: WeightProfileId;
+  showSurvey: boolean;
   onChangeWeightProfile: (profile: WeightProfileId) => void;
   onNavigateHome: (sectionHash?: string) => void;
   onNavigateSurvey: () => void;
@@ -26,6 +27,7 @@ export function Header({
   activePage,
   latestPeriod,
   weightProfile,
+  showSurvey,
   onChangeWeightProfile,
   onNavigateHome,
   onNavigateSurvey,
@@ -80,10 +82,10 @@ export function Header({
           href="/"
           onClick={(e) => handleHomeLinkClick(e)}
           className="flex shrink-0 items-center gap-2.5 rounded py-0.5 sm:gap-3"
-          aria-label="HÜ-TÜFE Ana Sayfa"
+          aria-label="hütüfe Ana Sayfa"
         >
           <span className="font-display text-[19px] font-semibold tracking-[-0.03em] text-[#FDF5F1] sm:text-[20px]">
-            HÜ-<span className="text-[#B497FF]">TÜFE</span>
+            hü<span className="text-[#B497FF]">tüfe</span>
           </span>
           <span className="hidden border-l border-[#352F2C] pl-3 font-mono-code text-[11px] text-[#A19A96] sm:inline">
             {periodBadge}
@@ -104,18 +106,20 @@ export function Header({
           >
             Genel Rapor
           </a>
-          <a
-            href="/anket"
-            onClick={handleSurveyClick}
-            aria-current={activePage === 'survey' ? 'page' : undefined}
-            className={`whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
-              activePage === 'survey'
-                ? 'bg-white/[0.08] text-[#FDF5F1]'
-                : 'text-[#CDC6C1] hover:bg-white/[0.04] hover:text-[#FDF5F1]'
-            }`}
-          >
-            Harcama Anketi
-          </a>
+          {showSurvey && (
+            <a
+              href="/anket"
+              onClick={handleSurveyClick}
+              aria-current={activePage === 'survey' ? 'page' : undefined}
+              className={`whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                activePage === 'survey'
+                  ? 'bg-white/[0.08] text-[#FDF5F1]'
+                  : 'text-[#CDC6C1] hover:bg-white/[0.04] hover:text-[#FDF5F1]'
+              }`}
+            >
+              Harcama Anketi
+            </a>
+          )}
           <a
             href="/referanslar"
             onClick={handleReferencesClick}
@@ -252,18 +256,20 @@ export function Header({
               <span>Genel Rapor</span>
               <span className="font-mono-code text-[11px] text-[#A19A96]">{periodBadge}</span>
             </a>
-            <a
-              href="/anket"
-              onClick={handleSurveyClick}
-              aria-current={activePage === 'survey' ? 'page' : undefined}
-              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors ${
-                activePage === 'survey'
-                  ? 'bg-white/[0.08] text-[#FDF5F1]'
-                  : 'text-[#CDC6C1] hover:bg-white/[0.04] hover:text-[#FDF5F1]'
-              }`}
-            >
-              <span>Harcama Anketi</span>
-            </a>
+            {showSurvey && (
+              <a
+                href="/anket"
+                onClick={handleSurveyClick}
+                aria-current={activePage === 'survey' ? 'page' : undefined}
+                className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors ${
+                  activePage === 'survey'
+                    ? 'bg-white/[0.08] text-[#FDF5F1]'
+                    : 'text-[#CDC6C1] hover:bg-white/[0.04] hover:text-[#FDF5F1]'
+                }`}
+              >
+                <span>Harcama Anketi</span>
+              </a>
+            )}
             <a
               href="/referanslar"
               onClick={handleReferencesClick}

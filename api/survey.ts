@@ -1,10 +1,14 @@
 /**
  * Hacettepe Öğrenci Harcama Anketi — Vercel Serverless Function (Node.js runtime)
  *
- * Accepts anonymous monthly TRY expenditure amounts across 9 COICOP-aligned
- * student spending groups, validates & normalizes shares to sum to 100.00%,
- * and commits the anonymized JSON response directly to the open-data GitHub
- * repository via the GitHub Contents API.
+ * - GET /api/survey: Checks in-memory whether the requester is on Hacettepe
+ *   University's network (AS24922 / RIPE NCC IPv4 & IPv6 blocks) and returns
+ *   `{ ok: true, eligible: boolean }`. Never stores, logs, or echoes IP addresses.
+ * - POST /api/survey: Enforces the same Hacettepe IP restriction, accepts
+ *   anonymous monthly TRY expenditure amounts across 9 COICOP-aligned student
+ *   spending groups, validates & normalizes shares to sum to 100.00%, and commits
+ *   the anonymized JSON response directly to the open-data GitHub repository via
+ *   the GitHub Contents API.
  *
  * Zero external npm dependencies. Strictly stores NO personal data (no name,
  * email, student ID, IP address, or user-agent).
@@ -23,6 +27,17 @@ const SURVEY_GROUPS = [
 ] as const;
 
 type SurveyGroupKey = (typeof SURVEY_GROUPS)[number];
+
+/**
+ * Official Hacettepe University (AS24922 / ORG-HU7-RIPE) IP allocations
+ * verified against RIPE NCC / ULAKNET records.
+ */
+export const HACETTEPE_IP_CIDRS: readonly string[] = [
+  '193.140.216.0/21', // 193.140.216.0 – 193.140.223.255
+  '193.140.224.0/20', // 193.140.224.0 – 193.140.239.255
+  '194.27.160.0/21', // 194.27.160.0 – 194.27.167.255
+  '2001:a98:70::/48', // Hacettepe University ULAKNET IPv6 block
+] as const;
 
 const ALLOWED_CAMPUS = new Set(['beytepe', 'sihhiye', 'diger'] as const);
 const ALLOWED_HOUSING = new Set([
@@ -52,14 +67,15 @@ const DEFAULT_GITHUB_REPO = 'ahasdemir/hacettepe-price-index';
 const DEFAULT_GITHUB_BRANCH = 'main';
 const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
-interface SurveyRequest {
+export interface SurveyRequest {
   method?: string;
   body?: unknown;
   headers?: Record<string, string | string[] | undefined>;
+  socket?: { remoteAddress?: string };
   on?: (event: string, listener: (...args: unknown[]) => void) => void;
 }
 
-interface SurveyResponse {
+export interface SurveyResponse {
   statusCode: number;
   setHeader: (name: string, value: string) => void;
   end: (body?: string) => void;
@@ -91,11 +107,246 @@ function getEnv(key: string): string | undefined {
   return typeof val === 'string' && val.trim().length > 0 ? val.trim() : undefined;
 }
 
+function getHeaderValue(
+  headers: Record<string, string | string[] | undefined> | undefined,
+  name: string
+): string | undefined {
+  if (!headers) return undefined;
+  const target = name.toLowerCase();
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() !== target) continue;
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (trimmed.length > 0) return trimmed;
+    } else if (Array.isArray(value)) {
+      const joined = value
+        .map((v) => v.trim())
+        .filter((v) => v.length > 0)
+        .join(',');
+      if (joined.length > 0) return joined;
+    }
+  }
+  return undefined;
+}
+
+export function normalizeIpString(raw: string): string | null {
+  let ip = raw.trim();
+  if (!ip) return null;
+
+  // Handle comma-separated header chains (e.g., "client, proxy1")
+  const commaIdx = ip.indexOf(',');
+  if (commaIdx !== -1) {
+    ip = ip.slice(0, commaIdx).trim();
+  }
+  if (!ip) return null;
+
+  // Strip IPv6 brackets and optional port: "[2001:a98:70::1]:443" -> "2001:a98:70::1"
+  if (ip.startsWith('[')) {
+    const closeIdx = ip.indexOf(']');
+    if (closeIdx === -1) return null;
+    ip = ip.slice(1, closeIdx);
+  } else {
+    // Strip port from IPv4:port (IPv6 always has at least two colons)
+    const firstColon = ip.indexOf(':');
+    if (firstColon !== -1 && ip.indexOf(':', firstColon + 1) === -1) {
+      ip = ip.slice(0, firstColon);
+    }
+  }
+
+  // Strip IPv6 zone index if present (e.g. "fe80::1%eth0")
+  const pctIdx = ip.indexOf('%');
+  if (pctIdx !== -1) {
+    ip = ip.slice(0, pctIdx);
+  }
+
+  ip = ip.trim();
+  return ip.length > 0 ? ip : null;
+}
+
+export function extractClientIp(req: SurveyRequest): string | null {
+  // Prefer Vercel-set edge headers that cannot be spoofed by clients
+  const candidates = [
+    getHeaderValue(req.headers, 'x-vercel-forwarded-for'),
+    getHeaderValue(req.headers, 'x-real-ip'),
+    getHeaderValue(req.headers, 'x-forwarded-for'),
+    req.socket?.remoteAddress,
+  ];
+
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    const normalized = normalizeIpString(candidate);
+    if (normalized) return normalized;
+  }
+  return null;
+}
+
+export function parseIpv4(ip: string): number | null {
+  const parts = ip.split('.');
+  if (parts.length !== 4) return null;
+  let result = 0;
+  for (const part of parts) {
+    if (!/^(0|[1-9]\d{0,2})$/.test(part)) return null;
+    const octet = Number(part);
+    if (octet < 0 || octet > 255) return null;
+    result = ((result << 8) | octet) >>> 0;
+  }
+  return result;
+}
+
+function expandIpv6Side(parts: string[]): number[] | null {
+  const out: number[] = [];
+  for (let i = 0; i < parts.length; i += 1) {
+    const part = parts[i];
+    if (part.includes('.')) {
+      // Embedded IPv4 is only valid as the final element
+      if (i !== parts.length - 1) return null;
+      const v4 = parseIpv4(part);
+      if (v4 === null) return null;
+      out.push((v4 >>> 16) & 0xffff, v4 & 0xffff);
+    } else {
+      if (!/^[0-9a-fA-F]{1,4}$/.test(part)) return null;
+      out.push(parseInt(part, 16));
+    }
+  }
+  return out;
+}
+
+export function parseIpv6(ip: string): bigint | null {
+  if (!ip.includes(':')) return null;
+
+  // Reject triple colons or multiple "::" compressions
+  if (ip.includes(':::')) return null;
+  const doubleColonParts = ip.split('::');
+  if (doubleColonParts.length > 2) return null;
+
+  let hextets: number[];
+  if (doubleColonParts.length === 2) {
+    const [leftRaw, rightRaw] = doubleColonParts;
+    if (leftRaw.startsWith(':') || leftRaw.endsWith(':')) return null;
+    if (rightRaw.startsWith(':') || rightRaw.endsWith(':')) return null;
+
+    const left = leftRaw ? expandIpv6Side(leftRaw.split(':')) : [];
+    const right = rightRaw ? expandIpv6Side(rightRaw.split(':')) : [];
+    if (!left || !right) return null;
+
+    // Embedded IPv4 cannot appear on the left of "::"
+    if (leftRaw.includes('.')) return null;
+
+    const missing = 8 - (left.length + right.length);
+    if (missing < 1) return null;
+    hextets = [...left, ...new Array<number>(missing).fill(0), ...right];
+  } else {
+    const expanded = expandIpv6Side(ip.split(':'));
+    if (!expanded || expanded.length !== 8) return null;
+    hextets = expanded;
+  }
+
+  let result = 0n;
+  for (const h of hextets) {
+    result = (result << 16n) | BigInt(h);
+  }
+  return result;
+}
+
+function extractIpv4OrMapped(ip: string): number | null {
+  const direct = parseIpv4(ip);
+  if (direct !== null) return direct;
+
+  const v6 = parseIpv6(ip);
+  if (v6 !== null && (v6 >> 32n) === 0xffffn) {
+    return Number(v6 & 0xffffffffn);
+  }
+  return null;
+}
+
+export function matchesCidr(ip: string, cidr: string): boolean {
+  const trimmedCidr = cidr.trim();
+  if (!trimmedCidr) return false;
+
+  const slashIdx = trimmedCidr.indexOf('/');
+  const netStr = slashIdx === -1 ? trimmedCidr : trimmedCidr.slice(0, slashIdx);
+  const prefixStr = slashIdx === -1 ? null : trimmedCidr.slice(slashIdx + 1);
+
+  const netV4 = parseIpv4(netStr);
+  if (netV4 !== null) {
+    const prefix = prefixStr === null ? 32 : Number(prefixStr);
+    if (
+      (prefixStr !== null && !/^\d+$/.test(prefixStr)) ||
+      !Number.isInteger(prefix) ||
+      prefix < 0 ||
+      prefix > 32
+    ) {
+      return false;
+    }
+    const ipV4 = extractIpv4OrMapped(ip);
+    if (ipV4 === null) return false;
+    if (prefix === 0) return true;
+    const mask = (0xffffffff << (32 - prefix)) >>> 0;
+    return ((ipV4 & mask) >>> 0) === ((netV4 & mask) >>> 0);
+  }
+
+  const netV6 = parseIpv6(netStr);
+  if (netV6 !== null) {
+    const prefix = prefixStr === null ? 128 : Number(prefixStr);
+    if (
+      (prefixStr !== null && !/^\d+$/.test(prefixStr)) ||
+      !Number.isInteger(prefix) ||
+      prefix < 0 ||
+      prefix > 128
+    ) {
+      return false;
+    }
+    const ipV6 = parseIpv6(ip);
+    if (ipV6 === null) return false;
+    if (prefix === 0) return true;
+    const shift = BigInt(128 - prefix);
+    return (ipV6 >> shift) === (netV6 >> shift);
+  }
+
+  return false;
+}
+
+export function isHacettepeIp(
+  ip: string | null,
+  extraCidrs: readonly string[] = []
+): boolean {
+  if (!ip) return false;
+  const normalized = normalizeIpString(ip);
+  if (!normalized) return false;
+
+  for (const cidr of HACETTEPE_IP_CIDRS) {
+    if (matchesCidr(normalized, cidr)) return true;
+  }
+  for (const cidr of extraCidrs) {
+    if (matchesCidr(normalized, cidr)) return true;
+  }
+  return false;
+}
+
+function isRequestEligibleForSurvey(req: SurveyRequest): boolean {
+  const allowAll = getEnv('SURVEY_ALLOW_ALL_IPS');
+  if (allowAll && allowAll.toLowerCase() === 'true') {
+    return true;
+  }
+
+  const extraRaw = getEnv('SURVEY_EXTRA_ALLOWED_CIDRS');
+  const extraCidrs = extraRaw
+    ? extraRaw
+        .split(',')
+        .map((c) => c.trim())
+        .filter((c) => c.length > 0)
+    : [];
+
+  const clientIp = extractClientIp(req);
+  return isHacettepeIp(clientIp, extraCidrs);
+}
+
 function setSecurityAndCorsHeaders(res: SurveyResponse): void {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
   res.setHeader('X-Content-Type-Options', 'nosniff');
 }
 
@@ -243,12 +494,30 @@ export default async function handler(
     return;
   }
 
+  if (method === 'GET') {
+    sendJson(res, 200, {
+      ok: true,
+      eligible: isRequestEligibleForSurvey(req),
+    });
+    return;
+  }
+
   if (method !== 'POST') {
-    res.setHeader('Allow', 'POST, OPTIONS');
+    res.setHeader('Allow', 'GET, POST, OPTIONS');
     sendJson(res, 405, {
       ok: false,
       code: 'METHOD_NOT_ALLOWED',
-      message: 'Yalnızca POST istekleri kabul edilir.',
+      message: 'Yalnızca GET ve POST istekleri kabul edilir.',
+    });
+    return;
+  }
+
+  if (!isRequestEligibleForSurvey(req)) {
+    sendJson(res, 403, {
+      ok: false,
+      code: 'CAMPUS_NETWORK_REQUIRED',
+      message:
+        'Anket yalnızca Hacettepe Üniversitesi ağı (kampüs IP aralığı) üzerinden erişilebilir.',
     });
     return;
   }

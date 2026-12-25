@@ -15,6 +15,7 @@ import { formatNumber, formatPoints } from '../utils/format';
 
 interface ReferencesPageProps {
   report: IndexReport;
+  showSurvey: boolean;
   onNavigateHome: (sectionHash?: string) => void;
   onNavigateSurvey: () => void;
 }
@@ -76,6 +77,7 @@ function renderApaCitation(ref: AcademicReference) {
 
 export function ReferencesPage({
   report,
+  showSurvey,
   onNavigateHome,
   onNavigateSurvey,
 }: ReferencesPageProps) {
@@ -165,7 +167,7 @@ export function ReferencesPage({
               <span className="font-mono-code tabular-nums text-[#FDF5F1]">
                 {weightSource.responseCount}/{weightSource.minResponses}
               </span>
-              ) HÜ-TÜFE ağırlıkları hakemli{' '}
+              ) hütüfe ağırlıkları hakemli{' '}
               <strong className="font-semibold text-[#FDF5F1]">
                 {ACADEMIC_CALIBRATION_META.shortCitation}
               </strong>{' '}
@@ -177,19 +179,22 @@ export function ReferencesPage({
 
             {/* Concise CTAs */}
             <div className="mt-6 flex flex-col gap-2.5 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 no-print">
-              <a
-                href="/anket"
-                onClick={handleSurveyLink}
-                className="zen-btn-primary inline-flex h-10 w-full items-center justify-center gap-2 px-5 text-[13.5px] sm:w-auto"
-              >
-                Hacettepe Anketine Katıl
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
+              {showSurvey && (
+                <a
+                  href="/anket"
+                  onClick={handleSurveyLink}
+                  className="zen-btn-primary inline-flex h-10 w-full items-center justify-center gap-2 px-5 text-[13.5px] sm:w-auto"
+                >
+                  Hacettepe Anketine Katıl
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              )}
               <a
                 href="#kaynakca"
-                className="zen-btn-secondary inline-flex h-10 w-full items-center justify-center gap-2 px-4 text-[13.5px] sm:w-auto"
+                className={`${showSurvey ? 'zen-btn-secondary px-4' : 'zen-btn-primary px-5'} inline-flex h-10 w-full items-center justify-center gap-2 text-[13.5px] sm:w-auto`}
               >
                 Dış Kaynakçaya Git
+                {!showSurvey && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
               </a>
               <a
                 href="#kalibrasyon-tablosu"
@@ -290,7 +295,7 @@ export function ReferencesPage({
               01 · Geçici Proxy Kalibrasyonu ve Ağırlık Yapısı
             </p>
             <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
-              Cengiz &amp; Saruç (2023, Tablo 7) → HÜ-TÜFE Ağırlık Dönüşümü
+              Cengiz &amp; Saruç (2023, Tablo 7) → hütüfe Ağırlık Dönüşümü
             </h2>
           </div>
 
@@ -401,7 +406,7 @@ export function ReferencesPage({
             </div>
             <p className="mt-1 text-[12px] leading-relaxed text-[#B5AEA9] sm:text-[12.5px]">
               Makaledeki 14 harcama kaleminin (toplam 3.141 ₺; yuvarlanmış ortalama 3.144 ₺) 11&apos;i
-              HÜ-TÜFE&apos;nin kapsadığı 9 COICOP-2018 grubuna eşleştirilerek{' '}
+              hütüfe&apos;nin kapsadığı 9 COICOP-2018 grubuna eşleştirilerek{' '}
               <strong className="font-mono-code tabular-nums text-[#FDF5F1]">
                 2.895 ₺ (%92,17)
               </strong>{' '}
@@ -414,7 +419,7 @@ export function ReferencesPage({
               <thead>
                 <tr className="border-b border-[#2E2824] font-mono-code text-[10px] uppercase tracking-[0.06em] text-[#B5AEA9] sm:text-[10.5px]">
                   <th className="sticky left-0 z-10 bg-[#1D1815] px-4 py-3 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
-                    HÜ-TÜFE Grubu
+                    <span className="normal-case">hütüfe</span> Grubu
                   </th>
                   <th className="px-3 py-3">Cengiz &amp; Saruç (2023) Kalemi</th>
                   <th className="px-3 py-3 text-right">Ort. (₺)</th>
@@ -500,7 +505,7 @@ export function ReferencesPage({
             {EXCLUDED_CALIBRATION_ITEMS.map(
               (item) => `${item.name} (${item.rawTry} ₺, %${formatNumber(item.rawSharePct, 2)})`
             ).join(' · ')}
-            . Bu üç kalem, HÜ-TÜFE&apos;de doğrudan kampüs fiyat serisi izlenmeyen Sağlık ve Çeşitli
+            . Bu üç kalem, hütüfe&apos;de doğrudan kampüs fiyat serisi izlenmeyen Sağlık ve Çeşitli
             Mal/Hizmetler gruplarına karşılık geldiğinden kapsam dışında bırakılmıştır (TÜİK 2026
             profilinde ise Ev Eşyası dahil 3 grup %16,30 payla hariç tutulur; iki kaynak farklı
             kapsam içerdiğinden her biri kendi içinde %100&apos;e normalize edilir).
@@ -523,7 +528,7 @@ export function ReferencesPage({
             </h2>
             <p className="mt-1.5 text-[13px] text-[#B5AEA9]">
               Bu dizin yalnızca dış hakemli makaleleri, Web TÜFE ve TÜİK veri kaynaklarını içerir
-              (HÜ-TÜFE yazılım/veri seti atfı Bölüm 04&apos;te ayrıca sunulur).
+              (hütüfe yazılım/veri seti atfı Bölüm 04&apos;te ayrıca sunulur).
             </p>
           </div>
 
@@ -705,7 +710,7 @@ export function ReferencesPage({
                 04 · Yazılım ve Açık Veri Seti Atfı (Hakemli Kaynakçadan Ayrıdır)
               </p>
               <h3 className="font-display mt-1 text-[18px] font-medium text-[#FDF5F1]">
-                HÜ-TÜFE Açık Veri Deposu ve Web Uygulamasına Atıf
+                hütüfe Açık Veri Deposu ve Web Uygulamasına Atıf
               </h3>
             </div>
             <button

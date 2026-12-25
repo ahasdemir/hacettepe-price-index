@@ -1,12 +1,12 @@
-# HÜ-TÜFE Metodoloji Belgesi (v1.0) ve Revizyon Politikası
+# hütüfe Metodoloji Belgesi (v1.0) ve Revizyon Politikası
 
-Bu belge, **HÜ-TÜFE (Hacettepe Öğrenci Fiyat Endeksi)** endeks motorunun matematiksel tanımını, gösterim penceresi ve arşiv politikasını, sepet ağırlığı geçiş protokolünü, veri kalitesi sınıflandırmasını, anomali karantinasını ve revizyon kurallarını tanımlar.
+Bu belge, **hütüfe (Hacettepe Öğrenci Fiyat Endeksi)** endeks motorunun matematiksel tanımını, gösterim penceresi ve arşiv politikasını, sepet ağırlığı geçiş protokolünü, veri kalitesi sınıflandırmasını, anomali karantinasını ve revizyon kurallarını tanımlar.
 
 ---
 
 ## 1. Kapsam ve Sınıflandırma Sınırları
 
-HÜ-TÜFE, **COICOP-2018** uluslararası harcama sınıflandırmasının **12 ana grubundan 9'unu** kapsar. Bu 9 grup, resmi **TÜİK 2026 TÜFE** sepetinin **%83,70**'ine (ve geçici proxy olarak kullanılan Cengiz & Saruç 2023 Kırklareli öğrenci sepetinin **%92,17**'sine) karşılık gelir.
+hütüfe, **COICOP-2018** uluslararası harcama sınıflandırmasının **12 ana grubundan 9'unu** kapsar. Bu 9 grup, resmi **TÜİK 2026 TÜFE** sepetinin **%83,70**'ine (ve geçici proxy olarak kullanılan Cengiz & Saruç 2023 Kırklareli öğrenci sepetinin **%92,17**'sine) karşılık gelir.
 
 ### Kapsanan 9 Ana Grup
 
@@ -31,7 +31,7 @@ Kampüse özgü doğrudan ve düzenli takip edilebilir tarife kaynağı bulunmad
 - **Sağlık:** %2,79
 - **Çeşitli mal ve hizmetler + Sigorta ve finansal hizmetler:** %5,59
 
-Bu nedenle HÜ-TÜFE "tam 12 gruplu COICOP-2018 TÜFE" değil, **kapsanan 9 ana grup üzerinden %100,00'e ölçeklenmiş kısmi COICOP-2018 öğrenci fiyat endeksi** olarak yorumlanmalıdır.
+Bu nedenle hütüfe "tam 12 gruplu COICOP-2018 TÜFE" değil, **kapsanan 9 ana grup üzerinden %100,00'e ölçeklenmiş kısmi COICOP-2018 öğrenci fiyat endeksi** olarak yorumlanmalıdır.
 
 ---
 
@@ -41,7 +41,7 @@ Uygulamada ve dışa aktarılan raporlarda kamuya açık gösterim penceresi **`
 
 ### Neden `2025-01 = 100`?
 
-1. **Ortak kıyaslama tabanı:** Resmi TÜİK 2026 serileri ve bağımsız Web TÜFE platformu `2025=100` bazında raporlanır. HÜ-TÜFE'nin de `2025-01 = 100` tabanında sunulması, manşet endeksin doğrudan TÜİK ve Web TÜFE ile birebir ölçekte karşılaştırılmasını sağlar.
+1. **Ortak kıyaslama tabanı:** Resmi TÜİK 2026 serileri ve bağımsız Web TÜFE platformu `2025=100` bazında raporlanır. hütüfe'nin de `2025-01 = 100` tabanında sunulması, manşet endeksin doğrudan TÜİK ve Web TÜFE ile birebir ölçekte karşılaştırılmasını sağlar.
 2. **Baz tutarlılığı (A1 kuralı):** Hem manşet endeks hem tüm 9 grup `2025-01` ayında tam `100,00` değerini alır; kümülatif değişim her zaman $\text{Kümülatif Değişim}_t = \text{Endeks}_t - 100$ özdeşliğini sağlar.
 
 ### Neden 2023–2024 Ham Verileri Repoda Korunuyor?
@@ -94,7 +94,7 @@ Bu formül cebirsel olarak tam toplamlıdır: $\sum_{g=1}^{9} C_{g,t} = \text{Yo
 
 ## 4. Sepet Ağırlıkları ve Anket Geçiş Protokolü
 
-HÜ-TÜFE iki ağırlık profili sunar: varsayılan **Öğrenci Sepeti** (`student_budget`) ve kıyaslama amaçlı **TÜİK 2026** (`tuik_2026`).
+hütüfe iki ağırlık profili sunar: varsayılan **Öğrenci Sepeti** (`student_budget`) ve kıyaslama amaçlı **TÜİK 2026** (`tuik_2026`).
 
 ### 4.1. Geçici Proxy Ağırlık Seti (Cengiz & Saruç, 2023)
 
@@ -166,4 +166,4 @@ Reddedilen tüm okumalar `data/quarantine_anomalies.json` dosyasında `(date, it
 
 ## 7. Kurumsal Bağımsızlık
 
-HÜ-TÜFE bağımsız, açık kaynaklı ve açık verili bir öğrenci iktisat projesidir; Hacettepe Üniversitesi, TÜİK veya Web TÜFE ile resmi kurumsal bağı bulunmamaktadır.
+hütüfe bağımsız, açık kaynaklı ve açık verili bir öğrenci iktisat projesidir; Hacettepe Üniversitesi, TÜİK veya Web TÜFE ile resmi kurumsal bağı bulunmamaktadır.

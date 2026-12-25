@@ -12,6 +12,7 @@ import {
 
 interface HeroReportCardProps {
   report: IndexReport;
+  showSurvey: boolean;
   onSelectGroupInExplorer: (groupId: GroupId, subgroupId?: string | null) => void;
   onNavigateSurvey: () => void;
   onNavigateReferences: () => void;
@@ -19,6 +20,7 @@ interface HeroReportCardProps {
 
 export function HeroReportCard({
   report,
+  showSurvey,
   onSelectGroupInExplorer,
   onNavigateSurvey,
   onNavigateReferences,
@@ -57,7 +59,7 @@ export function HeroReportCard({
         <div className="lg:col-span-7">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[11px] uppercase tracking-[0.06em]">
             <span className="font-medium text-[#B497FF]">
-              HÜ-TÜFE · {latestPeriodFull.toLocaleUpperCase('tr-TR')}
+              <span className="normal-case">hütüfe</span> · {latestPeriodFull.toLocaleUpperCase('tr-TR')}
             </span>
             {dataQuality.isPreliminary && (
               <>
@@ -84,14 +86,21 @@ export function HeroReportCard({
             {weightProfile === 'student_budget' && weightSource.isProxy ? (
               <>
                 Ağırlık:{' '}
-                <a
-                  href="/anket"
-                  onClick={handleSurveyLink}
-                  className="text-[#D4C2FF] underline decoration-[#B497FF]/40 underline-offset-4 transition-colors hover:text-[#FDF5F1]"
-                >
-                  Öğrenci Sepeti (anket {weightSource.responseCount}/
-                  {weightSource.minResponses})
-                </a>
+                {showSurvey ? (
+                  <a
+                    href="/anket"
+                    onClick={handleSurveyLink}
+                    className="text-[#D4C2FF] underline decoration-[#B497FF]/40 underline-offset-4 transition-colors hover:text-[#FDF5F1]"
+                  >
+                    Öğrenci Sepeti (anket {weightSource.responseCount}/
+                    {weightSource.minResponses})
+                  </a>
+                ) : (
+                  <span className="text-[#E7E0DB]">
+                    Öğrenci Sepeti (anket {weightSource.responseCount}/
+                    {weightSource.minResponses})
+                  </span>
+                )}
               </>
             ) : weightProfile === 'student_budget' ? (
               <span className="text-[#5EEAD4]">
@@ -153,7 +162,7 @@ export function HeroReportCard({
 
           {/* Concise Action Row (max 2 actions; weight switch is already in header) */}
           <div className="mt-5 flex flex-col gap-2.5 sm:mt-6 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 no-print">
-            {weightSource.isProxy ? (
+            {showSurvey && weightSource.isProxy ? (
               <>
                 <a
                   href="/anket"

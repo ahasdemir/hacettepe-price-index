@@ -16,6 +16,7 @@ import {
 
 interface MethodologySectionProps {
   report: IndexReport;
+  showSurvey: boolean;
   onChangeWeightProfile: (profile: WeightProfileId) => void;
   onNavigateSurvey: () => void;
   onNavigateReferences: () => void;
@@ -53,6 +54,7 @@ function escapeCsvCell(value: string | number | null | undefined): string {
 
 export function MethodologySection({
   report,
+  showSurvey,
   onChangeWeightProfile,
   onNavigateSurvey,
   onNavigateReferences,
@@ -221,7 +223,7 @@ export function MethodologySection({
             </span>
           </div>
           <p className="mt-1.5 text-[12px] leading-relaxed text-[#B5AEA9] sm:text-[12.5px]">
-            HÜ-TÜFE, 12 COICOP-2018 ana grubunun kampüs verisiyle izlenebilen{' '}
+            hütüfe, 12 COICOP-2018 ana grubunun kampüs verisiyle izlenebilen{' '}
             <strong className="text-[#FDF5F1]">9 grubunu</strong> kapsar (TÜİK 2026 sepetinin{' '}
             <strong className="font-mono-code tabular-nums text-[#FDF5F1]">
               %{formatNumber(COVERED_TUIK_WEIGHT_TOTAL, 2)}
@@ -241,27 +243,37 @@ export function MethodologySection({
                 <strong className="text-[#FDF5F1]">{ACADEMIC_CALIBRATION_META.shortCitation}</strong>{' '}
                 Kırklareli Üniversitesi öğrenci harcama araştırmasından (kapsanan 9 grup = %
                 {formatNumber(ACADEMIC_CALIBRATION_META.coveredSharePct, 2)} → %100,00) geçici
-                olarak uyarlanmıştır.{' '}
-                <a
-                  href="/anket"
-                  onClick={handleSurveyLink}
-                  className="font-medium text-[#B497FF] underline decoration-[#B497FF]/45 underline-offset-4 transition-colors hover:text-[#D4C2FF]"
-                >
-                  Hacettepe anketine katıl →
-                </a>
+                olarak uyarlanmıştır.
+                {showSurvey && (
+                  <>
+                    {' '}
+                    <a
+                      href="/anket"
+                      onClick={handleSurveyLink}
+                      className="font-medium text-[#B497FF] underline decoration-[#B497FF]/45 underline-offset-4 transition-colors hover:text-[#D4C2FF]"
+                    >
+                      Hacettepe anketine katıl →
+                    </a>
+                  </>
+                )}
               </>
             ) : (
               <>
                 Öğrenci Sepeti ağırlıkları doğrudan{' '}
                 <strong className="text-[#FDF5F1]">{weightSource.detailLabel}</strong> üzerinden
-                hesaplanmaktadır.{' '}
-                <a
-                  href="/anket"
-                  onClick={handleSurveyLink}
-                  className="font-medium text-[#B497FF] underline decoration-[#B497FF]/45 underline-offset-4 transition-colors hover:text-[#D4C2FF]"
-                >
-                  Yeni yanıt gönder →
-                </a>
+                hesaplanmaktadır.
+                {showSurvey && (
+                  <>
+                    {' '}
+                    <a
+                      href="/anket"
+                      onClick={handleSurveyLink}
+                      className="font-medium text-[#B497FF] underline decoration-[#B497FF]/45 underline-offset-4 transition-colors hover:text-[#D4C2FF]"
+                    >
+                      Yeni yanıt gönder →
+                    </a>
+                  </>
+                )}
               </>
             )}
           </p>
@@ -500,24 +512,26 @@ export function MethodologySection({
             </div>
           </div>
 
-          <div className="mt-5 border-t border-[#2E2824] pt-4 no-print">
-            <p className="text-[13px] font-semibold text-[#FDF5F1]">
-              Hacettepe Öğrenci Harcama Anketi
-            </p>
-            <p className="mt-1 text-[12px] leading-relaxed text-[#B5AEA9]">
-              {weightSource.isProxy
-                ? `Hacettepe’ye özgü ağırlıkların devreye girmesi için ${weightSource.minResponses} anonim yanıt hedefleniyor (güncel: ${weightSource.responseCount}/${weightSource.minResponses}).`
-                : `Anket aktif (${weightSource.responseCount} yanıt). Yeni anonim katkılar ağırlıkları düzenli olarak günceller.`}
-            </p>
-            <a
-              href="/anket"
-              onClick={handleSurveyLink}
-              className="mt-2.5 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#B497FF] underline decoration-[#B497FF]/45 underline-offset-4 transition-colors hover:text-[#D4C2FF]"
-            >
-              Ankete katıl (2 dk, sıfır kişisel veri)
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
-          </div>
+          {showSurvey && (
+            <div className="mt-5 border-t border-[#2E2824] pt-4 no-print">
+              <p className="text-[13px] font-semibold text-[#FDF5F1]">
+                Hacettepe Öğrenci Harcama Anketi
+              </p>
+              <p className="mt-1 text-[12px] leading-relaxed text-[#B5AEA9]">
+                {weightSource.isProxy
+                  ? `Hacettepe’ye özgü ağırlıkların devreye girmesi için ${weightSource.minResponses} anonim yanıt hedefleniyor (güncel: ${weightSource.responseCount}/${weightSource.minResponses}).`
+                  : `Anket aktif (${weightSource.responseCount} yanıt). Yeni anonim katkılar ağırlıkları düzenli olarak günceller.`}
+              </p>
+              <a
+                href="/anket"
+                onClick={handleSurveyLink}
+                className="mt-2.5 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#B497FF] underline decoration-[#B497FF]/45 underline-offset-4 transition-colors hover:text-[#D4C2FF]"
+              >
+                Ankete katıl (2 dk, sıfır kişisel veri)
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </div>
+          )}
         </div>
       </div>
 

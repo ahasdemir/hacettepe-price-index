@@ -507,7 +507,7 @@ export function GroupComparisonSection({
             minPointPx={32}
             legendItems={shockLegendItems}
             surfaceBg="#1D1815"
-            srSummary={`Son ${monthlyShockData.length} aylık HÜ-TÜFE aylık değişim serisi; son ay (${formatPeriodFull(report.latestPeriod)}) değişimi ${formatPct(report.latestHeadline.mom, 2, true)}.`}
+            srSummary={`Son ${monthlyShockData.length} aylık hütüfe aylık değişim serisi; son ay (${formatPeriodFull(report.latestPeriod)}) değişimi ${formatPct(report.latestHeadline.mom, 2, true)}.`}
           >
             {({ isExpanded, isCompactViewport, tickGap, yAxisWidth }) => (
               <ResponsiveContainer width="100%" height="100%" debounce={40}>

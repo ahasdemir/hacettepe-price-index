@@ -82,10 +82,10 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
 
   const chartTitle =
     mode === 'index'
-      ? 'Şekil 1 · HÜ-TÜFE Birleşik Fiyat Endeksi (Ocak 2025 = 100)'
+      ? 'Şekil 1 · hütüfe Birleşik Fiyat Endeksi (Ocak 2025 = 100)'
       : mode === 'yoy'
-      ? 'Şekil 1 · HÜ-TÜFE vs Web TÜFE & TÜİK Yıllık Enflasyon (%)'
-      : 'Şekil 1 · Kümülatif Enflasyon Kıyaslaması: HÜ-TÜFE vs Web TÜFE vs TÜİK (Oca 2025 = 100)';
+      ? 'Şekil 1 · hütüfe vs Web TÜFE & TÜİK Yıllık Enflasyon (%)'
+      : 'Şekil 1 · Kümülatif Enflasyon Kıyaslaması: hütüfe vs Web TÜFE vs TÜİK (Oca 2025 = 100)';
 
   const chartSubtitle =
     mode === 'index'
@@ -96,10 +96,10 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
 
   const legendItems: ChartLegendItem[] = useMemo(() => {
     if (mode === 'index') {
-      return [{ label: 'HÜ-TÜFE (Oca 2025 = 100)', color: '#B497FF' }];
+      return [{ label: 'hütüfe (Oca 2025 = 100)', color: '#B497FF' }];
     }
     return [
-      { label: 'HÜ-TÜFE', color: '#B497FF' },
+      { label: 'hütüfe', color: '#B497FF' },
       { label: 'Web TÜFE', color: '#F56665' },
       { label: 'TÜİK Resmi', color: '#F5B971', dashed: true },
     ];
@@ -107,9 +107,9 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
 
   const srSummary = useMemo(() => {
     if (mode === 'yoy') {
-      return `HÜ-TÜFE ${latestPeriodShort} yıllık enflasyonu ${formatPct(report.latestHeadline.yoy, 2)}, Web TÜFE yıllık ${formatPct(report.latestWebTufeYoY, 2)}, TÜİK resmi yıllık ${formatPct(latestTuikYoY?.yoy, 2)}.`;
+      return `hütüfe ${latestPeriodShort} yıllık enflasyonu ${formatPct(report.latestHeadline.yoy, 2)}, Web TÜFE yıllık ${formatPct(report.latestWebTufeYoY, 2)}, TÜİK resmi yıllık ${formatPct(latestTuikYoY?.yoy, 2)}.`;
     }
-    return `Ocak 2025 = 100 bazında ${latestPeriodShort} itibarıyla HÜ-TÜFE ${formatNumber(report.latestIndex, 2)} (${formatPct(report.cumulativeChange, 1, true)}), Web TÜFE ${formatNumber(benchmarkSummary.wt?.value, 2)}, TÜİK ${formatNumber(benchmarkSummary.tuik?.value, 2)}.`;
+    return `Ocak 2025 = 100 bazında ${latestPeriodShort} itibarıyla hütüfe ${formatNumber(report.latestIndex, 2)} (${formatPct(report.cumulativeChange, 1, true)}), Web TÜFE ${formatNumber(benchmarkSummary.wt?.value, 2)}, TÜİK ${formatNumber(benchmarkSummary.tuik?.value, 2)}.`;
   }, [
     mode,
     latestPeriodShort,
@@ -132,7 +132,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
             01 · Genel Eğilim ve Karşılaştırma
           </p>
           <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
-            HÜ-TÜFE Genel Seyri ve Web TÜFE / TÜİK Kıyaslaması
+            hütüfe Genel Seyri ve Web TÜFE / TÜİK Kıyaslaması
           </h2>
         </div>
 
@@ -217,7 +217,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
               <div className="pr-2 sm:flex sm:items-center sm:justify-between sm:pr-4">
                 <div className="min-w-0">
                   <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
-                    HÜ-TÜFE
+                    hütüfe
                   </p>
                   <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
                     {benchmarkSummary.hu.label} · 25=100
@@ -282,7 +282,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
             <div className="pr-2 sm:flex sm:items-center sm:justify-between sm:pr-4">
               <div className="min-w-0">
                 <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
-                  HÜ-TÜFE
+                  hütüfe
                 </p>
                 <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
                   {latestPeriodShort} · Yıllık
@@ -383,7 +383,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                           </p>
                           <div className="mt-1.5 space-y-1 font-mono-code tabular-nums">
                             <p className="flex items-center justify-between gap-3 sm:gap-4">
-                              <span className="font-sans text-[#CDC6C1]">HÜ-TÜFE Endeks:</span>
+                              <span className="font-sans text-[#CDC6C1]">hütüfe Endeks:</span>
                               <strong className="text-[#B497FF]">
                                 {formatNumber(pt.index, 2)}
                               </strong>
@@ -416,7 +416,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   <Area
                     type="monotone"
                     dataKey="index"
-                    name="HÜ-TÜFE (Oca 2025 = 100)"
+                    name="hütüfe (Oca 2025 = 100)"
                     stroke="#B497FF"
                     strokeWidth={2.2}
                     fill="#9B72FF"
@@ -468,7 +468,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                           <div className="mt-1.5 space-y-1 font-mono-code tabular-nums">
                             <p className="flex items-center justify-between gap-3 sm:gap-4">
                               <span className="font-sans font-medium text-[#B497FF]">
-                                HÜ-TÜFE Yıllık:
+                                hütüfe Yıllık:
                               </span>
                               <strong className="text-[#FDF5F1]">{formatPct(pt.yoy, 2)}</strong>
                             </p>
@@ -498,7 +498,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   <Line
                     type="monotone"
                     dataKey="yoy"
-                    name="HÜ-TÜFE Yıllık (%)"
+                    name="hütüfe Yıllık (%)"
                     stroke="#B497FF"
                     strokeWidth={2.5}
                     dot={zoom >= 2 ? { r: 2.5, fill: '#B497FF' } : false}
@@ -568,7 +568,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                           </p>
                           <div className="mt-1.5 space-y-1 font-mono-code tabular-nums">
                             <p className="flex items-center justify-between gap-3 sm:gap-4">
-                              <span className="font-sans font-medium text-[#B497FF]">HÜ-TÜFE:</span>
+                              <span className="font-sans font-medium text-[#B497FF]">hütüfe:</span>
                               <strong className="text-[#FDF5F1]">
                                 {formatNumber(pt.index, 2)}
                               </strong>
@@ -601,7 +601,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   <Line
                     type="monotone"
                     dataKey="index"
-                    name="HÜ-TÜFE (Oca 2025 = 100)"
+                    name="hütüfe (Oca 2025 = 100)"
                     stroke="#B497FF"
                     strokeWidth={2.5}
                     dot={isCompactViewport && zoom <= 1.2 ? false : { r: 2.5, fill: '#B497FF' }}

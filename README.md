@@ -1,4 +1,4 @@
-# <img src="public/favicon.svg" alt="HÜ-TÜFE" width="32" height="32" align="absmiddle" />&nbsp; HÜ-TÜFE — Hacettepe Öğrenci Fiyat Endeksi
+# <img src="public/favicon.svg" alt="hütüfe" width="32" height="32" align="absmiddle" />&nbsp; hütüfe — Hacettepe Öğrenci Fiyat Endeksi
 
 Hacettepe Üniversitesi öğrencilerinin barınma, ulaşım, beslenme, giyim, iletişim, spor ve eğitim harcamalarındaki fiyat değişimlerini **COICOP-2018** sınıflandırmasının **kapsanan 9/12 ana grubu** (resmi TÜİK 2026 sepetinin **%83,70**'i) üzerinden **`2025-01 = 100`** ortak bazında ölçen ve **Web TÜFE / TÜİK** ile kıyaslayarak raporlayan açık veri projesi ve web uygulaması.
 
@@ -18,7 +18,7 @@ Resmi tarife geçmişleri (Hacettepe SKSDB yurt/öğrenci evi/konukevi/yemekhane
 
 ## Ekran Görüntüsü
 
-![HÜ-TÜFE Genel Değerlendirme Raporu](docs/screenshot-overview.png)
+![hütüfe Genel Değerlendirme Raporu](docs/screenshot-overview.png)
 
 ---
 

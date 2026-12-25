@@ -5,8 +5,9 @@ Bu rehber, `/anket` sayfasından gelen anonim öğrenci harcama yanıtlarının 
 ## Mimari Özeti
 
 ```text
-/anket (SurveyPage.tsx)
-  └─► POST /api/survey (Vercel Serverless Function — api/survey.ts)
+/anket (SurveyPage.tsx) & ana sayfa anket çağrıları
+  ├─► GET /api/survey (Hacettepe AS24922 IP kontrolü → { eligible: boolean })
+  └─► POST /api/survey (Vercel Serverless Function — api/survey.ts, IP doğrulamalı)
         └─► GitHub Contents API (PUT data/survey/responses/YYYY-MM/<uuid>.json)
               └─► GitHub Actions (.github/workflows/survey-weights.yml)
                     └─► node scripts/aggregate_survey_weights.mjs
@@ -14,7 +15,8 @@ Bu rehber, `/anket` sayfasından gelen anonim öğrenci harcama yanıtlarının 
                                 └─► VERCEL_DEPLOY_HOOK_URL (otomatik yeniden derleme)
 ```
 
-- **Sıfır Kişisel Veri:** API yalnızca 9 COICOP harcama grubunun normalize edilmiş % paylarını, toplam aylık TL tutarını, UTC saat yuvarlamalı gönderim zamanını (`YYYY-MM-DDTHH:00:00Z`) ve isteğe bağlı anonim demografik etiketleri kaydeder. Ad, e-posta, öğrenci numarası veya IP adresi saklanmaz.
+- **Kampüs Ağı (Hacettepe IP) Kısıtı:** Anket sayfası (`/anket`), menü/ana sayfa anket bağlantıları ve `POST /api/survey` ucu yalnızca Hacettepe Üniversitesi (AS24922 / RIPE NCC) IP aralıklarından (`193.140.216.0/21`, `193.140.224.0/20`, `194.27.160.0/21`, `2001:a98:70::/48`) gelen ziyaretçilere açılır. Kampüs dışındaki kullanıcılar anket butonlarını görmez ve `/anket` bağlantısında 404 alır.
+- **Sıfır Kişisel Veri:** IP adresi yalnızca bellek içinde kampüs ağı doğrulaması için anlık kontrol edilir; hiçbir şekilde saklanmaz, günlüklenmez veya istemciye geri döndürülmez. API yalnızca 9 COICOP harcama grubunun normalize edilmiş % paylarını, toplam aylık TL tutarını, UTC saat yuvarlamalı gönderim zamanını (`YYYY-MM-DDTHH:00:00Z`) ve isteğe bağlı anonim demografik etiketleri kaydeder.
 - **Eşik Kuralı:** Geçerli yanıt sayısı `50`’ye ulaşana kadar `data/survey/weights.json` içinde `status: "collecting"` ve `weights: null` tutulur; site Kırklareli 2021–22 (Cengiz & Saruç, 2023) proxy ağırlıklarını kullanmaya devam eder.
 
 ---
@@ -42,6 +44,8 @@ Bu rehber, `/anket` sayfasından gelen anonim öğrenci harcama yanıtlarının 
 | `GITHUB_SURVEY_TOKEN` | **Evet** | — | Adım 1’de oluşturulan fine-grained PAT (`Production` ve isteğe bağlı `Preview` için işaretleyin). |
 | `GITHUB_REPO` | Hayır | `ahasdemir/hacettepe-price-index` | Yanıtların commit edileceği `owner/repo` hedefi. |
 | `GITHUB_BRANCH` | Hayır | `main` | Yanıtların commit edileceği dal adı. |
+| `SURVEY_EXTRA_ALLOWED_CIDRS` | Hayır | — | Hacettepe AS24922 bloklarına ek olarak izin verilecek virgülle ayrılmış CIDR/IP listesi. |
+| `SURVEY_ALLOW_ALL_IPS` | Hayır | `false` | Yalnızca yerel/preview testi için `true` yapıldığında IP kısıtını devre dışı bırakır (canlıda kapalı bırakın). |
 
 3. Değişkenleri kaydettikten sonra Vercel’de **Deployments → Redeploy** ile projeyi yeniden yayınlayın.
 
@@ -62,6 +66,7 @@ Bu rehber, `/anket` sayfasından gelen anonim öğrenci harcama yanıtlarının 
 # 1) Mevcut yanıtlarla ağırlık birleştirmeyi çalıştır
 node scripts/aggregate_survey_weights.mjs
 
-# 2) TypeScript derleme kontrolü
+# 2) TypeScript derleme kontrolü ve testler
 npx tsc --noEmit
+npm test
 ```

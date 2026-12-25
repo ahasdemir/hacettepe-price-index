@@ -23,6 +23,7 @@ import { computeIndexReport } from './data/indexEngine';
 import type { GroupId, WeightProfileId } from './types';
 
 export type AppPage = 'home' | 'references' | 'survey' | 'not_found';
+type SurveyAccessState = 'checking' | 'allowed' | 'denied';
 
 const ReferencesPage = lazy(() =>
   import('./components/ReferencesPage').then((m) => ({ default: m.ReferencesPage }))
@@ -69,7 +70,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('HÜ-TÜFE ErrorBoundary:', error, info.componentStack);
+    console.error('hütüfe ErrorBoundary:', error, info.componentStack);
   }
 
   handleRecoverHome = () => {
@@ -138,10 +139,12 @@ function RouteFallback() {
 }
 
 function NotFoundCard({
+  showSurvey,
   onNavigateHome,
   onNavigateSurvey,
   onNavigateReferences,
 }: {
+  showSurvey: boolean;
   onNavigateHome: () => void;
   onNavigateSurvey: () => void;
   onNavigateReferences: () => void;
@@ -162,8 +165,9 @@ function NotFoundCard({
           Aradığınız sayfa bulunamadı.
         </h1>
         <p className="mt-3 text-[14.5px] leading-relaxed text-[#CDC6C1]">
-          Bağlantı değişmiş veya hatalı yazılmış olabilir. Ana rapora, öğrenci harcama anketine ya
-          da akademik kaynakça sayfasına doğrudan geçebilirsiniz.
+          {showSurvey
+            ? 'Bağlantı değişmiş veya hatalı yazılmış olabilir. Ana rapora, öğrenci harcama anketine ya da akademik kaynakça sayfasına doğrudan geçebilirsiniz.'
+            : 'Bağlantı değişmiş veya hatalı yazılmış olabilir. Ana rapora ya da akademik kaynakça sayfasına doğrudan geçebilirsiniz.'}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <a
@@ -173,13 +177,15 @@ function NotFoundCard({
           >
             Ana Rapora Dön
           </a>
-          <a
-            href="/anket"
-            onClick={(e) => handleLink(e, onNavigateSurvey)}
-            className="zen-btn-secondary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
-          >
-            Harcama Anketi
-          </a>
+          {showSurvey && (
+            <a
+              href="/anket"
+              onClick={(e) => handleLink(e, onNavigateSurvey)}
+              className="zen-btn-secondary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
+            >
+              Harcama Anketi
+            </a>
+          )}
           <a
             href="/referanslar"
             onClick={(e) => handleLink(e, onNavigateReferences)}
@@ -195,6 +201,7 @@ function NotFoundCard({
 
 export default function App() {
   const [page, setPage] = useState<AppPage>(() => detectInitialPage());
+  const [surveyAccess, setSurveyAccess] = useState<SurveyAccessState>('checking');
   const [weightProfile, setWeightProfile] = useState<WeightProfileId>('student_budget');
   const [focusedGroup, setFocusedGroup] = useState<{
     groupId: GroupId | null;
@@ -205,7 +212,39 @@ export default function App() {
   const mainRef = useRef<HTMLElement | null>(null);
   const hasMountedRef = useRef(false);
 
+  const showSurvey = surveyAccess === 'allowed';
+  const effectivePage: AppPage =
+    page === 'survey' && surveyAccess === 'denied' ? 'not_found' : page;
+
   const report = useMemo(() => computeIndexReport(weightProfile), [weightProfile]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetch('/api/survey', {
+      method: 'GET',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) return false;
+        const data = (await res.json()) as { ok?: unknown; eligible?: unknown };
+        return data.ok === true && data.eligible === true;
+      })
+      .then((eligible) => {
+        if (!controller.signal.aborted) {
+          setSurveyAccess(eligible ? 'allowed' : 'denied');
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setSurveyAccess('denied');
+        }
+      });
+
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const syncFromLocation = () => {
@@ -220,20 +259,24 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    switch (page) {
+    if (page === 'survey' && surveyAccess === 'checking') {
+      document.title = 'hütüfe · Hacettepe Öğrenci Fiyat Endeksi';
+      return;
+    }
+    switch (effectivePage) {
       case 'references':
-        document.title = 'Referanslar & Akademik Kaynakça · HÜ-TÜFE';
+        document.title = 'Referanslar & Akademik Kaynakça · hütüfe';
         break;
       case 'survey':
-        document.title = 'Harcama Anketi · HÜ-TÜFE';
+        document.title = 'Harcama Anketi · hütüfe';
         break;
       case 'not_found':
-        document.title = 'Sayfa Bulunamadı · HÜ-TÜFE';
+        document.title = 'Sayfa Bulunamadı · hütüfe';
         break;
       default:
-        document.title = 'HÜ-TÜFE · Hacettepe Öğrenci Fiyat Endeksi';
+        document.title = 'hütüfe · Hacettepe Öğrenci Fiyat Endeksi';
     }
-  }, [page]);
+  }, [effectivePage, page, surveyAccess]);
 
   // Move keyboard/screen-reader focus to <main> whenever the active route changes
   useEffect(() => {
@@ -242,7 +285,7 @@ export default function App() {
       return;
     }
     mainRef.current?.focus({ preventScroll: true });
-  }, [page]);
+  }, [effectivePage]);
 
   const navigateToReferences = useCallback(() => {
     if (window.location.pathname !== '/referanslar') {
@@ -253,12 +296,13 @@ export default function App() {
   }, []);
 
   const navigateToSurvey = useCallback(() => {
+    if (!showSurvey) return;
     if (window.location.pathname !== '/anket') {
       window.history.pushState({ page: 'survey' }, '', '/anket');
     }
     setPage('survey');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [showSurvey]);
 
   const navigateToHome = useCallback((sectionHash?: string) => {
     const targetUrl = sectionHash ? `/${sectionHash}` : '/';
@@ -307,9 +351,10 @@ export default function App() {
       </a>
 
       <Header
-        activePage={page}
+        activePage={effectivePage}
         latestPeriod={report.latestPeriod}
         weightProfile={weightProfile}
+        showSurvey={showSurvey}
         onChangeWeightProfile={setWeightProfile}
         onNavigateHome={navigateToHome}
         onNavigateSurvey={navigateToSurvey}
@@ -322,16 +367,29 @@ export default function App() {
             <Suspense fallback={<RouteFallback />}>
               <ReferencesPage
                 report={report}
+                showSurvey={showSurvey}
                 onNavigateHome={navigateToHome}
                 onNavigateSurvey={navigateToSurvey}
               />
             </Suspense>
           ) : page === 'survey' ? (
-            <Suspense fallback={<RouteFallback />}>
-              <SurveyPage onNavigateHome={() => navigateToHome()} />
-            </Suspense>
+            surveyAccess === 'checking' ? (
+              <RouteFallback />
+            ) : surveyAccess === 'allowed' ? (
+              <Suspense fallback={<RouteFallback />}>
+                <SurveyPage onNavigateHome={() => navigateToHome()} />
+              </Suspense>
+            ) : (
+              <NotFoundCard
+                showSurvey={false}
+                onNavigateHome={() => navigateToHome()}
+                onNavigateSurvey={navigateToSurvey}
+                onNavigateReferences={navigateToReferences}
+              />
+            )
           ) : page === 'not_found' ? (
             <NotFoundCard
+              showSurvey={showSurvey}
               onNavigateHome={() => navigateToHome()}
               onNavigateSurvey={navigateToSurvey}
               onNavigateReferences={navigateToReferences}
@@ -340,6 +398,7 @@ export default function App() {
             <div className="mx-auto max-w-[1220px] space-y-12 px-3.5 pb-14 sm:space-y-16 sm:px-6 sm:pb-16">
               <HeroReportCard
                 report={report}
+                showSurvey={showSurvey}
                 onSelectGroupInExplorer={handleSelectGroupInExplorer}
                 onNavigateSurvey={navigateToSurvey}
                 onNavigateReferences={navigateToReferences}
@@ -361,6 +420,7 @@ export default function App() {
               />
               <MethodologySection
                 report={report}
+                showSurvey={showSurvey}
                 onChangeWeightProfile={setWeightProfile}
                 onNavigateSurvey={navigateToSurvey}
                 onNavigateReferences={navigateToReferences}
@@ -371,9 +431,10 @@ export default function App() {
       </main>
 
       <Footer
-        activePage={page}
+        activePage={effectivePage}
         latestPeriod={report.latestPeriod}
         lastDataUpdated={report.lastDataUpdated}
+        showSurvey={showSurvey}
         onNavigateHome={navigateToHome}
         onNavigateSurvey={navigateToSurvey}
         onNavigateReferences={navigateToReferences}
