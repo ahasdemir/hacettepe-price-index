@@ -411,10 +411,18 @@ export function MethodologySection({
               <tbody className="divide-y divide-[#292320]">
                 <tr>
                   <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
-                    Doğrudan gözlem kapsaması (resmi tarife, basın, katalog)
+                    Doğrudan gözlem kapsaması (resmi tarife, basın, katalog · gözlenen aylar)
                   </td>
                   <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code font-semibold text-[#5EEAD4] sm:px-5">
                     %{formatNumber(dataQuality.directObservedWeightPct, 1)}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
+                    Enterpolasyonlu ara aylar (seyrek market/kafe serilerinde köprülenen pay)
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code font-semibold text-[#38BDF8] sm:px-5">
+                    %{formatNumber(dataQuality.interpolatedWeightPct, 1)}
                   </td>
                 </tr>
                 <tr>
@@ -427,7 +435,7 @@ export function MethodologySection({
                 </tr>
                 <tr>
                   <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
-                    Topluluk bildirimi / tahmini aralık ağırlığı
+                    Topluluk bildirimi / tahmini aralık ağırlığı (güncel gözlem öncelikli)
                   </td>
                   <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code font-semibold text-[#F5B971] sm:px-5">
                     %{formatNumber(dataQuality.communityWeightPct, 1)}
@@ -439,6 +447,14 @@ export function MethodologySection({
                   </td>
                   <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code font-semibold text-[#FDF5F1] sm:px-5">
                     {dataQuality.sparseItemsCount} seri
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
+                    Bayat taşıma (carry-forward) uyarısı (piyasa ≥ 2 ay · tarife ≥ 12 ay)
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code font-semibold text-[#F5B971] sm:px-5">
+                    {dataQuality.staleItemsCount} seri (%{formatNumber(dataQuality.staleWeightPct, 1)})
                   </td>
                 </tr>
                 <tr>

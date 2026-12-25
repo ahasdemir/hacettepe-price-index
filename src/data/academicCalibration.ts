@@ -124,12 +124,12 @@ export const CALIBRATION_MAPPING: CalibrationMappingRow[] = [
   },
   {
     groupId: 'alkol_tutun',
-    sourceLabel: 'Tütün ve sigara harcamaları',
+    sourceLabel: 'Tütün ve sigara harcamaları (alkol harcaması kaynak tabloda ayrı raporlanmamıştır)',
     rawTry: 174,
     rawSharePct: 5.54,
     normalizedWeight: 6.01,
     divergenceNote:
-      'Düşük mutlak bütçeye sahip genç yetişkinlerde ÖTV yoğun tütün ve alkollü içecek harcamalarının bütçe içindeki nispi ağırlığı genel hane ortalamasının yaklaşık iki katına yaklaşır (+2,72 puan fark).',
+      'Kırklareli kaynak tablosu (Cengiz & Saruç, 2023) yalnızca tütün/sigarayı raporladığı için alkollü içecek harcamaları grup payında eksik temsil edilebilir; grup içi dağılım COICOP-2018 02.1–02.2 ile uyumlu biçimde (%78 sigara, %10 bira, %10 distile, %2 şarap/diğer) dengelenmiştir. Birincil Hacettepe anketi (n ≥ 50) bu kısıtı doğrudan ölçecektir.',
   },
   {
     groupId: 'egitim_kampus',

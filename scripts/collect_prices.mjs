@@ -17,6 +17,13 @@ import { readFile } from 'node:fs/promises';
 import { copyFileSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  OFISGROSS_TRACKED_SPECS,
+  OSYM_FEE_REGISTRY,
+  SOK_TRACKED_SPECS,
+} from './lib/tracked_specs.mjs';
+
+export { OFISGROSS_TRACKED_SPECS, OSYM_FEE_REGISTRY, SOK_TRACKED_SPECS };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -24,7 +31,7 @@ const REPO_ROOT = resolve(__dirname, '..');
 const DEFAULT_OUTPUT_PATH = resolve(REPO_ROOT, 'data', 'automated_snapshots.json');
 
 const REQUEST_TIMEOUT_MS = 15_000;
-const MAX_RUNS = 365;
+export const MAX_RUNS = 60;
 
 // F15: Tüm HTTP çağrıları tek bir retry/backoff sarmalayıcısından geçer.
 // 429/5xx/ağ/timeout hatalarında en fazla 3 deneme; 4xx'te deneme yok.
@@ -72,6 +79,13 @@ export function writeJsonAtomic(filePath, data, { backup = true } = {}) {
       }
     }
     renameSync(tmpPath, filePath);
+    if (backup) {
+      try {
+        unlinkSync(`${filePath}.bak`);
+      } catch {
+        // Yedek dosyası yoksa sorun değil.
+      }
+    }
   } catch (err) {
     try {
       unlinkSync(tmpPath);
@@ -146,7 +160,7 @@ function backoffDelayMs(attempt, headers = null) {
  * Ağ/timeout/429/5xx hatalarında üstel backoff + jitter ile yeniden dener;
  * 4xx (429 hariç) yanıtlarında tekrar denemez. `Retry-After` başlığına uyar.
  */
-async function fetchWithRetry(url, { method = 'GET', headers = {}, maxAttempts = FETCH_MAX_ATTEMPTS } = {}) {
+export async function fetchWithRetry(url, { method = 'GET', headers = {}, maxAttempts = FETCH_MAX_ATTEMPTS, fetchImpl = fetch } = {}) {
   const host = hostOf(url);
   const attempts = [];
   let lastError = null;
@@ -155,30 +169,69 @@ async function fetchWithRetry(url, { method = 'GET', headers = {}, maxAttempts =
     let delayMs = null;
     await acquireHostSlot(host);
     try {
-      const response = await fetch(url, {
+      const response = await fetchImpl(url, {
         method,
         headers: { ...DEFAULT_HEADERS, ...headers },
         redirect: 'follow',
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
 
-      const retryableStatus = RETRYABLE_STATUS.has(response.status);
-      attempts.push({ attempt, status: response.status, retryable: retryableStatus });
-
-      if (!retryableStatus || attempt === maxAttempts) {
+      const headerBlocked = isHardWafHeaderBlock(response.status, response.headers);
+      if (headerBlocked) {
+        let text = '';
+        if (method !== 'HEAD') {
+          try {
+            text = await response.text();
+          } catch {
+            try {
+              await response.body?.cancel();
+            } catch {
+              // ignore
+            }
+          }
+        }
+        attempts.push({ attempt, status: response.status, retryable: false, blocked: true });
         return {
           response,
+          text,
+          blocked: true,
           attempts,
-          lastError: retryableStatus ? new Error(`HTTP ${response.status} (${url})`) : null,
+          lastError: new Error(`Bot/WAF protection detected (HTTP ${response.status}) [${url}]`),
         };
       }
 
-      lastError = new Error(`HTTP ${response.status} (${url})`);
-      delayMs = backoffDelayMs(attempt, response.headers);
-      try {
-        await response.body?.cancel();
-      } catch {
-        // Gövde zaten tüketilmiş olabilir.
+      const retryableStatus = RETRYABLE_STATUS.has(response.status);
+      if (retryableStatus && attempt < maxAttempts) {
+        attempts.push({ attempt, status: response.status, retryable: true });
+        lastError = new Error(`HTTP ${response.status} (${url})`);
+        delayMs = backoffDelayMs(attempt, response.headers);
+        try {
+          await response.body?.cancel();
+        } catch {
+          // Gövde zaten tüketilmiş olabilir.
+        }
+      } else {
+        // Read response body inside the retry loop & while holding the host slot so
+        // mid-stream disconnects / body timeouts are retried cleanly.
+        const text = method === 'HEAD' ? '' : await response.text();
+        const blocked = isBotBlocked(response.status, response.headers, text);
+        attempts.push({
+          attempt,
+          status: response.status,
+          retryable: retryableStatus && !blocked,
+          blocked,
+        });
+        return {
+          response,
+          text,
+          blocked,
+          attempts,
+          lastError: blocked
+            ? new Error(`Bot/WAF protection detected (HTTP ${response.status}) [${url}]`)
+            : retryableStatus
+              ? new Error(`HTTP ${response.status} (${url})`)
+              : null,
+        };
       }
     } catch (err) {
       lastError = err;
@@ -199,7 +252,7 @@ async function fetchWithRetry(url, { method = 'GET', headers = {}, maxAttempts =
     }
   }
 
-  return { response: null, attempts, lastError };
+  return { response: null, text: '', blocked: false, attempts, lastError };
 }
 
 const COICOP_GROUP_PATTERNS = [
@@ -221,6 +274,13 @@ const COICOP_GROUP_PATTERNS = [
 // Generic HTTP & parsing helpers
 // ---------------------------------------------------------------------------
 
+function isHardWafHeaderBlock(status, headers) {
+  const cfMitigated = (headers?.get?.('cf-mitigated') || '').toLowerCase();
+  if (cfMitigated.includes('challenge')) return true;
+  if (status === 403) return true;
+  return false;
+}
+
 function isBotBlocked(status, headers, body = '') {
   const cfMitigated = (headers?.get?.('cf-mitigated') || '').toLowerCase();
   const server = (headers?.get?.('server') || '').toLowerCase();
@@ -237,7 +297,10 @@ function isBotBlocked(status, headers, body = '') {
 }
 
 async function fetchResource(url, { method = 'GET', headers = {} } = {}) {
-  const { response, attempts, lastError } = await fetchWithRetry(url, { method, headers });
+  const { response, text = '', blocked = false, attempts, lastError } = await fetchWithRetry(url, {
+    method,
+    headers,
+  });
 
   if (!response) {
     const err = lastError;
@@ -257,41 +320,25 @@ async function fetchResource(url, { method = 'GET', headers = {} } = {}) {
     };
   }
 
-  try {
-    const text = method === 'HEAD' ? '' : await response.text();
-    const blocked = isBotBlocked(response.status, response.headers, text);
-
-    return {
-      ok: response.ok && !blocked,
-      status: response.status,
-      finalUrl: response.url || url,
-      headers: {
-        contentType: response.headers.get('content-type') || null,
-        lastModified: response.headers.get('last-modified') || null,
-        etag: response.headers.get('etag') || null,
-        contentLength: response.headers.get('content-length') || null,
-      },
-      text,
-      blocked,
-      attempts: attempts.length,
-      error: blocked
-        ? `Bot/WAF protection detected (HTTP ${response.status}) [${url}]`
-        : response.ok
-          ? null
-          : `HTTP ${response.status} (${url})`,
-    };
-  } catch (err) {
-    return {
-      ok: false,
-      status: response.status,
-      finalUrl: response.url || url,
-      headers: { contentType: null, lastModified: null, etag: null, contentLength: null },
-      text: '',
-      blocked: false,
-      attempts: attempts.length,
-      error: `Response body could not be read (${url}): ${err?.message || String(err)}`,
-    };
-  }
+  return {
+    ok: response.ok && !blocked,
+    status: response.status,
+    finalUrl: response.url || url,
+    headers: {
+      contentType: response.headers.get('content-type') || null,
+      lastModified: response.headers.get('last-modified') || null,
+      etag: response.headers.get('etag') || null,
+      contentLength: response.headers.get('content-length') || null,
+    },
+    text,
+    blocked,
+    attempts: attempts.length,
+    error: blocked
+      ? `Bot/WAF protection detected (HTTP ${response.status}) [${url}]`
+      : response.ok
+        ? null
+        : `HTTP ${response.status} (${url})`,
+  };
 }
 
 function decodeHtmlEntities(input) {
@@ -378,17 +425,26 @@ function extractNextData(html) {
   }
 }
 
-export function extractNextFlightLines(html) {
+export function extractNextFlightLines(html, diagnostics = null) {
   if (!html) return [];
   const chunks = [];
-  const re = /self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g;
+  let skippedChunks = 0;
+  // Escape-aware string literal match so escaped quotes (\") inside RSC chunks never truncate early.
+  const re = /self\.__next_f\.push\(\[1,"((?:\\.|[^"\\])*)"\]\)/g;
   let match;
   while ((match = re.exec(html)) !== null) {
     try {
       chunks.push(JSON.parse(`"${match[1]}"`));
     } catch {
-      // Ignore malformed flight chunk
+      skippedChunks += 1;
     }
+  }
+  if (diagnostics && typeof diagnostics === 'object') {
+    diagnostics.flight_chunks = chunks.length;
+    diagnostics.skipped_flight_chunks = skippedChunks;
+  }
+  if (skippedChunks > 0) {
+    console.warn(`[collect_prices] extractNextFlightLines: ${skippedChunks} bozuk RSC chunk atlandı`);
   }
   return chunks.join('').split('\n');
 }
@@ -666,6 +722,7 @@ async function collectWebTufe() {
   let foodSubgroups = [];
   let apparelSubgroupsMonthly = [];
   let alctobSubgroupsMonthly = [];
+  let commsSubgroupsMonthly = [];
 
   if (basketPayload && Array.isArray(basketPayload.aylar) && basketPayload.kok) {
     const aylar = basketPayload.aylar;
@@ -731,6 +788,7 @@ async function collectWebTufe() {
 
     apparelSubgroupsMonthly = extractWebTufeSubgroupMonthly(gApparel, periodsYm, 5);
     alctobSubgroupsMonthly = extractWebTufeSubgroupMonthly(gAlcTob, periodsYm);
+    commsSubgroupsMonthly = extractWebTufeSubgroupMonthly(gComms, periodsYm);
   } else {
     // Graceful HTML/title fallback if RSC payload layout ever changes
     const homeText = homeRes.ok ? stripHtml(homeRes.text) : '';
@@ -773,6 +831,7 @@ async function collectWebTufe() {
       subgroup_monthly_series: {
         apparel: apparelSubgroupsMonthly,
         alctob: alctobSubgroupsMonthly,
+        comms: commsSubgroupsMonthly,
       },
       parser_diagnostics: {
         homepage_flight_lines: homeFlightLines.length,
@@ -811,19 +870,31 @@ function extractPriceNearKeyword(text, keywordRe, minPrice = 15, maxPrice = 500)
 }
 
 async function collectCatiAcikBufe() {
+  // Scope strictly to Hacettepe branch pages so another branch/homepage promo never leaks into the index.
   const candidates = [
     'https://www.caticafe.com/hacettepe/',
     'https://caticafe.com/hacettepe/',
-    'https://www.caticafe.com/',
   ];
-  let res = null;
+  let blockedAttempt = null;
+  let lastHttpStatus = null;
   let parsedData = null;
   const errors = [];
+  const candidateResults = [];
 
   for (const url of candidates) {
     const attempt = await fetchResource(url);
-    res = attempt;
-    if (attempt.blocked) break;
+    lastHttpStatus = attempt.status ?? lastHttpStatus;
+    candidateResults.push({
+      url: attempt.finalUrl || url,
+      http_status: attempt.status,
+      ok: attempt.ok,
+      blocked: attempt.blocked,
+      error: attempt.error,
+    });
+    if (attempt.blocked) {
+      blockedAttempt = blockedAttempt || attempt;
+      continue;
+    }
     if (!attempt.ok) {
       errors.push(`${url}: ${attempt.error}`);
       continue;
@@ -857,22 +928,34 @@ async function collectCatiAcikBufe() {
       meal_100g_try: mealPrice,
       brunch_100g_try: brunchPrice,
       price_mentions: priceMentions,
+      candidates: candidateResults,
     };
 
     if (mealPrice !== null || brunchPrice !== null) break;
   }
 
-  if (res?.blocked) {
+  // Prefer any HTTP 200 parsed attempt over a later candidate's WAF block
+  if (!parsedData && blockedAttempt) {
     return {
       status: 'blocked',
-      data: { url: res.finalUrl, http_status: res.status, reason: res.error },
+      data: {
+        url: blockedAttempt.finalUrl,
+        http_status: blockedAttempt.status,
+        reason: blockedAttempt.error,
+        candidates: candidateResults,
+      },
     };
   }
 
   if (!parsedData) {
     return {
       status: 'error',
-      data: { urls_tried: candidates, http_status: res?.status ?? null, errors },
+      data: {
+        urls_tried: candidates,
+        http_status: lastHttpStatus,
+        errors,
+        candidates: candidateResults,
+      },
     };
   }
 
@@ -921,19 +1004,8 @@ function computeMedian(values) {
   return Math.round(med * 100) / 100;
 }
 
-export function extractFineDineFlatList(html, menuId) {
-  const chunks = [];
-  const re = /self\.__next_f\.push\(\[1,"([\s\S]*?)"\]\)/g;
-  let match;
-  while ((match = re.exec(html)) !== null) {
-    try {
-      chunks.push(JSON.parse(`"${match[1]}"`));
-    } catch {
-      // Ignore malformed chunk
-    }
-  }
-  const joined = chunks.join('');
-  const lines = joined.split('\n');
+export function extractFineDineFlatList(html, menuId, diagnostics = null) {
+  const lines = extractNextFlightLines(html, diagnostics);
   const targetLine = lines.find((line) => line.includes('flatListState') && line.includes(menuId));
   if (!targetLine) return null;
 
@@ -1430,73 +1502,6 @@ const OSYM_GUIDES = [
   { key: 'yks2026', title: '2026-YKS Başvuru Kılavuzu', url: 'https://dokuman.osym.gov.tr/pdfdokuman/2026/YKS/basvuru_kilavuz06022026.pdf' },
 ];
 
-const OSYM_FEE_REGISTRY = [
-  {
-    item_id: 'osym_kpss_lisans_gygk',
-    name: 'KPSS Lisans Genel Yetenek–Genel Kültür Oturumu',
-    unit: 'TRY/oturum',
-    schedule: [
-      { date: '2023-07-23', price: 150, guide: 'kpss2023' },
-      { date: '2024-07-14', price: 350, guide: 'kpss2024' },
-      { date: '2025-09-07', price: 570, guide: 'kpss2025' },
-      { date: '2026-09-06', price: 800, guide: 'kpss2026' },
-    ],
-  },
-  {
-    item_id: 'osym_kpss_lisans_alan',
-    name: 'KPSS Lisans Alan Bilgisi Sınavı (Her Oturum)',
-    unit: 'TRY/oturum',
-    schedule: [
-      { date: '2023-07-29', price: 100, guide: 'kpss2023' },
-      { date: '2024-07-20', price: 235, guide: 'kpss2024' },
-      { date: '2025-09-13', price: 350, guide: 'kpss2025' },
-      { date: '2026-09-12', price: 500, guide: 'kpss2026' },
-    ],
-  },
-  {
-    item_id: 'osym_kpss_onlisans',
-    name: 'KPSS Ön Lisans Oturumu',
-    unit: 'TRY/oturum',
-    schedule: [
-      { date: '2024-09-01', price: 350, guide: 'kpss_on2024' },
-      { date: '2026-10-04', price: 800, guide: 'kpss_on2026' },
-    ],
-  },
-  {
-    item_id: 'osym_ales',
-    name: 'ALES/1 Sınav Ücreti',
-    unit: 'TRY/sınav',
-    schedule: [
-      { date: '2023-04-16', price: 185, guide: 'ales2023' },
-      { date: '2024-04-21', price: 490, guide: 'ales2024' },
-      { date: '2025-04-13', price: 750, guide: 'ales2025' },
-      { date: '2026-05-10', price: 1200, guide: 'ales2026' },
-    ],
-  },
-  {
-    item_id: 'osym_yds',
-    name: 'YDS/1 Sınav Ücreti',
-    unit: 'TRY/sınav',
-    schedule: [
-      { date: '2023-04-09', price: 185, guide: 'yds2023' },
-      { date: '2024-03-24', price: 490, guide: 'yds2024' },
-      { date: '2025-03-09', price: 750, guide: 'yds2025' },
-      { date: '2026-04-05', price: 1200, guide: 'yds2026' },
-    ],
-  },
-  {
-    item_id: 'osym_yks_oturum',
-    name: 'YKS Oturum Ücreti (TYT / AYT / YDT Her Biri)',
-    unit: 'TRY/oturum',
-    schedule: [
-      { date: '2023-06-17', price: 115, guide: 'yks2023' },
-      { date: '2024-06-08', price: 295, guide: 'yks2024' },
-      { date: '2025-06-21', price: 450, guide: 'yks2025' },
-      { date: '2026-06-20', price: 700, guide: 'yks2026' },
-    ],
-  },
-];
-
 async function mapWithConcurrency(items, limit, worker) {
   const results = new Array(items.length);
   let nextIndex = 0;
@@ -1512,8 +1517,6 @@ async function mapWithConcurrency(items, limit, worker) {
 }
 
 async function collectOsymFees() {
-  const guideByKey = new Map(OSYM_GUIDES.map((g) => [g.key, g]));
-
   const guides = await mapWithConcurrency(OSYM_GUIDES, 4, async (guide) => {
     const head = await fetchResource(guide.url, { method: 'HEAD' });
     return {
@@ -1531,13 +1534,10 @@ async function collectOsymFees() {
 
   const reachableCount = guides.filter((g) => g.reachable).length;
   const blockedCount = guides.filter((g) => g.error?.includes('Bot/WAF')).length;
-  const verifiedFeeRegistry = OSYM_FEE_REGISTRY.map((entry) => ({
-    ...entry,
-    schedule: entry.schedule.map((point) => ({
-      ...point,
-      guide_url: guideByKey.get(point.guide)?.url ?? null,
-    })),
-  }));
+  const registryPointsCount = OSYM_FEE_REGISTRY.reduce(
+    (sum, entry) => sum + (Array.isArray(entry.schedule) ? entry.schedule.length : 0),
+    0
+  );
 
   let status = 'ok';
   if (reachableCount === 0) {
@@ -1549,14 +1549,16 @@ async function collectOsymFees() {
   return {
     status,
     data: {
-      urls_checked: OSYM_GUIDES.map((g) => g.url),
       guides_checked: guides.length,
       guides_reachable: reachableCount,
       guides: guides.map(({ error, ...rest }) => (error ? { ...rest, error } : rest)),
-      verified_fee_registry: verifiedFeeRegistry,
+      // Compact registry summary (full static schedule lives in scripts/lib/tracked_specs.mjs)
+      registry_source: 'scripts/lib/tracked_specs.mjs',
+      registry_item_count: OSYM_FEE_REGISTRY.length,
+      registry_points_count: registryPointsCount,
       parser_mode: 'official_pdf_registry',
       note:
-        'ÖSYM kılavuzları PDF olduğundan ücretler resmî PDF metinlerinden doğrulanmış kayıt olarak tutulur; toplayıcı her kılavuz bağlantısının erişilebilirliğini ve PDF meta verisini denetler.',
+        'ÖSYM kılavuzları PDF olduğundan ücretler scripts/lib/tracked_specs.mjs içinde doğrulanmış kayıt olarak tutulur; toplayıcı her kılavuz bağlantısının erişilebilirliğini ve PDF meta verisini denetler.',
     },
   };
 }
@@ -1615,21 +1617,6 @@ const OFISGROSS_CATEGORY_TARGETS = [
   { key: 'fotokopi_kagitlari', url: 'https://www.ofisgross.com.tr/kategori/fotokopi-kagitlari' },
   { key: 'defterler', url: 'https://www.ofisgross.com.tr/kategori/defterler' },
   { key: 'tukenmez_kalemler', url: 'https://www.ofisgross.com.tr/kategori/tukenmez-kalemler' },
-];
-
-const OFISGROSS_TRACKED_SPECS = [
-  {
-    itemId: 'ofisgross_a4_fotokopi_500lu',
-    re: /nav[iİı]gator.*a4.*80\s*gr.*500/i,
-  },
-  {
-    itemId: 'ofisgross_spiralli_defter_a4',
-    re: /g[iıİ]pta.*thebook.*a4.*100/i,
-  },
-  {
-    itemId: 'ofisgross_tukenmez_kalem',
-    re: /penton[iİı]c.*t[üu]kenmez.*s[iİı]yah.*0[.,]7/i,
-  },
 ];
 
 function normalizeTrLower(value) {
@@ -1984,80 +1971,8 @@ const SOK_SEARCH_QUERIES = [
   'camasir deterjani',
 ];
 
-export const SOK_TRACKED_SPECS = [
-  { itemId: 'sok_evin_aycicek_1l', re: /evin.*ay[çc]i[çc]ek.*(?<![\d.,])1\s*(?:l|lt|litre)\b/i },
-  { itemId: 'sok_evin_aycicek_5l', re: /evin.*ay[çc]i[çc]ek.*(?<![\d.,])5\s*(?:l|lt|litre)\b/i },
-  { itemId: 'sok_deren_harman_cay_1kg', re: /deren.*harman.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i },
-  { itemId: 'sok_deren_rize_cay_1kg', re: /deren.*rize.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i },
-  {
-    itemId: 'sok_piyale_makarna_500g',
-    re: /piyale.*(?:burgu|spagetti|boncuk|kelebek|fiyonk|y[üu]ks[üu]k|ince\s+uzun).*(?<![\d.,])500\s*g\b/i,
-    excludeRe: /sos|mac&cheese|haz[ıi]r|bulyon/i,
-  },
-  { itemId: 'sok_mis_bakraclik_sut_1l', re: /mis.*bakra[çc]l[ıi]k.*s[üu]t.*(?<![\d.,])1\s*(?:l|lt|litre)\b/i },
-  { itemId: 'sok_mis_uht_yarim_yagli_sut_1l', re: /mis.*yar[ıi]m\s+ya[ğg]l[ıi].*(?<![\d.,])1\s*(?:l|lt|litre)\b/i },
-  { itemId: 'sok_mis_uht_tam_yagli_sut_1l', re: /mis.*uht.*(?:tam\s+ya[ğg]l[ıi]|%3[.,]1).*(?<![\d.,])1\s*(?:l|lt|litre)\b/i },
-  {
-    itemId: 'sok_anadolu_pilavlik_bulgur_1kg',
-    re: /anadolu\s+mutfa[ğg][ıi].*pilavl[ıi]k\s+bulgur.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i,
-    excludeRe: /esmer|iri/i,
-  },
-  { itemId: 'sok_anadolu_osmancik_pirinc_1kg', re: /anadolu\s+mutfa[ğg][ıi].*osmanc[ıi]k\s+pirin[çc].*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i },
-  { itemId: 'sok_anadolu_kirmizi_mercimek_1kg', re: /anadolu\s+mutfa[ğg][ıi].*k[ıi]rm[ıi]z[ıi]\s+mercimek.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i },
-  { itemId: 'sok_yumurta_15_l', re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*(?<!\d)15(?!\d)/i },
-  { itemId: 'sok_yumurta_30_m', re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*(?<!\d)30(?!\d)/i },
-  {
-    itemId: 'sok_mis_beyaz_peynir_500g',
-    re: /mis.*tam\s+ya[ğg]l[ıi]\s+beyaz\s+peynir.*(?<![\d.,])500\s*g\b/i,
-    excludeRe: /dilimli|s[üu]zme|lor/i,
-  },
-  {
-    itemId: 'sok_mis_yogurt_1500g',
-    re: /mis.*yo[ğg]urt.*yar[ıi]m\s+ya[ğg]l[ıi].*(?<![\d.,])(?:1500\s*g|1[.,]5\s*kg)\b/i,
-    excludeRe: /s[üu]zme|tava/i,
-  },
-  {
-    itemId: 'sok_uno_tost_ekmegi_550g',
-    re: /uno.*anadolu.*tost\s+ekme[ğg]i.*(?<![\d.,])550\s*g\b/i,
-  },
-  {
-    itemId: 'sok_pilic_bonfile_kg',
-    re: /gedik.*pili[çc]\s+bonfile.*kg\b/i,
-    excludeRe: /soslu|marine|[şs]initzel/i,
-  },
-  {
-    itemId: 'sok_domates_kg',
-    re: /^domates\s+(?:1\s*)?kg$/i,
-  },
-  {
-    itemId: 'sok_patates_kg',
-    re: /^patates\s+(?:1\s*)?kg$/i,
-  },
-  {
-    itemId: 'sok_su_5l',
-    re: /saka.*su.*(?<![\d.,])5\s*(?:l|lt|litre)\b/i,
-  },
-  {
-    itemId: 'sok_elidor_sampuan_400ml',
-    re: /elidor.*an[ıi]nda\s+onar[ıi]c[ıi].*[şs]ampuan.*(?<![\d.,])400\s*ml\b/i,
-  },
-  {
-    itemId: 'sok_colgate_dis_macunu_75ml',
-    re: /colgate.*[üu][çc]l[üu]\s+etki.*di[şs]\s+macunu.*(?<![\d.,])75\s*ml\b/i,
-  },
-  {
-    itemId: 'sok_confort_tuvalet_kagidi_16li',
-    re: /confort.*tuvalet\s+ka[ğg][ıi]d[ıi].*(?<!\d)16(?!\d)/i,
-    excludeRe: /geri\s+d[öo]n[üu][şs][üu]m/i,
-  },
-  {
-    itemId: 'sok_mintax_camasir_deterjani_1690ml',
-    re: /mintax.*s[ıi]v[ıi]\s+[çc]ama[şs][ıi]r\s+deterjan[ıi].*(?<![\d.,])1690\s*ml\b/i,
-  },
-];
-
 export function extractSokProductsFromFlight(html, baseUrl, stats = null) {
-  const lines = extractNextFlightLines(html);
+  const lines = extractNextFlightLines(html, stats);
   const products = [];
   const seen = new Set();
 
@@ -2125,23 +2040,34 @@ async function collectSokMarket() {
   let okCount = 0;
   let lastError = null;
 
-  for (const q of SOK_SEARCH_QUERIES) {
+  let wafAborted = false;
+  const queryResults = await mapWithConcurrency(SOK_SEARCH_QUERIES, 2, async (q) => {
+    if (wafAborted) return null;
     const url = `https://www.sokmarket.com.tr/arama?q=${encodeURIComponent(q)}`;
     const res = await fetchResource(url);
+    if (res.blocked) {
+      wafAborted = true;
+    }
+    return { q, res };
+  });
+
+  for (const itemResult of queryResults) {
+    if (!itemResult) continue;
+    const { q, res } = itemResult;
     const stats = {};
-    checked.push({
+    const entry = {
       query: q,
       url: res.finalUrl,
       http_status: res.status,
       blocked: res.blocked,
       attempts: res.attempts ?? null,
-    });
+    };
+    checked.push(entry);
 
     if (res.blocked) {
       blockedCount += 1;
       lastError = res.error;
-      // Stop early on WAF/Cloudflare challenge to avoid hammering protected endpoints
-      break;
+      continue;
     }
 
     if (!res.ok) {
@@ -2151,10 +2077,10 @@ async function collectSokMarket() {
 
     okCount += 1;
     const found = extractSokProductsFromFlight(res.text, res.finalUrl, stats);
-    checked[checked.length - 1].flight_lines = stats.flight_lines ?? 0;
-    checked[checked.length - 1].initial_search_lines = stats.initial_search_lines ?? 0;
-    checked[checked.length - 1].parse_errors = stats.parse_errors ?? 0;
-    checked[checked.length - 1].products_found = found.length;
+    entry.flight_lines = stats.flight_lines ?? 0;
+    entry.initial_search_lines = stats.initial_search_lines ?? 0;
+    entry.parse_errors = stats.parse_errors ?? 0;
+    entry.products_found = found.length;
     if (found.length === 0) {
       console.warn(
         `[collect_prices] sok_market: ${q} aramasında ürün ayrıştırılamadı (flight_lines=${stats.flight_lines ?? 0}, initialSearchResult=${stats.initial_search_lines ?? 0}, parse_errors=${stats.parse_errors ?? 0}) — ${res.finalUrl}`
@@ -2383,13 +2309,80 @@ function summarizeSources(sources) {
  * yazılır; mevcut bir `ok` kaynak başarısız/partial bir koşuyla ezilmez.
  * Daha önce hiç görülmemiş kaynaklar her durumda eklenir.
  */
-function mergeRunSources(previousRun, nextRun) {
+const SOURCE_STATUS_RANK = {
+  ok: 4,
+  partial: 3,
+  blocked: 2,
+  error: 1,
+};
+
+function sourceCompletenessScore(source) {
+  const data = source?.data;
+  if (!data || typeof data !== 'object') return 0;
+  if (typeof data.tracked_matched === 'number') return data.tracked_matched * 1000 + (data.product_count ?? 0);
+  if (typeof data.product_count === 'number') return data.product_count;
+  if (typeof data.guides_reachable === 'number') return data.guides_reachable;
+  if (data.tracked_items && typeof data.tracked_items === 'object') {
+    return Object.keys(data.tracked_items).length * 1000;
+  }
+  return 0;
+}
+
+export function mergeRunSources(previousRun, nextRun) {
   const merged = { ...(previousRun?.sources || {}) };
   for (const [key, nextSource] of Object.entries(nextRun.sources || {})) {
     const prevSource = merged[key];
-    if (prevSource && prevSource.status === 'ok' && nextSource?.status !== 'ok') {
+    if (!prevSource) {
+      merged[key] = nextSource;
       continue;
     }
+
+    const prevRank = SOURCE_STATUS_RANK[prevSource.status] ?? 0;
+    const nextRank = SOURCE_STATUS_RANK[nextSource?.status] ?? 0;
+
+    // Never degrade status on same-day re-runs (ok > partial > blocked > error)
+    if (prevRank > nextRank) {
+      continue;
+    }
+
+    // When both are partial, preserve union of tracked_items and keep the richer source
+    if (prevRank === nextRank && prevSource.status === 'partial') {
+      const prevTracked = prevSource.data?.tracked_items;
+      const nextTracked = nextSource?.data?.tracked_items;
+      if (
+        prevTracked &&
+        nextTracked &&
+        typeof prevTracked === 'object' &&
+        typeof nextTracked === 'object'
+      ) {
+        const combinedTracked = { ...prevTracked, ...nextTracked };
+        const matchedCount = Object.keys(combinedTracked).length;
+        const base =
+          sourceCompletenessScore(nextSource) >= sourceCompletenessScore(prevSource)
+            ? nextSource
+            : prevSource;
+        const totalExpected = base.data?.tracked_total ?? base.data?.expected_tracked_products ?? 0;
+        const missingIds = Array.isArray(base.data?.missing_tracked_ids)
+          ? base.data.missing_tracked_ids.filter((id) => !Object.prototype.hasOwnProperty.call(combinedTracked, id))
+          : [];
+        merged[key] = {
+          ...base,
+          status: totalExpected > 0 && matchedCount >= totalExpected ? 'ok' : 'partial',
+          data: {
+            ...base.data,
+            tracked_items: combinedTracked,
+            tracked_matched: matchedCount,
+            missing_tracked_ids: missingIds,
+          },
+        };
+        continue;
+      }
+
+      if (sourceCompletenessScore(prevSource) > sourceCompletenessScore(nextSource)) {
+        continue;
+      }
+    }
+
     merged[key] = nextSource;
   }
   return merged;
@@ -2399,7 +2392,7 @@ function mergeRunSources(previousRun, nextRun) {
  * Aynı tarihli run'ı kaynak bazında birleştirir; 365 sınırını aşan eski
  * run'ları silmek yerine arşive taşınmak üzere döndürür.
  */
-function upsertRun(store, runEntry) {
+export function upsertRun(store, runEntry) {
   const existing = store.runs.find((r) => r && r.date === runEntry.date);
   let mergedRun = runEntry;
 
@@ -2432,19 +2425,19 @@ function upsertRun(store, runEntry) {
   };
 }
 
-async function archiveRuns(outputPath, runs) {
-  const byYear = new Map();
+export async function archiveRuns(outputPath, runs) {
+  const byMonth = new Map();
   for (const run of runs) {
-    const year = String(run?.date || '').slice(0, 4);
-    if (!/^\d{4}$/.test(year)) {
+    const ym = String(run?.date || '').slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(ym)) {
       throw new Error(`Arşivlenecek run için geçersiz tarih: ${JSON.stringify(run?.date)}`);
     }
-    if (!byYear.has(year)) byYear.set(year, []);
-    byYear.get(year).push(run);
+    if (!byMonth.has(ym)) byMonth.set(ym, []);
+    byMonth.get(ym).push(run);
   }
 
-  for (const [year, yearRuns] of byYear) {
-    const filePath = resolve(dirname(outputPath), 'snapshot_archive', `${year}.json`);
+  for (const [ym, monthRuns] of byMonth) {
+    const filePath = resolve(dirname(outputPath), 'snapshot_archive', `${ym}.json`);
     let archive;
     try {
       const raw = await readFile(filePath, 'utf8');
@@ -2457,8 +2450,8 @@ async function archiveRuns(outputPath, runs) {
         archive = {
           schema_version: 1,
           project: 'hacettepe-price-index',
-          description: 'Rolling snapshot limitini aşan arşivlenmiş run kayıtları.',
-          year,
+          description: 'Rolling snapshot limitini aşan aylık arşivlenmiş run kayıtları.',
+          period: ym,
           last_updated_utc: null,
           runs: [],
         };
@@ -2469,12 +2462,12 @@ async function archiveRuns(outputPath, runs) {
     }
 
     const byDate = new Map(archive.runs.filter((r) => r?.date).map((r) => [r.date, r]));
-    for (const run of yearRuns) byDate.set(run.date, run);
+    for (const run of monthRuns) byDate.set(run.date, run);
     archive.runs = [...byDate.values()].sort((a, b) => String(a.date).localeCompare(String(b.date)));
     archive.last_updated_utc = new Date().toISOString();
     writeJsonAtomic(filePath, archive, { backup: true });
     console.log(
-      `[collect_prices] ${yearRuns.length} eski run arşive taşındı: ${filePath} (toplam ${archive.runs.length})`
+      `[collect_prices] ${monthRuns.length} eski run arşive taşındı: ${filePath} (toplam ${archive.runs.length})`
     );
   }
 }

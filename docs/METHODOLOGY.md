@@ -1,6 +1,6 @@
-# hütüfe Metodoloji Belgesi (v1.0) ve Revizyon Politikası
+# hütüfe Metodoloji Belgesi (v1.1) ve Revizyon Politikası
 
-Bu belge, **hütüfe (Hacettepe Öğrenci Fiyat Endeksi)** endeks motorunun matematiksel tanımını, gösterim penceresi ve arşiv politikasını, sepet ağırlığı geçiş protokolünü, veri kalitesi sınıflandırmasını, anomali karantinasını ve revizyon kurallarını tanımlar.
+Bu belge, **hütüfe (Hacettepe Öğrenci Fiyat Endeksi)** endeks motorunun matematiksel tanımını, gösterim penceresi ve arşiv politikasını, sepet ağırlığı ve grup içi (`intraGroupWeight`) ağırlık gerekçelerini, 4 kovaya ayrıştırılmış veri kalitesi ve bayat taşıma (carry-forward) sınırlarını, anomali karantinasını ve revizyon kurallarını tanımlar.
 
 ---
 
@@ -61,12 +61,24 @@ Her izlenen kalem, veri kaynağının doğasına uygun tek bir seri oluşturma m
 
 | Mod | Kullanıldığı Kalemler | Hesaplama Kuralı |
 |---|---|---|
-| `step` | SKSDB yurt, yemekhane, Atletik, KYK, EGO, dolmuş, katkı payı, ÖSYM, ÖTV tarifeleri | Resmi tarife, yürürlüğe girdiği aydan bir sonraki resmi güncellemeye kadar sabit taşınır ($P_{i,t} = P_{i,\text{son geçerli}}$). |
+| `step` | SKSDB yurt, yemekhane, Atletik, KYK, özel yurt, EGO, dolmuş, katkı payı, ÖSYM, ÖTV tarifeleri, BETAM kira | Gözlenen tarife veya gösterge, yürürlüğe girdiği aydan bir sonraki güncellemeye kadar sabit taşınır ($P_{i,t} = P_{i,\text{son geçerli}}$). Bayat taşıma sınırları Bölüm 5.2'de raporlanır. |
 | `webtufe_*_chain` | Giyim (`webtufe_apparel_chain`), Gıda tamamlayıcı (`webtufe_food_chain`), İletişim (`webtufe_comms_chain`), Alkol-Tütün (`webtufe_alctob_chain`) | `webtufe.com` aylık grup değişim oranları (`*_wt_mom`) çarpımsal zincirlenir. Web TÜFE'nin Şubat 2025 başlangıcından önceki `2023–2024` iç dönemi yalnızca 2025 YoY hesabı için TÜİK yıllık referans oranlarıyla geriye köprülenir ve seri `2025-01 = 100` olarak yeniden bazlanır. |
-| `interpolated_chain` | Beytepe ŞOK Market temel gıda ürünleri | Kesin tarihli katalog/canlı gözlemler çapa olarak korunur; ara boş aylar Web TÜFE Gıda aylık yörüngesiyle orantılı köprülenir. |
-| `snapshot_only` / `inIndex: false` | 2025 sonrası takibe alınan işletmeler ve tamamlayıcı alt gruplar | Geçmiş baz serisini bozmamak ve çift saymayı önlemek için `intraGroupWeight = 0` ve `inIndex = false` ile yalnızca ek izleme serisi olarak sunulur. |
+| `interpolated_chain` | Beytepe ŞOK Market temel gıda ürünleri ve kampüs kafe zincirleri | Kesin tarihli katalog/canlı gözlemler çapa olarak korunur; ara boş aylar ham Web TÜFE Gıda aylık yörüngesiyle orantılı köprülenir. Köprülenen ara aylar veri kalitesinde ayrı kova (`interpolatedWeightPct`) olarak raporlanır. |
+| `snapshot_only` / `inIndex: false` | 2025 sonrası takibe alınan işletmeler ve referans seriler | Geçmiş baz serisini bozmamak için `intraGroupWeight = 0` ve `inIndex = false` tutulur; `chainFromPeriod: '2027-01'` etiketli seriler yıllık Aralık zincirlemesiyle sepete dahil olur. |
 
-### 3.2. Ağırlıklı Laspeyres Formülü
+### 3.2. Gıda Grubunda Çift Sayımın Arındırılması (Ex-ŞOK Tamamlayıcı Zincir)
+
+`01 · Gıda ve Alkolsüz İçecekler` grubunda Beytepe ŞOK Market temel ürünleri (%40) ile tamamlayıcı Web TÜFE Gıda zinciri (`webtufe_gida_genel`, %60) bir arada kullanılır. ŞOK sepetindeki 9 temel ürün, Web TÜFE Gıda genel endeksi içinde zaten yer alan 5 alt grupla örtüşmektedir:
+
+- **Bitkisel sıvı yağlar** (1,04), **Çay ve demlenerek hazırlanan bitkisel ürünler** (0,73), **Yumurtalar** (0,63), **Çiğ ve tam yağlı süt** (0,60) ve **Tahıllar** (0,49) → toplam örtüşme payı $s = 3{,}49 / 24{,}44 \approx 0{,}1428$ (%14,28).
+
+Çift sayımı önlemek için `webtufe_gida_genel` serisinde ham Web TÜFE Gıda yerine örtüşen 5 alt grubun ŞOK çekirdek endeksinden arındırıldığı tamamlayıcı aylık değişim oranı kullanılır:
+
+$$r_{\text{tamamlayıcı}, t} = \frac{r_{\text{WebTÜFE Gıda}, t} - s \cdot r_{\text{ŞOK Çekirdek}, t}}{1 - s}$$
+
+Döngüselliği önlemek amacıyla ŞOK ürünlerinin kendi ara-ay enterpolasyonunda ham `WEB_TUFE_CHAINS.food` zinciri korunur; arındırma yalnızca `webtufe_gida_genel` serisine uygulanır.
+
+### 3.3. Ağırlıklı Laspeyres Formülü ve Yıllık Aralık Zincirleme (2027+)
 
 Endekse giren her kalem $i$ için `2025-01 = 100` bazlı fiyat akrabası:
 
@@ -80,7 +92,9 @@ $$I_{g,t} = \sum_{i \in g,\;\text{inIndex}} \frac{w_{i|g}}{\sum_{j \in g} w_{j|g
 
 $$I_t = \sum_{g=1}^{9} \frac{W_g}{100} \cdot I_{g,t}$$
 
-### 3.3. Aylık, Yıllık Değişim ve Tam Toplamlı Puan Katkısı
+2027 yılından itibaren `chainFromPeriod` ve `chainWeight` tanımlı yeni canlı seriler (ör. OfisGross kırtasiye, Cepte Şok ek ürünleri, Çatı/Atatepe menüleri, Endeksa ilçe kiraları) bir önceki yılın Aralık ayı (`(Y-1)-12`) bağlama ayı kullanılarak sıçramasız biçimde zincirlenir.
+
+### 3.4. Aylık, Yıllık Değişim ve Tam Toplamlı Puan Katkısı
 
 - **Aylık değişim (MoM):** $\text{MoM}_t = \left(\frac{I_t}{I_{t-1}} - 1\right) \times 100$
 - **Yıllık değişim (YoY):** $\text{YoY}_t = \left(\frac{I_t}{I_{t-12}} - 1\right) \times 100$
@@ -92,7 +106,7 @@ Bu formül cebirsel olarak tam toplamlıdır: $\sum_{g=1}^{9} C_{g,t} = \text{Yo
 
 ---
 
-## 4. Sepet Ağırlıkları ve Anket Geçiş Protokolü
+## 4. Sepet Ağırlıkları, Grup İçi Ağırlık Gerekçeleri ve Anket Geçiş Protokolü
 
 hütüfe iki ağırlık profili sunar: varsayılan **Öğrenci Sepeti** (`student_budget`) ve kıyaslama amaçlı **TÜİK 2026** (`tuik_2026`).
 
@@ -102,65 +116,89 @@ Hacettepe öğrencilerine özel birincil harcama anketi yeterli örneklem büyü
 
 > Cengiz, Y., & Saruç, N. T. (2023). Kırklareli Üniversitesi'nin kent ekonomisine katkısı. *Maliye Çalışmaları Dergisi*, (69), 31–47. `https://doi.org/10.26650/mcd2023-1269186` (Tablo 7, $n = 393$ lisans öğrencisi, 2021–2022).
 
-**Bilinen kısıtlar:** Örneklem farklı bir il (Kırklareli vs. Ankara) ve farklı bir dönem (2021–22 vs. 2025–26) yansıtmaktadır. Bu durum arayüzde (`weightSource.isProxy === true`) ve rapor notlarında açıkça etiketlenir.
+**Bilinen kısıtlar:**
+1. Örneklem farklı bir il (Kırklareli vs. Ankara) ve farklı bir dönem (2021–22 vs. 2025–26) yansıtmaktadır.
+2. Kaynak tablo `08 · Alkollü İçecekler ve Tütün` grubu için yalnızca *"Tütün ve sigara harcamaları"* satırını raporlar; alkollü içecek harcamaları ayrı ölçülmediğinden grup toplam payı alkol tüketimini eksik temsil edebilir. Bu nedenle arayüzde (`weightSource.isProxy === true`) ve akademik kalibrasyon tablosunda bu kısıt açıkça belirtilir.
 
-### 4.2. Hacettepe Öğrenci Harcama Anketi (`/anket`) Geçiş Kuralları
+### 4.2. Grup İçi Ağırlık (`intraGroupWeight`) Dağılımı ve Metodolojik Gerekçeler
+
+Aşağıdaki tablo 9 ana grup içindeki kalem ağırlıklarının (`src/data/itemRegistry.ts`) ekonomik ve COICOP-2018 gerekçelerini belgeler:
+
+| Grup | Grup İçi Dağılım (2025–2026 Çekirdek = 100) | Gerekçe ve Bilinen Temsil Notu |
+|---|---|---|
+| `01 · Gıda` | ŞOK temel ürünler **%40** (makarna 8, bulgur 7, süt 7, yumurta 7, yağ 6, çay 5) + ŞOK hariç tamamlayıcı Web TÜFE Gıda **%60** | Kampüs içi doğrudan gözlenen temel gıda ile taze et/sebze/ekmek/peynir dengesi; örtüşen 5 alt grup tamamlayıcı zincirden arındırılır. 2027-01 zincirinde 9 yeni Cepte Şok kalemi eklenir. |
+| `02 · Ulaştırma` | EGO (%54: abonman 33, öğrenci tek biniş 17, tam 4), Dolmuş (%21: öğrenci 13, kısa mesafe 8), Şehirlerarası (%17: YHT 10, AŞTİ 7), Kampüs araç pulu & otopark (%8) | Beytepe–Kızılay/Sıhhiye günlük toplu taşıma ağırlıklı öğrenci seyahat profili ile memleket arası tren/otobüs yolculuğu dengelenir. |
+| `03 · Konut ve Barınma` | HÜ Yurt & Öğrenci Evleri **%34**, KYK **%16**, Özel Kampüs Yurdu (`atatepe_2k_yillik`) **%6**, BETAM Ankara Kiralık Konut İlan Göstergesi **%32**, Enerji & Su **%12** (elektrik 5, doğalgaz 5, su 2) | Yurt/kira ağırlığı öğrenci barınma profiline (yaklaşık yarı yurt, yarı kiralık ev + özel yurt) ve enerji/kira oranına (12/32 ≈ %37,5) göre dengelenmiştir. **İlan kirası uyarısı:** BETAM Sahibindex serisi mevcut kiracı sözleşme yenilemesini değil, yeni kiralık ilan (asking-rent) piyasasını ölçer. |
+| `04 · Yemekhane & Kafe` | HÜ Merkez Yemekhane **%65** (rezervasyonlu 40, rezervasyonsuz 15, kahvaltı 10), Kampüs Kafe Zincirleri **%20** (CoffeeLAB 10, Coffy 10), Fakülte Kantini **%15** (çay 7, tost 8) | Yemekhane öğrencinin ana dışarıda beslenme kanalıdır; topluluk tahmini kantin ağırlığı ≤ %15 ile sınırlandırılır. 2027-01 zincirinde Çatı Açık Büfe ve Atatepe Cafe canlı QR menüleri katılır. |
+| `05 · Giyim` | Web TÜFE Giyim ve Ayakkabı **%100** (5 COICOP alt grubu ayrı raporlanır) | Kampüs içi giyim perakendesi bulunmadığından ulusal COICOP-2018 aylık zinciri doğrudan kullanılır. |
+| `06 · Spor & Kültür` | Hacettepe Atletik **%55** (havuz 34, fitness 15, kombine 6) + Ankara Kültür-Sanat **%45** (Devlet Tiyatroları 20, sinema/AFF 15, MüzeKart 10) | Kampüs spor tesisleri ile Ankara'daki öğrenci indirimli kültür-sanat tarifeleri dengelenir. |
+| `07 · Bilgi & İletişim` | Gençlik Mobil GSM **%62** (Turkcell GNÇ 22, Vodafone FreeZone 22, TT Selfy 18), Sabit İnternet **%14** (TurkNet), Dijital Abonelik **%12** (Spotify 6, YouTube 6), BTK TKÜ **%4**, Web TÜFE Tamamlayıcı **%8** | Üç operatörün gençlik tarifeleri, ortak ev/yurt interneti ve öğrenci dijital abonelikleri kapsanır. |
+| `08 · Alkol & Tütün` | Sigara **%78**, Bira **%10**, Yüksek Alkollü İçki **%10**, Web TÜFE Alkol-Tütün (Şarap/Diğer) **%2** | TÜİK / Web TÜFE COICOP 02.1–02.2 iç dağılımına (Sigaralar %78,4, İçkiler %10,1, Biralar %9,8, Şarap %1,7) birebir hizalanmıştır. |
+| `09 · Eğitim & Kampüs` | ÖSYM Aktif Öğrenci Sınavları **%80** (ALES 28, YDS 28, KPSS Lisans 24), Uzatmalı Katkı Payı **%12**, SBE Tezsiz YL **%8**; **YKS sepet dışıdır** (`inIndex: false`). 2027-01 OfisGross kırtasiye zinciri (`chainWeight`: 15/12/8 = toplam 35) | YKS lise mezunlarının üniversiteye giriş sınavı olduğundan kayıtlı Hacettepe öğrencisi sepetinden çıkarılmıştır; normal sürede mezun olan birinci öğretim öğrencilerinin katkı payı ödememesi dikkate alınarak uzatmalı katkı payı ve tezsiz YL payı %20 ile sınırlandırılmış, 2027-01 zincirinde kırtasiye ağırlığı (~%26) belirginleştirilmiştir. |
+
+### 4.3. Hacettepe Öğrenci Harcama Anketi (`/anket`) Geçiş Kuralları
 
 Birincil Hacettepe öğrenci ağırlıklarının toplanması ve devreye alınması tam otomatik ve denetlenebilir bir boru hattıyla yürütülür (kurulum ayrıntıları: [`docs/SURVEY_SETUP.md`](./SURVEY_SETUP.md)):
 
 1. **Anonim veri toplama (`/anket` → `api/survey.ts`):** Yalnızca 9 harcama grubunun yüzde payları, toplam aylık harcama tutarı (TL), UTC saatine yuvarlanmış zaman damgası ve isteğe bağlı anonim demografik etiketler `data/survey/responses/YYYY-MM/<uuid>.json` yoluna kaydedilir. Ad, e-posta, öğrenci numarası veya IP adresi saklanmaz.
-2. **Doğrulama ve birleştirme (`scripts/aggregate_survey_weights.mjs`):**
-   - Bozuk JSON dosyaları atlanır; yanıt ID'si üzerinden tekilleştirme yapılır.
+2. **Doğrulama, idempotency ve birleştirme (`scripts/aggregate_survey_weights.mjs`):**
+   - Bozuk yanıt JSON dosyaları atlanır; yanıt ID'si üzerinden tekilleştirme yapılır. Mevcut `data/survey/weights.json` bozuksa varsayılana düşülmez, hata fırlatılır.
    - Aylık bütçe `[500, 250.000]` TL aralığında, en az 3 grup sıfırdan büyük ve pay toplamı `100 ± 0,5` bandında olmalıdır.
-   - Her grup için ortalama, medyan, örneklem standart sapması ($s$), standart hata ($SE = s/\sqrt{n}$) ve **%95 güven aralığı** ($\bar{x} \pm 1{,}96 \cdot SE$, `[0, 100]` aralığına kırpılmış) hesaplanır.
-   - Ağırlıklar kesin `100,00` toplamına normalize edilir ve `data/survey/weights.json` dosyasına atomik olarak yazılır.
+   - Anlamsal içerik (`response_count`, `status`, `weights`, `preliminary_weights`, `uncertainty`) değişmemişse `data/survey/weights.json` yeniden yazılmaz (`generated_at` korunur; gerçek idempotency).
 3. **Otomatik aktivasyon eşiği (`n ≥ 50`):**
-   - `response_count < 50`: `status: "collecting"`, `weights: null` (ön hesap `preliminary_weights` altında tutulur; endeks motoru Kırklareli 2021–22 proxy ağırlıklarını kullanmayı sürdürür).
-   - `response_count ≥ 50`: `status: "active"`, `weights` kesin 9 grup ağırlığını içerir; `src/data/indexEngine.ts` kod değişikliği gerektirmeden otomatik olarak Hacettepe anket ağırlıklarına geçer (`weightSource.isProxy = false`).
+   - `response_count < 50`: `status: "collecting"`, `weights: null` (endeks motoru geçici Kırklareli proxy ağırlıklarını kullanır).
+   - `response_count ≥ 50`: `status: "active"`, `weights` kesin 9 grup ağırlığını içerir ve `src/data/indexEngine.ts` otomatik olarak Hacettepe anket ağırlıklarına geçer (`weightSource.isProxy = false`).
 
 ---
 
-## 5. Veri Kalitesi Sınıflandırması ve Anomali Karantinası
+## 5. Veri Kalitesi Sınıflandırması, Bayat Taşıma ve Anomali Karantinası
 
-### 5.1. Güven Etiketleri ve Ağırlık Kalitesi Ayrıştırması
+### 5.1. Gözlem Öncelikli Güven Etiketi ve 4 Kovalı Kalite Ayrıştırması
 
-`data/prices.json` içindeki her gözlem `scripts/validate_data.mjs` tarafından denetlenen 6 kanonik güven sınıfından birini taşır:
+`data/prices.json` içindeki her gözlem `scripts/validate_data.mjs` tarafından denetlenen 6 kanonik güven sınıfından birini taşır (`verified`, `press_reported`, `catalog_archive`, `webtufe`, `community_reported`, `community_estimate`).
 
-| `confidence` | Arayüz Etiketi | Kalite Kovası |
-|---|---|---|
-| `verified` | Resmi / Doğrulanmış | Doğrudan Gözlem (`directObservedWeightPct`) |
-| `press_reported` | Basın / Duyuru | Doğrudan Gözlem (`directObservedWeightPct`) |
-| `catalog_archive` | Katalog Arşivi | Doğrudan Gözlem (`directObservedWeightPct`) |
-| `webtufe` | Web TÜFE | Proxy / Zincir (`proxyWeightPct`) |
-| `community_reported` | Topluluk / Reddit | Topluluk Verisi (`communityWeightPct`) |
-| `community_estimate` | Tahmini Aralık | Topluluk Verisi (`communityWeightPct`) |
+Endeks motoru (`src/data/itemRegistry.ts` → `resolveRawSpec`) kalem düzeyinde **gözlem öncelikli (`observations[last].confidence`)** kuralını uygular; böylece son gözlemi `community_reported` olan bir seri (ör. Hacettepe yemekhane 2026-09 tarife bildirimi veya özel yurt) statik bir `verified` etiketiyle maskelenemez.
 
-Endeks motoru her raporda bu üç kovanın manşet ağırlığı içindeki payını (`directObservedWeightPct + proxyWeightPct + communityWeightPct = 100%`), `2025+` penceresinde 2 veya daha az gözleme sahip seyrek kalem sayısını (`sparseItemsCount`) ve cari ayın ön veri olup olmadığını (`isPreliminary`) dinamik hesaplar.
+Her raporda manşet ağırlığı toplamı kesin **%100,0** olan **4 ayrı kalite kovasına** ayrılır:
 
-### 5.2. Anomali Karantinası (`data/quarantine_anomalies.json`)
+1. **`directObservedWeightPct` (Doğrudan Gözlem):** Resmi tarife (`step`), basın veya katalog gözlemi bulunan aktif kalemlerin gerçekten gözlenen payı.
+2. **`interpolatedWeightPct` (Enterpolasyonlu Ara Aylar):** `interpolated_chain` serilerinde (ŞOK Market ve kampüs kafeleri) `2025+` penceresinde doğrudan gözlem bulunmayan ve Web TÜFE Gıda yörüngesiyle köprülenen ara ayların ağırlık payı (`(1 - gözlenenAy / toplamAy)`).
+3. **`proxyWeightPct` (Web TÜFE / Dolaylı Zincir):** Doğrudan Web TÜFE aylık endeks zincirlerinden beslenen kalemler.
+4. **`communityWeightPct` (Topluluk / Tahmini Aralık):** Son gözlemi veya ilgili dönem gözlemi `community_reported` / `community_estimate` olan kalemlerin ağırlık payı.
+
+### 5.2. Bayat Taşıma (Carry-Forward Staleness) Sınırları
+
+Sabit taşıma (`step`) veya seyrek piyasa serilerinde son gözlemin eskiyip fiyat değişimini gizlemesini görünür kılmak için her raporda bayat kalem sayısı (`staleItemsCount`), toplam ağırlığı (`staleWeightPct`) ve kalem listesi (`staleItemIds`) raporlanır:
+
+- **Piyasa / kira / perakende serileri** (`betam_*`, `endeksa_*`, `kira_*`, `sok_*`, `ofisgross_*`, `interpolated_chain`): Son gözlem cari dönemden **≥ 2 ay** gerideyse bayat olarak işaretlenir.
+- **İdari / yıllık tarifeler** (yurt, yemekhane, EGO, KYK, ÖSYM, EPDK, GSM, ÖTV): Son gözlem cari dönemden **≥ 12 ay** gerideyse bayat olarak işaretlenir.
+
+### 5.3. Anomali Karantinası (`data/quarantine_anomalies.json`)
 
 Otomatik web kazıma sırasında hatalı eşleşme veya site şablon değişikliğinin üretim verilerini bozmasını engellemek için `scripts/sync_snapshots_to_prices.mjs` iki katmanlı koruma uygular:
 
 1. **Mutlak fiyat sınırları (`[minPrice, maxPrice]`):** Her kalem için tanımlı makul TL aralığı dışındaki değerler reddedilir (`kind: "out_of_bounds"`).
 2. **Tek adım sıçrama süzgeci (`[0,4x, 2,5x]`):** Bir önceki doğrulanmış gözleme göre 2,5 katından fazla artış veya %60'tan fazla düşüş gösteren okumalar `data/prices.json` dosyasına **yazılmaz** (`kind: "single_step_ratio"`).
 
-Reddedilen tüm okumalar `data/quarantine_anomalies.json` dosyasında `(date, itemId, nextPrice)` anahtarıyla tekilleştirilerek `status: "pending_review"` biçiminde saklanır. Gerçek bir zam şoku teyit edildiğinde kayıt manuel inceleme sonrası onaylanarak ana veri setine işlenir.
+Reddedilen okumalar `data/quarantine_anomalies.json` dosyasında **`(itemId, prevPrice, nextPrice)`** anahtarıyla tekilleştirilerek `status: "pending_review"` biçiminde saklanır (aynı anomali her gün yeni kayıt veya yeni CI issue spam'i üretmez). Gerçek bir fiyat sıçraması manuel incelemeyle doğrulandığında ilgili kaydın durumu `"status": "approved"` yapıldığında `sync_snapshots_to_prices.mjs` hem `out_of_bounds` hem `single_step_ratio` eşiklerini yalnızca o onaylı `(itemId, prevPrice, nextPrice)` geçişi için aşarak ana veri setine işler.
 
-### 5.3. Veri Bütünlüğü ve Atomik Yazım Kuralları
+### 5.4. Veri Bütünlüğü, Atomik Yazım ve Arşivleme Kuralları
 
-- Tüm JSON yazımları geçici dosya + `rename` yöntemiyle atomik yapılır ve `.bak` yedeği oluşturulur.
+- Tüm JSON yazımları geçici dosya + `rename` yöntemiyle atomik yapılır ve başarılı `rename` sonrasında geçici `.bak` dosyası temizlenir.
 - `loadSnapshotStore` bozuk veya şema dışı JSON gördüğünde geçmişi sessizce sıfırlamaz; işlemi hata ile durdurur.
-- Aynı gün içinde yapılan ek toplama koşularında mevcut `ok` kaynaklar başarısız (`error`/`partial`/`blocked`) çıktılarla ezilmez; 365 gün sınırını aşan eski anlık görüntüler silinmez, `data/snapshot_archive/YYYY.json` altına arşivlenir.
-- Her güncelleme öncesinde `scripts/validate_data.mjs` (ağırlık toplamı `100,00 ± 0,02`, aylık süreklilik, benzersiz ID, pozitif sonlu fiyat, geçerli `confidence` enum) ve `npm test` (Vitest) kapısından geçer.
+- Aynı gün içinde yapılan ek toplama koşularında kaynaklar durum sırasına göre (`ok > partial > blocked > error`) birleştirilir; `partial` çıktılar `blocked`/`error` tarafından ezilmez ve iki `partial` koşunun `tracked_items` alanları birleşimle korunur.
+- Ana `data/automated_snapshots.json` dosyası son **60 koşu** (`MAX_RUNS = 60`) ile sınırlandırılır; eşiği aşan eski anlık görüntüler aylık **`data/snapshot_archive/YYYY-MM.json`** dosyalarına arşivlenir.
+- Her güncelleme öncesinde `scripts/validate_data.mjs` ve `npm test` (Vitest) kapısından geçer.
 
 ---
 
 ## 6. Vintaj ve Revizyon Politikası
 
-1. **Ön veri (`prelim: true`) → Kesin veri dönüşümü:** Cari ayın Web TÜFE değerleri ay içinde günlük güncellenebilir ve resmi TÜİK verisi açıklanana kadar `prelim: true` (öncü veri) etiketiyle gösterilir. Resmi TÜİK aylık/yıllık enflasyonu yayımlandığında `sync_snapshots_to_prices.mjs` ilgili aya `tuik_mom` ve `tuik_yoy` alanlarını geri doldurur ve `prelim` bayrağını otomatik kaldırır.
-2. **Kapanmış dönemlerin korunması:** Resmi TÜİK verisi kesinleşmiş geçmiş dönemlerin Web TÜFE değerleri üzerine yazılmaz; manuel kürasyonla girilen gözlemler otomatik kazıma tarafından ezilmez (`manual_conflicts` raporlanır).
-3. **Resmi tarife değişikliği uyarıları:** Hacettepe SKSDB ve HacettepeAtletik sayfalarındaki PDF bağlantılarında yeni dosya, ETag, `Last-Modified`, dosya boyutu veya canlı üyelik tablosu değişikliği saptandığında `detectTariffAlerts` otomatik bildirim üretir ve CI üzerinden GitHub Issue açılır.
-4. **Düzeltme izlenebilirliği:** Karantinadan onaylanan fiyat sıçramaları, geçmişe dönük resmi tarife düzeltmeleri veya ağırlık geçişi (`collecting` → `active`) tümüyle Git commit geçmişi üzerinden versiyonlanır ve denetlenebilir tutulur.
+1. **Ön veri (`prelim: true`) → Kesin veri dönüşümü:** Cari ayın Web TÜFE değerleri ay içinde günlük güncellenebilir ve resmi TÜİK verisi açıklanana kadar `prelim: true` (öncü veri) etiketiyle gösterilir. Ay geçişinde (özellikle ayın 1–3'ü arasında) resmi TÜİK verisi henüz açıklanmamışken önceki ay `prelim: true` (veya `tuik_mom === null`) olarak kaldığı sürece güncellenebilir kalır; `prelim` bayrağı yalnızca resmi `tuik_mom !== null` geldiğinde kaldırılır.
+2. **Dönem bağımsız şema anahtarları:** `data/webtufe_and_weights.json` içinde güncel alt grup dizileri dönem bağımsız `*_latest` anahtarlarıyla (`metadata.latest_subgroups_period` ile birlikte) yazılır; geriye dönük uyumluluk için mevcut `*_dec_2026` alanları eşzamanlı tutulur.
+3. **Kapanmış dönemlerin korunması:** Resmi TÜİK verisi kesinleşmiş geçmiş dönemlerin Web TÜFE değerleri üzerine yazılmaz; manuel kürasyonla girilen gözlemler otomatik kazıma tarafından ezilmez (`manual_conflicts` raporlanır).
+4. **Resmi tarife değişikliği uyarıları:** Hacettepe SKSDB ve HacettepeAtletik sayfalarındaki PDF bağlantılarında yeni dosya, ETag, `Last-Modified`, dosya boyutu veya canlı üyelik tablosu değişikliği saptandığında `detectTariffAlerts` otomatik bildirim üretir ve CI üzerinden GitHub Issue açılır.
+5. **Düzeltme izlenebilirliği:** Karantinadan onaylanan fiyat sıçramaları, geçmişe dönük resmi tarife düzeltmeleri veya ağırlık geçişi (`collecting` → `active`) tümüyle Git commit geçmişi üzerinden versiyonlanır ve denetlenebilir tutulur.
 
 ---
 

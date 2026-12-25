@@ -4,10 +4,16 @@ import {
   SOFTWARE_DATASET_CITATION,
 } from '../src/data/academicCalibration';
 import {
+  formatAmountInputDisplay,
+  parseAmountInput,
+} from '../src/components/SurveyPage';
+import {
   computeChainLinkedGroupIndex,
   computeIndexReport,
   DISPLAY_START_PERIOD,
+  FOOD_OVERLAP_WEIGHT_SHARE,
 } from '../src/data/indexEngine';
+import { buildAllItemDefinitions } from '../src/data/itemRegistry';
 import type { GroupId, WeightProfileId } from '../src/types';
 import { formatPct, formatPoints } from '../src/utils/format';
 
@@ -193,26 +199,39 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
       expect(report.weightSource.detailLabel.length).toBeGreaterThan(0);
     });
 
-    it('computes dataQuality weight breakdown summing to ~100%', () => {
+    it('computes 4-bucket dataQuality weight breakdown summing to ~100% with staleness reporting', () => {
       const {
         directObservedWeightPct,
+        interpolatedWeightPct,
         proxyWeightPct,
         communityWeightPct,
         sparseItemsCount,
+        staleItemsCount,
+        staleWeightPct,
+        staleItemIds,
         isPreliminary,
       } = report.dataQuality;
 
       expect(Number.isFinite(directObservedWeightPct)).toBe(true);
+      expect(Number.isFinite(interpolatedWeightPct)).toBe(true);
       expect(Number.isFinite(proxyWeightPct)).toBe(true);
       expect(Number.isFinite(communityWeightPct)).toBe(true);
       expect(directObservedWeightPct).toBeGreaterThanOrEqual(0);
+      expect(interpolatedWeightPct).toBeGreaterThan(0);
       expect(proxyWeightPct).toBeGreaterThanOrEqual(0);
-      expect(communityWeightPct).toBeGreaterThanOrEqual(0);
+      expect(communityWeightPct).toBeGreaterThan(5);
 
       const total =
-        directObservedWeightPct + proxyWeightPct + communityWeightPct;
+        directObservedWeightPct +
+        interpolatedWeightPct +
+        proxyWeightPct +
+        communityWeightPct;
       expect(Math.abs(total - 100)).toBeLessThanOrEqual(0.1);
       expect(sparseItemsCount).toBeGreaterThanOrEqual(0);
+      expect(staleItemsCount).toBeGreaterThanOrEqual(2);
+      expect(staleWeightPct).toBeGreaterThan(0);
+      expect(staleItemIds).toContain('betam_ankara_kira_m2');
+      expect(staleItemIds).toContain('hu_yemekhane_kahvalti_ogrenci');
       expect(typeof isPreliminary).toBe('boolean');
     });
 
@@ -235,21 +254,62 @@ describe('Basket diversification & representativeness invariants', () => {
   const report = computeIndexReport('student_budget');
   const groupById = new Map(report.groups.map((g) => [g.id, g]));
 
-  it('balances barinma across dorms, Ankara rent, and energy/water utilities', () => {
+  it('balances barinma across university/KYK/private dorms, asking-rent indicator, and realistic utilities', () => {
     const barinma = groupById.get('barinma')!;
     const indexed = barinma.items.filter((i) => i.inIndex && i.intraGroupWeight > 0);
     const weightOf = (ids: string[]) =>
       indexed.filter((i) => ids.includes(i.id)).reduce((s, i) => s + i.intraGroupWeight, 0);
 
-    expect(weightOf(['betam_ankara_kira_m2'])).toBeGreaterThanOrEqual(25);
-    expect(weightOf(['baskentgaz_ankara_dogalgaz_m3'])).toBeGreaterThanOrEqual(5);
-    expect(
-      weightOf([
-        'epdk_elektrik_mesken_dusuk',
-        'baskentgaz_ankara_dogalgaz_m3',
-        'aski_ankara_su_mesken_k1',
-      ])
-    ).toBeGreaterThanOrEqual(20);
+    const betam = indexed.find((i) => i.id === 'betam_ankara_kira_m2');
+    expect(betam?.intraGroupWeight).toBeGreaterThanOrEqual(30);
+    expect(betam?.shortName).toMatch(/İlan|Yeni Sözleşme/i);
+
+    const atatepe = indexed.find((i) => i.id === 'atatepe_2k_yillik');
+    expect(atatepe?.inIndex).toBe(true);
+    expect(atatepe?.intraGroupWeight).toBeGreaterThanOrEqual(5);
+    expect(barinma.subgroups.some((sg) => sg.id === 'barinma_ozel_yurt')).toBe(true);
+
+    const utilitiesWeight = weightOf([
+      'epdk_elektrik_mesken_dusuk',
+      'baskentgaz_ankara_dogalgaz_m3',
+      'aski_ankara_su_mesken_k1',
+    ]);
+    expect(utilitiesWeight).toBeGreaterThanOrEqual(10);
+    expect(utilitiesWeight).toBeLessThanOrEqual(15);
+  });
+
+  it('excludes YKS from enrolled-student education basket, aligns alcohol-tobacco to COICOP 02.1-02.2, and de-duplicates food chain', () => {
+    const edu = groupById.get('egitim_kampus')!;
+    const yks = edu.items.find((i) => i.id === 'osym_yks_oturum');
+    expect(yks?.inIndex).toBe(false);
+    expect(yks?.intraGroupWeight).toBe(0);
+
+    const allDefs = buildAllItemDefinitions({ food: {}, apparel: {}, comms: {}, alctob: {} });
+    const stationeryChainTotal = allDefs
+      .filter((i) => i.groupId === 'egitim_kampus' && i.id.startsWith('ofisgross_'))
+      .reduce((sum, i) => sum + (i.chainWeight ?? 0), 0);
+    expect(stationeryChainTotal).toBeGreaterThanOrEqual(30);
+
+    const alctob = groupById.get('alkol_tutun')!;
+    const alctobWeight = (id: string) => alctob.items.find((i) => i.id === id)?.intraGroupWeight ?? 0;
+    expect(alctobWeight('sigara_orta_segment')).toBe(78);
+    expect(alctobWeight('bira_50cl_efes_tuborg')).toBe(10);
+    expect(alctobWeight('raki_70cl_yeni_raki')).toBe(10);
+    expect(alctobWeight('webtufe_alkol_tutun')).toBe(2);
+
+    expect(FOOD_OVERLAP_WEIGHT_SHARE).toBeGreaterThan(0.1);
+    expect(FOOD_OVERLAP_WEIGHT_SHARE).toBeLessThan(0.2);
+    const gida = groupById.get('gida')!;
+    const wtFood = gida.items.find((i) => i.id === 'webtufe_gida_genel');
+    expect(wtFood?.shortName).toMatch(/ŞOK Hariç/i);
+  });
+
+  it('uses observation-first confidence so community_reported dining prices are never masked as verified', () => {
+    const dining = groupById.get('yemekhane_kafe')!;
+    const rez = dining.items.find((i) => i.id === 'hu_yemekhane_ogun_ogrenci');
+    const rezsiz = dining.items.find((i) => i.id === 'hu_yemekhane_ogun_rezervasyonsuz');
+    expect(rez?.confidence).toBe('community_reported');
+    expect(rezsiz?.confidence).toBe('community_reported');
   });
 
   it('diversifies spor_kultur with Ankara theater, cinema, and museum student tariffs', () => {
@@ -566,5 +626,28 @@ describe('Annual chain-linked Laspeyres (computeChainLinkedGroupIndex)', () => {
     expect(result.indexByPeriod['2027-01']).toBeCloseTo(132, 8);
     expect(result.indexByPeriod['2028-01']).toBeCloseTo(result.indexByPeriod['2027-12'], 8);
     expect(result.indexByPeriod['2028-02']).toBeCloseTo(result.indexByPeriod['2027-12'] * 1.1, 8);
+  });
+});
+
+describe('SurveyPage Turkish thousands & decimal amount parser (Issue #27)', () => {
+  it('parses Turkish thousands separators (6.500 -> 6500) and decimals without 1000x shrinkage', () => {
+    expect(parseAmountInput('6.500')).toBe(6500);
+    expect(parseAmountInput('12.500,75')).toBe(12500.75);
+    expect(parseAmountInput('1.234.567')).toBe(1234567);
+    expect(parseAmountInput('6 500')).toBe(6500);
+    expect(parseAmountInput('150,50')).toBe(150.5);
+    expect(parseAmountInput('150.50')).toBe(150.5);
+    expect(parseAmountInput('6500')).toBe(6500);
+    expect(parseAmountInput('')).toBe(0);
+    expect(parseAmountInput('0')).toBe(0);
+    expect(Number.isNaN(parseAmountInput('abc'))).toBe(true);
+    expect(Number.isNaN(parseAmountInput('1.2.3'))).toBe(true);
+  });
+
+  it('formats display numbers cleanly on blur with Turkish thousands grouping', () => {
+    expect(formatAmountInputDisplay(6500)).toBe('6.500');
+    expect(formatAmountInputDisplay(12500.5)).toBe('12.500,50');
+    expect(formatAmountInputDisplay(0)).toBe('');
+    expect(formatAmountInputDisplay(Number.NaN)).toBe('');
   });
 });

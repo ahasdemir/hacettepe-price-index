@@ -284,12 +284,48 @@ function buildWebTufeGroupIndex(
   return rebased;
 }
 
+export const LATEST_WEB_TUFE_FOOD_SUBGROUPS: WebTufeSubgroup[] =
+  (
+    webtufeJson as {
+      webtufe_food_subgroups_latest?: WebTufeSubgroup[];
+      webtufe_food_subgroups_dec_2026?: WebTufeSubgroup[];
+    }
+  ).webtufe_food_subgroups_latest ??
+  webtufeJson.webtufe_food_subgroups_dec_2026 ??
+  [];
+/** @deprecated Use report.latestFoodSubgroups or LATEST_WEB_TUFE_FOOD_SUBGROUPS */
+export const WEB_TUFE_FOOD_SUBGROUPS_DEC_2026 = LATEST_WEB_TUFE_FOOD_SUBGROUPS;
+export const EXCLUDED_TUIK_GROUPS = webtufeJson.tuik_2026_weights.excluded_groups;
+export const COVERED_TUIK_WEIGHT_TOTAL = webtufeJson.tuik_2026_weights.covered_total;
+
 const WEB_TUFE_CHAINS: WebTufeChainIndices = {
   food: buildWebTufeGroupIndex('food_wt_mom', 72.0, 43.6, 0.0386),
   apparel: buildWebTufeGroupIndex('apparel_wt_mom', 40.74, 32.32, -0.02),
   comms: buildWebTufeGroupIndex('comms_wt_mom', 51.02, 34.08, 0.025),
   alctob: buildWebTufeGroupIndex('alctob_wt_mom', 71.26, 39.28, 0.02),
 };
+
+/**
+ * Web TÜFE food subcategories directly tracked inside the 9 indexed ŞOK Market series
+ * (cooking oil, tea, eggs, whole milk, pasta/bulgur cereals). Used to subtract overlapping
+ * weight from the complementary Web TÜFE food chain and eliminate double-counting.
+ */
+const FOOD_OVERLAP_SUBGROUP_NAMES = new Set<string>([
+  'Bitkisel sıvı yağlar',
+  'Çay ve demlenerek hazırlanan diğer bitkisel ürünler',
+  'Yumurtalar',
+  'Çiğ ve tam yağlı süt',
+  'Tahıllar',
+]);
+
+export const FOOD_OVERLAP_WEIGHT_SHARE: number = (() => {
+  const totalFoodWeight = webtufeJson.tuik_2026_weights.gida_alkolsuz || 24.44;
+  const overlapWeight = LATEST_WEB_TUFE_FOOD_SUBGROUPS.filter((sg) =>
+    FOOD_OVERLAP_SUBGROUP_NAMES.has(sg.name)
+  ).reduce((sum, sg) => sum + (Number.isFinite(sg.weight) ? sg.weight : 0), 0);
+  const share = overlapWeight > 0 ? overlapWeight / totalFoodWeight : 3.49 / 24.44;
+  return Number(Math.max(0.05, Math.min(0.4, share)).toFixed(6));
+})();
 
 // Web TÜFE & TÜİK headline benchmark indices normalized to 2025-01 = 100
 function buildBenchmarkIndices(): {
@@ -526,7 +562,8 @@ export function computeChainLinkedGroupIndex(
  */
 function buildInternalItemSeries(
   observations: PriceObservation[],
-  mode: TrackedItem['seriesMode']
+  mode: TrackedItem['seriesMode'],
+  chains: WebTufeChainIndices = WEB_TUFE_CHAINS
 ): {
   internalPrice: Record<string, number>;
   internalIndex: Record<string, number>;
@@ -535,10 +572,10 @@ function buildInternalItemSeries(
   const internalIndex: Record<string, number> = {};
 
   const wtChainMap: Partial<Record<TrackedItem['seriesMode'], Record<string, number>>> = {
-    webtufe_food_chain: WEB_TUFE_CHAINS.food,
-    webtufe_apparel_chain: WEB_TUFE_CHAINS.apparel,
-    webtufe_comms_chain: WEB_TUFE_CHAINS.comms,
-    webtufe_alctob_chain: WEB_TUFE_CHAINS.alctob,
+    webtufe_food_chain: chains.foodComplementary ?? chains.food,
+    webtufe_apparel_chain: chains.apparel,
+    webtufe_comms_chain: chains.comms,
+    webtufe_alctob_chain: chains.alctob,
   };
   const wtChain = wtChainMap[mode];
   if (wtChain) {
@@ -693,8 +730,15 @@ function buildDisplayItemSeries(
   });
 }
 
-function hydrateItem(def: ItemDefinition): InternalItemRecord {
-  const { internalPrice, internalIndex } = buildInternalItemSeries(def.observations, def.seriesMode);
+function hydrateItem(
+  def: ItemDefinition,
+  chains: WebTufeChainIndices = WEB_TUFE_CHAINS
+): InternalItemRecord {
+  const { internalPrice, internalIndex } = buildInternalItemSeries(
+    def.observations,
+    def.seriesMode,
+    chains
+  );
   const latestObs = def.observations[def.observations.length - 1];
   const isWtChain = def.seriesMode.startsWith('webtufe_');
   const displayObservations = def.observations.filter(
@@ -795,7 +839,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Gıda ve alkolsüz içecekler',
     color: '#B497FF',
     description:
-      'Öncelikli olarak Beytepe kampüs içi ŞOK Market temel ürün gözlemleri; boş aylar ve taze gıda alt grupları Web TÜFE Gıda Endeksi ile tamamlanır.',
+      'Beytepe kampüs içi ŞOK Market temel ürün gözlemleri (%40) ile ŞOK ürünlerinin örtüşen 5 alt grubu arındırılmış tamamlayıcı Web TÜFE Gıda zinciri (%60).',
     tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.gida,
     tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.gida,
     studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.gida,
@@ -821,7 +865,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Konut, su, elektrik, gaz',
     color: '#5EEAD4',
     description:
-      'Hacettepe Beytepe ve Sıhhiye Yurtları, Öğrenci Evleri, Konukevleri ve KYK tarifeleri (%54), BETAM Ankara kiralık konut endeksi (%26) ile EPDK elektrik, Başkentgaz doğalgaz ve ASKİ Ankara su faturaları (%20).',
+      'Hacettepe Yurtları/Öğrenci Evleri ve KYK (%50), özel kampüs yurdu (%6), BETAM Ankara kiralık konut ilan göstergesi (%32) ile EPDK elektrik, Başkentgaz doğalgaz ve ASKİ su faturaları (%12).',
     tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.barinma,
     tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.barinma,
     studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.barinma,
@@ -886,7 +930,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Alkollü içecekler ve tütün',
     color: '#FB923C',
     description:
-      'Philip Morris / JTI / BAT sigara, 50 cl Efes Pilsen & Tuborg Gold bira ve 70 cl Yeni Rakı resmi ÖTV zam tarihçeleri; Web TÜFE Alkol-Tütün serisi ve 4 alt grubun aylık endeksleri.',
+      'COICOP-2018 02.1–02.2 dağılımına uyumlu sigara (%78), bira (%10), yüksek alkollü içki (%10) resmi ÖTV zam tarihçeleri ve şarap/diğer tamamlayıcı Web TÜFE zinciri (%2).',
     tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.alkol_tutun,
     tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.alkol_tutun,
     studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.alkol_tutun,
@@ -899,7 +943,7 @@ const GROUP_CONFIG: Array<{
     tuikGroupName: 'Eğitim hizmetleri',
     color: '#A19A96',
     description:
-      'ÖSYM ALES, YDS, KPSS Lisans ve YKS sınav ücretleri (%60), Resmî Gazete katkı payı ve Hacettepe SBE tezsiz yüksek lisans kredi tarifeleri (%40); kırtasiye ürünleri OfisGross canlı takibindedir.',
+      'Aktif üniversite öğrencilerini kapsayan ÖSYM ALES, YDS ve KPSS Lisans ücretleri (%80), Resmî Gazete uzatmalı katkı payı ve Hacettepe SBE tezsiz YL tarifeleri (%20); OfisGross kırtasiye 2027 zincirine hazırdır (YKS sepet dışıdır).',
     tuik2026OriginalWeight: RAW_TUIK_BY_GROUP.egitim_kampus,
     tuik2026NormalizedWeight: NORMALIZED_TUIK_BY_GROUP.egitim_kampus,
     studentBudgetWeight: RESOLVED_STUDENT_WEIGHTS.weights.egitim_kampus,
@@ -919,9 +963,69 @@ export function isVisibleSeries(
   return distinctDates.size >= 2;
 }
 
-const ALL_RECORDS_CACHE: InternalItemRecord[] = buildAllItemDefinitions(WEB_TUFE_CHAINS).map(
-  hydrateItem
-);
+/**
+ * Builds a complementary Web TÜFE food chain by subtracting the weighted monthly movement
+ * of the 5 overlapping subcategories directly measured in the ŞOK Market core basket.
+ * Raw `WEB_TUFE_CHAINS.food` remains untouched for `interpolated_chain` gap-bridging to
+ * avoid circularity.
+ */
+function buildComplementaryFoodChain(rawDefs: ItemDefinition[]): Record<string, number> {
+  const sokCoreDefs = rawDefs.filter(
+    (d) => d.groupId === 'gida' && d.inIndex && d.seriesMode !== 'webtufe_food_chain'
+  );
+  const sokWeightTotal = sokCoreDefs.reduce((s, d) => s + d.intraGroupWeight, 0);
+  if (sokCoreDefs.length === 0 || sokWeightTotal <= 0) {
+    return WEB_TUFE_CHAINS.food;
+  }
+
+  const sokSeries = sokCoreDefs.map((d) => ({
+    weight: d.intraGroupWeight / sokWeightTotal,
+    index: buildInternalItemSeries(d.observations, d.seriesMode, WEB_TUFE_CHAINS).internalIndex,
+  }));
+
+  const sokCoreIdx: Record<string, number> = {};
+  for (const p of INTERNAL_PERIODS) {
+    sokCoreIdx[p] = sokSeries.reduce((sum, s) => sum + s.weight * (s.index[p] ?? 100), 0);
+  }
+
+  const overlapShare = FOOD_OVERLAP_WEIGHT_SHARE;
+  const rawComp: Record<string, number> = {};
+  let level = 100;
+
+  for (let i = 0; i < INTERNAL_PERIODS.length; i++) {
+    const p = INTERNAL_PERIODS[i];
+    if (i === 0) {
+      rawComp[p] = 100;
+      continue;
+    }
+    const prevP = INTERNAL_PERIODS[i - 1];
+    const wtMom = WEB_TUFE_CHAINS.food[p] / WEB_TUFE_CHAINS.food[prevP] - 1;
+    const sokMom = sokCoreIdx[p] / sokCoreIdx[prevP] - 1;
+    const residualMom = (wtMom - overlapShare * sokMom) / (1 - overlapShare);
+    const safeMom = Math.max(-0.25, Math.min(0.35, residualMom));
+    level *= 1 + safeMom;
+    rawComp[p] = level;
+  }
+
+  const base2025 = rawComp[DISPLAY_START_PERIOD] || 100;
+  const rebased: Record<string, number> = {};
+  for (const p of INTERNAL_PERIODS) {
+    rebased[p] = (rawComp[p] / base2025) * 100;
+  }
+  return rebased;
+}
+
+const RESOLVED_WEB_TUFE_CHAINS: WebTufeChainIndices = (() => {
+  const preliminaryDefs = buildAllItemDefinitions(WEB_TUFE_CHAINS);
+  return {
+    ...WEB_TUFE_CHAINS,
+    foodComplementary: buildComplementaryFoodChain(preliminaryDefs),
+  };
+})();
+
+const ALL_RECORDS_CACHE: InternalItemRecord[] = buildAllItemDefinitions(
+  RESOLVED_WEB_TUFE_CHAINS
+).map((def) => hydrateItem(def, RESOLVED_WEB_TUFE_CHAINS));
 const VISIBLE_RECORDS_CACHE: InternalItemRecord[] = ALL_RECORDS_CACHE.filter((rec) =>
   isVisibleSeries(rec.item)
 );
@@ -1060,6 +1164,30 @@ function buildGroupSubgroups(params: {
   });
 }
 
+function monthsBetweenPeriods(fromYm: string, toYm: string): number {
+  const [fy, fm] = fromYm.split('-').map((n) => Number.parseInt(n, 10));
+  const [ty, tm] = toYm.split('-').map((n) => Number.parseInt(n, 10));
+  if (!Number.isFinite(fy) || !Number.isFinite(fm) || !Number.isFinite(ty) || !Number.isFinite(tm)) {
+    return 0;
+  }
+  return (ty - fy) * 12 + (tm - fm);
+}
+
+function isMarketCarryForwardSeries(item: TrackedItem): boolean {
+  return (
+    item.seriesMode === 'interpolated_chain' ||
+    item.id.startsWith('betam_') ||
+    item.id.startsWith('endeksa_') ||
+    item.id.startsWith('kira_') ||
+    item.id.startsWith('sok_') ||
+    item.id.startsWith('ofisgross_')
+  );
+}
+
+function isCommunityConfidence(conf: string | undefined): boolean {
+  return conf === 'community_reported' || conf === 'community_estimate';
+}
+
 function computeDataQuality(
   groups: ExpenditureGroup[],
   getGroupWeight: (g: ExpenditureGroup) => number,
@@ -1068,9 +1196,14 @@ function computeDataQuality(
   activeWeightsByGroup: Record<GroupId, Record<string, number>>
 ): DataQualityMetrics {
   let directRaw = 0;
+  let interpolatedRaw = 0;
   let proxyRaw = 0;
   let communityRaw = 0;
   let sparseItemsCount = 0;
+  let staleItemsCount = 0;
+  let staleWeightRaw = 0;
+  const staleItemIds: string[] = [];
+  const totalDisplayMonths = Math.max(1, DISPLAY_PERIODS.length);
 
   for (const g of groups) {
     const groupShare = (getGroupWeight(g) / weightTotal) * 100;
@@ -1087,12 +1220,29 @@ function computeDataQuality(
     for (const { item, weight } of activeEntries) {
       const headlineShare = groupShare * (weight / intraTotal);
       const isProxyChain = item.seriesMode.startsWith('webtufe_') || item.confidence === 'webtufe';
-      const isCommunity =
-        item.confidence === 'community_reported' || item.confidence === 'community_estimate';
 
       if (isProxyChain) {
         proxyRaw += headlineShare;
-      } else if (isCommunity) {
+      } else if (item.seriesMode === 'interpolated_chain') {
+        // Split interpolated_chain weight honestly between actually observed months in 2025+
+        // and gap months bridged by Web TÜFE interpolation.
+        const byPeriod = new Map<string, PriceObservation>();
+        for (const obs of item.displayObservations) {
+          byPeriod.set(obs.date.slice(0, 7), obs);
+        }
+        const observedMonths = Math.min(totalDisplayMonths, byPeriod.size);
+        const obsRatio = observedMonths / totalDisplayMonths;
+        interpolatedRaw += headlineShare * (1 - obsRatio);
+
+        if (observedMonths > 0) {
+          const communityObsMonths = [...byPeriod.values()].filter((o) =>
+            isCommunityConfidence(o.confidence)
+          ).length;
+          const communityObsShare = communityObsMonths / observedMonths;
+          communityRaw += headlineShare * obsRatio * communityObsShare;
+          directRaw += headlineShare * obsRatio * (1 - communityObsShare);
+        }
+      } else if (isCommunityConfidence(item.confidence)) {
         communityRaw += headlineShare;
       } else {
         directRaw += headlineShare;
@@ -1101,19 +1251,43 @@ function computeDataQuality(
       if (!isProxyChain && item.displayObservations.length <= 2) {
         sparseItemsCount += 1;
       }
+
+      if (!isProxyChain) {
+        const lastObsPeriod = item.observations[item.observations.length - 1]?.date.slice(0, 7);
+        const lagMonths = lastObsPeriod
+          ? monthsBetweenPeriods(lastObsPeriod, LATEST_PERIOD)
+          : Number.POSITIVE_INFINITY;
+        const staleThresholdMonths = isMarketCarryForwardSeries(item) ? 2 : 12;
+        if (lagMonths >= staleThresholdMonths) {
+          staleItemsCount += 1;
+          staleWeightRaw += headlineShare;
+          staleItemIds.push(item.id);
+        }
+      }
     }
   }
 
-  // Round to 1 decimal while preserving exact 100.0 sum
+  // Round to 1 decimal while preserving exact 100.0 sum across all 4 quality buckets
+  const interpolatedWeightPct = Number(interpolatedRaw.toFixed(1));
   const proxyWeightPct = Number(proxyRaw.toFixed(1));
   const communityWeightPct = Number(communityRaw.toFixed(1));
-  const directObservedWeightPct = Number((100 - proxyWeightPct - communityWeightPct).toFixed(1));
+  const directObservedWeightPct = Number(
+    Math.max(0, 100 - interpolatedWeightPct - proxyWeightPct - communityWeightPct).toFixed(1)
+  );
+  const staleWeightPct = Number(staleWeightRaw.toFixed(1));
+
+  // Ensure directRaw is referenced and sanity-bounded
+  void directRaw;
 
   return {
     directObservedWeightPct,
+    interpolatedWeightPct,
     proxyWeightPct,
     communityWeightPct,
     sparseItemsCount,
+    staleItemsCount,
+    staleWeightPct,
+    staleItemIds,
     isPreliminary,
   };
 }
@@ -1201,13 +1375,6 @@ function buildHeadlineHighlights(
     },
   ];
 }
-
-export const LATEST_WEB_TUFE_FOOD_SUBGROUPS: WebTufeSubgroup[] =
-  webtufeJson.webtufe_food_subgroups_dec_2026 ?? [];
-/** @deprecated Use report.latestFoodSubgroups or LATEST_WEB_TUFE_FOOD_SUBGROUPS */
-export const WEB_TUFE_FOOD_SUBGROUPS_DEC_2026 = LATEST_WEB_TUFE_FOOD_SUBGROUPS;
-export const EXCLUDED_TUIK_GROUPS = webtufeJson.tuik_2026_weights.excluded_groups;
-export const COVERED_TUIK_WEIGHT_TOTAL = webtufeJson.tuik_2026_weights.covered_total;
 
 export function computeIndexReport(weightProfile: WeightProfileId = 'student_budget'): IndexReport {
   const internalGroupIndices = {} as Record<GroupId, Record<string, number>>;

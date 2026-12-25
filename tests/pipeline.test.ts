@@ -7,10 +7,15 @@ import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  archiveRuns,
   buildElementaryBaskets,
   computeJevonsElementaryIndex,
+  extractNextFlightLines,
   extractOfisgrossCategoryProducts,
+  fetchWithRetry,
   loadSnapshotStore,
+  MAX_RUNS,
+  mergeRunSources,
   OFISGROSS_ELEMENTARY_BASKETS,
   SOK_ELEMENTARY_BASKETS,
   SOK_TRACKED_SPECS,
@@ -18,6 +23,7 @@ import {
 import {
   detectTariffAlerts,
   mergeQuarantineAnomalies,
+  quarantineIdentityKey,
   syncSnapshotsToPrices,
   syncSnapshotsToWebTufe,
 } from '../scripts/sync_snapshots_to_prices.mjs';
@@ -904,5 +910,411 @@ describe('Multi-SKU Jevons elementary baskets (collect_prices.mjs)', () => {
     ];
     const sliced = buildElementaryBaskets(many, [{ basketId: 'm', re: /mercimek/i }], { maxItemsPerBasket: 2 });
     expect(sliced.m.items.map((x: { key: string }) => x.key)).toEqual(['id:a', 'id:b']);
+  });
+});
+
+describe('Audit #25 regressions (collect_prices.mjs resilience, merge, parsing & monthly archive)', () => {
+  it('preserves same-day partial data against later blocked/error runs and merges tracked_items across two partials', () => {
+    const prevRun = {
+      date: '2026-12-25',
+      sources: {
+        sok_market: {
+          status: 'partial',
+          data: {
+            tracked_items: {
+              sok_evin_aycicek_1l: { name: 'Evin 1 L', price_try: 95 },
+            },
+            matched_count: 1,
+          },
+        },
+        cati_acik_bufe: {
+          status: 'ok',
+          data: { meal_100g_try: 65 },
+        },
+      },
+    };
+
+    const blockedRun = {
+      date: '2026-12-25',
+      sources: {
+        sok_market: {
+          status: 'blocked',
+          error: 'HTTP 403 WAF',
+        },
+        cati_acik_bufe: {
+          status: 'error',
+          error: 'timeout',
+        },
+      },
+    };
+
+    const preserved = mergeRunSources(prevRun, blockedRun);
+    expect(preserved.sok_market.status).toBe('partial');
+    expect(preserved.sok_market.data.tracked_items.sok_evin_aycicek_1l.price_try).toBe(95);
+    expect(preserved.cati_acik_bufe.status).toBe('ok');
+    expect(preserved.cati_acik_bufe.data.meal_100g_try).toBe(65);
+
+    const secondPartial = {
+      date: '2026-12-25',
+      sources: {
+        sok_market: {
+          status: 'partial',
+          data: {
+            tracked_items: {
+              sok_piyale_makarna_500g: { name: 'Piyale Makarna 500 g', price_try: 22 },
+            },
+            matched_count: 1,
+            tracked_total: 5,
+          },
+        },
+      },
+    };
+    const mergedPartials = mergeRunSources(prevRun, secondPartial);
+    expect(mergedPartials.sok_market.status).toBe('partial');
+    expect(Object.keys(mergedPartials.sok_market.data.tracked_items).sort()).toEqual([
+      'sok_evin_aycicek_1l',
+      'sok_piyale_makarna_500g',
+    ]);
+
+    // When tracked_total is absent, merging two partials must stay partial rather than falsely promoting to ok
+    const noTotalPartial = {
+      date: '2026-12-25',
+      sources: {
+        sok_market: {
+          status: 'partial',
+          data: {
+            tracked_items: {
+              sok_piyale_makarna_500g: { name: 'Piyale Makarna 500 g', price_try: 22 },
+            },
+          },
+        },
+      },
+    };
+    const mergedNoTotal = mergeRunSources(prevRun, noTotalPartial);
+    expect(mergedNoTotal.sok_market.status).toBe('partial');
+  });
+
+  it('parses escaped quotes inside Next.js __next_f.push flight chunks without truncation', () => {
+    const payload = '1:{"title":"Piyale \"Spagetti\" Makarna 500 g","price":22.5}';
+    const html = `<script>self.__next_f.push([1,${JSON.stringify(payload)}])</script>`;
+    const diagnostics = { skipped_flight_chunks: 0 };
+    const lines = extractNextFlightLines(html, diagnostics);
+    expect(diagnostics.skipped_flight_chunks).toBe(0);
+    expect(lines.some((l: string) => l.includes('"Spagetti"') && l.includes('22.5'))).toBe(true);
+  });
+
+  it('retries body-read failures in fetchWithRetry and exits early on Cloudflare 403 challenge', async () => {
+    // 1. Body-read failure on first attempt, success on second
+    let bodyAttempts = 0;
+    const flakyFetch = async () => {
+      bodyAttempts += 1;
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        text: async () => {
+          if (bodyAttempts === 1) throw new Error('ECONNRESET mid-stream');
+          return '<html>ok</html>';
+        },
+      };
+    };
+    const recovered = await fetchWithRetry('https://example.test/ok', {
+      maxAttempts: 2,
+      fetchImpl: flakyFetch as any,
+    });
+    expect(bodyAttempts).toBe(2);
+    expect(recovered.text).toBe('<html>ok</html>');
+
+    // 2. Cloudflare challenge 403 must NOT burn multiple retry attempts
+    let cfAttempts = 0;
+    const cfFetch = async () => {
+      cfAttempts += 1;
+      return {
+        ok: false,
+        status: 403,
+        headers: new Headers({ 'cf-mitigated': 'challenge' }),
+        text: async () => 'Just a moment...',
+      };
+    };
+    const blocked = await fetchWithRetry('https://example.test/cf', {
+      maxAttempts: 3,
+      fetchImpl: cfFetch as any,
+    });
+    expect(cfAttempts).toBe(1);
+    expect(blocked.blocked).toBe(true);
+    expect(blocked.response.status).toBe(403);
+
+    // 3. Transient HTTP 429 with Retry-After must still retry instead of short-circuiting as blocked
+    let rateLimitAttempts = 0;
+    const rateLimitFetch = async () => {
+      rateLimitAttempts += 1;
+      if (rateLimitAttempts === 1) {
+        return {
+          ok: false,
+          status: 429,
+          headers: new Headers({ 'retry-after': '0' }),
+          text: async () => 'Too Many Requests',
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        text: async () => '<html>recovered after 429</html>',
+      };
+    };
+    const after429 = await fetchWithRetry('https://example.test/rate-limit', {
+      maxAttempts: 2,
+      fetchImpl: rateLimitFetch as any,
+    });
+    expect(rateLimitAttempts).toBe(2);
+    expect(after429.blocked).toBe(false);
+    expect(after429.text).toBe('<html>recovered after 429</html>');
+  });
+
+  it('unifies SOK_TRACKED_SPECS makarna regex and archives overflow runs into monthly YYYY-MM.json files', async () => {
+    expect(MAX_RUNS).toBe(60);
+    const makarnaSpec = SOK_TRACKED_SPECS.find((s: any) => s.itemId === 'sok_piyale_makarna_500g');
+    expect(makarnaSpec?.re.test('piyale makarna 500 g')).toBe(true);
+    expect(makarnaSpec?.re.test('piyale burgu makarna 500 g')).toBe(true);
+
+    const dir = await makeTempDir('hpi-monthly-archive-');
+    const outPath = join(dir, 'automated_snapshots.json');
+    await archiveRuns(outPath, [
+      { date: '2026-11-15', sources: {} },
+      { date: '2026-12-01', sources: {} },
+      { date: '2026-12-01', sources: { updated: true } },
+    ]);
+
+    const nov = JSON.parse(await readFile(join(dir, 'snapshot_archive', '2026-11.json'), 'utf8'));
+    const dec = JSON.parse(await readFile(join(dir, 'snapshot_archive', '2026-12.json'), 'utf8'));
+    expect(nov.period).toBe('2026-11');
+    expect(nov.runs).toHaveLength(1);
+    expect(dec.period).toBe('2026-12');
+    expect(dec.runs).toHaveLength(1);
+    expect(dec.runs[0].sources.updated).toBe(true);
+  });
+});
+
+describe('Audit #26 regressions (month-rollover prelim, *_latest schema, quarantine approvals & survey idempotency)', () => {
+  it('keeps previous month mutable while prelim/tuik_mom===null during month rollover (days 1-3) and writes *_latest + comms subgroups', () => {
+    const baseWebTufe = {
+      metadata: { fetched_at: '2027-01-31', latest_webtufe_period: '2027-01' },
+      webtufe_monthly: [
+        {
+          period: '2027-01',
+          tuik_mom: null,
+          wt_mom: 3.1,
+          tuik_yoy: null,
+          wt_yoy: 31.8,
+          food_tuik_mom: null,
+          food_tuik_yoy: null,
+          food_wt_mom: 3.4,
+          food_wt_yoy: 33.5,
+          apparel_wt_mom: -1.1,
+          apparel_wt_yoy: 20.1,
+          apparel_tuik_yoy: null,
+          comms_wt_mom: 2.2,
+          comms_wt_yoy: 26.0,
+          comms_tuik_yoy: null,
+          alctob_wt_mom: 4.5,
+          alctob_wt_yoy: 30.2,
+          alctob_tuik_yoy: null,
+          prelim: true,
+        },
+      ],
+    };
+
+    // Feb 2 (before TÜİK Jan release): Jan revised wt_mom=3.25, tuik_mom still null, Feb starts as prelim
+    const feb2Snap = {
+      runs: [
+        {
+          date: '2027-02-02',
+          sources: {
+            webtufe: {
+              status: 'ok',
+              data: {
+                parser_mode: 'next_rsc_json',
+                monthly_series: [
+                  {
+                    period: '2027-01',
+                    wt_mom: 3.25,
+                    wt_yoy: 31.95,
+                    tuik_mom: null,
+                    tuik_yoy: null,
+                    food_wt_mom: 3.55,
+                    food_wt_yoy: 33.65,
+                    apparel_wt_mom: -1.0,
+                    apparel_wt_yoy: 20.2,
+                    comms_wt_mom: 2.3,
+                    comms_wt_yoy: 26.1,
+                    alctob_wt_mom: 4.5,
+                    alctob_wt_yoy: 30.2,
+                    prelim: true,
+                  },
+                  {
+                    period: '2027-02',
+                    wt_mom: 0.4,
+                    wt_yoy: 31.0,
+                    tuik_mom: null,
+                    tuik_yoy: null,
+                    food_wt_mom: 0.5,
+                    food_wt_yoy: 32.0,
+                    apparel_wt_mom: 0.1,
+                    apparel_wt_yoy: 19.5,
+                    comms_wt_mom: 0.2,
+                    comms_wt_yoy: 25.5,
+                    alctob_wt_mom: 0.0,
+                    alctob_wt_yoy: 29.8,
+                    prelim: true,
+                  },
+                ],
+                food_subgroups: [
+                  ...Array.from({ length: 10 }, (_, idx) => ({
+                    name: idx === 0 ? 'Ekmek' : `Gıda Alt Grup ${idx + 1}`,
+                    weight: 1.5,
+                    mom: 2.5,
+                    yoy: 30.1,
+                    yoy_contrib: 0.4,
+                  })),
+                  { name: 'BadOutlier', weight: 99, mom: 999, yoy: 5000, yoy_contrib: 200 },
+                ],
+                subgroup_monthly_series: {
+                  comms: [
+                    {
+                      name: 'Mobil iletişim',
+                      weight: 1.8,
+                      mom: 1.2,
+                      yoy: 24.5,
+                      yoy_contrib: 0.4,
+                      monthly: [{ period: '2027-01', mom: 1.2 }, { period: '2027-02', mom: 0.3 }],
+                    },
+                    {
+                      name: 'Sabit internet',
+                      weight: 0.9,
+                      mom: 0.8,
+                      yoy: 22.0,
+                      yoy_contrib: 0.2,
+                      monthly: [{ period: '2027-01', mom: 0.8 }, { period: '2027-02', mom: 0.1 }],
+                    },
+                    {
+                      name: 'Telefon ekipmanı',
+                      weight: 0.4,
+                      mom: 0.5,
+                      yoy: 18.0,
+                      yoy_contrib: 0.1,
+                      monthly: [{ period: '2027-01', mom: 0.5 }, { period: '2027-02', mom: 0.2 }],
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      ],
+    };
+
+    const afterFeb2 = syncSnapshotsToWebTufe(feb2Snap, baseWebTufe);
+    const janRow = afterFeb2.updatedWebTufe.webtufe_monthly.find((r: any) => r.period === '2027-01');
+    // Jan revision MUST be accepted AND prelim MUST remain true until tuik_mom arrives
+    expect(janRow.wt_mom).toBe(3.25);
+    expect(janRow.prelim).toBe(true);
+
+    // Period-agnostic *_latest keys + comms subgroup + bounds-filtered food subgroups
+    expect(afterFeb2.updatedWebTufe.metadata.latest_subgroups_period).toBe('2027-02');
+    expect(afterFeb2.updatedWebTufe.webtufe_food_subgroups_latest).toHaveLength(10);
+    expect(afterFeb2.updatedWebTufe.webtufe_food_subgroups_latest[0].name).toBe('Ekmek');
+    expect(afterFeb2.updatedWebTufe.webtufe_food_subgroups_latest.some((s: any) => s.name === 'BadOutlier')).toBe(false);
+    expect(afterFeb2.updatedWebTufe.webtufe_comms_subgroups_monthly_latest).toHaveLength(3);
+    expect(afterFeb2.updatedWebTufe.webtufe_comms_subgroups_monthly_latest[0].name).toBe('Mobil iletişim');
+  });
+
+  it('deduplicates quarantine anomalies across dates and honors item-level approved status for both out_of_bounds and single_step_ratio', () => {
+    const day1 = { date: '2026-12-20', itemId: 'parlar_cati_acik_bufe_yemek', prevPrice: 60, nextPrice: 200, kind: 'single_step_ratio' };
+    const day2 = { ...day1, date: '2026-12-21' };
+    expect(quarantineIdentityKey(day1)).toBe(quarantineIdentityKey(day2));
+
+    const first = mergeQuarantineAnomalies({ anomalies: [] }, [day1], '2026-12-20T07:00:00Z');
+    const second = mergeQuarantineAnomalies(first.updatedStore, [day2], '2026-12-21T07:00:00Z');
+    expect(second.added).toHaveLength(0);
+    expect(second.updatedStore.anomalies).toHaveLength(1);
+
+    // Approve both a single_step_ratio (200) and an out_of_bounds (600 > max 500) anomaly
+    const basePrices = {
+      metadata: { project: 'hacettepe-price-index', generated_at: '2026-12-01', currency: 'TRY', coverage: '2022-09 to 2026-12' },
+      categories: {
+        kampus_yeme_icme: {
+          label: 'Kampüs Yeme-İçme',
+          items: [
+            {
+              id: 'parlar_cati_acik_bufe_yemek',
+              name: 'Çatı Açık Büfe',
+              observations: [{ date: '2026-12-01', price: 60, confidence: 'verified' }],
+            },
+          ],
+        },
+      },
+    };
+    const snapOob = {
+      runs: [
+        {
+          date: '2026-12-22',
+          sources: { cati_acik_bufe: { status: 'ok', data: { meal_100g_try: 600 } } },
+        },
+      ],
+    };
+
+    // Unapproved: quarantined as out_of_bounds
+    const rejected = syncSnapshotsToPrices(snapOob, basePrices);
+    expect(rejected.changed).toBe(false);
+    expect(rejected.report.anomalies[0].kind).toBe('out_of_bounds');
+
+    // Approved for exact (itemId, prevPrice, nextPrice): accepted!
+    const approved = syncSnapshotsToPrices(snapOob, basePrices, {
+      approvedAnomalies: [
+        { itemId: 'parlar_cati_acik_bufe_yemek', prevPrice: 60, nextPrice: 600, status: 'approved' },
+      ],
+    });
+    expect(approved.changed).toBe(true);
+    expect(approved.report.inserted).toHaveLength(1);
+    expect(approved.updatedPrices.categories.kampus_yeme_icme.items[0].observations.at(-1).price).toBe(600);
+  });
+
+  it('keeps aggregate_survey_weights.mjs truly idempotent (preserving generated_at) and rejects corrupted output JSON', async () => {
+    const scriptPath = resolve(REPO_ROOT, 'scripts/aggregate_survey_weights.mjs');
+    const dir = await makeTempDir('hpi-survey-idem-');
+    const responsesDir = join(dir, 'responses');
+    const outPath = join(dir, 'weights.json');
+    const { mkdir } = await import('node:fs/promises');
+    await mkdir(responsesDir, { recursive: true });
+
+    await writeFile(
+      join(responsesDir, 'r1.json'),
+      JSON.stringify({
+        id: 'idem-1',
+        submitted_at: '2026-12-20T12:00:00Z',
+        total_try: 12000,
+        shares: { gida: 20, ulastirma: 10, barinma: 30, yemekhane_kafe: 15, giyim: 8, spor_kultur: 3, iletisim: 4, alkol_tutun: 5, egitim: 5 },
+      }),
+      'utf8'
+    );
+
+    await execFileAsync(process.execPath, [scriptPath, '--responses-dir', responsesDir, '--output', outPath]);
+    const firstRaw = await readFile(outPath, 'utf8');
+    const firstDoc = JSON.parse(firstRaw);
+
+    await new Promise((r) => setTimeout(r, 25));
+    await execFileAsync(process.execPath, [scriptPath, '--responses-dir', responsesDir, '--output', outPath]);
+    const secondRaw = await readFile(outPath, 'utf8');
+    const secondDoc = JSON.parse(secondRaw);
+    expect(secondDoc.generated_at).toBe(firstDoc.generated_at);
+    expect(secondRaw).toBe(firstRaw);
+
+    // Corrupted existing output JSON must fail loudly rather than reset config
+    const corruptOut = join(dir, 'corrupt-weights.json');
+    await writeFile(corruptOut, '{ broken json', 'utf8');
+    await expect(
+      execFileAsync(process.execPath, [scriptPath, '--responses-dir', responsesDir, '--output', corruptOut])
+    ).rejects.toThrow();
   });
 });

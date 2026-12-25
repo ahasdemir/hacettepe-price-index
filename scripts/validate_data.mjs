@@ -158,8 +158,10 @@ export function validateSnapshots(snapshots, { now = new Date() } = {}) {
           `automated_snapshots.json: osym_fees guides missing on ${run.date}`
         );
         assert(
-          Array.isArray(osym.data?.verified_fee_registry) &&
-            osym.data.verified_fee_registry.length >= 6,
+          (Array.isArray(osym.data?.verified_fee_registry) &&
+            osym.data.verified_fee_registry.length >= 6) ||
+            (Number.isInteger(osym.data?.registry_item_count) &&
+              osym.data.registry_item_count >= 6),
           `automated_snapshots.json: osym_fees registry incomplete on ${run.date}`
         );
       }
@@ -426,13 +428,14 @@ export function validateWebTufeAndWeights(webtufe) {
     }
   }
 
-  // 4. Validate food / apparel / alctob subgroups
+  // 4. Validate food / apparel / alctob subgroups (prefer period-agnostic *_latest keys, fallback to *_dec_2026)
+  const foodSubgroups =
+    webtufe.webtufe_food_subgroups_latest ?? webtufe.webtufe_food_subgroups_dec_2026;
   assert(
-    Array.isArray(webtufe.webtufe_food_subgroups_dec_2026) &&
-      webtufe.webtufe_food_subgroups_dec_2026.length >= 10,
+    Array.isArray(foodSubgroups) && foodSubgroups.length >= 10,
     'webtufe_and_weights.json: food subgroups array invalid'
   );
-  for (const row of webtufe.webtufe_food_subgroups_dec_2026) {
+  for (const row of foodSubgroups) {
     assert(
       typeof row?.name === 'string' && row.name.length > 0,
       'webtufe_and_weights.json: food subgroup missing name'
@@ -453,20 +456,24 @@ export function validateWebTufeAndWeights(webtufe) {
 
   for (const cfg of [
     {
+      latestMonthlyKey: 'webtufe_apparel_subgroups_monthly_latest',
+      latestSummaryKey: 'webtufe_apparel_subgroups_latest',
       monthlyKey: 'webtufe_apparel_subgroups_monthly_dec_2026',
       summaryKey: 'webtufe_apparel_subgroups_dec_2026',
       minCount: 5,
       label: 'apparel',
     },
     {
+      latestMonthlyKey: 'webtufe_alctob_subgroups_monthly_latest',
+      latestSummaryKey: 'webtufe_alctob_subgroups_latest',
       monthlyKey: 'webtufe_alctob_subgroups_monthly_dec_2026',
       summaryKey: 'webtufe_alctob_subgroups_dec_2026',
       minCount: 4,
       label: 'alctob',
     },
   ]) {
-    const monthly = webtufe[cfg.monthlyKey];
-    const summary = webtufe[cfg.summaryKey];
+    const monthly = webtufe[cfg.latestMonthlyKey] ?? webtufe[cfg.monthlyKey];
+    const summary = webtufe[cfg.latestSummaryKey] ?? webtufe[cfg.summaryKey];
     assert(
       Array.isArray(monthly) && monthly.length >= cfg.minCount,
       `webtufe_and_weights.json: ${cfg.label} subgroup monthly array invalid`
