@@ -187,7 +187,7 @@ Reddedilen okumalar `data/quarantine_anomalies.json` dosyasında **`(itemId, pre
 - Tüm JSON yazımları geçici dosya + `rename` yöntemiyle atomik yapılır ve başarılı `rename` sonrasında geçici `.bak` dosyası temizlenir.
 - `loadSnapshotStore` bozuk veya şema dışı JSON gördüğünde geçmişi sessizce sıfırlamaz; işlemi hata ile durdurur.
 - Aynı gün içinde yapılan ek toplama koşularında kaynaklar durum sırasına göre (`ok > partial > blocked > error`) birleştirilir; `partial` çıktılar `blocked`/`error` tarafından ezilmez ve iki `partial` koşunun `tracked_items` alanları birleşimle korunur.
-- Ana `data/price_snapshots.json` dosyası son **60 koşu** (`MAX_RUNS = 60`) ile sınırlandırılır; eşiği aşan eski anlık görüntüler aylık **`data/snapshot_archive/YYYY-MM.json`** dosyalarına arşivlenir.
+- Ana `data/automated_snapshots.json` dosyası son **60 koşu** (`MAX_RUNS = 60`) ile sınırlandırılır; eşiği aşan eski anlık görüntüler aylık **`data/snapshot_archive/YYYY-MM.json`** dosyalarına arşivlenir.
 - Her güncelleme öncesinde `scripts/validate_data.mjs` ve `npm test` (Vitest) kapısından geçer.
 
 ---

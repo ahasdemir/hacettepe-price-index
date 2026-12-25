@@ -176,7 +176,7 @@ export async function fetchWithRetry(url, { method = 'GET', headers = {}, maxAtt
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
 
-      const headerBlocked = isBotBlocked(response.status, response.headers, '');
+      const headerBlocked = isHardWafHeaderBlock(response.status, response.headers);
       if (headerBlocked) {
         let text = '';
         if (method !== 'HEAD') {
@@ -273,6 +273,13 @@ const COICOP_GROUP_PATTERNS = [
 // ---------------------------------------------------------------------------
 // Generic HTTP & parsing helpers
 // ---------------------------------------------------------------------------
+
+function isHardWafHeaderBlock(status, headers) {
+  const cfMitigated = (headers?.get?.('cf-mitigated') || '').toLowerCase();
+  if (cfMitigated.includes('challenge')) return true;
+  if (status === 403) return true;
+  return false;
+}
 
 function isBotBlocked(status, headers, body = '') {
   const cfMitigated = (headers?.get?.('cf-mitigated') || '').toLowerCase();
@@ -1965,7 +1972,7 @@ const SOK_SEARCH_QUERIES = [
 ];
 
 export function extractSokProductsFromFlight(html, baseUrl, stats = null) {
-  const lines = extractNextFlightLines(html);
+  const lines = extractNextFlightLines(html, stats);
   const products = [];
   const seen = new Set();
 
@@ -2354,7 +2361,7 @@ export function mergeRunSources(previousRun, nextRun) {
           sourceCompletenessScore(nextSource) >= sourceCompletenessScore(prevSource)
             ? nextSource
             : prevSource;
-        const totalExpected = base.data?.tracked_total ?? base.data?.expected_tracked_products ?? matchedCount;
+        const totalExpected = base.data?.tracked_total ?? base.data?.expected_tracked_products ?? 0;
         const missingIds = Array.isArray(base.data?.missing_tracked_ids)
           ? base.data.missing_tracked_ids.filter((id) => !Object.prototype.hasOwnProperty.call(combinedTracked, id))
           : [];

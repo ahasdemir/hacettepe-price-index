@@ -975,6 +975,23 @@ describe('Audit #25 regressions (collect_prices.mjs resilience, merge, parsing &
       'sok_evin_aycicek_1l',
       'sok_piyale_makarna_500g',
     ]);
+
+    // When tracked_total is absent, merging two partials must stay partial rather than falsely promoting to ok
+    const noTotalPartial = {
+      date: '2026-12-25',
+      sources: {
+        sok_market: {
+          status: 'partial',
+          data: {
+            tracked_items: {
+              sok_piyale_makarna_500g: { name: 'Piyale Makarna 500 g', price_try: 22 },
+            },
+          },
+        },
+      },
+    };
+    const mergedNoTotal = mergeRunSources(prevRun, noTotalPartial);
+    expect(mergedNoTotal.sok_market.status).toBe('partial');
   });
 
   it('parses escaped quotes inside Next.js __next_f.push flight chunks without truncation', () => {
@@ -1026,6 +1043,33 @@ describe('Audit #25 regressions (collect_prices.mjs resilience, merge, parsing &
     expect(cfAttempts).toBe(1);
     expect(blocked.blocked).toBe(true);
     expect(blocked.response.status).toBe(403);
+
+    // 3. Transient HTTP 429 with Retry-After must still retry instead of short-circuiting as blocked
+    let rateLimitAttempts = 0;
+    const rateLimitFetch = async () => {
+      rateLimitAttempts += 1;
+      if (rateLimitAttempts === 1) {
+        return {
+          ok: false,
+          status: 429,
+          headers: new Headers({ 'retry-after': '0' }),
+          text: async () => 'Too Many Requests',
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        text: async () => '<html>recovered after 429</html>',
+      };
+    };
+    const after429 = await fetchWithRetry('https://example.test/rate-limit', {
+      maxAttempts: 2,
+      fetchImpl: rateLimitFetch as any,
+    });
+    expect(rateLimitAttempts).toBe(2);
+    expect(after429.blocked).toBe(false);
+    expect(after429.text).toBe('<html>recovered after 429</html>');
   });
 
   it('unifies SOK_TRACKED_SPECS makarna regex and archives overflow runs into monthly YYYY-MM.json files', async () => {
