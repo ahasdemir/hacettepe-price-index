@@ -21,6 +21,8 @@ export interface ItemDefinition {
 
 export interface WebTufeChainIndices {
   food: Record<string, number>;
+  /** Complementary Web TÜFE food chain with overlapping ŞOK subcategories subtracted to avoid double-counting */
+  foodComplementary?: Record<string, number>;
   apparel: Record<string, number>;
   comms: Record<string, number>;
   alctob: Record<string, number>;
@@ -70,12 +72,26 @@ type WebTufeMonthlySubgroup = {
 };
 
 const WEBTUFE_APPAREL_SUBGROUPS_MONTHLY: WebTufeMonthlySubgroup[] =
+  (
+    webtufeJson as {
+      webtufe_apparel_subgroups_monthly_latest?: WebTufeMonthlySubgroup[];
+      webtufe_apparel_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[];
+    }
+  ).webtufe_apparel_subgroups_monthly_latest ??
   (webtufeJson as { webtufe_apparel_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[] })
-    .webtufe_apparel_subgroups_monthly_dec_2026 ?? [];
+    .webtufe_apparel_subgroups_monthly_dec_2026 ??
+  [];
 
 const WEBTUFE_ALCTOB_SUBGROUPS_MONTHLY: WebTufeMonthlySubgroup[] =
+  (
+    webtufeJson as {
+      webtufe_alctob_subgroups_monthly_latest?: WebTufeMonthlySubgroup[];
+      webtufe_alctob_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[];
+    }
+  ).webtufe_alctob_subgroups_monthly_latest ??
   (webtufeJson as { webtufe_alctob_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[] })
-    .webtufe_alctob_subgroups_monthly_dec_2026 ?? [];
+    .webtufe_alctob_subgroups_monthly_dec_2026 ??
+  [];
 
 const WEBTUFE_SUBGROUP_SLUGS: Record<string, string> = {
   'Kadın ve kız çocuk giysileri': 'kadin_kiz_cocuk_giysileri',
@@ -129,8 +145,10 @@ function findRawItem(categoryKey: string, itemId: string): RawPriceItem {
 function resolveRawSpec(spec: RawItemSpec): ItemDefinition {
   const raw = findRawItem(spec.categoryKey, spec.rawId);
   const observations = mapObservations(raw.observations);
+  // Observation-first confidence so latest community_reported / press_reported readings
+  // are never masked by a static verified override in the registry.
   const dominantConfidence =
-    spec.confidence ?? observations[observations.length - 1]?.confidence ?? 'verified';
+    observations[observations.length - 1]?.confidence ?? spec.confidence ?? 'verified';
 
   return {
     id: raw.id,
@@ -636,7 +654,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     unit: '₺/ay',
     sourceLabel: 'Hacettepe SKSDB Resmi',
     dataOrigin: 'hacettepe',
-    intraGroupWeight: 9,
+    intraGroupWeight: 7,
     inIndex: true,
     seriesMode: 'step',
   },
@@ -696,10 +714,9 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     unit: '₺/ay',
     sourceLabel: 'GSB / KYGM',
     dataOrigin: 'hacettepe',
-    intraGroupWeight: 10,
+    intraGroupWeight: 9,
     inIndex: true,
     seriesMode: 'step',
-    confidence: 'verified',
   },
   {
     categoryKey: 'genel_kyk',
@@ -709,10 +726,9 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     unit: '₺/ay',
     sourceLabel: 'GSB / KYGM',
     dataOrigin: 'ankara_resmi',
-    intraGroupWeight: 4,
+    intraGroupWeight: 3,
     inIndex: true,
     seriesMode: 'step',
-    confidence: 'verified',
   },
   {
     categoryKey: 'genel_kyk',
@@ -725,20 +741,18 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     intraGroupWeight: 4,
     inIndex: true,
     seriesMode: 'step',
-    confidence: 'verified',
   },
   {
     categoryKey: 'ankara_ogrenci_kira_bolgeleri',
     rawId: 'betam_ankara_kira_m2',
     groupId: 'barinma',
-    shortName: 'Ankara Kiralık Konut Birim Fiyatı (BETAM Sahibindex)',
+    shortName: 'Ankara Kiralık Konut İlan Fiyatı (BETAM Sahibindex · Yeni Sözleşme)',
     unit: '₺/m²',
-    sourceLabel: 'BETAM / sahibinden.com',
+    sourceLabel: 'BETAM / sahibinden.com (İlan Piyasası)',
     dataOrigin: 'ankara_resmi',
-    intraGroupWeight: 26,
+    intraGroupWeight: 32,
     inIndex: true,
     seriesMode: 'step',
-    confidence: 'verified',
   },
   {
     categoryKey: 'ankara_enerji_faturalar',
@@ -748,10 +762,9 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     unit: '₺/kWh',
     sourceLabel: 'EPDK Resmi Tarife (2023–26)',
     dataOrigin: 'ankara_resmi',
-    intraGroupWeight: 8,
+    intraGroupWeight: 5,
     inIndex: true,
     seriesMode: 'step',
-    confidence: 'verified',
   },
   {
     categoryKey: 'ankara_enerji_faturalar',
@@ -761,10 +774,9 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     unit: '₺/m³',
     sourceLabel: 'Başkentgaz Resmi Tarife (2023–26)',
     dataOrigin: 'ankara_resmi',
-    intraGroupWeight: 7,
+    intraGroupWeight: 5,
     inIndex: true,
     seriesMode: 'step',
-    confidence: 'verified',
   },
   {
     categoryKey: 'ankara_enerji_faturalar',
@@ -774,7 +786,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     unit: '₺/m³',
     sourceLabel: 'ABB / ASKİ Resmi Tarife (2023–26)',
     dataOrigin: 'ankara_resmi',
-    intraGroupWeight: 5,
+    intraGroupWeight: 2,
     inIndex: true,
     seriesMode: 'step',
     confidence: 'verified',
@@ -895,12 +907,12 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     categoryKey: 'kampus_ozel_yurtlar',
     rawId: 'atatepe_2k_yillik',
     groupId: 'barinma',
-    shortName: 'Atatepe Yurdu (2 Kişilik Taksitli)',
+    shortName: 'Atatepe Özel Kampüs Yurdu (2 Kişilik Taksitli)',
     unit: '₺/ay',
     sourceLabel: 'r/Hacettepe (2024–2026 Arşivi)',
     dataOrigin: 'hacettepe',
-    intraGroupWeight: 0,
-    inIndex: false,
+    intraGroupWeight: 6,
+    inIndex: true,
     seriesMode: 'step',
   },
   {
@@ -966,7 +978,6 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     intraGroupWeight: 40,
     inIndex: true,
     seriesMode: 'step',
-    confidence: 'verified',
   },
   {
     categoryKey: 'hacettepe_yemekhane',
@@ -979,7 +990,6 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     intraGroupWeight: 15,
     inIndex: true,
     seriesMode: 'step',
-    confidence: 'verified',
   },
   {
     categoryKey: 'hacettepe_yemekhane',
@@ -1028,7 +1038,6 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     intraGroupWeight: 10,
     inIndex: true,
     seriesMode: 'interpolated_chain',
-    confidence: 'press_reported',
   },
   {
     categoryKey: 'kampus_kafe_zincir',
@@ -1041,7 +1050,6 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     intraGroupWeight: 10,
     inIndex: true,
     seriesMode: 'interpolated_chain',
-    confidence: 'press_reported',
   },
   {
     categoryKey: 'kampus_yeme_icme',
@@ -1384,10 +1392,9 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     unit: '₺/sınav',
     sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
     dataOrigin: 'ankara_resmi',
-    intraGroupWeight: 18,
+    intraGroupWeight: 28,
     inIndex: true,
     seriesMode: 'step',
-    confidence: 'verified',
   },
   {
     categoryKey: 'osym_sinav_ucretleri',
@@ -1397,10 +1404,9 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     unit: '₺/sınav',
     sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
     dataOrigin: 'ankara_resmi',
-    intraGroupWeight: 18,
+    intraGroupWeight: 28,
     inIndex: true,
     seriesMode: 'step',
-    confidence: 'verified',
   },
   {
     categoryKey: 'osym_sinav_ucretleri',
@@ -1410,23 +1416,21 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     unit: '₺/oturum',
     sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
     dataOrigin: 'ankara_resmi',
-    intraGroupWeight: 16,
+    intraGroupWeight: 24,
     inIndex: true,
     seriesMode: 'step',
-    confidence: 'verified',
   },
   {
     categoryKey: 'osym_sinav_ucretleri',
     rawId: 'osym_yks_oturum',
     groupId: 'egitim_kampus',
-    shortName: 'ÖSYM YKS Oturum Ücreti (TYT/AYT/YDT)',
+    shortName: 'ÖSYM YKS Oturum Ücreti (Referans · Sepet Dışı)',
     unit: '₺/oturum',
     sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
     dataOrigin: 'ankara_resmi',
-    intraGroupWeight: 8,
-    inIndex: true,
+    intraGroupWeight: 0,
+    inIndex: false,
     seriesMode: 'step',
-    confidence: 'verified',
   },
   {
     categoryKey: 'hacettepe_diger_resmi_ucretler',
@@ -1436,7 +1440,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     unit: '₺/yıl',
     sourceLabel: 'Resmî Gazete Kararları (2022–2026)',
     dataOrigin: 'hacettepe',
-    intraGroupWeight: 20,
+    intraGroupWeight: 12,
     inIndex: true,
     seriesMode: 'step',
   },
@@ -1448,7 +1452,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     unit: '₺/kredi',
     sourceLabel: 'Hacettepe SBE Resmi (2023–2026)',
     dataOrigin: 'hacettepe',
-    intraGroupWeight: 10,
+    intraGroupWeight: 4,
     inIndex: true,
     seriesMode: 'step',
   },
@@ -1460,7 +1464,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     unit: '₺/kredi',
     sourceLabel: 'Hacettepe SBE Resmi (2023–2026)',
     dataOrigin: 'hacettepe',
-    intraGroupWeight: 10,
+    intraGroupWeight: 4,
     inIndex: true,
     seriesMode: 'step',
   },
@@ -1511,7 +1515,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     intraGroupWeight: 0,
     inIndex: false,
     chainFromPeriod: '2027-01',
-    chainWeight: 5,
+    chainWeight: 15,
     seriesMode: 'snapshot_only',
   },
   {
@@ -1525,7 +1529,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     intraGroupWeight: 0,
     inIndex: false,
     chainFromPeriod: '2027-01',
-    chainWeight: 4,
+    chainWeight: 12,
     seriesMode: 'snapshot_only',
   },
   {
@@ -1539,7 +1543,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     intraGroupWeight: 0,
     inIndex: false,
     chainFromPeriod: '2027-01',
-    chainWeight: 3,
+    chainWeight: 8,
     seriesMode: 'snapshot_only',
   },
 
@@ -1644,7 +1648,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     unit: '₺/paket',
     sourceLabel: 'TBYD / Resmi ÖTV Zam Listeleri',
     dataOrigin: 'ankara_resmi',
-    intraGroupWeight: 55,
+    intraGroupWeight: 78,
     inIndex: true,
     seriesMode: 'step',
   },
@@ -1656,7 +1660,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     unit: '₺/50cl',
     sourceLabel: 'Anadolu Efes / Türk Tuborg Resmi',
     dataOrigin: 'ankara_resmi',
-    intraGroupWeight: 25,
+    intraGroupWeight: 10,
     inIndex: true,
     seriesMode: 'step',
   },
@@ -1675,15 +1679,16 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
 ];
 
 function buildWebTufeChainDefinitions(chains: WebTufeChainIndices): ItemDefinition[] {
+  const foodChainForSeries = chains.foodComplementary ?? chains.food;
   const wtFoodObs: PriceObservation[] = webtufeJson.webtufe_monthly.map((row) => ({
     date: `${row.period}-24`,
-    price: Number((chains.food[row.period] ?? 100).toFixed(2)),
+    price: Number((foodChainForSeries[row.period] ?? 100).toFixed(2)),
     confidence: 'webtufe',
     source: 'webtufe.com',
     note:
       row.food_wt_yoy !== null
-        ? `Web TÜFE Gıda Aylık %${row.food_wt_mom?.toFixed(2)} · Yıllık %${row.food_wt_yoy.toFixed(2)}`
-        : `Web TÜFE Gıda Aylık %${row.food_wt_mom?.toFixed(2)}`,
+        ? `Web TÜFE Tamamlayıcı Gıda (ŞOK örtüşmesi arındırılmış) · Ham Gıda Aylık %${row.food_wt_mom?.toFixed(2)} · Yıllık %${row.food_wt_yoy.toFixed(2)}`
+        : `Web TÜFE Tamamlayıcı Gıda (ŞOK örtüşmesi arındırılmış) · Ham Gıda Aylık %${row.food_wt_mom?.toFixed(2)}`,
   }));
 
   const wtApparelObs: PriceObservation[] = webtufeJson.webtufe_monthly.map((row) => ({
@@ -1723,8 +1728,8 @@ function buildWebTufeChainDefinitions(chains: WebTufeChainIndices): ItemDefiniti
     {
       id: 'webtufe_gida_genel',
       groupId: 'gida',
-      name: 'Web TÜFE · Gıda ve Alkolsüz İçecekler Endeksi (Taze Sebze, Et, Ekmek, Peynir, Süt vb.)',
-      shortName: 'Web TÜFE Gıda Sepeti (Tamamlayıcı)',
+      name: 'Web TÜFE · Tamamlayıcı Gıda Zinciri (ŞOK Sepeti Hariç: Et, Ekmek, Peynir, Taze Sebze-Meyve)',
+      shortName: 'Web TÜFE Tamamlayıcı Gıda (ŞOK Hariç)',
       unit: 'Endeks (2025-01=100)',
       sourceLabel: 'webtufe.com (Aylık Seri)',
       dataOrigin: 'webtufe',
@@ -1765,12 +1770,12 @@ function buildWebTufeChainDefinitions(chains: WebTufeChainIndices): ItemDefiniti
     {
       id: 'webtufe_alkol_tutun',
       groupId: 'alkol_tutun',
-      name: 'Web TÜFE · Alkollü İçecekler ve Tütün Endeksi',
-      shortName: 'Web TÜFE Alkol-Tütün (Tamamlayıcı)',
+      name: 'Web TÜFE · Alkollü İçecekler ve Tütün Endeksi (Şarap ve Diğer)',
+      shortName: 'Web TÜFE Alkol-Tütün (Şarap & Diğer)',
       unit: 'Endeks (2025-01=100)',
       sourceLabel: 'webtufe.com (Aylık Seri)',
       dataOrigin: 'webtufe',
-      intraGroupWeight: 10,
+      intraGroupWeight: 2,
       inIndex: true,
       seriesMode: 'webtufe_alctob_chain',
       confidence: 'webtufe',

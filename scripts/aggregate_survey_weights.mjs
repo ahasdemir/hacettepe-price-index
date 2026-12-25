@@ -239,25 +239,55 @@ function computeGroupStats(validResponses) {
 }
 
 async function readExistingConfig(outputPath) {
+  let raw;
   try {
-    const raw = await readFile(outputPath, 'utf8');
-    const parsed = JSON.parse(raw);
-    return {
-      minResponses:
-        Number.isInteger(parsed?.min_responses) && parsed.min_responses > 0
-          ? parsed.min_responses
-          : DEFAULT_MIN_RESPONSES,
-      method:
-        typeof parsed?.method === 'string' && parsed.method.trim().length > 0
-          ? parsed.method
-          : DEFAULT_METHOD_TEXT,
-    };
-  } catch {
-    return {
-      minResponses: DEFAULT_MIN_RESPONSES,
-      method: DEFAULT_METHOD_TEXT,
-    };
+    raw = await readFile(outputPath, 'utf8');
+  } catch (err) {
+    if (err?.code === 'ENOENT') {
+      return {
+        minResponses: DEFAULT_MIN_RESPONSES,
+        method: DEFAULT_METHOD_TEXT,
+        existingDoc: null,
+      };
+    }
+    throw new Error(`Mevcut weights.json okunamadı (${outputPath}): ${err?.message || String(err)}`);
   }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    throw new Error(`Mevcut weights.json bozuk JSON (${outputPath}): ${err?.message || String(err)}`);
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`Mevcut weights.json geçersiz kök nesne (${outputPath})`);
+  }
+
+  return {
+    minResponses:
+      Number.isInteger(parsed.min_responses) && parsed.min_responses > 0
+        ? parsed.min_responses
+        : DEFAULT_MIN_RESPONSES,
+    method:
+      typeof parsed.method === 'string' && parsed.method.trim().length > 0
+        ? parsed.method
+        : DEFAULT_METHOD_TEXT,
+    existingDoc: parsed,
+  };
+}
+
+function semanticWeightsSnapshot(doc) {
+  if (!doc || typeof doc !== 'object') return null;
+  return {
+    schema_version: doc.schema_version ?? 1,
+    response_count: doc.response_count ?? 0,
+    min_responses: doc.min_responses ?? DEFAULT_MIN_RESPONSES,
+    status: doc.status ?? 'collecting',
+    method: doc.method ?? DEFAULT_METHOD_TEXT,
+    weights: doc.weights ?? null,
+    preliminary_weights: doc.preliminary_weights ?? null,
+    uncertainty: doc.uncertainty ?? null,
+  };
 }
 
 async function atomicWriteJson(targetPath, payload) {
@@ -355,6 +385,18 @@ async function main() {
       ...(isActive ? {} : { preliminary_weights: normalizedWeights }),
       uncertainty,
     };
+  }
+
+  const prevSemantic = semanticWeightsSnapshot(existing.existingDoc);
+  const nextSemantic = semanticWeightsSnapshot(output);
+  if (
+    prevSemantic &&
+    JSON.stringify(prevSemantic) === JSON.stringify(nextSemantic)
+  ) {
+    console.log(
+      `[survey-weights] unchanged (scanned=${files.length} valid=${responseCount} invalid=${invalidCount} duplicate=${duplicateCount} status=${status} min=${minResponses}) -> skipped write`
+    );
+    return;
   }
 
   await atomicWriteJson(outputPath, output);

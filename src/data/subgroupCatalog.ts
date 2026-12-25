@@ -27,10 +27,10 @@ export const SUBGROUP_SPECS: SubgroupSpec[] = [
     id: 'gida_taze_genel',
     groupId: 'gida',
     code: '01.1',
-    name: 'Taze Gıda ve Tamamlayıcı Gıda Sepeti (Web TÜFE)',
-    shortName: 'Taze Gıda & Genel (Web TÜFE)',
+    name: 'Taze Gıda ve Tamamlayıcı Gıda Sepeti (ŞOK Hariç Web TÜFE)',
+    shortName: 'Taze & Tamamlayıcı Gıda (ŞOK Hariç)',
     description:
-      'Taze sebze, meyve, et, ekmek ve temel market alt gruplarını kapsayan Web TÜFE gıda endeks zinciri.',
+      'Doğrudan ŞOK sepetinde izlenen 5 alt grup (yağ, çay, yumurta, süt, tahıl) çift sayımı önlemek için ağırlıklı olarak arındırılmış Web TÜFE tamamlayıcı gıda zinciri (et, ekmek, peynir, taze sebze-meyve).',
     dataOrigin: 'webtufe',
     itemIds: [
       'webtufe_gida_genel',
@@ -172,10 +172,10 @@ export const SUBGROUP_SPECS: SubgroupSpec[] = [
     id: 'barinma_kira',
     groupId: 'barinma',
     code: '03.2',
-    name: 'Ankara Kiralık Konut Piyasası',
-    shortName: 'Kiralık Konut (Ankara)',
+    name: 'Ankara Kiralık Konut İlan Piyasası (Yeni Sözleşme)',
+    shortName: 'Kiralık Konut İlanı (Ankara)',
     description:
-      'BETAM Sahibindex Ankara kiralık konut birim metrekare endeksi ve ilçe bazlı öğrenci aksı takibi.',
+      'BETAM Sahibindex Ankara kiralık konut ilan (asking-rent) birim metrekare göstergesi; mevcut kiracı yenileme oranından ziyade yeni sözleşme piyasa fiyatını yansıtır.',
     dataOrigin: 'ankara_resmi',
     itemIds: [
       'betam_ankara_kira_m2',
@@ -208,6 +208,23 @@ export const SUBGROUP_SPECS: SubgroupSpec[] = [
       'GSB / KYGM kampüs ve genel tip KYK öğrenci yurtlarının aylık resmi ücret tarifeleri.',
     dataOrigin: 'mixed',
     itemIds: ['kyk_tip_6', 'kyk_tip_1', 'kyk_tip_4'],
+  },
+  {
+    id: 'barinma_ozel_yurt',
+    groupId: 'barinma',
+    code: '03.5',
+    name: 'Özel Kampüs Öğrenci Yurtları',
+    shortName: 'Özel Kampüs Yurtları',
+    description:
+      'Beytepe kampüs içi özel yurt (Atatepe) taksitli aylık barınma tarifesi (topluluk teyitli arşiv).',
+    dataOrigin: 'hacettepe',
+    itemIds: [
+      'atatepe_2k_yillik',
+      'atatepe_1k_aylik',
+      'atatepe_3k_aylik',
+      'parlar_2k_aylik',
+      'parlar_1k_aylik',
+    ],
   },
 
   // =========================================================================
@@ -451,9 +468,9 @@ export const SUBGROUP_SPECS: SubgroupSpec[] = [
     id: 'egitim_osym_genel',
     groupId: 'egitim_kampus',
     code: '09.2',
-    name: 'Merkezi Kamu ve Yerleştirme Sınavları (KPSS & YKS)',
-    shortName: 'KPSS & YKS Sınavları',
-    description: 'ÖSYM KPSS Lisans ve YKS oturum başvuru ücret tarifeleri.',
+    name: 'Merkezi Kamu Sınavları (KPSS)',
+    shortName: 'KPSS Sınavları',
+    description: 'Aktif üniversite öğrencilerini kapsayan ÖSYM KPSS Lisans başvuru ücret tarifesi (YKS lise mezunları için olduğundan sepet dışıdır).',
     dataOrigin: 'ankara_resmi',
     itemIds: [
       'osym_kpss_lisans_gygk',
@@ -511,9 +528,16 @@ type WebTufeMonthlySubgroup = {
 const WEBTUFE_APPAREL_SUBGROUPS: WebTufeMonthlySubgroup[] =
   (
     webtufeJson as {
+      webtufe_apparel_subgroups_monthly_latest?: WebTufeMonthlySubgroup[];
       webtufe_apparel_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[];
     }
-  ).webtufe_apparel_subgroups_monthly_dec_2026 ?? [];
+  ).webtufe_apparel_subgroups_monthly_latest ??
+  (
+    webtufeJson as {
+      webtufe_apparel_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[];
+    }
+  ).webtufe_apparel_subgroups_monthly_dec_2026 ??
+  [];
 
 const APPAREL_DESCRIPTIONS: Record<string, string> = {
   'Kadın ve kız çocuk giysileri':

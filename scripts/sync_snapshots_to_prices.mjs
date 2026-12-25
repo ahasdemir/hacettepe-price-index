@@ -31,6 +31,11 @@ import { readFile } from 'node:fs/promises';
 import { copyFileSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  OFISGROSS_TRACKED_SPECS,
+  OSYM_FEE_REGISTRY,
+  SOK_TRACKED_SPECS,
+} from './lib/tracked_specs.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -56,6 +61,13 @@ export function writeTextAtomic(filePath, content, { backup = true } = {}) {
       }
     }
     renameSync(tmpPath, filePath);
+    if (backup) {
+      try {
+        unlinkSync(`${filePath}.bak`);
+      } catch {
+        // Backup file may not exist
+      }
+    }
   } catch (err) {
     try {
       unlinkSync(tmpPath);
@@ -122,20 +134,30 @@ export async function loadQuarantineStore(filePath) {
   };
 }
 
+export function quarantineIdentityKey(entry) {
+  const prevVal = entry?.prevPrice ?? null;
+  const nextVal = entry?.nextPrice ?? entry?.price ?? null;
+  return `${entry?.itemId}|${prevVal}|${nextVal}`;
+}
+
 export function mergeQuarantineAnomalies(store, anomalies, nowUtc = new Date().toISOString()) {
   const existing = Array.isArray(store?.anomalies) ? store.anomalies : [];
   const byKey = new Map();
   for (const entry of existing) {
     if (!entry || typeof entry !== 'object') continue;
-    const priceVal = entry.nextPrice ?? entry.price;
-    const key = `${entry.date}|${entry.itemId}|${priceVal}`;
+    const key = quarantineIdentityKey(entry);
     if (!byKey.has(key)) byKey.set(key, entry);
   }
 
   const added = [];
   for (const anom of anomalies || []) {
     const nextPrice = anom.nextPrice ?? anom.price;
-    const key = `${anom.date}|${anom.itemId}|${nextPrice}`;
+    const normalized = {
+      itemId: anom.itemId,
+      prevPrice: anom.prevPrice ?? null,
+      nextPrice,
+    };
+    const key = quarantineIdentityKey(normalized);
     if (byKey.has(key)) continue;
     const record = {
       date: anom.date,
@@ -143,6 +165,7 @@ export function mergeQuarantineAnomalies(store, anomalies, nowUtc = new Date().t
       prevPrice: anom.prevPrice ?? null,
       nextPrice,
       ratio: anom.ratio ?? null,
+      kind: anom.kind ?? null,
       source: anom.source ?? null,
       reason: anom.reason ?? null,
       status: 'pending_review',
@@ -430,109 +453,9 @@ export const SNAPSHOT_MAPPINGS = [
   },
 
   // -------------------------------------------------------------------------
-  // ŞOK Market (sokmarket.com.tr — 20 food + 4 hygiene/personal care SKUs)
+  // ŞOK Market (sokmarket.com.tr — shared SSOT specs from scripts/lib/tracked_specs.mjs)
   // -------------------------------------------------------------------------
-  ...[
-    { itemId: 'sok_evin_aycicek_1l', re: /evin.*ay[çc]i[çc]ek.*(?<![\d.,])1\s*(?:l|lt|litre)\b/i, minPrice: 20, maxPrice: 1_500 },
-    { itemId: 'sok_evin_aycicek_5l', re: /evin.*ay[çc]i[çc]ek.*(?<![\d.,])5\s*(?:l|lt|litre)\b/i, minPrice: 80, maxPrice: 5_000 },
-    { itemId: 'sok_deren_harman_cay_1kg', re: /deren.*harman.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i, minPrice: 40, maxPrice: 2_500 },
-    { itemId: 'sok_deren_rize_cay_1kg', re: /deren.*rize.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i, minPrice: 40, maxPrice: 2_500 },
-    {
-      itemId: 'sok_piyale_makarna_500g',
-      re: /piyale.*(?:burgu|spagetti|boncuk|kelebek|fiyonk|y[üu]ks[üu]k|ince\s+uzun|makarna).*(?<![\d.,])500\s*g\b/i,
-      excludeRe: /sos|mac&cheese|haz[ıi]r|bulyon/i,
-      minPrice: 5,
-      maxPrice: 500,
-    },
-    { itemId: 'sok_mis_bakraclik_sut_1l', re: /mis.*bakra[çc]l[ıi]k.*s[üu]t.*(?<![\d.,])1\s*(?:l|lt|litre)\b/i, minPrice: 15, maxPrice: 800 },
-    { itemId: 'sok_mis_uht_yarim_yagli_sut_1l', re: /mis.*yar[ıi]m\s+ya[ğg]l[ıi].*(?<![\d.,])1\s*(?:l|lt|litre)\b/i, minPrice: 10, maxPrice: 800 },
-    { itemId: 'sok_mis_uht_tam_yagli_sut_1l', re: /mis.*uht.*(?:tam\s+ya[ğg]l[ıi]|%3[.,]1).*(?<![\d.,])1\s*(?:l|lt|litre)\b/i, minPrice: 10, maxPrice: 800 },
-    {
-      itemId: 'sok_anadolu_pilavlik_bulgur_1kg',
-      re: /anadolu\s+mutfa[ğg][ıi].*pilavl[ıi]k\s+bulgur.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i,
-      excludeRe: /esmer|iri/i,
-      minPrice: 10,
-      maxPrice: 800,
-    },
-    { itemId: 'sok_anadolu_osmancik_pirinc_1kg', re: /anadolu\s+mutfa[ğg][ıi].*osmanc[ıi]k\s+pirin[çc].*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i, minPrice: 15, maxPrice: 1_200 },
-    { itemId: 'sok_anadolu_kirmizi_mercimek_1kg', re: /anadolu\s+mutfa[ğg][ıi].*k[ıi]rm[ıi]z[ıi]\s+mercimek.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i, minPrice: 10, maxPrice: 1_000 },
-    { itemId: 'sok_yumurta_15_l', re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*(?<!\d)15(?!\d)/i, minPrice: 20, maxPrice: 1_200 },
-    { itemId: 'sok_yumurta_30_m', re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*(?<!\d)30(?!\d)/i, minPrice: 35, maxPrice: 2_000 },
-    {
-      itemId: 'sok_mis_beyaz_peynir_500g',
-      re: /mis.*tam\s+ya[ğg]l[ıi]\s+beyaz\s+peynir.*(?<![\d.,])500\s*g\b/i,
-      excludeRe: /dilimli|s[üu]zme|lor/i,
-      minPrice: 30,
-      maxPrice: 1_500,
-    },
-    {
-      itemId: 'sok_mis_yogurt_1500g',
-      re: /mis.*yo[ğg]urt.*yar[ıi]m\s+ya[ğg]l[ıi].*(?<![\d.,])(?:1500\s*g|1[.,]5\s*kg)\b/i,
-      excludeRe: /s[üu]zme|tava/i,
-      minPrice: 25,
-      maxPrice: 1_200,
-    },
-    {
-      itemId: 'sok_uno_tost_ekmegi_550g',
-      re: /uno.*anadolu.*tost\s+ekme[ğg]i.*(?<![\d.,])550\s*g\b/i,
-      minPrice: 15,
-      maxPrice: 800,
-    },
-    {
-      itemId: 'sok_pilic_bonfile_kg',
-      re: /gedik.*pili[çc]\s+bonfile.*kg\b/i,
-      excludeRe: /soslu|marine|[şs]initzel/i,
-      minPrice: 80,
-      maxPrice: 3_500,
-    },
-    {
-      itemId: 'sok_domates_kg',
-      re: /^domates\s+(?:1\s*)?kg$/i,
-      minPrice: 10,
-      maxPrice: 1_000,
-    },
-    {
-      itemId: 'sok_patates_kg',
-      re: /^patates\s+(?:1\s*)?kg$/i,
-      minPrice: 5,
-      maxPrice: 600,
-    },
-    {
-      itemId: 'sok_su_5l',
-      re: /saka.*su.*(?<![\d.,])5\s*(?:l|lt|litre)\b/i,
-      minPrice: 10,
-      maxPrice: 500,
-    },
-    {
-      itemId: 'sok_elidor_sampuan_400ml',
-      categoryKey: 'kisisel_bakim_temizlik',
-      re: /elidor.*an[ıi]nda\s+onar[ıi]c[ıi].*[şs]ampuan.*(?<![\d.,])400\s*ml\b/i,
-      minPrice: 40,
-      maxPrice: 1_500,
-    },
-    {
-      itemId: 'sok_colgate_dis_macunu_75ml',
-      categoryKey: 'kisisel_bakim_temizlik',
-      re: /colgate.*[üu][çc]l[üu]\s+etki.*di[şs]\s+macunu.*(?<![\d.,])75\s*ml\b/i,
-      minPrice: 20,
-      maxPrice: 800,
-    },
-    {
-      itemId: 'sok_confort_tuvalet_kagidi_16li',
-      categoryKey: 'kisisel_bakim_temizlik',
-      re: /confort.*tuvalet\s+ka[ğg][ıi]d[ıi].*(?<!\d)16(?!\d)/i,
-      excludeRe: /geri\s+d[öo]n[üu][şs][üu]m/i,
-      minPrice: 40,
-      maxPrice: 1_500,
-    },
-    {
-      itemId: 'sok_mintax_camasir_deterjani_1690ml',
-      categoryKey: 'kisisel_bakim_temizlik',
-      re: /mintax.*s[ıi]v[ıi]\s+[çc]ama[şs][ıi]r\s+deterjan[ıi].*(?<![\d.,])1690\s*ml\b/i,
-      minPrice: 40,
-      maxPrice: 1_500,
-    },
-  ].map(({ itemId, categoryKey = 'sok_market', re, excludeRe, minPrice, maxPrice }) => ({
+  ...SOK_TRACKED_SPECS.map(({ itemId, categoryKey = 'sok_market', re, excludeRe, minPrice, maxPrice }) => ({
     sourceKey: 'sok_market',
     sourceLabel: 'ŞOK Market (sokmarket.com.tr)',
     categoryKey,
@@ -545,28 +468,9 @@ export const SNAPSHOT_MAPPINGS = [
   })),
 
   // -------------------------------------------------------------------------
-  // OfisGross Kırtasiye (ofisgross.com.tr — 3 tracked student stationery SKUs)
+  // OfisGross Kırtasiye (ofisgross.com.tr — shared SSOT specs from scripts/lib/tracked_specs.mjs)
   // -------------------------------------------------------------------------
-  ...[
-    {
-      itemId: 'ofisgross_a4_fotokopi_500lu',
-      re: /nav[iİı]gator.*a4.*80\s*gr.*500/i,
-      minPrice: 60,
-      maxPrice: 2_500,
-    },
-    {
-      itemId: 'ofisgross_spiralli_defter_a4',
-      re: /g[iıİ]pta.*thebook.*a4.*100/i,
-      minPrice: 40,
-      maxPrice: 2_500,
-    },
-    {
-      itemId: 'ofisgross_tukenmez_kalem',
-      re: /penton[iİı]c.*t[üu]kenmez.*s[iİı]yah.*0[.,]7/i,
-      minPrice: 5,
-      maxPrice: 500,
-    },
-  ].map(({ itemId, re, excludeRe, minPrice, maxPrice }) => ({
+  ...OFISGROSS_TRACKED_SPECS.map(({ itemId, re, excludeRe, minPrice, maxPrice }) => ({
     sourceKey: 'ofisgross',
     sourceLabel: 'OfisGross (ofisgross.com.tr)',
     categoryKey: 'kirtasiye_ofisgross',
@@ -641,8 +545,17 @@ export function syncSnapshotsToPrices(
   {
     monthlyCheckpoints = true,
     allowAnomalies = false,
+    approvedAnomalies = [],
   } = {}
 ) {
+  const approvedKeys = new Set(
+    (Array.isArray(approvedAnomalies) ? approvedAnomalies : [])
+      .filter((entry) => entry && entry.status === 'approved')
+      .map((entry) => quarantineIdentityKey(entry))
+  );
+  const isAnomalyApproved = (itemId, prevPrice, nextPrice) =>
+    allowAnomalies ||
+    approvedKeys.has(quarantineIdentityKey({ itemId, prevPrice: prevPrice ?? null, nextPrice }));
   if (!snapshotsDoc || !Array.isArray(snapshotsDoc.runs)) {
     throw new Error('Invalid snapshots document: expected `{ runs: [] }`.');
   }
@@ -722,7 +635,10 @@ export function syncSnapshotsToPrices(
 
       const price = round2(extracted.price);
       const sourceRef = extracted.sourceUrl || mapping.sourceLabel;
-      if (price < mapping.minPrice || price > mapping.maxPrice) {
+      if (
+        (price < mapping.minPrice || price > mapping.maxPrice) &&
+        !isAnomalyApproved(mapping.itemId, prevObs?.price ?? null, price)
+      ) {
         const ratio = prevObs && isValidNumber(prevObs.price)
           ? Number((price / prevObs.price).toFixed(4))
           : null;
@@ -757,7 +673,7 @@ export function syncSnapshotsToPrices(
           continue;
         }
 
-        if (!allowAnomalies && prevObs && isValidNumber(prevObs.price)) {
+        if (!isAnomalyApproved(mapping.itemId, prevObs?.price ?? null, price) && prevObs && isValidNumber(prevObs.price)) {
           const ratio = price / prevObs.price;
           if (ratio > MAX_SINGLE_STEP_RATIO || ratio < MIN_SINGLE_STEP_RATIO) {
             report.anomalies.push({
@@ -788,7 +704,7 @@ export function syncSnapshotsToPrices(
         continue;
       }
 
-      if (!allowAnomalies && prevObs && isValidNumber(prevObs.price)) {
+      if (!isAnomalyApproved(mapping.itemId, prevObs?.price ?? null, price) && prevObs && isValidNumber(prevObs.price)) {
         const ratio = price / prevObs.price;
         if (ratio > MAX_SINGLE_STEP_RATIO || ratio < MIN_SINGLE_STEP_RATIO) {
           report.anomalies.push({
@@ -850,7 +766,8 @@ export function syncSnapshotsToPrices(
     .find(
       (r) =>
         r.sources?.osym_fees?.status === 'ok' &&
-        Array.isArray(r.sources.osym_fees.data?.verified_fee_registry)
+        (Array.isArray(r.sources.osym_fees.data?.verified_fee_registry) ||
+          Number(r.sources.osym_fees.data?.registry_item_count || 0) >= 6)
     );
   if (osymRun) {
     const audit = report.osym_registry_audit;
@@ -859,7 +776,10 @@ export function syncSnapshotsToPrices(
     const osymItems = new Map(
       (updatedPrices.categories.osym_sinav_ucretleri?.items || []).map((item) => [item.id, item])
     );
-    for (const entry of osymRun.sources.osym_fees.data.verified_fee_registry) {
+    const registryEntries = Array.isArray(osymRun.sources.osym_fees.data?.verified_fee_registry)
+      ? osymRun.sources.osym_fees.data.verified_fee_registry
+      : OSYM_FEE_REGISTRY;
+    for (const entry of registryEntries) {
       const target = osymItems.get(entry.item_id);
       if (!target) {
         audit.mismatches.push({ itemId: entry.item_id, reason: 'missing item in prices.json' });
@@ -1057,10 +977,13 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
       continue;
     }
 
-    // Existing period: update live/preliminary month values + backfill newly released TÜİK figures
+    // Existing period: keep month mutable while `prelim` is true OR official TÜİK figure has not arrived yet
+    // so Web TÜFE final revisions published on days 1–3 of the next month are never dropped.
     let rowChanged = false;
     const isMutableMonth =
       Boolean(existing.prelim) ||
+      existing.tuik_mom === null ||
+      existing.tuik_mom === undefined ||
       incoming.period === latestSeriesPeriod ||
       incoming.period === runMonth;
 
@@ -1086,8 +1009,8 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
       }
     }
 
-    // Clear `prelim` flag once official TÜİK monthly figure is released or month has closed
-    if (existing.prelim && (existing.tuik_mom !== null || incoming.period < runMonth)) {
+    // Clear `prelim` flag ONLY once official TÜİK monthly figure is published (not merely on day 1 of next month)
+    if (existing.prelim && existing.tuik_mom !== null && existing.tuik_mom !== undefined) {
       delete existing.prelim;
       rowChanged = true;
     }
@@ -1099,52 +1022,79 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
 
   updatedWebTufe.webtufe_monthly.sort((a, b) => a.period.localeCompare(b.period));
 
-  // Refresh latest food subgroups table if structured food_subgroups are present
+  // Refresh latest food subgroups table using the same finite & range bounds as validate_data.mjs
   if (Array.isArray(wtData.food_subgroups) && wtData.food_subgroups.length >= 10) {
     const cleanedSubgroups = wtData.food_subgroups
       .filter(
         (s) =>
           s &&
           typeof s.name === 'string' &&
-          typeof s.weight === 'number' &&
-          typeof s.mom === 'number' &&
-          typeof s.yoy === 'number'
+          s.name.trim().length > 0 &&
+          Number.isFinite(s.weight) &&
+          s.weight > 0 &&
+          s.weight <= 100 &&
+          Number.isFinite(s.mom) &&
+          s.mom >= -25 &&
+          s.mom <= 50 &&
+          Number.isFinite(s.yoy) &&
+          s.yoy >= -50 &&
+          s.yoy <= 400
       )
       .map((s) => ({
-        name: s.name,
+        name: s.name.trim(),
         weight: round2(s.weight),
         mom: round2(s.mom),
         yoy: round2(s.yoy),
-        yoy_contrib: typeof s.yoy_contrib === 'number' ? round2(s.yoy_contrib) : 0,
+        yoy_contrib: Number.isFinite(s.yoy_contrib) ? round2(s.yoy_contrib) : 0,
       }));
 
     if (cleanedSubgroups.length >= 10) {
-      const prevJson = JSON.stringify(updatedWebTufe.webtufe_food_subgroups_dec_2026 || []);
+      const prevLatestJson = JSON.stringify(
+        updatedWebTufe.webtufe_food_subgroups_latest ||
+          updatedWebTufe.webtufe_food_subgroups_dec_2026 ||
+          []
+      );
       const nextJson = JSON.stringify(cleanedSubgroups);
-      if (prevJson !== nextJson) {
+      if (prevLatestJson !== nextJson || !Array.isArray(updatedWebTufe.webtufe_food_subgroups_latest)) {
+        updatedWebTufe.webtufe_food_subgroups_latest = cleanedSubgroups;
+        // Maintain legacy alias during schema transition
         updatedWebTufe.webtufe_food_subgroups_dec_2026 = cleanedSubgroups;
         report.food_subgroups_updated = true;
       }
     }
   }
 
-  // Refresh apparel/alcohol-tobacco subgroup monthly series (used as non-indexed
-  // supplementary items in indexEngine.ts and summary tables in the UI).
+  // Refresh apparel / alcohol-tobacco / comms subgroup monthly series with period-agnostic
+  // canonical keys (`*_latest`) plus backward-compatible `*_dec_2026` aliases.
+  report.comms_subgroups_updated = false;
   const subgroupMonthly = wtData.subgroup_monthly_series;
   const subgroupTargets = [
     {
       incomingKey: 'apparel',
-      monthlyKey: 'webtufe_apparel_subgroups_monthly_dec_2026',
-      summaryKey: 'webtufe_apparel_subgroups_dec_2026',
+      latestMonthlyKey: 'webtufe_apparel_subgroups_monthly_latest',
+      latestSummaryKey: 'webtufe_apparel_subgroups_latest',
+      legacyMonthlyKey: 'webtufe_apparel_subgroups_monthly_dec_2026',
+      legacySummaryKey: 'webtufe_apparel_subgroups_dec_2026',
       reportKey: 'apparel_subgroups_updated',
       minCount: 5,
     },
     {
       incomingKey: 'alctob',
-      monthlyKey: 'webtufe_alctob_subgroups_monthly_dec_2026',
-      summaryKey: 'webtufe_alctob_subgroups_dec_2026',
+      latestMonthlyKey: 'webtufe_alctob_subgroups_monthly_latest',
+      latestSummaryKey: 'webtufe_alctob_subgroups_latest',
+      legacyMonthlyKey: 'webtufe_alctob_subgroups_monthly_dec_2026',
+      legacySummaryKey: 'webtufe_alctob_subgroups_dec_2026',
       reportKey: 'alctob_subgroups_updated',
       minCount: 4,
+    },
+    {
+      incomingKey: 'comms',
+      latestMonthlyKey: 'webtufe_comms_subgroups_monthly_latest',
+      latestSummaryKey: 'webtufe_comms_subgroups_latest',
+      legacyMonthlyKey: null,
+      legacySummaryKey: 'webtufe_comms_subgroups_dec_2026',
+      reportKey: 'comms_subgroups_updated',
+      minCount: 3,
     },
   ];
 
@@ -1154,11 +1104,26 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
     const summary = cleaned.map(({ monthly, ...rest }) => rest);
     const nextMonthlyJson = JSON.stringify(cleaned);
     const nextSummaryJson = JSON.stringify(summary);
-    const prevMonthlyJson = JSON.stringify(updatedWebTufe[target.monthlyKey] || []);
-    const prevSummaryJson = JSON.stringify(updatedWebTufe[target.summaryKey] || []);
-    if (nextMonthlyJson !== prevMonthlyJson || nextSummaryJson !== prevSummaryJson) {
-      updatedWebTufe[target.monthlyKey] = cleaned;
-      updatedWebTufe[target.summaryKey] = summary;
+    const prevMonthlyJson = JSON.stringify(
+      updatedWebTufe[target.latestMonthlyKey] ||
+        (target.legacyMonthlyKey ? updatedWebTufe[target.legacyMonthlyKey] : null) ||
+        []
+    );
+    const prevSummaryJson = JSON.stringify(
+      updatedWebTufe[target.latestSummaryKey] ||
+        (target.legacySummaryKey ? updatedWebTufe[target.legacySummaryKey] : null) ||
+        []
+    );
+    if (
+      nextMonthlyJson !== prevMonthlyJson ||
+      nextSummaryJson !== prevSummaryJson ||
+      !Array.isArray(updatedWebTufe[target.latestMonthlyKey]) ||
+      !Array.isArray(updatedWebTufe[target.latestSummaryKey])
+    ) {
+      updatedWebTufe[target.latestMonthlyKey] = cleaned;
+      updatedWebTufe[target.latestSummaryKey] = summary;
+      if (target.legacyMonthlyKey) updatedWebTufe[target.legacyMonthlyKey] = cleaned;
+      if (target.legacySummaryKey) updatedWebTufe[target.legacySummaryKey] = summary;
       report[target.reportKey] = true;
     }
   }
@@ -1168,12 +1133,21 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
     report.periods_updated.length > 0 ||
     report.food_subgroups_updated ||
     report.apparel_subgroups_updated ||
-    report.alctob_subgroups_updated;
+    report.alctob_subgroups_updated ||
+    report.comms_subgroups_updated;
 
   if (changed && updatedWebTufe.metadata && typeof updatedWebTufe.metadata === 'object') {
     updatedWebTufe.metadata.fetched_at = latestRun.date;
     if (latestSeriesPeriod) {
       updatedWebTufe.metadata.latest_webtufe_period = latestSeriesPeriod;
+      if (
+        report.food_subgroups_updated ||
+        report.apparel_subgroups_updated ||
+        report.alctob_subgroups_updated ||
+        report.comms_subgroups_updated
+      ) {
+        updatedWebTufe.metadata.latest_subgroups_period = latestSeriesPeriod;
+      }
     }
   }
 
@@ -1430,9 +1404,15 @@ async function main() {
       : readJsonStrict(args.webtufePath, 'webtufe_and_weights.json'),
   ]);
 
+  const existingQuarantine = await loadQuarantineStore(args.quarantinePath);
+  const approvedAnomalies = existingQuarantine.anomalies.filter(
+    (entry) => entry && entry.status === 'approved'
+  );
+
   const pricesResult = syncSnapshotsToPrices(snapshotsDoc, pricesDoc, {
     monthlyCheckpoints: args.monthlyCheckpoints,
     allowAnomalies: args.allowAnomalies,
+    approvedAnomalies,
   });
 
   const webtufeResult = webtufeDoc
@@ -1453,7 +1433,6 @@ async function main() {
     changed: false,
   };
   if (!args.allowAnomalies && pr.anomalies.length > 0) {
-    const existingQuarantine = await loadQuarantineStore(args.quarantinePath);
     quarantineResult = mergeQuarantineAnomalies(existingQuarantine, pr.anomalies, nowUtc);
     pr.anomalies_quarantined = quarantineResult.added.length;
     if (!args.dryRun && quarantineResult.changed) {

@@ -206,12 +206,20 @@ export interface WeightSourceMeta {
 export interface DataQualityMetrics {
   /** Share of headline weight backed by direct official / verified / press / catalog observations (%) */
   directObservedWeightPct: number;
+  /** Share of headline weight attributable to gap months bridged by Web TÜFE interpolation on sparse retail/cafe series (%) */
+  interpolatedWeightPct: number;
   /** Share of headline weight backed by Web TÜFE / indirect index chains (%) */
   proxyWeightPct: number;
   /** Share of headline weight backed by community-reported / estimated observations (%) */
   communityWeightPct: number;
   /** Number of indexed non-chain items with <= 2 direct price observations in the 2025+ display window */
   sparseItemsCount: number;
+  /** Number of indexed items whose latest observation exceeds carry-forward staleness thresholds (2 mo market / 12 mo tariff) */
+  staleItemsCount: number;
+  /** Share of headline weight held by stale carry-forward items (%) */
+  staleWeightPct: number;
+  /** IDs of indexed items currently flagged as stale carry-forward */
+  staleItemIds: string[];
   /** Whether the latest month relies on preliminary (öncü) data */
   isPreliminary: boolean;
 }

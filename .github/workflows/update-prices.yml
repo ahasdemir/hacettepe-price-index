@@ -221,8 +221,13 @@ jobs:
           const count = Number(r.anomalies_quarantined || 0);
           if (count <= 0) process.exit(0);
 
-          const today = new Date().toISOString().slice(0, 10);
-          const title = `[Anomali Karantinası] Fiyat adımı anomalisi tespit edildi (${today})`;
+          const items = Array.isArray(r.quarantined_anomalies) ? r.quarantined_anomalies : [];
+          if (items.length === 0) {
+            console.log('No newly quarantined anomalies (all pending anomalies already recorded); skipping issue.');
+            process.exit(0);
+          }
+
+          const title = `[Anomali Karantinası] Bekleyen fiyat anomalileri (${items.map((a) => a.itemId).slice(0, 3).join(', ')})`;
 
           const existingRaw = execFileSync(
             'gh',
@@ -235,9 +240,8 @@ jobs:
             process.exit(0);
           }
 
-          const items = r.quarantined_anomalies?.length ? r.quarantined_anomalies : (r.prices?.anomalies || []);
           const lines = [
-            `Otonom veri senkronizasyonu \`[0.4x, 2.5x]\` dışına çıkan veya sınır dışı **${count}** yeni fiyat anomalisi tespit ederek \`data/quarantine_anomalies.json\` dosyasına karantinaya aldı:`,
+            `Otonom veri senkronizasyonu \`[0.4x, 2.5x]\` dışına çıkan veya sınır dışı **${items.length}** yeni fiyat anomalisi tespit ederek \`data/quarantine_anomalies.json\` dosyasına karantinaya aldı:`,
             '',
             '| Tarih | Kalem (`itemId`) | Önceki Fiyat | Yeni Fiyat | Oran | Kaynak | Neden |',
             '|---|---|---:|---:|---:|---|---|',
@@ -245,7 +249,7 @@ jobs:
               `| ${a.date} | \`${a.itemId}\` | ${a.prevPrice ?? '—'} TL | ${a.nextPrice ?? a.price} TL | ${a.ratio != null ? `${a.ratio}x` : '—'} | ${a.source ?? '—'} | ${a.reason ?? '—'} |`
             ),
             '',
-            '> Doğrulama sonrası geçerli bir zam ise `node scripts/sync_snapshots_to_prices.mjs --allow-anomalies` ile işleyip `data/quarantine_anomalies.json` kaydının durumunu güncelleyebilirsiniz.',
+            '> Doğrulama sonrası geçerli bir zam ise yalnızca ilgili kaydı `data/quarantine_anomalies.json` içinde `"status": "approved"` olarak işaretleyip `node scripts/sync_snapshots_to_prices.mjs` komutunu çalıştırın (global `--allow-anomalies` yerine kalem bazlı onay kullanılır).',
           ];
           execFileSync('gh', ['issue', 'create', '--title', title, '--body', lines.join('\n')], { stdio: 'inherit' });
           EOF

@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -212,12 +212,57 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-function parseAmountInput(raw: string): number {
-  const cleaned = raw.trim().replace(/\s+/g, '').replace(',', '.');
-  if (!cleaned) return 0;
-  const val = Number(cleaned);
+/**
+ * Parses Turkish and plain numeric TRY monthly amounts safely:
+ * - "6.500" / "12.500" / "6 500" -> 6500 (Turkish thousands separator)
+ * - "6.500,50" / "6500,5"        -> 6500.5 (Turkish thousands + decimal comma)
+ * - "150.50"                     -> 150.5 (explicit 1-2 decimal digits when no comma)
+ * - "6." / "1.2.3" / "-10"       -> NaN
+ */
+export function parseAmountInput(raw: string): number {
+  const compact = raw.trim().replace(/\s+/g, '');
+  if (!compact) return 0;
+
+  let normalized: string;
+  if (compact.includes(',')) {
+    const parts = compact.split(',');
+    if (parts.length !== 2) return Number.NaN;
+    const [intPart, decPart] = parts;
+    if (!/^\d{0,2}$/.test(decPart)) return Number.NaN;
+    if (intPart.includes('.')) {
+      if (!/^\d{1,3}(\.\d{3})+$/.test(intPart)) return Number.NaN;
+      normalized = `${intPart.replace(/\./g, '')}.${decPart || '0'}`;
+    } else if (/^\d+$/.test(intPart)) {
+      normalized = `${intPart}.${decPart || '0'}`;
+    } else {
+      return Number.NaN;
+    }
+  } else if (compact.includes('.')) {
+    if (/^\d{1,3}(\.\d{3})+$/.test(compact)) {
+      normalized = compact.replace(/\./g, '');
+    } else if (/^\d+\.\d{1,2}$/.test(compact)) {
+      normalized = compact;
+    } else {
+      return Number.NaN;
+    }
+  } else if (/^\d+$/.test(compact)) {
+    normalized = compact;
+  } else {
+    return Number.NaN;
+  }
+
+  const val = Number(normalized);
   if (!Number.isFinite(val) || val < 0) return Number.NaN;
   return round2(val);
+}
+
+export function formatAmountInputDisplay(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '';
+  const hasDecimals = Math.abs(value - Math.round(value)) > 0.001;
+  return value.toLocaleString('tr-TR', {
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: hasDecimals ? 2 : 0,
+  });
 }
 
 function normalizeClientShares(
@@ -295,9 +340,18 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
   const [submitSuccess, setSubmitSuccess] = useState<SubmitSuccessState | null>(null);
   const [submitError, setSubmitError] = useState<SubmitErrorState | null>(null);
   const [copiedJson, setCopiedJson] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+  const successHeadingRef = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    if (submitSuccess) {
+      successHeadingRef.current?.focus();
+    }
+  }, [submitSuccess]);
 
   const parsedStats = useMemo(() => {
     const amounts = {} as Record<SurveyGroupKey, number>;
+    const invalidFields = {} as Record<SurveyGroupKey, boolean>;
     let hasInvalidNumber = false;
     let activeGroups = 0;
     let totalTry = 0;
@@ -306,8 +360,10 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
       const val = parseAmountInput(inputs[g.key]);
       if (Number.isNaN(val)) {
         hasInvalidNumber = true;
+        invalidFields[g.key] = true;
         amounts[g.key] = 0;
       } else {
+        invalidFields[g.key] = false;
         amounts[g.key] = val;
         if (val > 0) activeGroups += 1;
         totalTry += val;
@@ -335,6 +391,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
 
     return {
       amounts,
+      invalidFields,
       shares,
       totalTry,
       activeGroups,
@@ -346,6 +403,14 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
       topDiffVal,
     };
   }, [inputs]);
+
+  const maxComparisonScale = useMemo(() => {
+    const peak = Math.max(
+      45,
+      ...SURVEY_GROUPS.map((g) => Math.max(parsedStats.shares[g.key], g.proxyWeight))
+    );
+    return Math.ceil(peak / 5) * 5;
+  }, [parsedStats.shares]);
 
   const canSubmit = parsedStats.isBasketValid && consent && !isSubmitting;
 
@@ -368,12 +433,21 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
   }, [parsedStats.totalTry, parsedStats.shares, campus, housing, degree, grade]);
 
   const handleInputChange = (key: SurveyGroupKey, value: string) => {
-    // Allow digits, single dot/comma, or empty string
-    if (value !== '' && !/^\d*([.,]\d{0,2})?$/.test(value.trim())) {
+    // Allow Turkish thousands separators (dots/spaces) and optional decimal comma (up to 2 digits)
+    if (value !== '' && !/^[\d.\s]*(,\d{0,2})?$/.test(value)) {
       return;
     }
     setInputs((prev) => ({ ...prev, [key]: value }));
     if (submitError) setSubmitError(null);
+  };
+
+  const handleInputBlur = (key: SurveyGroupKey) => {
+    const raw = inputs[key];
+    if (!raw.trim()) return;
+    const parsed = parseAmountInput(raw);
+    if (!Number.isNaN(parsed) && parsed > 0) {
+      setInputs((prev) => ({ ...prev, [key]: formatAmountInputDisplay(parsed) }));
+    }
   };
 
   const handleReset = () => {
@@ -386,16 +460,33 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
     setSubmitError(null);
     setSubmitSuccess(null);
     setCopiedJson(false);
+    setCopyFeedback(null);
   };
 
   const handleCopyJson = async () => {
     try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard API unavailable');
+      }
       await navigator.clipboard.writeText(manualExportJson);
       setCopiedJson(true);
+      setCopyFeedback({ ok: true, message: 'Anonim JSON çıktısı panoya kopyalandı.' });
       window.setTimeout(() => setCopiedJson(false), 2500);
     } catch {
-      // Fallback ignored in restricted clipboard contexts
+      setCopiedJson(false);
+      setCopyFeedback({
+        ok: false,
+        message:
+          'Tarayıcı panoya kopyalamaya izin vermedi. Aşağıdaki "Anonim JSON önizlemesini göster" alanından metni manuel olarak seçip kopyalayabilirsiniz.',
+      });
     }
+  };
+
+  const focusSurveyField = (elementId: string) => {
+    window.requestAnimationFrame(() => {
+      const el = document.getElementById(elementId);
+      el?.focus();
+    });
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -403,29 +494,37 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
     setSubmitError(null);
 
     if (parsedStats.hasInvalidNumber) {
+      const firstInvalid = SURVEY_GROUPS.find((g) => parsedStats.invalidFields[g.key]);
       setSubmitError({
         code: 'INVALID_AMOUNT_VALUE',
-        message: 'Lütfen tüm alanlara negatif olmayan geçerli TL tutarları girin.',
+        message:
+          'Lütfen tüm alanlara negatif olmayan geçerli TL tutarları girin (binlik için nokta, kuruş için virgül kullanabilirsiniz).',
         showManualFallback: false,
       });
+      if (firstInvalid) focusSurveyField(`survey-input-${firstInvalid.key}`);
       return;
     }
 
     if (!parsedStats.enoughGroups) {
+      const firstEmpty = SURVEY_GROUPS.find((g) => parsedStats.amounts[g.key] <= 0);
       setSubmitError({
         code: 'MIN_GROUPS_REQUIRED',
         message: `En az ${MIN_ACTIVE_GROUPS} farklı harcama grubunda 0 ₺’den büyük bir tutar girmelisiniz.`,
         showManualFallback: false,
       });
+      if (firstEmpty) focusSurveyField(`survey-input-${firstEmpty.key}`);
       return;
     }
 
     if (!parsedStats.totalInRange) {
+      const firstNonZero =
+        SURVEY_GROUPS.find((g) => parsedStats.amounts[g.key] > 0) ?? SURVEY_GROUPS[0];
       setSubmitError({
         code: 'TOTAL_OUT_OF_RANGE',
         message: `Toplam aylık harcama ${formatTRY(MIN_TOTAL_TRY)} ile ${formatTRY(MAX_TOTAL_TRY)} arasında olmalıdır.`,
         showManualFallback: false,
       });
+      focusSurveyField(`survey-input-${firstNonZero.key}`);
       return;
     }
 
@@ -435,6 +534,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
         message: 'Devam etmek için anonim veri paylaşımı onay kutusunu işaretlemelisiniz.',
         showManualFallback: false,
       });
+      focusSurveyField('survey-consent-checkbox');
       return;
     }
 
@@ -538,7 +638,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
               <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#5EEAD4]">
                 Anonim Katkı Alındı
               </p>
-              <h1 className="font-display text-[28px] font-medium leading-[1.1] tracking-[-0.025em] text-[#FDF5F1] sm:text-[36px]">
+              <h1 ref={successHeadingRef} tabIndex={-1} className="font-display text-[28px] font-medium leading-[1.1] tracking-[-0.025em] text-[#FDF5F1] focus:outline-none sm:text-[36px]">
                 Katkın için teşekkürler.
               </h1>
               <p className="max-w-[540px] text-[14.5px] leading-[1.6] text-[#CDC6C1]">
@@ -792,7 +892,10 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                         />
                         <span>{group.label}</span>
                       </label>
-                      <p className="mt-0.5 pl-4 text-[12px] leading-[1.45] text-[#A19A96]">
+                      <p
+                        id={`${inputId}-hint`}
+                        className="mt-0.5 pl-4 text-[12px] leading-[1.45] text-[#A19A96]"
+                      >
                         {group.hint}
                       </p>
                     </div>
@@ -818,17 +921,20 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                           placeholder={`ör. ${group.placeholder}`}
                           value={inputs[group.key]}
                           onChange={(e) => handleInputChange(group.key, e.target.value)}
+                          onBlur={() => handleInputBlur(group.key)}
                           aria-describedby={`${inputId}-hint`}
-                          className="font-mono-code h-10 w-full rounded-lg border border-[#352F2C] bg-[#16120F] pr-8 pl-3 text-right text-[14px] text-[#FDF5F1] placeholder-[#716A66] transition-colors focus:border-[#B497FF] focus:outline-none"
+                          aria-invalid={parsedStats.invalidFields[group.key] ? 'true' : undefined}
+                          className={`font-mono-code h-10 w-full rounded-lg border bg-[#16120F] pr-8 pl-3 text-right text-[14px] text-[#FDF5F1] placeholder-[#716A66] transition-colors focus:border-[#B497FF] focus-visible:ring-2 focus-visible:ring-[#B497FF]/50 focus-visible:outline-none ${
+                            parsedStats.invalidFields[group.key]
+                              ? 'border-[#F5B971]'
+                              : 'border-[#352F2C]'
+                          }`}
                         />
                         <span
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center font-mono-code text-[13px] text-[#A19A96]"
                         >
                           ₺
-                        </span>
-                        <span id={`${inputId}-hint`} className="sr-only">
-                          {group.hint}
                         </span>
                       </div>
                     </div>
@@ -838,7 +944,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
             </div>
 
             {/* Inline basket validation footer strip */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#352F2C] bg-[#1A1512] px-5 py-3.5 sm:px-6">
+            <div role="status" aria-live="polite" aria-atomic="true" className="flex flex-wrap items-center justify-between gap-3 border-t border-[#352F2C] bg-[#1A1512] px-5 py-3.5 sm:px-6">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono-code text-[11.5px]">
                 <span
                   className={parsedStats.enoughGroups ? 'text-[#5EEAD4]' : 'text-[#A19A96]'}
@@ -1050,6 +1156,9 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
               <input
                 id="survey-consent-checkbox"
                 type="checkbox"
+                required
+                aria-required="true"
+                aria-invalid={submitError?.code === 'CONSENT_REQUIRED' ? 'true' : undefined}
                 checked={consent}
                 onChange={(e) => {
                   setConsent(e.target.checked);
@@ -1115,6 +1224,18 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                           </a>
                         </div>
 
+                        {copyFeedback && (
+                          <p
+                            role="status"
+                            aria-live="polite"
+                            className={`text-[12px] leading-snug ${
+                              copyFeedback.ok ? 'text-[#5EEAD4]' : 'text-[#F5B971]'
+                            }`}
+                          >
+                            {copyFeedback.message}
+                          </p>
+                        )}
+
                         <details className="rounded-lg border border-[#352F2C] bg-[#16120F] p-3">
                           <summary className="cursor-pointer font-mono-code text-[11.5px] text-[#B6AFAB] hover:text-[#FDF5F1]">
                             Anonim JSON önizlemesini göster
@@ -1133,8 +1254,11 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
             <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <button
                 type="submit"
-                disabled={!canSubmit}
-                className="zen-btn-primary inline-flex h-11 w-full items-center justify-center gap-2 px-6 text-[14px] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
+                disabled={isSubmitting}
+                aria-disabled={!canSubmit ? 'true' : undefined}
+                className={`zen-btn-primary inline-flex h-11 w-full items-center justify-center gap-2 px-6 text-[14px] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto ${
+                  !canSubmit && !isSubmitting ? 'opacity-75' : ''
+                }`}
               >
                 {isSubmitting ? (
                   <>
@@ -1216,14 +1340,26 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
             </div>
 
             {/* Legend */}
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-[#2E2824] pb-3 font-mono-code text-[11px] text-[#B6AFAB]">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-3.5 rounded-sm bg-[#B497FF]" aria-hidden="true" />
-                Senin Sepetin
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-3.5 rounded-sm bg-[#544E4B]" aria-hidden="true" />
-                Mevcut Referans (Cengiz & Saruç, 2023)
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[#2E2824] pb-3 font-mono-code text-[11px] text-[#B6AFAB]">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="inline-flex h-2 w-4 overflow-hidden rounded-sm"
+                    aria-hidden="true"
+                  >
+                    <span className="h-full w-1/3 bg-[#5EEAD4]" />
+                    <span className="h-full w-1/3 bg-[#B497FF]" />
+                    <span className="h-full w-1/3 bg-[#F5B971]" />
+                  </span>
+                  Senin Sepetin (grup rengi)
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-3.5 rounded-sm bg-[#8C8580]" aria-hidden="true" />
+                  Mevcut Referans (Cengiz &amp; Saruç, 2023)
+                </span>
+              </div>
+              <span className="text-[10px] text-[#A19A96]">
+                Ölçek: %0–%{maxComparisonScale}
               </span>
             </div>
 
@@ -1233,9 +1369,8 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 const userShare = parsedStats.shares[g.key];
                 const hasUserData = parsedStats.totalTry > 0;
                 const diff = round2(userShare - g.proxyWeight);
-                const maxScale = 45;
-                const userBarW = Math.min(100, (userShare / maxScale) * 100);
-                const proxyBarW = Math.min(100, (g.proxyWeight / maxScale) * 100);
+                const userBarW = Math.min(100, (userShare / maxComparisonScale) * 100);
+                const proxyBarW = Math.min(100, (g.proxyWeight / maxComparisonScale) * 100);
 
                 return (
                   <div key={g.key} className="space-y-1">
@@ -1288,9 +1423,9 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                           }}
                         />
                       </div>
-                      <div className="h-1 w-full overflow-hidden rounded-sm bg-[#27221E]/60">
+                      <div className="h-1 w-full overflow-hidden rounded-sm bg-[#27221E]/80">
                         <div
-                          className="h-full rounded-sm bg-[#544E4B]"
+                          className="h-full rounded-sm bg-[#8C8580]"
                           style={{ width: `${proxyBarW}%` }}
                         />
                       </div>

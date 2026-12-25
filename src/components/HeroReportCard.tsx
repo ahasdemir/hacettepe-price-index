@@ -115,7 +115,11 @@ export function HeroReportCard({
               ·
             </span>
             <span>
-              Doğrudan gözlem %{formatNumber(dataQuality.directObservedWeightPct, 1)}
+              Doğrudan %{formatNumber(dataQuality.directObservedWeightPct, 1)} · Enterpolasyon %{
+                formatNumber(dataQuality.interpolatedWeightPct, 1)
+              } · Zincir %{formatNumber(dataQuality.proxyWeightPct, 1)} · Topluluk %{
+                formatNumber(dataQuality.communityWeightPct, 1)
+              }
             </span>
           </p>
 
