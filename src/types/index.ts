@@ -71,8 +71,12 @@ export interface ExpenditureSubgroup {
   series: SubgroupSeriesPoint[];
   /** Latest index value on basePeriod = 100 base */
   latestIndex: number;
-  /** Cumulative % change since basePeriod (Number((latestIndex - 100).toFixed(2))) */
-  cumulativeChange: number;
+  /**
+   * Cumulative % change since `2025-01 = 100` (`Number((latestIndex - 100).toFixed(2))`),
+   * or `null` when `basePeriod !== '2025-01'` (e.g. Web TÜFE apparel sub-series starting at `2025-12 = 100`
+   * or newly chained subgroups entering in 2027+).
+   */
+  cumulativeChange: number | null;
   latestMoM: number | null;
   latestYoY: number | null;
   /** Exact additive YoY contribution to headline inflation (null for post-2025-01 external sub-series) */
@@ -97,6 +101,11 @@ export interface TrackedItem {
   chainFromPeriod?: string;
   /** Relative intra-group weight used when entering via annual chain-linking from chainFromPeriod onwards */
   chainWeight?: number;
+  /**
+   * Explicit annual intra-group target weight schedule (e.g. `{ 2025: 32, 2027: 22 }`).
+   * Ensures every chained calendar year sums to exact 100 without diluting unaffected subcategories.
+   */
+  weightsByYear?: Record<number, number>;
   /** 'step' carries last observed tariff forward; 'webtufe_*_chain' uses monthly Web TÜFE group chain; 'interpolated_chain' bridges sparse snapshots with Web TÜFE food MoM */
   seriesMode:
     | 'step'

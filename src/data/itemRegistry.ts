@@ -14,6 +14,7 @@ export interface ItemDefinition {
   inIndex: boolean;
   chainFromPeriod?: string;
   chainWeight?: number;
+  weightsByYear?: Record<number, number>;
   seriesMode: TrackedItem['seriesMode'];
   confidence: ConfidenceLevel;
   observations: PriceObservation[];
@@ -57,6 +58,7 @@ interface RawItemSpec {
   inIndex: boolean;
   chainFromPeriod?: string;
   chainWeight?: number;
+  weightsByYear?: Record<number, number>;
   seriesMode: TrackedItem['seriesMode'];
   confidence?: ConfidenceLevel;
   name?: string;
@@ -162,6 +164,7 @@ function resolveRawSpec(spec: RawItemSpec): ItemDefinition {
     inIndex: spec.inIndex,
     ...(spec.chainFromPeriod ? { chainFromPeriod: spec.chainFromPeriod } : {}),
     ...(typeof spec.chainWeight === "number" ? { chainWeight: spec.chainWeight } : {}),
+    ...(spec.weightsByYear ? { weightsByYear: { ...spec.weightsByYear } } : {}),
     seriesMode: spec.seriesMode,
     confidence: dominantConfidence,
     observations,
@@ -390,6 +393,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     inIndex: false,
     chainFromPeriod: '2027-01',
     chainWeight: 3,
+    weightsByYear: { 2025: 0, 2027: 3 },
     seriesMode: 'snapshot_only',
   },
   {
@@ -404,6 +408,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     inIndex: false,
     chainFromPeriod: '2027-01',
     chainWeight: 2,
+    weightsByYear: { 2025: 0, 2027: 2 },
     seriesMode: 'snapshot_only',
   },
   {
@@ -418,6 +423,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     inIndex: false,
     chainFromPeriod: '2027-01',
     chainWeight: 4,
+    weightsByYear: { 2025: 0, 2027: 4 },
     seriesMode: 'snapshot_only',
   },
   {
@@ -432,6 +438,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     inIndex: false,
     chainFromPeriod: '2027-01',
     chainWeight: 3,
+    weightsByYear: { 2025: 0, 2027: 3 },
     seriesMode: 'snapshot_only',
   },
   {
@@ -446,6 +453,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     inIndex: false,
     chainFromPeriod: '2027-01',
     chainWeight: 3,
+    weightsByYear: { 2025: 0, 2027: 3 },
     seriesMode: 'snapshot_only',
   },
   {
@@ -460,6 +468,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     inIndex: false,
     chainFromPeriod: '2027-01',
     chainWeight: 4,
+    weightsByYear: { 2025: 0, 2027: 4 },
     seriesMode: 'snapshot_only',
   },
   {
@@ -474,6 +483,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     inIndex: false,
     chainFromPeriod: '2027-01',
     chainWeight: 2,
+    weightsByYear: { 2025: 0, 2027: 2 },
     seriesMode: 'snapshot_only',
   },
   {
@@ -488,6 +498,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     inIndex: false,
     chainFromPeriod: '2027-01',
     chainWeight: 2,
+    weightsByYear: { 2025: 0, 2027: 2 },
     seriesMode: 'snapshot_only',
   },
   {
@@ -502,6 +513,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     inIndex: false,
     chainFromPeriod: '2027-01',
     chainWeight: 2,
+    weightsByYear: { 2025: 0, 2027: 2 },
     seriesMode: 'snapshot_only',
   },
 
@@ -751,6 +763,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     sourceLabel: 'BETAM / sahibinden.com (İlan Piyasası)',
     dataOrigin: 'ankara_resmi',
     intraGroupWeight: 32,
+    weightsByYear: { 2025: 32, 2027: 22 },
     inIndex: true,
     seriesMode: 'step',
   },
@@ -803,6 +816,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     inIndex: false,
     chainFromPeriod: '2027-01',
     chainWeight: 6,
+    weightsByYear: { 2025: 0, 2027: 6 },
     seriesMode: 'step',
   },
   {
@@ -817,6 +831,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     inIndex: false,
     chainFromPeriod: '2027-01',
     chainWeight: 4,
+    weightsByYear: { 2025: 0, 2027: 4 },
     seriesMode: 'step',
   },
   {
@@ -1036,6 +1051,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     sourceLabel: 'Yemeksepeti / Menü Arşivi',
     dataOrigin: 'hacettepe',
     intraGroupWeight: 10,
+    weightsByYear: { 2025: 10, 2027: 4 },
     inIndex: true,
     seriesMode: 'interpolated_chain',
   },
@@ -1048,6 +1064,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     sourceLabel: 'Coffy / Yemeksepeti',
     dataOrigin: 'hacettepe',
     intraGroupWeight: 10,
+    weightsByYear: { 2025: 10, 2027: 4 },
     inIndex: true,
     seriesMode: 'interpolated_chain',
   },
@@ -1062,7 +1079,8 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     intraGroupWeight: 0,
     inIndex: false,
     chainFromPeriod: '2027-01',
-    chainWeight: 5,
+    chainWeight: 3,
+    weightsByYear: { 2025: 0, 2027: 3 },
     seriesMode: 'snapshot_only',
   },
   {
@@ -1100,7 +1118,8 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     intraGroupWeight: 0,
     inIndex: false,
     chainFromPeriod: '2027-01',
-    chainWeight: 5,
+    chainWeight: 3,
+    weightsByYear: { 2025: 0, 2027: 3 },
     seriesMode: 'snapshot_only',
   },
   {
@@ -1138,7 +1157,8 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     intraGroupWeight: 0,
     inIndex: false,
     chainFromPeriod: '2027-01',
-    chainWeight: 4,
+    chainWeight: 2,
+    weightsByYear: { 2025: 0, 2027: 2 },
     seriesMode: 'snapshot_only',
   },
   {
@@ -1188,7 +1208,8 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     intraGroupWeight: 0,
     inIndex: false,
     chainFromPeriod: '2027-01',
-    chainWeight: 3,
+    chainWeight: 2,
+    weightsByYear: { 2025: 0, 2027: 2 },
     seriesMode: 'snapshot_only',
   },
   {
@@ -1202,7 +1223,8 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     intraGroupWeight: 0,
     inIndex: false,
     chainFromPeriod: '2027-01',
-    chainWeight: 3,
+    chainWeight: 2,
+    weightsByYear: { 2025: 0, 2027: 2 },
     seriesMode: 'snapshot_only',
   },
 
@@ -1393,6 +1415,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
     dataOrigin: 'ankara_resmi',
     intraGroupWeight: 28,
+    weightsByYear: { 2025: 28, 2027: 16 },
     inIndex: true,
     seriesMode: 'step',
   },
@@ -1405,6 +1428,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
     dataOrigin: 'ankara_resmi',
     intraGroupWeight: 28,
+    weightsByYear: { 2025: 28, 2027: 16 },
     inIndex: true,
     seriesMode: 'step',
   },
@@ -1417,6 +1441,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     sourceLabel: 'ÖSYM Başvuru Kılavuzları (2023–2026)',
     dataOrigin: 'ankara_resmi',
     intraGroupWeight: 24,
+    weightsByYear: { 2025: 24, 2027: 13 },
     inIndex: true,
     seriesMode: 'step',
   },
@@ -1516,6 +1541,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     inIndex: false,
     chainFromPeriod: '2027-01',
     chainWeight: 15,
+    weightsByYear: { 2025: 0, 2027: 15 },
     seriesMode: 'snapshot_only',
   },
   {
@@ -1530,6 +1556,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     inIndex: false,
     chainFromPeriod: '2027-01',
     chainWeight: 12,
+    weightsByYear: { 2025: 0, 2027: 12 },
     seriesMode: 'snapshot_only',
   },
   {
@@ -1544,6 +1571,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     inIndex: false,
     chainFromPeriod: '2027-01',
     chainWeight: 8,
+    weightsByYear: { 2025: 0, 2027: 8 },
     seriesMode: 'snapshot_only',
   },
 
@@ -1734,6 +1762,7 @@ function buildWebTufeChainDefinitions(chains: WebTufeChainIndices): ItemDefiniti
       sourceLabel: 'webtufe.com (Aylık Seri)',
       dataOrigin: 'webtufe',
       intraGroupWeight: 60,
+      weightsByYear: { 2025: 60, 2027: 35 },
       inIndex: true,
       seriesMode: 'webtufe_food_chain',
       confidence: 'webtufe',

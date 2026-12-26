@@ -170,7 +170,11 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
           expect(sg.series.length).toBeGreaterThan(0);
           expect(Number.isFinite(sg.latestIndex)).toBe(true);
           expect(sg.latestIndex).toBeGreaterThan(0);
-          expect(sg.cumulativeChange).toBe(Number((sg.latestIndex - 100).toFixed(2)));
+          if (sg.basePeriod === DISPLAY_START_PERIOD) {
+            expect(sg.cumulativeChange).toBe(Number((sg.latestIndex - 100).toFixed(2)));
+          } else {
+            expect(sg.cumulativeChange).toBeNull();
+          }
           for (const pt of sg.series) {
             expect(Number.isFinite(pt.index)).toBe(true);
             expect(pt.index).toBeGreaterThan(0);
