@@ -138,6 +138,127 @@ function RouteFallback() {
   );
 }
 
+const INLINE_EXTERNAL_LINK_CLASS =
+  'font-medium text-[#B497FF] underline decoration-[#B497FF]/45 underline-offset-4 transition-colors hover:text-[#D4C2FF]';
+
+function SurveyCampusOnlyCard({
+  isRechecking,
+  recheckCount,
+  onRecheckAccess,
+  onNavigateHome,
+  onNavigateReferences,
+}: {
+  isRechecking: boolean;
+  recheckCount: number;
+  onRecheckAccess: () => void;
+  onNavigateHome: () => void;
+  onNavigateReferences: () => void;
+}) {
+  const handleLink = (e: MouseEvent<HTMLAnchorElement>, fn: () => void) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    fn();
+  };
+
+  return (
+    <div className="mx-auto max-w-[680px] px-4 py-16 sm:py-24">
+      <section className="zen-card rounded-xl p-6 sm:p-8">
+        <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
+          404 · SAYFA BULUNAMADI (ŞİMDİLİK)
+        </p>
+        <h1 className="font-display mt-2 text-[28px] font-medium leading-[1.12] tracking-[-0.024em] text-[#FDF5F1] sm:text-[36px]">
+          Üzgünüm, böyle bir sayfa yok.
+        </h1>
+        <p className="mt-3.5 text-[14.5px] leading-[1.68] text-[#CDC6C1]">
+          En azından şu an bağlandığın yerden bakınca yok gibi görünüyor. Ama Hacettepe
+          öğrencisiysen ve kampüsteki{' '}
+          <a
+            href="https://eduroam.hacettepe.edu.tr/"
+            target="_blank"
+            rel="noreferrer"
+            className={INLINE_EXTERNAL_LINK_CLASS}
+          >
+            Eduroam
+          </a>{' '}
+          ya da{' '}
+          <a
+            href="https://bidb.hacettepe.edu.tr/tr/kablosuz"
+            target="_blank"
+            rel="noreferrer"
+            className={INLINE_EXTERNAL_LINK_CLASS}
+          >
+            Hacettepe
+          </a>{' '}
+          kablosuz ağlarından birine bağlanıp tekrar bakarsan, bu sayfa bir anda gerçekten var
+          olabilir.
+        </p>
+
+        <div className="mt-4 rounded-lg border border-[#2E2824] bg-[#16120F] p-4 text-[13.5px] leading-[1.65] text-[#B5AEA9]">
+          <p>
+            <strong className="font-medium text-[#FDF5F1]">Kampüs dışındaysan da bir yolu var:</strong>{' '}
+            <a
+              href="https://bidb.hacettepe.edu.tr/tr/VPN"
+              target="_blank"
+              rel="noreferrer"
+              className={INLINE_EXTERNAL_LINK_CLASS}
+            >
+              Hacettepe VPN
+            </a>{' '}
+            üzerinden kampüs ağına bağlanıp bu sayfayı yenileyebilirsin. Kütüphane erişiminden
+            aşina olduğun{' '}
+            <a
+              href="https://bidb.hacettepe.edu.tr/tr/proxy"
+              target="_blank"
+              rel="noreferrer"
+              className={INLINE_EXTERNAL_LINK_CLASS}
+            >
+              Hacettepe Proxy
+            </a>{' '}
+            rehberi de burada; ancak tüm trafiği kampüs IP’sine taşıyan VPN bu sayfa için en kesin
+            yöntem.
+          </p>
+        </div>
+
+        {recheckCount > 0 && !isRechecking && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="mt-3.5 font-mono-code text-[11.5px] text-[#F5B971]"
+          >
+            Hâlâ Hacettepe ağı dışında görünüyorsun — Wi-Fi veya VPN bağlandıktan sonra tekrar
+            deneyebilirsin.
+          </p>
+        )}
+
+        <div className="mt-6 flex flex-wrap gap-3">
+          <a
+            href="/"
+            onClick={(e) => handleLink(e, onNavigateHome)}
+            className="zen-btn-primary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
+          >
+            Ana Rapora Dön
+          </a>
+          <button
+            type="button"
+            onClick={onRecheckAccess}
+            disabled={isRechecking}
+            className="zen-btn-secondary inline-flex h-10 items-center justify-center px-5 text-[13.5px] disabled:opacity-60"
+          >
+            {isRechecking ? 'Kontrol ediliyor…' : 'Tekrar Kontrol Et'}
+          </button>
+          <a
+            href="/referanslar"
+            onClick={(e) => handleLink(e, onNavigateReferences)}
+            className="zen-btn-secondary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
+          >
+            Referanslar
+          </a>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 function NotFoundCard({
   showSurvey,
   onNavigateHome,
@@ -202,6 +323,8 @@ function NotFoundCard({
 export default function App() {
   const [page, setPage] = useState<AppPage>(() => detectInitialPage());
   const [surveyAccess, setSurveyAccess] = useState<SurveyAccessState>('checking');
+  const [isRecheckingSurvey, setIsRecheckingSurvey] = useState(false);
+  const [surveyRecheckCount, setSurveyRecheckCount] = useState(0);
   const [weightProfile, setWeightProfile] = useState<WeightProfileId>('student_budget');
   const [focusedGroup, setFocusedGroup] = useState<{
     groupId: GroupId | null;
@@ -211,6 +334,7 @@ export default function App() {
 
   const mainRef = useRef<HTMLElement | null>(null);
   const hasMountedRef = useRef(false);
+  const recheckAbortRef = useRef<AbortController | null>(null);
 
   const showSurvey = surveyAccess === 'allowed';
   const effectivePage: AppPage =
@@ -218,33 +342,52 @@ export default function App() {
 
   const report = useMemo(() => computeIndexReport(weightProfile), [weightProfile]);
 
+  const checkSurveyAccess = useCallback(async (signal?: AbortSignal): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/survey', {
+        method: 'GET',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+        signal,
+      });
+      if (!res.ok) return false;
+      const data = (await res.json()) as { ok?: unknown; eligible?: unknown };
+      return data.ok === true && data.eligible === true;
+    } catch {
+      return false;
+    }
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
 
-    fetch('/api/survey', {
-      method: 'GET',
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        if (!res.ok) return false;
-        const data = (await res.json()) as { ok?: unknown; eligible?: unknown };
-        return data.ok === true && data.eligible === true;
-      })
-      .then((eligible) => {
-        if (!controller.signal.aborted) {
-          setSurveyAccess(eligible ? 'allowed' : 'denied');
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setSurveyAccess('denied');
-        }
-      });
+    checkSurveyAccess(controller.signal).then((eligible) => {
+      if (!controller.signal.aborted) {
+        setSurveyAccess(eligible ? 'allowed' : 'denied');
+      }
+    });
 
-    return () => controller.abort();
-  }, []);
+    return () => {
+      controller.abort();
+      recheckAbortRef.current?.abort();
+    };
+  }, [checkSurveyAccess]);
+
+  const handleRecheckSurveyAccess = useCallback(() => {
+    recheckAbortRef.current?.abort();
+    const controller = new AbortController();
+    recheckAbortRef.current = controller;
+    setIsRecheckingSurvey(true);
+
+    checkSurveyAccess(controller.signal).then((eligible) => {
+      if (controller.signal.aborted) return;
+      setSurveyAccess(eligible ? 'allowed' : 'denied');
+      setIsRecheckingSurvey(false);
+      if (!eligible) {
+        setSurveyRecheckCount((c) => c + 1);
+      }
+    });
+  }, [checkSurveyAccess]);
 
   useEffect(() => {
     const syncFromLocation = () => {
@@ -380,10 +523,11 @@ export default function App() {
                 <SurveyPage onNavigateHome={() => navigateToHome()} />
               </Suspense>
             ) : (
-              <NotFoundCard
-                showSurvey={false}
+              <SurveyCampusOnlyCard
+                isRechecking={isRecheckingSurvey}
+                recheckCount={surveyRecheckCount}
+                onRecheckAccess={handleRecheckSurveyAccess}
                 onNavigateHome={() => navigateToHome()}
-                onNavigateSurvey={navigateToSurvey}
                 onNavigateReferences={navigateToReferences}
               />
             )
