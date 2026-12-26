@@ -650,7 +650,10 @@ export function buildWebTufeApparelSubgroups(
       basePeriod,
       series,
       latestIndex,
-      cumulativeChange: Number((latestIndex - 100).toFixed(2)),
+      // Apparel sub-series start at 2025-12 = 100 rather than 2025-01 = 100; do not report a 12-month
+      // change alongside 23-month 2025-01=100 cumulative changes.
+      cumulativeChange:
+        basePeriod === '2025-01' ? Number((latestIndex - 100).toFixed(2)) : null,
       latestMoM: Number(sub.mom.toFixed(2)),
       latestYoY: Number(sub.yoy.toFixed(2)),
       headlineYoYContrib,

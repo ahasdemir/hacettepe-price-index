@@ -92,17 +92,49 @@ $$I_{g,t} = \sum_{i \in g,\;\text{inIndex}} \frac{w_{i|g}}{\sum_{j \in g} w_{j|g
 
 $$I_t = \sum_{g=1}^{9} \frac{W_g}{100} \cdot I_{g,t}$$
 
-2027 yılından itibaren `chainFromPeriod` ve `chainWeight` tanımlı yeni canlı seriler (ör. OfisGross kırtasiye, Cepte Şok ek ürünleri, Çatı/Atatepe menüleri, Endeksa ilçe kiraları) bir önceki yılın Aralık ayı (`(Y-1)-12`) bağlama ayı kullanılarak sıçramasız biçimde zincirlenir.
+#### 3.3.1. 2027+ Yıllık Aralık Zincirleme Algoritması ve Açık Yıllık Hedef Ağırlık Takvimi (`weightsByYear`)
 
-### 3.4. Aylık, Yıllık Değişim ve Tam Toplamlı Puan Katkısı
+2027 yılından itibaren yeni canlı serilerin (`chainFromPeriod: '2027-01'`) mevcut 100 çekirdek ağırlığın üstüne yığılarak ilgisiz alt kategorileri sessizce seyreltmesini önlemek amacıyla her kalem için **açık yıllık hedef ağırlık takvimi (`weightsByYear`)** tanımlanır. Her $Y \ge 2027$ zincirleme yılı için aktif sepet $B_{g,Y}$ ağırlıkları `resolveItemWeightForYear(item, Y)` ile çözülür ve her grupta kesin $\sum_{i \in B_{g,Y}} w_{i|g,Y} = 100$ sağlanır:
+
+$$I_{g,t} = I_{g,L_Y} \cdot \sum_{i \in B_{g,Y}} \frac{w_{i|g,Y}}{\sum_{j \in B_{g,Y}} w_{j|g,Y}} \cdot \frac{P_{i,t}}{P_{i,L_Y}}, \qquad L_Y = (Y - 1)\text{-}12$$
+
+- **`01 · Gıda` (2027 toplam = 100):** 9 yeni Cepte Şok ürünü (toplam **25**: pirinç 3, mercimek 2, peynir 4, yoğurt 3, tost ekmeği 3, piliç bonfile 4, domates 2, patates 2, 5 L su 2) doğrudan `webtufe_gida_genel` vekil payından (**60 → 35**) karşılanır; mevcut 9 ŞOK temel gıda kaleminin (**40**: yağlar 6, çay 5, makarna/bulgur 15, süt/yumurta 14) payı hiç seyreltilmez.
+- **`03 · Konut ve Barınma` (2027 toplam = 100):** Kiralık konut bütçesi kesin **%32** korunur (`betam_ankara_kira_m2` 32 → 22, `endeksa_cankaya_kira_m2` 0 → 6, `endeksa_etimesgut_kira_m2` 0 → 4); HÜ Yurt (%34), KYK (%16), Özel Kampüs Yurdu (%6) ve Enerji & Su (%12) bütçeleri birebir korunur.
+- **`04 · Yemekhane & Kafe` (2027 toplam = 100):** Merkez Yemekhane (**%65**) ve Fakülte Kantinleri (**%15**) bütçeleri korunur; Kampüs Kafe & İşletmeler bütçesi kesin **%20** içinde yeniden dağıtılır (`coffeelab` 10 → 4, `coffy` 10 → 4, Çatı Açık Büfe 3, Atatepe Ev Yemeği 3, Pilav Üstü Tavuk 2, Kaşarlı Tost 2, Costa Filtre Kahve 2).
+- **`09 · Eğitim & Kampüs` (2027 toplam = 100):** Uzatmalı katkı payı (**%12**) ve SBE tezsiz YL (**%8**) toplam %20 bütçesi korunur; yeni OfisGross kırtasiye alt grubunun (**%35**: fotokopi kâğıdı 15, defter 12, kalem 8) katılımı ÖSYM sınavları ağırlığının **80 → 45** (ALES 16, YDS 16, KPSS 13) olarak açıkça güncellenmesiyle karşılanır.
+
+#### 3.3.2. Hiyerarşik Alt Grup – Ana Grup Toplama Tutarlılığı (Consistency-in-Aggregation)
+
+Bir ana harcama grubu $g$, $Y \ge 2027$ yılında $L_Y = (Y - 1)\text{-}12$ bağlama ayı üzerinden zincirlendiğinde, o gruba ait tüm alt gruplar $s \in g$ de aynı bağlama yıllarında (`forceChainYears`) eşzamanlı olarak zincirlenir. Önceden çekirdek ağırlığı sıfır olan yeni alt gruplar (ör. `09.5 · Kırtasiye Malzemeleri`) ilk bağlama ayında $I_{s,L_Y} = 100$ (`basePeriod = '2026-12'`) olarak çıpalanır. Böylece her $t \in Y$ döneminde alt grup hareketleri ana grup endeksini cebirsel olarak tam yeniden üretir (`reconstructGroupIndexFromSubgroups`):
+
+$$I_{g,t} = I_{g,L_Y} \cdot \sum_{s \in g} \frac{W_{s|g,Y}}{100} \cdot \frac{I_{s,t}}{I_{s,L_Y}}$$
+
+### 3.4. Aylık, Yıllık Değişim ve Tam Toplamlı Puan Katkısı (Laspeyres & Ribe)
 
 - **Aylık değişim (MoM):** $\text{MoM}_t = \left(\frac{I_t}{I_{t-1}} - 1\right) \times 100$
 - **Yıllık değişim (YoY):** $\text{YoY}_t = \left(\frac{I_t}{I_{t-12}} - 1\right) \times 100$
-- **Laspeyres yıllık puan katkısı:**
+- **Sabit bazlı dönemlerde (2025–2026 veya zincirsiz gruplar) Laspeyres yıllık puan katkısı:**
 
 $$C_{g,t} = \frac{(W_g / 100) \cdot (I_{g,t} - I_{g,t-12})}{I_{t-12}} \times 100$$
 
-Bu formül cebirsel olarak tam toplamlıdır: $\sum_{g=1}^{9} C_{g,t} = \text{YoY}_t$ (yuvarlama kaynaklı tolerans $\pm 0{,}05$ puan içinde).
+- **Zincirleme geçişini kapsayan dönemlerde (2027+) Eurostat HICP / Ribe (1999) İki Parçalı Yıllık Katkı Ayrıştırması (`computeRibeYoYContribution`):**
+
+Bir alt grubun $s \in g$ yıllık grup enflasyonuna puan katkısı, $t - 12$ ile bağlama ayı $L_y = (y - 1)\text{-}12$ arasındaki eski ağırlıklı dönem ($w_{s,y-1}$) ve $L_y$ ile $t$ arasındaki yeni ağırlıklı dönem ($w_{s,y}$) olmak üzere iki parçada hesaplanır:
+
+$$C_{s|g,t} = \left[ w_{s,y-1} \cdot \frac{I_{g,L_{y-1}}}{I_{s,L_{y-1}}} \cdot \frac{I_{s,L_y} - I_{s,t-12}}{I_{g,t-12}} + w_{s,y} \cdot \frac{I_{g,L_y}}{I_{g,t-12}} \cdot \frac{I_{s,t} - I_{s,L_y}}{I_{s,L_y}} \right] \times 100$$
+
+$y - 1$ yılı sabit bazlı Laspeyres olduğunda (ör. 2027 vs. 2026) $I_{g,L_{y-1}} = I_{s,L_{y-1}} = 100$ olduğundan oran $1$'e sadeleşir:
+
+$$C_{s|g,t} = \left[ w_{s,y-1} \cdot \frac{I_{s,y-1,12} - I_{s,t-12}}{I_{g,t-12}} + w_{s,y} \cdot \frac{I_{g,y-1,12}}{I_{g,t-12}} \cdot \frac{I_{s,t} - I_{s,y-1,12}}{I_{s,y-1,12}} \right] \times 100$$
+
+Alt grubun manşet yıllık enflasyona katkısı $C^{\text{manşet}}_{s,t} = (W_g / 100) \cdot (I_{g,t-12} / I_{t-12}) \cdot C_{s|g,t}$ ile ölçeklenir. Bu ayrıştırma 2027 ağırlık geçişlerinde ve yeni alt grup girişlerinde ($w_{s,y-1} = 0$) dahi cebirsel olarak tam toplamlıdır: $\sum_{s \in g} C^{\text{manşet}}_{s,t} = C^{\text{manşet}}_{g,t}$ ve $\sum_{g=1}^{9} C_{g,t} = \text{YoY}_t$ (yuvarlama kaynaklı tolerans $\pm 0{,}05$ puan içinde).
+
+### 3.5. Alt Grup Baz Dönemi Tutarlılığı (`05 · Giyim` `2025-12 = 100` Kuralı)
+
+`05 · Giyim ve Ayakkabı` grubunun kamuya açık 5 COICOP alt grubu (`webtufe_apparel_subgroups_monthly_*`), Web TÜFE alt grup aylık serilerinin başlangıç noktası olan **`2025-12 = 100`** tabanında başlar (2025-01 tarihine geri zincirlenemez). Benzer biçimde 2027 yılında ilk kez sepete giren yeni alt gruplar (`09.5 · Kırtasiye`) `2026-12 = 100` tabanında başlar. Farklı uzunluktaki pencerelerin (ör. 12 aylık `2025-12 = 100` değişimi ile 23 aylık `2025-01 = 100` kümülatif değişiminin) aynı sütunda yanıltıcı biçimde kıyaslanmasını önlemek amacıyla:
+
+- `basePeriod !== '2025-01'` olan tüm alt gruplarda `cumulativeChange` alanı kesin olarak **`null`** raporlanır.
+- Bu alt gruplarda `basePeriod` (`'2025-12'` veya `'2026-12'`), baz-dönemli `latestIndex`, `latestMoM`, `latestYoY` ve `headlineYoYContrib` alanları tam doğrulukla sunulmaya devam eder.
 
 ---
 
@@ -134,7 +166,7 @@ Aşağıdaki tablo 9 ana grup içindeki kalem ağırlıklarının (`src/data/ite
 | `06 · Spor & Kültür` | Hacettepe Atletik **%55** (havuz 34, fitness 15, kombine 6) + Ankara Kültür-Sanat **%45** (Devlet Tiyatroları 20, sinema/AFF 15, MüzeKart 10) | Kampüs spor tesisleri ile Ankara'daki öğrenci indirimli kültür-sanat tarifeleri dengelenir. |
 | `07 · Bilgi & İletişim` | Gençlik Mobil GSM **%62** (Turkcell GNÇ 22, Vodafone FreeZone 22, TT Selfy 18), Sabit İnternet **%14** (TurkNet), Dijital Abonelik **%12** (Spotify 6, YouTube 6), BTK TKÜ **%4**, Web TÜFE Tamamlayıcı **%8** | Üç operatörün gençlik tarifeleri, ortak ev/yurt interneti ve öğrenci dijital abonelikleri kapsanır. |
 | `08 · Alkol & Tütün` | Sigara **%78**, Bira **%10**, Yüksek Alkollü İçki **%10**, Web TÜFE Alkol-Tütün (Şarap/Diğer) **%2** | TÜİK / Web TÜFE COICOP 02.1–02.2 iç dağılımına (Sigaralar %78,4, İçkiler %10,1, Biralar %9,8, Şarap %1,7) birebir hizalanmıştır. |
-| `09 · Eğitim & Kampüs` | ÖSYM Aktif Öğrenci Sınavları **%80** (ALES 28, YDS 28, KPSS Lisans 24), Uzatmalı Katkı Payı **%12**, SBE Tezsiz YL **%8**; **YKS sepet dışıdır** (`inIndex: false`). 2027-01 OfisGross kırtasiye zinciri (`chainWeight`: 15/12/8 = toplam 35) | YKS lise mezunlarının üniversiteye giriş sınavı olduğundan kayıtlı Hacettepe öğrencisi sepetinden çıkarılmıştır; normal sürede mezun olan birinci öğretim öğrencilerinin katkı payı ödememesi dikkate alınarak uzatmalı katkı payı ve tezsiz YL payı %20 ile sınırlandırılmış, 2027-01 zincirinde kırtasiye ağırlığı (~%26) belirginleştirilmiştir. |
+| `09 · Eğitim & Kampüs` | 2025–2026: ÖSYM Aktif Öğrenci Sınavları **%80** (ALES 28, YDS 28, KPSS Lisans 24), Uzatmalı Katkı Payı **%12**, SBE Tezsiz YL **%8**; **YKS sepet dışıdır** (`inIndex: false`). 2027 açık hedef takvimi (`weightsByYear`, toplam **100**): ÖSYM **%45** (16/16/13), Katkı Payı & Tezsiz YL **%20** (12/4/4), OfisGross Kırtasiye **%35** (15/12/8) | YKS lise mezunlarının üniversiteye giriş sınavı olduğundan kayıtlı Hacettepe öğrencisi sepetinden çıkarılmıştır; normal sürede mezun olan birinci öğretim öğrencilerinin katkı payı ödememesi dikkate alınarak uzatmalı katkı payı ve tezsiz YL payı 2025–2027 boyunca kesin %20 olarak korunmuş, 2027 açık hedef takvimiyle kırtasiye ağırlığı seyreltmesiz %35'e yerleştirilmiştir. |
 
 ### 4.3. Hacettepe Öğrenci Harcama Anketi (`/anket`) Geçiş Kuralları
 

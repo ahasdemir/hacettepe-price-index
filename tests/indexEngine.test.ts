@@ -189,7 +189,11 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
           expect(sg.series.length).toBeGreaterThan(0);
           expect(Number.isFinite(sg.latestIndex)).toBe(true);
           expect(sg.latestIndex).toBeGreaterThan(0);
-          expect(sg.cumulativeChange).toBe(Number((sg.latestIndex - 100).toFixed(2)));
+          if (sg.basePeriod === DISPLAY_START_PERIOD) {
+            expect(sg.cumulativeChange).toBe(Number((sg.latestIndex - 100).toFixed(2)));
+          } else {
+            expect(sg.cumulativeChange).toBeNull();
+          }
           for (const pt of sg.series) {
             expect(Number.isFinite(pt.index)).toBe(true);
             expect(pt.index).toBeGreaterThan(0);
@@ -766,7 +770,7 @@ describe('subgroupCatalog (normalizeSubgroupWeightsTo100 & buildWebTufeApparelSu
     expect(zeroContribResult[0].series[0].index).toBe(100);
     expect(zeroContribResult[0].series[0].mom).toBeNull();
     expect(zeroContribResult[0].series[1].index).toBe(110);
-    expect(zeroContribResult[0].cumulativeChange).toBe(10);
+    expect(zeroContribResult[0].cumulativeChange).toBeNull();
     expect(zeroContribResult[0].description).toContain('Çocuk Özel Giyim');
     expect(zeroContribResult[0].headlineYoYContrib).toBeNull();
     expect(zeroContribResult[1].headlineYoYContrib).toBeNull();

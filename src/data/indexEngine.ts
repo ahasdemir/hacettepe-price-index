@@ -375,8 +375,24 @@ export interface ChainLinkItemInput {
   intraGroupWeight: number;
   chainFromPeriod?: string;
   chainWeight?: number;
+  /**
+   * Optional explicit annual target weight schedule (e.g. `{ 2025: 32, 2027: 22 }`).
+   * For any year Y >= firstChainYear, the active weight resolves to the value for the
+   * largest schedule key <= Y so group weights sum to exact 100 without diluting
+   * unaffected subcategories.
+   */
+  weightsByYear?: Record<number, number>;
   internalMonthlyIndex: Record<string, number>;
   internalMonthlyPrice: Record<string, number>;
+}
+
+export interface ChainLinkOptions {
+  /**
+   * Calendar years in which December chain-linking must run even if no new item enters
+   * this slice (used when computing constituent subgroups of a chain-linked parent group
+   * to guarantee exact consistency-in-aggregation).
+   */
+  forceChainYears?: number[];
 }
 
 export interface ChainLinkedGroupResult {
@@ -385,40 +401,256 @@ export interface ChainLinkedGroupResult {
   activeBasketCountsByYear: Record<number, number>;
   /** Exact intra-group item weights active in the latest evaluated period */
   latestActiveWeights: Record<string, number>;
+  /** Exact intra-group item weights active in each evaluated calendar year */
+  activeWeightsByYear: Record<number, Record<string, number>>;
+  /** First period anchored at 100.0 (normally '2025-01', or '(Y-1)-12' for newly chained subgroups) */
+  basePeriod: string;
 }
 
 /**
- * Computes a group monthly Laspeyres index with annual December chain-linking
+ * Resolves an item's target intra-group weight for a given calendar year.
+ * Uses explicit `weightsByYear` schedule (largest key <= year) when present;
+ * falls back to `intraGroupWeight` (for core items) or `chainWeight` (for
+ * chained items with `chainFromPeriod <= Y-01`).
+ */
+export function resolveItemWeightForYear(
+  item: Pick<
+    ChainLinkItemInput,
+    'inIndex' | 'intraGroupWeight' | 'chainFromPeriod' | 'chainWeight' | 'weightsByYear'
+  >,
+  year: number
+): number {
+  if (item.weightsByYear) {
+    const applicableYears = Object.keys(item.weightsByYear)
+      .map((k) => Number.parseInt(k, 10))
+      .filter((y) => Number.isFinite(y) && y <= year)
+      .sort((a, b) => a - b);
+    if (applicableYears.length > 0) {
+      const latestKey = applicableYears[applicableYears.length - 1];
+      const scheduled = item.weightsByYear[latestKey];
+      if (typeof scheduled === 'number' && Number.isFinite(scheduled) && scheduled >= 0) {
+        return scheduled;
+      }
+    }
+  }
+  if (item.inIndex) {
+    return item.intraGroupWeight;
+  }
+  const yearStartPeriod = `${year}-01`;
+  if (
+    item.chainWeight &&
+    item.chainWeight > 0 &&
+    item.chainFromPeriod &&
+    item.chainFromPeriod <= yearStartPeriod
+  ) {
+    return item.chainWeight;
+  }
+  return 0;
+}
+
+export interface SubgroupAggregationInput {
+  id: string;
+  /** Weight share in the target year (e.g. intraGroupWeight 0..100 or raw active weight) */
+  weight: number;
+  /** Subgroup index at target period t */
+  indexAtPeriod: number;
+  /** Subgroup index at link month (Y-1)-12 (required when parentLinkIndex is provided) */
+  indexAtLink?: number;
+}
+
+/**
+ * Reconstructs the parent group index at period `t` from its constituent subgroups:
+ * - Fixed-base years (no `parentLinkIndex`): classic Laspeyres weighted sum
+ *   `sum((w_s / W) * I_{s,t})`.
+ * - Annual December chain-linked years (`parentLinkIndex` provided):
+ *   exact Eurostat HICP / chained Laspeyres aggregation
+ *   `I_{G,L} * sum((w_s / W) * (I_{s,t} / I_{s,L}))`.
+ */
+export function reconstructGroupIndexFromSubgroups(
+  subgroups: SubgroupAggregationInput[],
+  parentLinkIndex?: number
+): number {
+  const totalWeight = subgroups.reduce((sum, s) => sum + s.weight, 0);
+  if (totalWeight <= 0) return 100;
+
+  if (
+    typeof parentLinkIndex === 'number' &&
+    Number.isFinite(parentLinkIndex) &&
+    parentLinkIndex > 0
+  ) {
+    let relSum = 0;
+    for (const s of subgroups) {
+      if (s.weight <= 0) continue;
+      const linkVal =
+        typeof s.indexAtLink === 'number' && Number.isFinite(s.indexAtLink) && s.indexAtLink > 0
+          ? s.indexAtLink
+          : 100;
+      relSum += (s.weight / totalWeight) * (s.indexAtPeriod / linkVal);
+    }
+    return parentLinkIndex * relSum;
+  }
+
+  let weightedSum = 0;
+  for (const s of subgroups) {
+    if (s.weight <= 0) continue;
+    weightedSum += (s.weight / totalWeight) * s.indexAtPeriod;
+  }
+  return weightedSum;
+}
+
+export interface RibeYoYContributionInput {
+  /** Component weight share in year y-1 (0..1); 0 for components newly entering in year y */
+  prevYearWeightShare: number;
+  /** Component weight share in year y (0..1) */
+  currYearWeightShare: number;
+  /** Component index at t-12 (year y-1, month m); unused when prevYearWeightShare === 0 */
+  componentIndexPrevYear: number;
+  /** Component index at link month (y-1)-12 */
+  componentIndexLink: number;
+  /** Component index at current period t (year y, month m) */
+  componentIndexCurr: number;
+  /** Parent index at t-12 (year y-1, month m) */
+  parentIndexPrevYear: number;
+  /** Parent index at link month (y-1)-12 */
+  parentIndexLink: number;
+  /**
+   * Optional component & parent index at year (y-1)'s own link month (y-2)-12
+   * when year y-1 was ALSO chain-linked (e.g., 2028 vs 2027).
+   * Omit when year y-1 was fixed-base Laspeyres (e.g., 2027 vs 2026).
+   */
+  componentIndexPrevLink?: number;
+  parentIndexPrevLink?: number;
+  /**
+   * Whether an annual December chain link occurred at (y-1)-12 (default: true).
+   * When false (fixed-base Laspeyres), reduces identically to
+   * `w * (I_{g,t} - I_{g,t-12}) / I_{t-12} * 100`.
+   */
+  isChainLinked?: boolean;
+}
+
+/**
+ * Eurostat HICP / Ribe (1999) two-part annual chain-linked YoY contribution (in percentage points):
+ *
+ *   C_{g,t} = [ w_{g,y-1} * (I_{L_{y-1}} / I_{g,L_{y-1}}) * (I_{g,y-1,12} - I_{g,t-12}) / I_{t-12}
+ *             + w_{g,y}   * (I_{y-1,12} / I_{t-12})       * (I_{g,t} - I_{g,y-1,12}) / I_{g,y-1,12} ] * 100
+ *
+ * When year y-1 is fixed-base (e.g. 2026), I_{L_{y-1}} / I_{g,L_{y-1}} = 100 / 100 = 1, giving:
+ *   C_{g,t} = [ w_{g,y-1} * (I_{g,y-1,12} - I_{g,t-12}) / I_{t-12}
+ *             + w_{g,y}   * (I_{y-1,12} / I_{t-12}) * (I_{g,t} - I_{g,y-1,12}) / I_{g,y-1,12} ] * 100
+ *
+ * Sums algebraically to the exact parent YoY change `((I_t / I_{t-12}) - 1) * 100`.
+ */
+export function computeRibeYoYContribution(input: RibeYoYContributionInput): number {
+  const {
+    prevYearWeightShare,
+    currYearWeightShare,
+    componentIndexPrevYear,
+    componentIndexLink,
+    componentIndexCurr,
+    parentIndexPrevYear,
+    parentIndexLink,
+    componentIndexPrevLink,
+    parentIndexPrevLink,
+    isChainLinked = true,
+  } = input;
+
+  if (!Number.isFinite(parentIndexPrevYear) || parentIndexPrevYear <= 0) {
+    return 0;
+  }
+
+  if (!isChainLinked) {
+    return (
+      ((currYearWeightShare * (componentIndexCurr - componentIndexPrevYear)) /
+        parentIndexPrevYear) *
+      100
+    );
+  }
+
+  let part1 = 0;
+  if (
+    prevYearWeightShare > 0 &&
+    Number.isFinite(componentIndexPrevYear) &&
+    Number.isFinite(componentIndexLink)
+  ) {
+    const prevLinkRatio =
+      typeof parentIndexPrevLink === 'number' &&
+      typeof componentIndexPrevLink === 'number' &&
+      parentIndexPrevLink > 0 &&
+      componentIndexPrevLink > 0
+        ? parentIndexPrevLink / componentIndexPrevLink
+        : 1;
+    part1 =
+      prevYearWeightShare *
+      prevLinkRatio *
+      ((componentIndexLink - componentIndexPrevYear) / parentIndexPrevYear);
+  }
+
+  let part2 = 0;
+  if (
+    currYearWeightShare > 0 &&
+    Number.isFinite(componentIndexLink) &&
+    componentIndexLink > 0 &&
+    Number.isFinite(componentIndexCurr) &&
+    Number.isFinite(parentIndexLink)
+  ) {
+    part2 =
+      currYearWeightShare *
+      (parentIndexLink / parentIndexPrevYear) *
+      ((componentIndexCurr - componentIndexLink) / componentIndexLink);
+  }
+
+  return (part1 + part2) * 100;
+}
+
+/**
+ * Computes a group (or subgroup) monthly Laspeyres index with annual December chain-linking
  * starting in `firstChainYear` (default: 2027).
  *
  * - For years < firstChainYear (2023–2026): fixed-base Laspeyres over core `inIndex`
  *   items anchored at 2025-01 = 100 (preserving exact historical continuity).
- * - For each year Y >= firstChainYear: active basket includes core items PLUS any
- *   newly tracked series with `chainFromPeriod <= Y-01`, `chainWeight > 0`, and a
- *   positive link-month price at `(Y-1)-12`. Each period in year Y is chained onto
- *   `index[(Y-1)-12]` using relative price movements from `(Y-1)-12`, guaranteeing
- *   zero base discontinuity when new series enter the basket.
+ * - For each year Y >= firstChainYear: active basket weights are resolved via
+ *   `resolveItemWeightForYear` (honoring explicit `weightsByYear` annual schedules so
+ *   group weights sum to exact 100 without diluting unaffected subcategories). Newly
+ *   tracked series enter when `chainFromPeriod <= Y-01` and a positive link-month
+ *   price exists at `(Y-1)-12`. Each period in year Y is chained onto `index[(Y-1)-12]`
+ *   using relative price movements from `(Y-1)-12`, guaranteeing zero base discontinuity.
+ * - For brand-new subgroups with no pre-chain core items (e.g. stationery entering in 2027),
+ *   the series anchors at `(Y-1)-12 = 100` (`basePeriod = (Y-1)-12`) and chains forward.
  */
 export function computeChainLinkedGroupIndex(
   periods: string[],
   items: ChainLinkItemInput[],
-  firstChainYear: number = FIRST_CHAIN_LINK_YEAR
+  firstChainYear: number = FIRST_CHAIN_LINK_YEAR,
+  options?: ChainLinkOptions
 ): ChainLinkedGroupResult {
   const coreItems = items.filter((it) => it.inIndex && it.intraGroupWeight > 0);
   const coreWeightSum = coreItems.reduce((sum, it) => sum + it.intraGroupWeight, 0);
+  const hasCore = coreItems.length > 0 && coreWeightSum > 0;
+  const forceChainYearSet = new Set(options?.forceChainYears ?? []);
 
   const indexByPeriod: Record<string, number> = {};
   const chainLinkYears: number[] = [];
   const activeBasketCountsByYear: Record<number, number> = {};
+  const activeWeightsByYear: Record<number, Record<string, number>> = {};
   const coreWeightsMap: Record<string, number> = {};
   for (const it of coreItems) {
     coreWeightsMap[it.id] = it.intraGroupWeight;
   }
-  let latestActiveWeights: Record<string, number> = { ...coreWeightsMap };
+  let latestActiveWeights: Record<string, number> = hasCore ? { ...coreWeightsMap } : {};
+  let basePeriod = periods.includes(DISPLAY_START_PERIOD)
+    ? DISPLAY_START_PERIOD
+    : (periods[0] ?? DISPLAY_START_PERIOD);
 
-  if (coreItems.length === 0 || coreWeightSum <= 0) {
+  if (items.length === 0) {
     for (const p of periods) indexByPeriod[p] = 100;
-    return { indexByPeriod, chainLinkYears, activeBasketCountsByYear, latestActiveWeights: {} };
+    return {
+      indexByPeriod,
+      chainLinkYears,
+      activeBasketCountsByYear,
+      latestActiveWeights: {},
+      activeWeightsByYear,
+      basePeriod,
+    };
   }
 
   // Group periods by calendar year in chronological order
@@ -442,25 +674,21 @@ export function computeChainLinkedGroupIndex(
 
   for (const [year, yearPeriods] of [...periodsByYear.entries()].sort((a, b) => a[0] - b[0])) {
     if (year < firstChainYear) {
-      activeBasketCountsByYear[year] = coreItems.length;
-      latestActiveWeights = { ...coreWeightsMap };
-      for (const p of yearPeriods) {
-        indexByPeriod[p] = getCoreFixedIndex(p);
+      if (hasCore) {
+        activeBasketCountsByYear[year] = coreItems.length;
+        activeWeightsByYear[year] = { ...coreWeightsMap };
+        latestActiveWeights = { ...coreWeightsMap };
+        for (const p of yearPeriods) {
+          indexByPeriod[p] = getCoreFixedIndex(p);
+        }
+      } else {
+        activeBasketCountsByYear[year] = 0;
+        activeWeightsByYear[year] = {};
       }
       continue;
     }
 
     const linkPeriod = `${year - 1}-12`;
-    const linkGroupIdx = indexByPeriod[linkPeriod];
-    if (typeof linkGroupIdx !== 'number' || !Number.isFinite(linkGroupIdx) || linkGroupIdx <= 0) {
-      activeBasketCountsByYear[year] = coreItems.length;
-      latestActiveWeights = { ...coreWeightsMap };
-      for (const p of yearPeriods) {
-        indexByPeriod[p] = getCoreFixedIndex(p);
-      }
-      continue;
-    }
-
     const yearStartPeriod = `${year}-01`;
     const basket: Array<{
       id: string;
@@ -471,23 +699,37 @@ export function computeChainLinkedGroupIndex(
       item: ChainLinkItemInput;
     }> = [];
 
-    for (const it of coreItems) {
+    let admittedNewCount = 0;
+    for (const it of items) {
+      const targetWeight = resolveItemWeightForYear(it, year);
+      if (targetWeight <= 0) continue;
+
+      if (!it.inIndex && it.chainFromPeriod && it.chainFromPeriod > yearStartPeriod) {
+        continue;
+      }
+
       const priceLink = it.internalMonthlyPrice[linkPeriod];
       const idxLink = it.internalMonthlyIndex[linkPeriod];
       if (typeof priceLink === 'number' && Number.isFinite(priceLink) && priceLink > 0) {
         basket.push({
           id: it.id,
-          isCore: true,
-          weight: it.intraGroupWeight,
+          isCore: it.inIndex,
+          weight: targetWeight,
           linkVal: priceLink,
           usePrice: true,
           item: it,
         });
-      } else if (typeof idxLink === 'number' && Number.isFinite(idxLink) && idxLink > 0) {
+        if (!it.inIndex) admittedNewCount += 1;
+      } else if (
+        it.inIndex &&
+        typeof idxLink === 'number' &&
+        Number.isFinite(idxLink) &&
+        idxLink > 0
+      ) {
         basket.push({
           id: it.id,
           isCore: true,
-          weight: it.intraGroupWeight,
+          weight: targetWeight,
           linkVal: idxLink,
           usePrice: false,
           item: it,
@@ -495,27 +737,55 @@ export function computeChainLinkedGroupIndex(
       }
     }
 
-    let admittedNewCount = 0;
-    for (const it of items) {
-      if (it.inIndex) continue;
-      if (!it.chainWeight || it.chainWeight <= 0) continue;
-      if (!it.chainFromPeriod || it.chainFromPeriod > yearStartPeriod) continue;
-      const priceLink = it.internalMonthlyPrice[linkPeriod];
-      if (typeof priceLink !== 'number' || !Number.isFinite(priceLink) || priceLink <= 0) continue;
-      basket.push({
-        id: it.id,
-        isCore: false,
-        weight: it.chainWeight,
-        linkVal: priceLink,
-        usePrice: true,
-        item: it,
-      });
-      admittedNewCount += 1;
+    const totalBasketWeight = basket.reduce((sum, b) => sum + b.weight, 0);
+
+    // Brand-new subgroup with zero pre-chain core items (e.g., stationery entering in 2027)
+    if (!hasCore) {
+      if (basket.length === 0 || totalBasketWeight <= 0) {
+        activeBasketCountsByYear[year] = 0;
+        activeWeightsByYear[year] = {};
+        continue;
+      }
+
+      let linkGroupIdx = indexByPeriod[linkPeriod];
+      if (
+        typeof linkGroupIdx !== 'number' ||
+        !Number.isFinite(linkGroupIdx) ||
+        linkGroupIdx <= 0
+      ) {
+        linkGroupIdx = 100;
+        indexByPeriod[linkPeriod] = 100;
+        basePeriod = linkPeriod;
+      }
+
+      hasChained = true;
+      chainLinkYears.push(year);
+      activeBasketCountsByYear[year] = basket.length;
+      const yearWeights = Object.fromEntries(basket.map((b) => [b.id, b.weight]));
+      activeWeightsByYear[year] = yearWeights;
+      latestActiveWeights = yearWeights;
+
+      for (const p of yearPeriods) {
+        let subIndex = 0;
+        for (const entry of basket) {
+          const rawVal = entry.usePrice
+            ? entry.item.internalMonthlyPrice[p]
+            : entry.item.internalMonthlyIndex[p];
+          const currentVal =
+            typeof rawVal === 'number' && Number.isFinite(rawVal) && rawVal > 0
+              ? rawVal
+              : entry.linkVal;
+          subIndex += (entry.weight / totalBasketWeight) * (currentVal / entry.linkVal) * 100;
+        }
+        indexByPeriod[p] = linkGroupIdx * (subIndex / 100);
+      }
+      continue;
     }
 
-    // Preserve pure fixed-base Laspeyres for groups that have never admitted chained items
-    if (admittedNewCount === 0 && !hasChained) {
+    const linkGroupIdx = indexByPeriod[linkPeriod];
+    if (typeof linkGroupIdx !== 'number' || !Number.isFinite(linkGroupIdx) || linkGroupIdx <= 0) {
       activeBasketCountsByYear[year] = coreItems.length;
+      activeWeightsByYear[year] = { ...coreWeightsMap };
       latestActiveWeights = { ...coreWeightsMap };
       for (const p of yearPeriods) {
         indexByPeriod[p] = getCoreFixedIndex(p);
@@ -523,9 +793,29 @@ export function computeChainLinkedGroupIndex(
       continue;
     }
 
-    const totalBasketWeight = basket.reduce((sum, b) => sum + b.weight, 0);
+    const hasWeightScheduleChange = coreItems.some(
+      (it) => resolveItemWeightForYear(it, year) !== it.intraGroupWeight
+    );
+
+    // Preserve pure fixed-base Laspeyres for groups that have never chained or changed weights
+    if (
+      admittedNewCount === 0 &&
+      !hasWeightScheduleChange &&
+      !hasChained &&
+      !forceChainYearSet.has(year)
+    ) {
+      activeBasketCountsByYear[year] = coreItems.length;
+      activeWeightsByYear[year] = { ...coreWeightsMap };
+      latestActiveWeights = { ...coreWeightsMap };
+      for (const p of yearPeriods) {
+        indexByPeriod[p] = getCoreFixedIndex(p);
+      }
+      continue;
+    }
+
     if (totalBasketWeight <= 0) {
       activeBasketCountsByYear[year] = coreItems.length;
+      activeWeightsByYear[year] = { ...coreWeightsMap };
       latestActiveWeights = { ...coreWeightsMap };
       for (const p of yearPeriods) {
         indexByPeriod[p] = getCoreFixedIndex(p);
@@ -536,7 +826,9 @@ export function computeChainLinkedGroupIndex(
     hasChained = true;
     chainLinkYears.push(year);
     activeBasketCountsByYear[year] = basket.length;
-    latestActiveWeights = Object.fromEntries(basket.map((b) => [b.id, b.weight]));
+    const yearWeights = Object.fromEntries(basket.map((b) => [b.id, b.weight]));
+    activeWeightsByYear[year] = yearWeights;
+    latestActiveWeights = yearWeights;
 
     for (const p of yearPeriods) {
       let subIndex = 0;
@@ -554,7 +846,18 @@ export function computeChainLinkedGroupIndex(
     }
   }
 
-  return { indexByPeriod, chainLinkYears, activeBasketCountsByYear, latestActiveWeights };
+  if (Object.keys(indexByPeriod).length === 0) {
+    for (const p of periods) indexByPeriod[p] = 100;
+  }
+
+  return {
+    indexByPeriod,
+    chainLinkYears,
+    activeBasketCountsByYear,
+    latestActiveWeights,
+    activeWeightsByYear,
+    basePeriod,
+  };
 }
 
 /**
@@ -1034,7 +1337,7 @@ const VISIBLE_RECORDS_CACHE: InternalItemRecord[] = ALL_RECORDS_CACHE.filter((re
 function buildGroupSubgroups(params: {
   groupId: GroupId;
   groupRecords: InternalItemRecord[];
-  activeWeights: Record<string, number>;
+  groupChainResult: ChainLinkedGroupResult;
   groupWeight: number;
   weightTotal: number;
   groupYoYContrib: number | null;
@@ -1043,7 +1346,7 @@ function buildGroupSubgroups(params: {
   const {
     groupId,
     groupRecords,
-    activeWeights,
+    groupChainResult,
     groupWeight,
     weightTotal,
     groupYoYContrib,
@@ -1054,6 +1357,17 @@ function buildGroupSubgroups(params: {
     const wtApparel = buildWebTufeApparelSubgroups(groupWeight, groupYoYContrib);
     if (wtApparel.length > 0) return wtApparel;
   }
+
+  const activeWeights = groupChainResult.latestActiveWeights;
+  const latestYear = Number.parseInt(LATEST_PERIOD.slice(0, 4), 10);
+  const prevYear = Number.parseInt(PREV_YEAR_PERIOD.slice(0, 4), 10);
+  const prevYearWeights = groupChainResult.activeWeightsByYear[prevYear] ?? activeWeights;
+  const totalPrevYearWeight = Object.values(prevYearWeights).reduce((sum, w) => sum + w, 0);
+  const isCurrentYearChained = groupChainResult.chainLinkYears.includes(latestYear);
+  const isPrevYearChained = groupChainResult.chainLinkYears.includes(prevYear);
+  const linkPeriod = `${latestYear - 1}-12`;
+  const prevLinkPeriod = `${prevYear - 1}-12`;
+  const groupFullIdx = groupChainResult.indexByPeriod;
 
   const recordById = new Map(groupRecords.map((rec) => [rec.item.id, rec]));
   const specs = SUBGROUP_SPECS.filter((s) => s.groupId === groupId);
@@ -1068,7 +1382,11 @@ function buildGroupSubgroups(params: {
         (sum, rec) => sum + (activeWeights[rec.item.id] ?? 0),
         0
       );
-      return { spec, subRecords, rawActiveWeight };
+      const rawPrevYearWeight = subRecords.reduce(
+        (sum, rec) => sum + (prevYearWeights[rec.item.id] ?? 0),
+        0
+      );
+      return { spec, subRecords, rawActiveWeight, rawPrevYearWeight };
     })
     .filter((entry) => entry.rawActiveWeight > 0 && entry.subRecords.length > 0);
 
@@ -1086,9 +1404,12 @@ function buildGroupSubgroups(params: {
         intraGroupWeight: rec.item.intraGroupWeight,
         chainFromPeriod: rec.item.chainFromPeriod,
         chainWeight: rec.item.chainWeight,
+        weightsByYear: rec.item.weightsByYear,
         internalMonthlyIndex: rec.internalMonthlyIndex,
         internalMonthlyPrice: rec.internalMonthlyPrice,
-      }))
+      })),
+      FIRST_CHAIN_LINK_YEAR,
+      { forceChainYears: groupChainResult.chainLinkYears }
     );
 
     const fullIdx = chainResult.indexByPeriod;
@@ -1097,21 +1418,31 @@ function buildGroupSubgroups(params: {
 
     for (let t = 0; t < INTERNAL_PERIODS.length; t++) {
       const p = INTERNAL_PERIODS[t];
+      const currVal = fullIdx[p];
+      if (currVal === undefined) {
+        fullMoM[p] = null;
+        fullYoY[p] = null;
+        continue;
+      }
       if (t > 0) {
-        const prevP = INTERNAL_PERIODS[t - 1];
-        fullMoM[p] = ((fullIdx[p] / fullIdx[prevP]) - 1) * 100;
+        const prevVal = fullIdx[INTERNAL_PERIODS[t - 1]];
+        fullMoM[p] = prevVal !== undefined && prevVal > 0 ? ((currVal / prevVal) - 1) * 100 : null;
       } else {
         fullMoM[p] = null;
       }
       if (t >= 12) {
-        const prevY = INTERNAL_PERIODS[t - 12];
-        fullYoY[p] = ((fullIdx[p] / fullIdx[prevY]) - 1) * 100;
+        const prevYVal = fullIdx[INTERNAL_PERIODS[t - 12]];
+        fullYoY[p] =
+          prevYVal !== undefined && prevYVal > 0 ? ((currVal / prevYVal) - 1) * 100 : null;
       } else {
         fullYoY[p] = null;
       }
     }
 
-    const series: SubgroupSeriesPoint[] = DISPLAY_PERIODS.map((p) => ({
+    const basePeriod = chainResult.basePeriod;
+    const series: SubgroupSeriesPoint[] = DISPLAY_PERIODS.filter(
+      (p) => fullIdx[p] !== undefined
+    ).map((p) => ({
       period: p,
       label: formatPeriodShort(p),
       index: Number(fullIdx[p].toFixed(2)),
@@ -1119,26 +1450,43 @@ function buildGroupSubgroups(params: {
       yoy: fullYoY[p] !== null ? Number(fullYoY[p]!.toFixed(2)) : null,
     }));
 
-    const latestIndex = Number(fullIdx[LATEST_PERIOD].toFixed(2));
-    const cumulativeChange = Number((latestIndex - 100).toFixed(2));
+    const latestIndex = Number((fullIdx[LATEST_PERIOD] ?? 100).toFixed(2));
+    const cumulativeChange =
+      basePeriod === DISPLAY_START_PERIOD ? Number((latestIndex - 100).toFixed(2)) : null;
     const intraGroupWeight = normalizedIntra[idx];
     const headlineWeight = Number(((groupWeight * intraGroupWeight) / 100).toFixed(2));
 
     let headlineYoYContrib: number | null = null;
+    const currWeightShare = entry.rawActiveWeight / totalRawWeight;
+    const prevWeightShare =
+      totalPrevYearWeight > 0 ? entry.rawPrevYearWeight / totalPrevYearWeight : 0;
+    const hasRequiredPrevYear = prevWeightShare === 0 || fullIdx[PREV_YEAR_PERIOD] !== undefined;
+    const hasRequiredLink = !isCurrentYearChained || fullIdx[linkPeriod] !== undefined;
+
     if (
       prevYearHeadlineIndex !== null &&
       prevYearHeadlineIndex > 0 &&
-      fullIdx[PREV_YEAR_PERIOD] !== undefined
+      groupFullIdx[PREV_YEAR_PERIOD] !== undefined &&
+      groupFullIdx[PREV_YEAR_PERIOD] > 0 &&
+      fullIdx[LATEST_PERIOD] !== undefined &&
+      hasRequiredPrevYear &&
+      hasRequiredLink
     ) {
-      const exactWeightShare =
-        (groupWeight / weightTotal) * (entry.rawActiveWeight / totalRawWeight);
-      headlineYoYContrib = Number(
-        (
-          ((exactWeightShare * (fullIdx[LATEST_PERIOD] - fullIdx[PREV_YEAR_PERIOD])) /
-            prevYearHeadlineIndex) *
-          100
-        ).toFixed(2)
-      );
+      const groupYoYContribPctPts = computeRibeYoYContribution({
+        prevYearWeightShare: prevWeightShare,
+        currYearWeightShare: currWeightShare,
+        componentIndexPrevYear: fullIdx[PREV_YEAR_PERIOD] ?? 100,
+        componentIndexLink: fullIdx[linkPeriod] ?? 100,
+        componentIndexCurr: fullIdx[LATEST_PERIOD],
+        parentIndexPrevYear: groupFullIdx[PREV_YEAR_PERIOD],
+        parentIndexLink: groupFullIdx[linkPeriod] ?? groupFullIdx[PREV_YEAR_PERIOD],
+        componentIndexPrevLink: isPrevYearChained ? fullIdx[prevLinkPeriod] : undefined,
+        parentIndexPrevLink: isPrevYearChained ? groupFullIdx[prevLinkPeriod] : undefined,
+        isChainLinked: isCurrentYearChained,
+      });
+      const headlineScale =
+        (groupWeight / weightTotal) * (groupFullIdx[PREV_YEAR_PERIOD] / prevYearHeadlineIndex);
+      headlineYoYContrib = Number((headlineScale * groupYoYContribPctPts).toFixed(2));
     }
 
     return {
@@ -1151,7 +1499,7 @@ function buildGroupSubgroups(params: {
       dataOrigin: entry.spec.dataOrigin,
       intraGroupWeight,
       headlineWeight,
-      basePeriod: DISPLAY_START_PERIOD,
+      basePeriod,
       series,
       latestIndex,
       cumulativeChange,
@@ -1383,6 +1731,7 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
   const internalGroupYoY = {} as Record<GroupId, Record<string, number | null>>;
   const chainLinkYearSet = new Set<number>();
   const activeWeightsByGroup = {} as Record<GroupId, Record<string, number>>;
+  const chainResultByGroup = {} as Record<GroupId, ChainLinkedGroupResult>;
   const recordsByGroup = {} as Record<GroupId, InternalItemRecord[]>;
 
   const groups: ExpenditureGroup[] = GROUP_CONFIG.map((cfg) => {
@@ -1398,6 +1747,7 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
         intraGroupWeight: rec.item.intraGroupWeight,
         chainFromPeriod: rec.item.chainFromPeriod,
         chainWeight: rec.item.chainWeight,
+        weightsByYear: rec.item.weightsByYear,
         internalMonthlyIndex: rec.internalMonthlyIndex,
         internalMonthlyPrice: rec.internalMonthlyPrice,
       }))
@@ -1405,6 +1755,7 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
     for (const yr of chainResult.chainLinkYears) {
       chainLinkYearSet.add(yr);
     }
+    chainResultByGroup[cfg.id] = chainResult;
     activeWeightsByGroup[cfg.id] = chainResult.latestActiveWeights;
 
     const fullIdx = chainResult.indexByPeriod;
@@ -1563,7 +1914,7 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
     g.subgroups = buildGroupSubgroups({
       groupId: g.id,
       groupRecords: recordsByGroup[g.id] ?? [],
-      activeWeights: activeWeightsByGroup[g.id] ?? {},
+      groupChainResult: chainResultByGroup[g.id],
       groupWeight: getGroupWeight(g),
       weightTotal,
       groupYoYContrib: latestHeadline.groupYoYContrib[g.id] ?? null,
