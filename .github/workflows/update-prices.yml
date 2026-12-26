@@ -17,24 +17,34 @@ on:
         default: false
         type: boolean
 
-permissions:
-  contents: write
-  issues: write
+permissions: {}
 
+# Shared serialization lock across all workflows that commit to `main`
 concurrency:
-  group: autonomous-data-update
+  group: main-data-commits
   cancel-in-progress: false
 
 jobs:
-  update-and-deploy:
+  collect-and-validate:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      site_data_changed: ${{ steps.sync.outputs.site_data_changed }}
+      prices_changed: ${{ steps.sync.outputs.prices_changed }}
+      webtufe_changed: ${{ steps.sync.outputs.webtufe_changed }}
+      quarantine_changed: ${{ steps.sync.outputs.quarantine_changed }}
+      anomalies_quarantined: ${{ steps.sync.outputs.anomalies_quarantined }}
+      tariff_alerts_count: ${{ steps.sync.outputs.tariff_alerts_count }}
+      has_dataset_changes: ${{ steps.stage.outputs.has_dataset_changes }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 0
+          persist-credentials: false
+          fetch-depth: 1
 
       - name: Setup Node.js 22
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -47,7 +57,10 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then
-            node scripts/collect_prices.mjs --dry-run
+            if [ -f data/automated_snapshots.json ]; then
+              cp data/automated_snapshots.json /tmp/dry_snapshots.json
+            fi
+            node scripts/collect_prices.mjs --out /tmp/dry_snapshots.json
           else
             node scripts/collect_prices.mjs
           fi
@@ -58,7 +71,7 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then
-            node scripts/sync_snapshots_to_prices.mjs --dry-run --report-json /tmp/sync-report.json
+            node scripts/sync_snapshots_to_prices.mjs --dry-run --snapshots /tmp/dry_snapshots.json --report-json /tmp/sync-report.json
           else
             node scripts/sync_snapshots_to_prices.mjs --report-json /tmp/sync-report.json
           fi
@@ -79,30 +92,170 @@ jobs:
       - name: Validate dataset schemas & invariants
         run: node scripts/validate_data.mjs
 
-      - name: Install dependencies, run tests (if defined) & verify production build gate
+      - name: Install dependencies, run tests & verify production build gate
         run: |
-          npm ci
-          if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
-            npm test
-          else
-            echo "No npm test script configured in package.json; skipping."
-          fi
+          npm ci --ignore-scripts
+          npm test
           npm run build
 
-      - name: Commit and push updated datasets
-        id: commit
+      - name: Stage allowlisted dataset files & sync report for publish job
+        id: stage
         if: inputs.dry_run != true
-        env:
-          SITE_DATA_CHANGED: ${{ steps.sync.outputs.site_data_changed || 'false' }}
         run: |
+          rm -rf /tmp/publish-artifact
+          mkdir -p /tmp/publish-artifact/repo/data
+          cp /tmp/sync-report.json /tmp/publish-artifact/sync-report.json
+
           FILES=(data/automated_snapshots.json data/prices.json data/webtufe_and_weights.json)
           if [ -f data/quarantine_anomalies.json ]; then
             FILES+=(data/quarantine_anomalies.json)
           fi
           if [ -d data/snapshot_archive ]; then
+            mkdir -p /tmp/publish-artifact/repo/data/snapshot_archive
             while IFS= read -r -d '' f; do
               FILES+=("$f")
-            done < <(find data/snapshot_archive -maxdepth 1 -name '*.json' -print0)
+            done < <(find data/snapshot_archive -maxdepth 1 -type f -name '*.json' -print0)
+          fi
+
+          for f in "${FILES[@]}"; do
+            if [ -f "$f" ]; then
+              cp "$f" "/tmp/publish-artifact/repo/$f"
+            fi
+          done
+
+          if [ -n "$(git status --porcelain -- "${FILES[@]}")" ]; then
+            echo "has_dataset_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_dataset_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload validated data & report artifact
+        if: inputs.dry_run != true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update-prices-bundle
+          path: /tmp/publish-artifact
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Write dry-run workflow job summary
+        if: always() && inputs.dry_run == true
+        env:
+          SUMMARY_SITE_DATA_CHANGED: ${{ steps.sync.outputs.site_data_changed || 'false' }}
+        run: |
+          node <<'EOF'
+          const fs = require('node:fs');
+          const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+          if (!summaryPath) process.exit(0);
+
+          const clean = (v) =>
+            String(v ?? '—')
+              .replace(/[\r\n\t]+/g, ' ')
+              .replace(/https?:\/\//gi, '')
+              .replace(/[\[\]()!<>`|@\\]/g, '')
+              .trim();
+
+          let report = null;
+          try {
+            report = JSON.parse(fs.readFileSync('/tmp/sync-report.json', 'utf8'));
+          } catch {}
+
+          let latestSnap = null;
+          try {
+            const snaps = JSON.parse(fs.readFileSync('/tmp/dry_snapshots.json', 'utf8'));
+            latestSnap = snaps.runs?.[snaps.runs.length - 1] || null;
+          } catch {}
+
+          const lines = [
+            '## HÜ-TÜFE · Autonomous Update Summary (Dry Run)',
+            '',
+            `- **Run date (UTC):** ${new Date().toISOString().slice(0, 10)}`,
+            '- **Dry run:** true',
+            `- **Site data changed:** ${process.env.SUMMARY_SITE_DATA_CHANGED}`,
+            '- **Git pushed:** false',
+            '- **Deploy method:** skipped (dry run)',
+            '',
+          ];
+
+          if (latestSnap?.sources) {
+            lines.push('### Source Collection Status', '', '| Source | Status | Duration |', '|---|---|---:|');
+            for (const [k, v] of Object.entries(latestSnap.sources)) {
+              lines.push(`| \`${clean(k)}\` | \`${clean(v?.status)}\` | ${Number(v?.duration_ms || 0)} ms |`);
+            }
+            lines.push('');
+          }
+
+          if (report) {
+            lines.push(
+              '### Sync Results',
+              `- **prices.json:** +${report.prices.inserted.length} inserted, ~${report.prices.updated.length} updated, ${report.prices.anomalies.length} anomalies (${report.anomalies_quarantined ?? 0} newly quarantined)`,
+              `- **webtufe_and_weights.json:** +${report.webtufe.periods_added?.length || 0} months added, ~${report.webtufe.periods_updated?.length || 0} months updated; subgroups refreshed — food: ${Boolean(report.webtufe.food_subgroups_updated)}, giyim: ${Boolean(report.webtufe.apparel_subgroups_updated)}, alkol-tütün: ${Boolean(report.webtufe.alctob_subgroups_updated)}`,
+              `- **ÖSYM registry audit:** ${report.prices.osym_registry_audit?.checked ? `${report.prices.osym_registry_audit.points_checked} points checked, ${report.prices.osym_registry_audit.mismatch_count} mismatches` : 'not checked'}`,
+              `- **Official PDF/tariff alerts:** ${report.tariff_alerts?.length || 0}`,
+              ''
+            );
+            if (report.prices.inserted.length > 0) {
+              lines.push('#### Newly Recorded Price Observations', '');
+              for (const ins of report.prices.inserted) {
+                lines.push(`- \`${clean(ins.date)}\` **${clean(ins.itemId)}**: ${clean(ins.price)} TL (\`${clean(ins.kind)}\`)`);
+              }
+              lines.push('');
+            }
+          }
+
+          fs.appendFileSync(summaryPath, lines.join('\n'));
+          EOF
+
+  publish:
+    needs: collect-and-validate
+    if: inputs.dry_run != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Download validated data & report artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: update-prices-bundle
+          path: /tmp/publish-artifact
+
+      - name: Commit and push updated datasets (with safe rebase retry & re-validation)
+        id: commit
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SITE_DATA_CHANGED: ${{ needs.collect-and-validate.outputs.site_data_changed || 'false' }}
+        run: |
+          FILES=(data/automated_snapshots.json data/prices.json data/webtufe_and_weights.json)
+          for f in data/automated_snapshots.json data/prices.json data/webtufe_and_weights.json data/quarantine_anomalies.json; do
+            if [ -f "/tmp/publish-artifact/repo/$f" ]; then
+              cp "/tmp/publish-artifact/repo/$f" "$f"
+            fi
+          done
+          if [ -f data/quarantine_anomalies.json ]; then
+            FILES+=(data/quarantine_anomalies.json)
+          fi
+          if [ -d /tmp/publish-artifact/repo/data/snapshot_archive ]; then
+            mkdir -p data/snapshot_archive
+            while IFS= read -r -d '' f; do
+              base=$(basename "$f")
+              cp "$f" "data/snapshot_archive/$base"
+              FILES+=("data/snapshot_archive/$base")
+            done < <(find /tmp/publish-artifact/repo/data/snapshot_archive -maxdepth 1 -type f -name '*.json' -print0)
           fi
 
           git add -- "${FILES[@]}"
@@ -120,19 +273,56 @@ jobs:
             MSG="chore(data): update prices & Web TÜFE series $(date -u +%Y-%m-%d)"
           fi
 
+          VALIDATED_BASE=$(git rev-parse HEAD)
           git commit -m "$MSG"
 
           pushed=false
           for attempt in 1 2 3; do
             echo "Git rebase & push attempt ${attempt}/3..."
-            git pull --rebase --autostash origin main
-            if git push origin HEAD:main; then
+
+            auth_header=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')
+            echo "::add-mask::${auth_header}"
+            if ! git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth_header}" pull --rebase --autostash origin main; then
+              unset auth_header
+              echo "Git rebase failed on attempt ${attempt}/3; aborting rebase..." >&2
+              git rebase --abort || true
+              if [ "$attempt" -lt 3 ]; then
+                sleep_secs=$((attempt * 5))
+                echo "Retrying in ${sleep_secs}s..."
+                sleep "$sleep_secs"
+              fi
+              continue
+            fi
+            unset auth_header
+
+            if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
+              echo "Local commit became empty after rebase onto origin/main; nothing to push."
+              echo "pushed=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            CURRENT_BASE=$(git rev-parse HEAD~1)
+            if [ "$CURRENT_BASE" != "$VALIDATED_BASE" ]; then
+              echo "Upstream main advanced (${VALIDATED_BASE} -> ${CURRENT_BASE}); re-running validation, tests & build gate..."
+              env -u GITHUB_TOKEN node scripts/validate_data.mjs
+              env -u GITHUB_TOKEN npm ci --ignore-scripts
+              env -u GITHUB_TOKEN npm test
+              env -u GITHUB_TOKEN npm run build
+              VALIDATED_BASE="$CURRENT_BASE"
+            fi
+
+            auth_header=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')
+            echo "::add-mask::${auth_header}"
+            if git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth_header}" push origin HEAD:main; then
+              unset auth_header
               pushed=true
               break
             fi
+            unset auth_header
+
             if [ "$attempt" -lt 3 ]; then
               sleep_secs=$((attempt * 5))
-              echo "Push attempt ${attempt} failed; retrying in ${sleep_secs}s..."
+              echo "Push attempt ${attempt}/3 failed; retrying in ${sleep_secs}s..."
               sleep "$sleep_secs"
             fi
           done
@@ -146,41 +336,76 @@ jobs:
       - name: Trigger autonomous production deploy (Vercel)
         id: deploy
         if: >-
-          inputs.dry_run != true && (
-            steps.sync.outputs.site_data_changed == 'true' ||
-            inputs.force_deploy == true
-          )
+          needs.collect-and-validate.outputs.site_data_changed == 'true' ||
+          inputs.force_deploy == true
         env:
           VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          FORCE_DEPLOY: ${{ inputs.force_deploy || 'false' }}
+          GIT_PUSHED: ${{ steps.commit.outputs.pushed || 'false' }}
         run: |
           if [ -n "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            if [[ "$VERCEL_DEPLOY_HOOK_URL" != https://api.vercel.com/* ]]; then
+              echo "::error::VERCEL_DEPLOY_HOOK_URL must be a valid https://api.vercel.com/ URL." >&2
+              exit 1
+            fi
             echo "Triggering Vercel production rebuild via Deploy Hook..."
-            curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL"
+            curl -fsS --max-time 30 -X POST "$VERCEL_DEPLOY_HOOK_URL"
             echo "method=deploy_hook" >> "$GITHUB_OUTPUT"
-          elif [ -n "$VERCEL_TOKEN" ]; then
-            echo "Deploying directly via Vercel CLI..."
-            export VERCEL_ORG_ID="${VERCEL_ORG_ID:-team_QHY14AR8NV5Ycclz3yYaqYw7}"
-            export VERCEL_PROJECT_ID="${VERCEL_PROJECT_ID:-prj_BAScO6RDI6RQHeM3ONBZ8ljqzRs3}"
-            npx --yes vercel@69.6.1 deploy --prod --yes
-            echo "method=vercel_cli" >> "$GITHUB_OUTPUT"
+          elif [ "$FORCE_DEPLOY" = "true" ] && [ "$GIT_PUSHED" != "true" ]; then
+            echo "::error::VERCEL_DEPLOY_HOOK_URL secret is not configured; cannot execute force_deploy without a git push." >&2
+            exit 1
           else
-            echo "No VERCEL_DEPLOY_HOOK_URL or VERCEL_TOKEN secret configured; relying on Vercel Git integration on main push."
+            echo "VERCEL_DEPLOY_HOOK_URL is not configured; relying on Vercel Git integration on main push."
             echo "method=git_push_only" >> "$GITHUB_OUTPUT"
           fi
 
       - name: File GitHub Issue alert if official SKSDB/Atletik tariff changed
-        if: inputs.dry_run != true && steps.sync.outputs.tariff_alerts_count != '0' && steps.sync.outputs.tariff_alerts_count != ''
+        if: >-
+          needs.collect-and-validate.outputs.tariff_alerts_count != '0' &&
+          needs.collect-and-validate.outputs.tariff_alerts_count != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           node <<'EOF'
           const fs = require('node:fs');
           const { execFileSync } = require('node:child_process');
-          const r = JSON.parse(fs.readFileSync('/tmp/sync-report.json', 'utf8'));
-          const alerts = r.tariff_alerts || [];
+
+          const ALLOWED_TARIFF_HOST_SUFFIX = '.hacettepe.edu.tr';
+
+          function sanitizeText(val, maxLen = 300) {
+            if (val == null) return '—';
+            const cleaned = String(val)
+              .replace(/[\r\n\t]+/g, ' ')
+              .replace(/https?:\/\//gi, '')
+              .replace(/[\[\]()!<>`|@\\]/g, '')
+              .replace(/\s+/g, ' ')
+              .trim();
+            if (!cleaned) return '—';
+            return cleaned.length > maxLen ? `${cleaned.slice(0, maxLen)}…` : cleaned;
+          }
+
+          function sanitizeTariffUrl(rawUrl) {
+            if (typeof rawUrl !== 'string' || !rawUrl.trim()) return '`[eksik URL]`';
+            try {
+              const parsed = new URL(rawUrl.trim());
+              const host = parsed.hostname.toLowerCase();
+              const allowed =
+                parsed.protocol === 'https:' &&
+                (host === 'hacettepe.edu.tr' || host.endsWith(ALLOWED_TARIFF_HOST_SUFFIX));
+              if (!allowed) {
+                return `\`[engellenen URL: ${sanitizeText(parsed.origin, 120)}]\``;
+              }
+              const safeHref = parsed.href.replace(/[`\r\n\s<>()[\]!|@\\]/g, '');
+              return `\`${safeHref}\``;
+            } catch {
+              return '`[geçersiz URL]`';
+            }
+          }
+
+          const repo = process.env.REPO;
+          const r = JSON.parse(fs.readFileSync('/tmp/publish-artifact/sync-report.json', 'utf8'));
+          const alerts = Array.isArray(r.tariff_alerts) ? r.tariff_alerts : [];
           if (alerts.length === 0) process.exit(0);
 
           const today = new Date().toISOString().slice(0, 10);
@@ -188,7 +413,7 @@ jobs:
 
           const existingRaw = execFileSync(
             'gh',
-            ['issue', 'list', '--state', 'open', '--limit', '50', '--json', 'title'],
+            ['issue', 'list', '--repo', repo, '--state', 'open', '--limit', '50', '--json', 'title'],
             { encoding: 'utf8' }
           );
           const existing = JSON.parse(existingRaw || '[]');
@@ -197,27 +422,56 @@ jobs:
             process.exit(0);
           }
 
+          const alertLines = alerts.slice(0, 30).map((a) => {
+            const safeType = sanitizeText(a?.type, 60);
+            const safeUrl = sanitizeTariffUrl(a?.url);
+            const safeLabel = a?.label ? ` (${sanitizeText(a.label, 160)})` : '';
+            const safeChanges = Array.isArray(a?.changes) && a.changes.length > 0
+              ? `\n  - ${a.changes.slice(0, 30).map((c) => sanitizeText(c, 220)).join('\n  - ')}`
+              : '';
+            return `- **${safeType}**: ${safeUrl}${safeLabel}${safeChanges}`;
+          });
+
           const lines = [
             'Otonom tarife izleyicisi resmi Hacettepe SKSDB / Atletik sayfalarında yeni veya güncellenmiş PDF dosyası ya da canlı üyelik ücret tablosu değişikliği tespit etti:',
             '',
-            ...alerts.map((a) =>
-              `- **${a.type}**: ${a.url}${a.label ? ` (${a.label})` : ''}${a.changes ? `\n  - ${a.changes.join('\n  - ')}` : ''}`
-            ),
+            ...alertLines,
             '',
             '> Yeni resmi yurt/yemekhane/spor tarifelerini kontrol edip `data/prices.json` dosyasına işleyebilirsiniz.',
           ];
-          execFileSync('gh', ['issue', 'create', '--title', title, '--body', lines.join('\n')], { stdio: 'inherit' });
+          execFileSync(
+            'gh',
+            ['issue', 'create', '--repo', repo, '--title', title, '--body', lines.join('\n')],
+            { stdio: 'inherit' }
+          );
           EOF
 
       - name: File GitHub Issue alert if price anomalies were quarantined
-        if: inputs.dry_run != true && steps.sync.outputs.anomalies_quarantined != '0' && steps.sync.outputs.anomalies_quarantined != ''
+        if: >-
+          needs.collect-and-validate.outputs.anomalies_quarantined != '0' &&
+          needs.collect-and-validate.outputs.anomalies_quarantined != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           node <<'EOF'
           const fs = require('node:fs');
           const { execFileSync } = require('node:child_process');
-          const r = JSON.parse(fs.readFileSync('/tmp/sync-report.json', 'utf8'));
+
+          function sanitizeCell(val, maxLen = 180) {
+            if (val == null) return '—';
+            const cleaned = String(val)
+              .replace(/[\r\n\t]+/g, ' ')
+              .replace(/https?:\/\//gi, '')
+              .replace(/[\[\]()!<>`|@\\]/g, '')
+              .replace(/\s+/g, ' ')
+              .trim();
+            if (!cleaned) return '—';
+            return cleaned.length > maxLen ? `${cleaned.slice(0, maxLen)}…` : cleaned;
+          }
+
+          const repo = process.env.REPO;
+          const r = JSON.parse(fs.readFileSync('/tmp/publish-artifact/sync-report.json', 'utf8'));
           const count = Number(r.anomalies_quarantined || 0);
           if (count <= 0) process.exit(0);
 
@@ -227,11 +481,12 @@ jobs:
             process.exit(0);
           }
 
-          const title = `[Anomali Karantinası] Bekleyen fiyat anomalileri (${items.map((a) => a.itemId).slice(0, 3).join(', ')})`;
+          const titleItems = items.slice(0, 3).map((a) => sanitizeCell(a?.itemId, 60)).join(', ');
+          const title = `[Anomali Karantinası] Bekleyen fiyat anomalileri (${titleItems})`;
 
           const existingRaw = execFileSync(
             'gh',
-            ['issue', 'list', '--state', 'open', '--limit', '50', '--json', 'title'],
+            ['issue', 'list', '--repo', repo, '--state', 'open', '--limit', '50', '--json', 'title'],
             { encoding: 'utf8' }
           );
           const existing = JSON.parse(existingRaw || '[]');
@@ -239,64 +494,39 @@ jobs:
             console.log(`Open issue already exists for "${title}"; skipping duplicate.`);
             process.exit(0);
           }
+
+          const rows = items.slice(0, 50).map((a) => {
+            const safeDate = sanitizeCell(a?.date, 30);
+            const safeItemId = sanitizeCell(a?.itemId, 80);
+            const safePrev = a?.prevPrice != null ? `${sanitizeCell(a.prevPrice, 30)} TL` : '—';
+            const rawNext = a?.nextPrice ?? a?.price;
+            const safeNext = rawNext != null ? `${sanitizeCell(rawNext, 30)} TL` : '—';
+            const safeRatio = a?.ratio != null ? `${sanitizeCell(a.ratio, 20)}x` : '—';
+            const safeSource = sanitizeCell(a?.source, 100);
+            const safeReason = sanitizeCell(a?.reason, 200);
+            return `| ${safeDate} | \`${safeItemId}\` | ${safePrev} | ${safeNext} | ${safeRatio} | ${safeSource} | ${safeReason} |`;
+          });
 
           const lines = [
             `Otonom veri senkronizasyonu \`[0.4x, 2.5x]\` dışına çıkan veya sınır dışı **${items.length}** yeni fiyat anomalisi tespit ederek \`data/quarantine_anomalies.json\` dosyasına karantinaya aldı:`,
             '',
             '| Tarih | Kalem (`itemId`) | Önceki Fiyat | Yeni Fiyat | Oran | Kaynak | Neden |',
             '|---|---|---:|---:|---:|---|---|',
-            ...items.map((a) =>
-              `| ${a.date} | \`${a.itemId}\` | ${a.prevPrice ?? '—'} TL | ${a.nextPrice ?? a.price} TL | ${a.ratio != null ? `${a.ratio}x` : '—'} | ${a.source ?? '—'} | ${a.reason ?? '—'} |`
-            ),
+            ...rows,
             '',
             '> Doğrulama sonrası geçerli bir zam ise yalnızca ilgili kaydı `data/quarantine_anomalies.json` içinde `"status": "approved"` olarak işaretleyip `node scripts/sync_snapshots_to_prices.mjs` komutunu çalıştırın (global `--allow-anomalies` yerine kalem bazlı onay kullanılır).',
           ];
-          execFileSync('gh', ['issue', 'create', '--title', title, '--body', lines.join('\n')], { stdio: 'inherit' });
-          EOF
-
-      - name: File GitHub Issue alert if workflow failed
-        if: failure() && inputs.dry_run != true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          EVENT_NAME: ${{ github.event_name }}
-          COMMIT_SHA: ${{ github.sha }}
-        run: |
-          node <<'EOF'
-          const { execFileSync } = require('node:child_process');
-
-          const today = new Date().toISOString().slice(0, 10);
-          const title = `[CI Hatası] Otonom veri güncelleme hattı başarısız (${today})`;
-
-          const existingRaw = execFileSync(
+          execFileSync(
             'gh',
-            ['issue', 'list', '--state', 'open', '--limit', '50', '--json', 'title'],
-            { encoding: 'utf8' }
+            ['issue', 'create', '--repo', repo, '--title', title, '--body', lines.join('\n')],
+            { stdio: 'inherit' }
           );
-          const existing = JSON.parse(existingRaw || '[]');
-          if (existing.some((issue) => issue.title === title)) {
-            console.log(`Open issue already exists for "${title}"; skipping duplicate.`);
-            process.exit(0);
-          }
-
-          const lines = [
-            'Otonom veri toplama / doğrulama / yayınlama iş akışı (`update-prices.yml`) hata ile sonlandı.',
-            '',
-            `- **Tarih (UTC):** ${today}`,
-            `- **Tetikleyici:** \`${process.env.EVENT_NAME}\``,
-            `- **Commit:** \`${process.env.COMMIT_SHA}\``,
-            `- **Workflow Koşusu:** ${process.env.RUN_URL}`,
-            '',
-            '> Hata ayrıntıları için yukarıdaki Actions günlüğünü inceleyin.',
-          ];
-          execFileSync('gh', ['issue', 'create', '--title', title, '--body', lines.join('\n')], { stdio: 'inherit' });
           EOF
 
       - name: Write workflow job summary
         if: always()
         env:
-          SUMMARY_DRY_RUN: ${{ inputs.dry_run || 'false' }}
-          SUMMARY_SITE_DATA_CHANGED: ${{ steps.sync.outputs.site_data_changed || 'false' }}
+          SUMMARY_SITE_DATA_CHANGED: ${{ needs.collect-and-validate.outputs.site_data_changed || 'false' }}
           SUMMARY_GIT_PUSHED: ${{ steps.commit.outputs.pushed || 'false' }}
           SUMMARY_DEPLOY_METHOD: ${{ steps.deploy.outputs.method || 'skipped (no site data diff)' }}
         run: |
@@ -305,9 +535,16 @@ jobs:
           const summaryPath = process.env.GITHUB_STEP_SUMMARY;
           if (!summaryPath) process.exit(0);
 
+          const clean = (v) =>
+            String(v ?? '—')
+              .replace(/[\r\n\t]+/g, ' ')
+              .replace(/https?:\/\//gi, '')
+              .replace(/[\[\]()!<>`|@\\]/g, '')
+              .trim();
+
           let report = null;
           try {
-            report = JSON.parse(fs.readFileSync('/tmp/sync-report.json', 'utf8'));
+            report = JSON.parse(fs.readFileSync('/tmp/publish-artifact/sync-report.json', 'utf8'));
           } catch {}
 
           let latestSnap = null;
@@ -320,7 +557,7 @@ jobs:
             '## HÜ-TÜFE · Autonomous Update Summary',
             '',
             `- **Run date (UTC):** ${new Date().toISOString().slice(0, 10)}`,
-            `- **Dry run:** ${process.env.SUMMARY_DRY_RUN}`,
+            '- **Dry run:** false',
             `- **Site data changed:** ${process.env.SUMMARY_SITE_DATA_CHANGED}`,
             `- **Git pushed:** ${process.env.SUMMARY_GIT_PUSHED}`,
             `- **Deploy method:** ${process.env.SUMMARY_DEPLOY_METHOD}`,
@@ -330,7 +567,7 @@ jobs:
           if (latestSnap?.sources) {
             lines.push('### Source Collection Status', '', '| Source | Status | Duration |', '|---|---|---:|');
             for (const [k, v] of Object.entries(latestSnap.sources)) {
-              lines.push(`| \`${k}\` | \`${v.status}\` | ${v.duration_ms} ms |`);
+              lines.push(`| \`${clean(k)}\` | \`${clean(v?.status)}\` | ${Number(v?.duration_ms || 0)} ms |`);
             }
             lines.push('');
           }
@@ -347,11 +584,66 @@ jobs:
             if (report.prices.inserted.length > 0) {
               lines.push('#### Newly Recorded Price Observations', '');
               for (const ins of report.prices.inserted) {
-                lines.push(`- \`${ins.date}\` **${ins.itemId}**: ${ins.price} TL (\`${ins.kind}\`)`);
+                lines.push(`- \`${clean(ins.date)}\` **${clean(ins.itemId)}**: ${clean(ins.price)} TL (\`${clean(ins.kind)}\`)`);
               }
               lines.push('');
             }
           }
 
           fs.appendFileSync(summaryPath, lines.join('\n'));
+          EOF
+
+  notify-failure:
+    needs: [collect-and-validate, publish]
+    if: ${{ always() && inputs.dry_run != true && (needs.collect-and-validate.result == 'failure' || needs.publish.result == 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+
+    steps:
+      - name: File GitHub Issue alert if workflow failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          COLLECT_RESULT: ${{ needs.collect-and-validate.result }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+        run: |
+          node <<'EOF'
+          const { execFileSync } = require('node:child_process');
+
+          const repo = process.env.REPO;
+          const today = new Date().toISOString().slice(0, 10);
+          const title = `[CI Hatası] Otonom veri güncelleme hattı başarısız (${today})`;
+
+          const existingRaw = execFileSync(
+            'gh',
+            ['issue', 'list', '--repo', repo, '--state', 'open', '--limit', '50', '--json', 'title'],
+            { encoding: 'utf8' }
+          );
+          const existing = JSON.parse(existingRaw || '[]');
+          if (existing.some((issue) => issue.title === title)) {
+            console.log(`Open issue already exists for "${title}"; skipping duplicate.`);
+            process.exit(0);
+          }
+
+          const lines = [
+            'Otonom veri toplama / doğrulama / yayınlama iş akışı (`update-prices.yml`) hata ile sonlandı.',
+            '',
+            `- **Tarih (UTC):** ${today}`,
+            `- **Tetikleyici:** \`${process.env.EVENT_NAME}\``,
+            `- **Commit:** \`${process.env.COMMIT_SHA}\``,
+            `- **Job Sonuçları:** \`collect-and-validate=${process.env.COLLECT_RESULT}\`, \`publish=${process.env.PUBLISH_RESULT}\``,
+            `- **Workflow Koşusu:** ${process.env.RUN_URL}`,
+            '',
+            '> Hata ayrıntıları için yukarıdaki Actions günlüğünü inceleyin.',
+          ];
+          execFileSync(
+            'gh',
+            ['issue', 'create', '--repo', repo, '--title', title, '--body', lines.join('\n')],
+            { stdio: 'inherit' }
+          );
           EOF
