@@ -179,18 +179,19 @@ function normalizeWeightsTo100(rawByGroup: Record<GroupId, number>): Record<Grou
   return result;
 }
 
-type SurveyWeightsPayload = {
+export type SurveyWeightsPayload = {
   status?: string;
   response_count?: number;
   min_responses?: number;
   weights?: Record<string, number> | null;
 };
 
-function resolveStudentWeights(): {
+export function resolveStudentWeights(
+  payload: SurveyWeightsPayload = surveyWeightsJson as SurveyWeightsPayload
+): {
   weights: Record<GroupId, number>;
   weightSource: WeightSourceMeta;
 } {
-  const payload = surveyWeightsJson as SurveyWeightsPayload;
   const responseCount =
     typeof payload.response_count === 'number' && Number.isFinite(payload.response_count)
       ? payload.response_count
@@ -863,7 +864,7 @@ export function computeChainLinkedGroupIndex(
  * Computes full internal monthly price & index series (2023-01..latest, anchored at 2025-01 = 100)
  * and slices the public display representation to period >= 2025-01.
  */
-function buildInternalItemSeries(
+export function buildInternalItemSeries(
   observations: PriceObservation[],
   mode: TrackedItem['seriesMode'],
   chains: WebTufeChainIndices = WEB_TUFE_CHAINS
@@ -961,19 +962,19 @@ function buildInternalItemSeries(
     const next = anchors.find((a) => a.idx > i);
 
     if (prev && next) {
-      const fPrev = WEB_TUFE_CHAINS.food[prev.period];
-      const fNext = WEB_TUFE_CHAINS.food[next.period];
-      const fCur = WEB_TUFE_CHAINS.food[p];
+      const fPrev = chains.food[prev.period];
+      const fNext = chains.food[next.period];
+      const fCur = chains.food[p];
       const t =
         fNext === fPrev
           ? (i - prev.idx) / (next.idx - prev.idx)
           : (fCur - fPrev) / (fNext - fPrev);
       internalPrice[p] = prev.price + (next.price - prev.price) * Math.max(0, Math.min(1, t));
     } else if (!prev && next) {
-      const ratio = WEB_TUFE_CHAINS.food[p] / WEB_TUFE_CHAINS.food[next.period];
+      const ratio = chains.food[p] / chains.food[next.period];
       internalPrice[p] = next.price * ratio;
     } else if (prev && !next) {
-      const ratio = WEB_TUFE_CHAINS.food[p] / WEB_TUFE_CHAINS.food[prev.period];
+      const ratio = chains.food[p] / chains.food[prev.period];
       internalPrice[p] = prev.price * ratio;
     }
   }

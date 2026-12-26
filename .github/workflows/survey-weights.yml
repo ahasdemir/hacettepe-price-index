@@ -6,35 +6,53 @@ on:
       - main
     paths:
       - 'data/survey/responses/**'
+  schedule:
+    # Periodic reconciliation fallback (offset from update-prices.yml at 07:00 UTC)
+    - cron: '30 */6 * * *'
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
+# Shared serialization lock across all workflows that commit to `main`
+# (coalesces queued burst runs to prevent trigger/build amplification & push races).
 concurrency:
-  group: survey-weights-aggregation
+  group: main-data-commits
   cancel-in-progress: false
 
 jobs:
-  aggregate-weights:
+  aggregate-and-validate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.aggregate.outputs.changed }}
+      status: ${{ steps.aggregate.outputs.status }}
+      response_count: ${{ steps.aggregate.outputs.response_count }}
+      min_responses: ${{ steps.aggregate.outputs.min_responses }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 0
+          persist-credentials: false
+          fetch-depth: 1
 
       - name: Setup Node.js 22
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Aggregate anonymous survey responses
         id: aggregate
         run: |
           node scripts/aggregate_survey_weights.mjs
+          if ! git diff --quiet -- data/survey/weights.json || [ -n "$(git status --porcelain -- data/survey/weights.json)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
           node -e "
             const fs = require('node:fs');
             const w = JSON.parse(fs.readFileSync('data/survey/weights.json', 'utf8'));
@@ -46,40 +64,135 @@ jobs:
             }
           "
 
-      - name: Commit and push updated weights.json (with retry)
+      - name: Validate dataset schemas & invariants
+        run: node scripts/validate_data.mjs
+
+      - name: Install dependencies, run tests & verify production build gate
+        run: |
+          npm ci --ignore-scripts
+          npm test
+          npm run build
+
+      - name: Upload aggregated weights artifact
+        if: steps.aggregate.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: survey-weights-data
+          path: data/survey/weights.json
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Write no-op workflow summary
+        if: always() && steps.aggregate.outputs.changed != 'true'
+        env:
+          SUMMARY_STATUS: ${{ steps.aggregate.outputs.status || 'unknown' }}
+          SUMMARY_COUNT: ${{ steps.aggregate.outputs.response_count || '0' }}
+          SUMMARY_MIN: ${{ steps.aggregate.outputs.min_responses || '50' }}
+        run: |
+          {
+            echo "## HÜ-TÜFE · Survey Weight Aggregation"
+            echo ""
+            echo "- **Valid responses:** ${SUMMARY_COUNT} / ${SUMMARY_MIN}"
+            echo "- **Status:** \`${SUMMARY_STATUS}\`"
+            echo "- **weights.json changed:** \`false\`"
+            echo "- **weights.json pushed:** \`false\`"
+            echo "- **Vercel deploy hook:** \`skipped (no weights.json diff)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    needs: aggregate-and-validate
+    if: needs.aggregate-and-validate.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - name: Download validated weights artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: survey-weights-data
+          path: /tmp/survey-weights-artifact
+
+      - name: Commit and push updated weights.json (with safe retry)
         id: commit
         env:
-          RESPONSE_COUNT: ${{ steps.aggregate.outputs.response_count }}
-          WEIGHT_STATUS: ${{ steps.aggregate.outputs.status }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if git diff --quiet data/survey/weights.json; then
-            echo "pushed=false" >> "$GITHUB_OUTPUT"
-            echo "No changes in data/survey/weights.json."
-            exit 0
-          fi
+          cp /tmp/survey-weights-artifact/weights.json data/survey/weights.json
+
+          read_weights_meta() {
+            RESPONSE_COUNT=$(env -u GITHUB_TOKEN node -e "const w = JSON.parse(require('node:fs').readFileSync('data/survey/weights.json', 'utf8')); console.log(w.response_count ?? 0);")
+            WEIGHT_STATUS=$(env -u GITHUB_TOKEN node -e "const w = JSON.parse(require('node:fs').readFileSync('data/survey/weights.json', 'utf8')); console.log(w.status || 'collecting');")
+            MIN_RESPONSES=$(env -u GITHUB_TOKEN node -e "const w = JSON.parse(require('node:fs').readFileSync('data/survey/weights.json', 'utf8')); console.log(w.min_responses ?? 50);")
+          }
+
+          write_outputs() {
+            local changed_val="$1"
+            local pushed_val="$2"
+            {
+              echo "changed=${changed_val}"
+              echo "pushed=${pushed_val}"
+              echo "status=${WEIGHT_STATUS}"
+              echo "response_count=${RESPONSE_COUNT}"
+              echo "min_responses=${MIN_RESPONSES}"
+            } >> "$GITHUB_OUTPUT"
+          }
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          for attempt in 1 2 3; do
-            git add data/survey/weights.json
-            if ! git diff --cached --quiet data/survey/weights.json; then
-              git commit -m "chore(survey): aggregate weights (n=${RESPONSE_COUNT}, status=${WEIGHT_STATUS})"
-            fi
+          read_weights_meta
 
-            if git push origin HEAD:main; then
-              echo "pushed=true" >> "$GITHUB_OUTPUT"
+          for attempt in 1 2 3; do
+            if git diff --quiet -- data/survey/weights.json && [ -z "$(git status --porcelain -- data/survey/weights.json)" ]; then
+              echo "No changes remaining in data/survey/weights.json."
+              write_outputs "false" "false"
               exit 0
             fi
 
-            echo "Push attempt ${attempt} failed; rebasing and re-aggregating..."
-            git reset --soft HEAD~1
-            git checkout -- data/survey/weights.json
-            git pull --rebase --autostash origin main
-            node scripts/aggregate_survey_weights.mjs
-            RESPONSE_COUNT=$(node -e "const w = JSON.parse(require('node:fs').readFileSync('data/survey/weights.json', 'utf8')); console.log(w.response_count ?? 0);")
-            WEIGHT_STATUS=$(node -e "const w = JSON.parse(require('node:fs').readFileSync('data/survey/weights.json', 'utf8')); console.log(w.status || 'collecting');")
-            sleep $((attempt * 2))
+            git add -- data/survey/weights.json
+            git commit -m "chore(survey): aggregate weights (n=${RESPONSE_COUNT}, status=${WEIGHT_STATUS})"
+
+            auth_header=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')
+            echo "::add-mask::${auth_header}"
+            if git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth_header}" push origin HEAD:main; then
+              unset auth_header
+              write_outputs "true" "true"
+              exit 0
+            fi
+            unset auth_header
+
+            if [ "$attempt" -lt 3 ]; then
+              echo "Push attempt ${attempt}/3 failed; resetting, rebasing and re-aggregating..."
+              git reset --hard HEAD~1
+
+              auth_header=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')
+              echo "::add-mask::${auth_header}"
+              if ! git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth_header}" pull --rebase origin main; then
+                git rebase --abort || true
+                echo "Rebase onto origin/main failed on attempt ${attempt}/3; syncing cleanly to origin/main..."
+                git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth_header}" fetch origin main
+                git reset --hard origin/main
+              fi
+              unset auth_header
+
+              env -u GITHUB_TOKEN node scripts/aggregate_survey_weights.mjs
+              env -u GITHUB_TOKEN node scripts/validate_data.mjs
+              read_weights_meta
+              sleep $((attempt * 2))
+            fi
           done
 
           echo "Failed to push data/survey/weights.json after 3 attempts." >&2
@@ -88,14 +201,18 @@ jobs:
       - name: Trigger Vercel rebuild when survey weights are active
         id: deploy
         if: >-
-          steps.aggregate.outputs.status == 'active' &&
-          (steps.commit.outputs.pushed == 'true' || github.event_name == 'workflow_dispatch')
+          steps.commit.outputs.status == 'active' &&
+          steps.commit.outputs.changed == 'true'
         env:
           VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
         run: |
           if [ -n "$VERCEL_DEPLOY_HOOK_URL" ]; then
-            echo "Survey weights are active; triggering Vercel production rebuild..."
-            curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL"
+            if [[ "$VERCEL_DEPLOY_HOOK_URL" != https://api.vercel.com/* ]]; then
+              echo "::error::VERCEL_DEPLOY_HOOK_URL must be a valid https://api.vercel.com/ URL." >&2
+              exit 1
+            fi
+            echo "Survey weights are active and updated; triggering Vercel production rebuild..."
+            curl -fsS --max-time 30 -X POST "$VERCEL_DEPLOY_HOOK_URL"
             echo "triggered=true" >> "$GITHUB_OUTPUT"
           else
             echo "VERCEL_DEPLOY_HOOK_URL is not configured; relying on Vercel Git integration."
@@ -105,9 +222,10 @@ jobs:
       - name: Write workflow summary
         if: always()
         env:
-          SUMMARY_STATUS: ${{ steps.aggregate.outputs.status || 'unknown' }}
-          SUMMARY_COUNT: ${{ steps.aggregate.outputs.response_count || '0' }}
-          SUMMARY_MIN: ${{ steps.aggregate.outputs.min_responses || '50' }}
+          SUMMARY_STATUS: ${{ steps.commit.outputs.status || needs.aggregate-and-validate.outputs.status || 'unknown' }}
+          SUMMARY_COUNT: ${{ steps.commit.outputs.response_count || needs.aggregate-and-validate.outputs.response_count || '0' }}
+          SUMMARY_MIN: ${{ steps.commit.outputs.min_responses || needs.aggregate-and-validate.outputs.min_responses || '50' }}
+          SUMMARY_CHANGED: ${{ steps.commit.outputs.changed || 'false' }}
           SUMMARY_PUSHED: ${{ steps.commit.outputs.pushed || 'false' }}
           SUMMARY_DEPLOYED: ${{ steps.deploy.outputs.triggered || 'skipped' }}
         run: |
@@ -116,6 +234,62 @@ jobs:
             echo ""
             echo "- **Valid responses:** ${SUMMARY_COUNT} / ${SUMMARY_MIN}"
             echo "- **Status:** \`${SUMMARY_STATUS}\`"
+            echo "- **weights.json changed:** \`${SUMMARY_CHANGED}\`"
             echo "- **weights.json pushed:** \`${SUMMARY_PUSHED}\`"
             echo "- **Vercel deploy hook:** \`${SUMMARY_DEPLOYED}\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  notify-failure:
+    needs: [aggregate-and-validate, publish]
+    if: ${{ always() && (needs.aggregate-and-validate.result == 'failure' || needs.publish.result == 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+
+    steps:
+      - name: File GitHub Issue alert on workflow failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          AGGREGATE_RESULT: ${{ needs.aggregate-and-validate.result }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+        run: |
+          node <<'EOF'
+          const { execFileSync } = require('node:child_process');
+
+          const repo = process.env.REPO;
+          const today = new Date().toISOString().slice(0, 10);
+          const title = `[CI Hatası] Anket ağırlık toplama hattı başarısız (${today})`;
+
+          const existingRaw = execFileSync(
+            'gh',
+            ['issue', 'list', '--repo', repo, '--state', 'open', '--limit', '50', '--json', 'title'],
+            { encoding: 'utf8' }
+          );
+          const existing = JSON.parse(existingRaw || '[]');
+          if (existing.some((issue) => issue.title === title)) {
+            console.log(`Open issue already exists for "${title}"; skipping duplicate.`);
+            process.exit(0);
+          }
+
+          const lines = [
+            'Anket ağırlık toplama ve doğrulama iş akışı (`survey-weights.yml`) hata ile sonlandı.',
+            '',
+            `- **Tarih (UTC):** ${today}`,
+            `- **Tetikleyici:** \`${process.env.EVENT_NAME}\``,
+            `- **Commit:** \`${process.env.COMMIT_SHA}\``,
+            `- **Job Sonuçları:** \`aggregate-and-validate=${process.env.AGGREGATE_RESULT}\`, \`publish=${process.env.PUBLISH_RESULT}\``,
+            `- **Workflow Koşusu:** ${process.env.RUN_URL}`,
+            '',
+            '> Hata ayrıntıları için yukarıdaki Actions günlüğünü inceleyin.',
+          ];
+          execFileSync(
+            'gh',
+            ['issue', 'create', '--repo', repo, '--title', title, '--body', lines.join('\n')],
+            { stdio: 'inherit' }
+          );
+          EOF
