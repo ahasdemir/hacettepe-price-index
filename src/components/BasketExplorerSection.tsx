@@ -379,7 +379,7 @@ export function BasketExplorerSection({
                 {subgroup.shortName}
               </span>
             </div>
-            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono-code text-[10px] text-[#A19A96] tabular-nums">
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-data text-[10px] text-[#A19A96] tabular-nums">
               <span>{subgroup.code}</span>
               <span>·</span>
               <span>Ağırlık %{formatNumber(subgroup.headlineWeight, 2)}</span>
@@ -392,7 +392,7 @@ export function BasketExplorerSection({
             </div>
           </div>
 
-          <div className="shrink-0 text-right font-mono-code tabular-nums">
+          <div className="shrink-0 text-right font-data tabular-nums">
             <div className="flex items-center justify-end gap-2">
               <span
                 className={`text-[11px] ${
@@ -440,7 +440,7 @@ export function BasketExplorerSection({
                   {subgroup.shortName}
                 </span>
               </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono-code text-[10.5px] text-[#A19A96] tabular-nums">
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-data text-[10.5px] text-[#A19A96] tabular-nums">
                 <span>{subgroup.code}</span>
                 {showParentBadge ? (
                   <>
@@ -460,12 +460,12 @@ export function BasketExplorerSection({
               </div>
             </div>
 
-            <div className="col-span-2 whitespace-nowrap text-right font-mono-code text-[12px] text-[#CDC6C1] tabular-nums">
+            <div className="col-span-2 whitespace-nowrap text-right font-data text-[12px] text-[#CDC6C1] tabular-nums">
               %{formatNumber(subgroup.headlineWeight, 2)}
             </div>
 
             <div
-              className={`col-span-2 whitespace-nowrap text-right font-mono-code text-[12px] tabular-nums ${
+              className={`col-span-2 whitespace-nowrap text-right font-data text-[12px] tabular-nums ${
                 isNegMoM
                   ? 'font-medium text-[#34D399]'
                   : momVal === 0
@@ -476,7 +476,7 @@ export function BasketExplorerSection({
               {formatPct(momVal, 1, true)}
             </div>
 
-            <div className="col-span-3 pl-2 text-right font-mono-code tabular-nums">
+            <div className="col-span-3 pl-2 text-right font-data tabular-nums">
               {yoyVal !== null ? (
                 <div>
                   <span
@@ -504,7 +504,7 @@ export function BasketExplorerSection({
 
           <div className="flex w-[74px] shrink-0 justify-end">
             <span
-              className={`font-mono-code text-[11px] ${
+              className={`font-data text-[11px] ${
                 isSelectedSub ? 'font-semibold text-[#B497FF]' : 'text-[#8C8580]'
               }`}
             >
@@ -522,7 +522,7 @@ export function BasketExplorerSection({
       className="scroll-mt-[112px] border-t border-[#352F2C] pt-11 sm:pt-14 lg:scroll-mt-[84px]"
     >
       <div className="mb-5 sm:mb-7">
-        <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+        <p className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
           03 · Alt Grup Kırılımı
         </p>
         <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
@@ -595,7 +595,7 @@ export function BasketExplorerSection({
 
       {/* Live Match Counter + Expand/Collapse All Bar */}
       <div className="no-print mb-3.5 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#A19A96]">
-        <p aria-live="polite" className="font-mono-code tabular-nums">
+        <p aria-live="polite" className="font-data tabular-nums">
           <strong className="font-semibold text-[#FDF5F1]">{matchedSubgroupCount}</strong> /{' '}
           {report.totalSubgroupCount} alt grup · {filteredGroups.length} ana grup gösteriliyor
           {isSearching ? ` (“${search.trim()}”)` : ''}
@@ -605,7 +605,7 @@ export function BasketExplorerSection({
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1 rounded-md border border-[#352F2C] bg-transparent px-2.5 py-1 font-mono-code text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+              className="inline-flex items-center gap-1 rounded-md border border-[#352F2C] bg-transparent px-2.5 py-1 font-data text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               Sıfırla
@@ -615,7 +615,7 @@ export function BasketExplorerSection({
             <button
               type="button"
               onClick={toggleAllGroups}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#352F2C] bg-transparent px-2.5 py-1 font-mono-code text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#352F2C] bg-transparent px-2.5 py-1 font-data text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
             >
               {allVisibleExpanded ? (
                 <>
@@ -645,7 +645,7 @@ export function BasketExplorerSection({
             style={{ backgroundColor: activeSummaryColor }}
           />
           <div className="min-w-0">
-            <span className="block font-mono-code text-[10px] uppercase tracking-wider text-[#A19A96]">
+            <span className="block font-data text-[10px] uppercase tracking-wider text-[#A19A96]">
               Seçili {selection.kind === 'group' ? 'Ana Grup' : 'Alt Grup'} · Endeks &amp; Seyir
             </span>
             <span className="block truncate text-[13px] font-semibold text-[#FDF5F1]">
@@ -664,13 +664,13 @@ export function BasketExplorerSection({
         {/* Left: Responsive Hierarchical / Ranked Subgroup Table */}
         <div className="zen-card overflow-hidden rounded-xl lg:col-span-7">
           {/* Mobile Header (< sm) */}
-          <div className="zen-panel-bar flex items-center justify-between px-3.5 py-2.5 font-mono-code text-[10px] font-medium uppercase tracking-[0.06em] text-[#A19A96] sm:hidden">
+          <div className="zen-panel-bar flex items-center justify-between px-3.5 py-2.5 font-data text-[10px] font-medium uppercase tracking-[0.06em] text-[#A19A96] sm:hidden">
             <span>{viewMode === 'tree' ? 'Ana Grup / Alt Grup' : 'Alt Grup'}</span>
             <span>Aylık · Yıllık</span>
           </div>
 
           {/* Desktop / Tablet Header (sm+) */}
-          <div className="zen-panel-bar hidden items-center gap-2 px-4 py-3 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96] sm:flex">
+          <div className="zen-panel-bar hidden items-center gap-2 px-4 py-3 font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96] sm:flex">
             <div className="grid flex-1 grid-cols-12 items-center gap-2">
               <div className="col-span-5">
                 {viewMode === 'tree' ? 'Ana Grup / Alt Grup' : 'Alt Grup'}
@@ -744,7 +744,7 @@ export function BasketExplorerSection({
                               <span className="block truncate font-semibold text-[#FDF5F1]">
                                 {group.name}
                               </span>
-                              <span className="block font-mono-code text-[10.5px] font-normal text-[#A19A96] tabular-nums">
+                              <span className="block font-data text-[10.5px] font-normal text-[#A19A96] tabular-nums">
                                 <span className="sm:hidden">
                                   %{formatNumber(groupWeight, 1)} · {subgroups.length} alt grup
                                 </span>
@@ -757,7 +757,7 @@ export function BasketExplorerSection({
                           </div>
 
                           {/* Mobile inline right metric summary */}
-                          <div className="shrink-0 text-right font-mono-code tabular-nums sm:hidden">
+                          <div className="shrink-0 text-right font-data tabular-nums sm:hidden">
                             <span
                               className={`block text-[12.5px] font-semibold ${
                                 (group.latestYoY ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#B497FF]'
@@ -775,18 +775,18 @@ export function BasketExplorerSection({
                           </div>
 
                           {/* Desktop columns */}
-                          <div className="hidden whitespace-nowrap text-right font-mono-code text-[12px] font-semibold text-[#FDF5F1] tabular-nums sm:col-span-2 sm:block">
+                          <div className="hidden whitespace-nowrap text-right font-data text-[12px] font-semibold text-[#FDF5F1] tabular-nums sm:col-span-2 sm:block">
                             %{formatNumber(groupWeight, 2)}
                           </div>
                           <div
-                            className={`hidden whitespace-nowrap text-right font-mono-code text-[12px] font-medium tabular-nums sm:col-span-2 sm:block ${
+                            className={`hidden whitespace-nowrap text-right font-data text-[12px] font-medium tabular-nums sm:col-span-2 sm:block ${
                               isNegMoM ? 'text-[#34D399]' : 'text-[#CDC6C1]'
                             }`}
                           >
                             {formatPct(group.latestMoM, 1, true)}
                           </div>
                           <div
-                            className={`hidden whitespace-nowrap text-right font-mono-code font-semibold tabular-nums sm:col-span-3 sm:block ${
+                            className={`hidden whitespace-nowrap text-right font-data font-semibold tabular-nums sm:col-span-3 sm:block ${
                               (group.latestYoY ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#B497FF]'
                             }`}
                           >
@@ -868,7 +868,7 @@ export function BasketExplorerSection({
               <div className="flex shrink-0 items-center justify-between border-b border-[#2E2824] px-4 py-3">
                 <div className="flex items-center gap-2">
                   <span className="h-1 w-8 rounded-full bg-[#463F3B]" aria-hidden="true" />
-                  <span className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+                  <span className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                     {selection.kind === 'group' ? 'Ana Grup Özeti' : 'Alt Grup Detayı & Grafik'}
                   </span>
                 </div>
@@ -942,7 +942,7 @@ function GroupInspector({
           className="h-2.5 w-2.5 shrink-0 rounded-full"
           style={{ backgroundColor: accentColor }}
         />
-        <span className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+        <span className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
           GRUP {group.code} · {group.tuikGroupName}
         </span>
       </div>
@@ -953,7 +953,7 @@ function GroupInspector({
 
       <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#352F2C] bg-[#352F2C]">
         <div className="bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
+          <span className="block font-data text-[10px] uppercase text-[#A19A96]">
             Yıllık ({formatPeriodShort(report.latestPeriod)})
           </span>
           <span
@@ -965,7 +965,7 @@ function GroupInspector({
           </span>
         </div>
         <div className="bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
+          <span className="block font-data text-[10px] uppercase text-[#A19A96]">
             Puan Katkısı
           </span>
           <span
@@ -977,25 +977,25 @@ function GroupInspector({
           </span>
         </div>
         <div className="bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
+          <span className="block font-data text-[10px] uppercase text-[#A19A96]">
             Sepet Ağırlığı
           </span>
-          <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
+          <span className="mt-1 block font-data tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
             %{formatNumber(weight, 2)}
           </span>
         </div>
         <div className="bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
+          <span className="block font-data text-[10px] uppercase text-[#A19A96]">
             2025=100 Kümülatif
           </span>
-          <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
+          <span className="mt-1 block font-data tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
             {formatPct(group.cumulativeChange, 1, true)}
           </span>
         </div>
       </div>
 
       <div className="mt-5">
-        <p className="mb-2 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+        <p className="mb-2 font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
           Grup Endeks Seyri (Oca 2025 = 100)
         </p>
         <InteractiveChartFrame
@@ -1034,14 +1034,14 @@ function GroupInspector({
                     const pt = payload[0].payload as InspectorChartPoint;
                     return (
                       <div className="rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-1.5 text-[12px] tabular-nums">
-                        <p className="font-mono-code text-[10.5px] text-[#A19A96]">
+                        <p className="font-data text-[10.5px] text-[#A19A96]">
                           {formatPeriodFull(pt.period)} · Oca 2025 = 100
                         </p>
-                        <p className="font-mono-code font-semibold text-[#FDF5F1]">
+                        <p className="font-data font-semibold text-[#FDF5F1]">
                           Endeks: {formatNumber(pt.value, 1)}
                         </p>
                         {pt.mom !== null && (
-                          <p className="font-mono-code text-[11px] text-[#CDC6C1]">
+                          <p className="font-data text-[11px] text-[#CDC6C1]">
                             Aylık: {formatPct(pt.mom, 2, true)}
                           </p>
                         )}
@@ -1074,7 +1074,7 @@ function GroupInspector({
 
       {/* Clickable Subgroup Breakdown */}
       <div className="mt-5 border-t border-[#2E2824] pt-4">
-        <p className="mb-2.5 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+        <p className="mb-2.5 font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
           Alt Grup Kırılımı ({group.subgroups.length} Alt Grup)
         </p>
         <div className="divide-y divide-[#292320] overflow-hidden rounded-lg border border-[#2E2824] bg-[#1A1512]">
@@ -1087,11 +1087,11 @@ function GroupInspector({
             >
               <div className="min-w-0">
                 <span className="block truncate font-medium text-[#E7E0DB]">{sub.shortName}</span>
-                <span className="block font-mono-code text-[10px] text-[#A19A96] tabular-nums">
+                <span className="block font-data text-[10px] text-[#A19A96] tabular-nums">
                   {sub.code} · Grup içi %{formatNumber(sub.intraGroupWeight, 1)}
                 </span>
               </div>
-              <div className="shrink-0 text-right font-mono-code tabular-nums">
+              <div className="shrink-0 text-right font-data tabular-nums">
                 <span
                   className={`block font-semibold ${
                     (sub.latestYoY ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#FDF5F1]'
@@ -1142,7 +1142,7 @@ function SubgroupInspector({
         <button
           type="button"
           onClick={() => onSelectGroup(group.id)}
-          className="inline-flex items-center gap-1.5 font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96] transition-colors hover:text-[#FDF5F1]"
+          className="inline-flex items-center gap-1.5 font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96] transition-colors hover:text-[#FDF5F1]"
         >
           <span
             className="h-2 w-2 rounded-full"
@@ -1151,7 +1151,7 @@ function SubgroupInspector({
           />
           {group.code} · {group.shortName}
         </button>
-        <span className="inline-flex items-center rounded border border-[#352F2C] bg-white/[0.03] px-2 py-0.5 font-mono-code text-[10px] font-medium text-[#CDC6C1]">
+        <span className="inline-flex items-center rounded border border-[#352F2C] bg-white/[0.03] px-2 py-0.5 font-data text-[10px] font-medium text-[#CDC6C1]">
           Alt Grup {subgroup.code}
         </span>
       </div>
@@ -1166,7 +1166,7 @@ function SubgroupInspector({
       {/* 4-up Subgroup KPI Strip */}
       <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#352F2C] bg-[#352F2C]">
         <div className="bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
+          <span className="block font-data text-[10px] uppercase text-[#A19A96]">
             Yıllık ({formatPeriodShort(latestPeriod)})
           </span>
           <span
@@ -1179,7 +1179,7 @@ function SubgroupInspector({
         </div>
 
         <div className="bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
+          <span className="block font-data text-[10px] uppercase text-[#A19A96]">
             Aylık ({formatPeriodShort(latestPeriod)})
           </span>
           <span
@@ -1192,13 +1192,13 @@ function SubgroupInspector({
         </div>
 
         <div className="bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
+          <span className="block font-data text-[10px] uppercase text-[#A19A96]">
             Sepet Ağırlığı
           </span>
-          <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
+          <span className="mt-1 block font-data tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
             %{formatNumber(subgroup.headlineWeight, 2)}
           </span>
-          <span className="mt-0.5 block font-mono-code text-[10px] text-[#A19A96] tabular-nums">
+          <span className="mt-0.5 block font-data text-[10px] text-[#A19A96] tabular-nums">
             Grup içi %{formatNumber(subgroup.intraGroupWeight, 1)}
             {subgroup.headlineYoYContrib !== null
               ? ` · ${formatPoints(subgroup.headlineYoYContrib, 2).replace(' puan', ' p')}`
@@ -1207,13 +1207,13 @@ function SubgroupInspector({
         </div>
 
         <div className="bg-[#1A1512] p-3">
-          <span className="block font-mono-code text-[10px] uppercase text-[#A19A96]">
+          <span className="block font-data text-[10px] uppercase text-[#A19A96]">
             {baseShort} = 100
           </span>
-          <span className="mt-1 block font-mono-code tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
+          <span className="mt-1 block font-data tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
             {formatPct(subgroup.cumulativeChange, 1, true)}
           </span>
-          <span className="mt-0.5 block font-mono-code text-[10px] text-[#A19A96] tabular-nums">
+          <span className="mt-0.5 block font-data text-[10px] text-[#A19A96] tabular-nums">
             Endeks: {formatNumber(subgroup.latestIndex, 1)}
           </span>
         </div>
@@ -1221,7 +1221,7 @@ function SubgroupInspector({
 
       {/* Subgroup Index Trajectory Chart */}
       <div className="mt-5">
-        <p className="mb-2 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+        <p className="mb-2 font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
           Alt Grup Endeks Seyri ({baseShort} = 100)
         </p>
         <InteractiveChartFrame
@@ -1260,19 +1260,19 @@ function SubgroupInspector({
                     const pt = payload[0].payload as InspectorChartPoint;
                     return (
                       <div className="rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-1.5 text-[12px] tabular-nums">
-                        <p className="font-mono-code text-[10.5px] text-[#A19A96]">
+                        <p className="font-data text-[10.5px] text-[#A19A96]">
                           {formatPeriodFull(pt.period)} · {baseShort} = 100
                         </p>
-                        <p className="font-mono-code font-semibold text-[#FDF5F1]">
+                        <p className="font-data font-semibold text-[#FDF5F1]">
                           Endeks: {formatNumber(pt.value, 2)}
                         </p>
                         {pt.mom !== null && (
-                          <p className="font-mono-code text-[11px] text-[#CDC6C1]">
+                          <p className="font-data text-[11px] text-[#CDC6C1]">
                             Aylık: {formatPct(pt.mom, 2, true)}
                           </p>
                         )}
                         {pt.yoy !== null && (
-                          <p className="font-mono-code text-[11px] text-[#B497FF]">
+                          <p className="font-data text-[11px] text-[#B497FF]">
                             Yıllık: {formatPct(pt.yoy, 2)}
                           </p>
                         )}
@@ -1306,16 +1306,16 @@ function SubgroupInspector({
       {/* Aggregated Monthly Index & % Change Table (No raw prices / no raw observations) */}
       <div className="mt-5 border-t border-[#2E2824] pt-4">
         <div className="mb-2.5 flex items-center justify-between gap-2">
-          <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+          <p className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
             Aylık Endeks ve Değişim Serisi
           </p>
-          <span className="font-mono-code text-[10px] text-[#8C8580]">
+          <span className="font-data text-[10px] text-[#8C8580]">
             {subgroup.series.length} ay
           </span>
         </div>
 
         <div className="overflow-hidden rounded-lg border border-[#2E2824] bg-[#1A1512]">
-          <table className="w-full text-left font-mono-code text-[11.5px] tabular-nums">
+          <table className="w-full text-left font-data text-[11.5px] tabular-nums">
             <thead>
               <tr className="border-b border-[#2E2824] text-[10px] uppercase text-[#A19A96]">
                 <th className="px-3 py-2 font-medium">Dönem</th>
@@ -1359,7 +1359,7 @@ function SubgroupInspector({
           <button
             type="button"
             onClick={() => setShowAllMonths((prev) => !prev)}
-            className="mt-2.5 w-full rounded-md border border-[#352F2C] bg-transparent py-1.5 font-mono-code text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+            className="mt-2.5 w-full rounded-md border border-[#352F2C] bg-transparent py-1.5 font-data text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
           >
             {showAllMonths
               ? 'Son 6 Ayı Göster'

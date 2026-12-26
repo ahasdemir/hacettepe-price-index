@@ -105,7 +105,7 @@ export function Header({
           <span className="font-display text-[20px] font-bold tracking-[-0.04em] text-[#FDF5F1] sm:text-[22px]">
             hü<span className="text-[#B497FF]">tüfe</span>
           </span>
-          <span className="hidden border-l border-[#352F2C] pl-3 font-mono-code text-[11px] text-[#A19A96] sm:inline">
+          <span className="hidden border-l border-[#352F2C] pl-3 font-data text-[11px] text-[#A19A96] sm:inline">
             {periodBadge}
           </span>
         </a>
@@ -243,7 +243,7 @@ export function Header({
                 </a>
               ))}
             </div>
-            <span className="font-mono-code text-[11px] text-[#A19A96]">
+            <span className="font-data text-[11px] text-[#A19A96]">
               Oca 2025 = 100 ·{' '}
               <span className="text-[#CDC6C1]">
                 {weightProfile === 'student_budget' ? 'Öğrenci Sepeti' : 'TÜİK 2026 Norm.'}
@@ -272,7 +272,7 @@ export function Header({
               }`}
             >
               <span>Genel Rapor</span>
-              <span className="font-mono-code text-[11px] text-[#A19A96]">{periodBadge}</span>
+              <span className="font-data text-[11px] text-[#A19A96]">{periodBadge}</span>
             </a>
             {showSurvey && (
               <a
@@ -304,7 +304,7 @@ export function Header({
 
           {activePage === 'home' && (
             <div className="mt-3 border-t border-[#2E2824] pt-3">
-              <p className="mb-2 px-1 font-mono-code text-[10px] uppercase tracking-[0.08em] text-[#A19A96]">
+              <p className="mb-2 px-1 font-data text-[10px] uppercase tracking-[0.08em] text-[#A19A96]">
                 Rapor Bölümleri
               </p>
               <div className="flex flex-wrap gap-1.5">

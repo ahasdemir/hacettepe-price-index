@@ -57,7 +57,7 @@ export function HeroReportCard({
       <div className="grid grid-cols-1 items-start gap-8 sm:gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
         {/* Left Column: Title, provenance line, unified KPI strip & concise actions */}
         <div className="lg:col-span-7">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[11px] uppercase tracking-[0.06em]">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-data text-[11px] uppercase tracking-[0.06em]">
             <span className="font-medium text-[#B497FF]">
               <span className="normal-case">hütüfe</span> · {latestPeriodFull.toLocaleUpperCase('tr-TR')}
             </span>
@@ -82,7 +82,7 @@ export function HeroReportCard({
           </p>
 
           {/* Compact Editorial Provenance Line */}
-          <p className="mt-3.5 font-mono-code text-[11.5px] leading-relaxed text-[#B5AEA9]">
+          <p className="mt-3.5 font-data text-[11.5px] leading-relaxed text-[#B5AEA9]">
             {weightProfile === 'student_budget' && weightSource.isProxy ? (
               <>
                 Ağırlık:{' '}
@@ -126,7 +126,7 @@ export function HeroReportCard({
           {/* Unified 3-Column Hairline KPI Strip */}
           <div className="zen-card mt-5 grid grid-cols-1 divide-y divide-[#2E2824] rounded-xl sm:mt-6 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             <div className="px-4 py-3.5 sm:py-4">
-              <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+              <p className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                 Yıllık Enflasyon
               </p>
               <p className="font-display mt-1.5 whitespace-nowrap tabular-nums text-[28px] font-medium leading-none tracking-[-0.026em] text-[#FDF5F1] sm:text-[31px]">
@@ -138,7 +138,7 @@ export function HeroReportCard({
             </div>
 
             <div className="px-4 py-3.5 sm:py-4">
-              <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+              <p className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                 2025-01 = 100 Kümülatif
               </p>
               <p className="font-display mt-1.5 whitespace-nowrap tabular-nums text-[28px] font-medium leading-none tracking-[-0.026em] text-[#FDF5F1] sm:text-[31px]">
@@ -150,7 +150,7 @@ export function HeroReportCard({
             </div>
 
             <div className="px-4 py-3.5 sm:py-4">
-              <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+              <p className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                 Web TÜFE Farkı
               </p>
               <p className="font-display mt-1.5 whitespace-nowrap tabular-nums text-[28px] font-medium leading-none tracking-[-0.026em] text-[#B497FF] sm:text-[31px]">
@@ -203,7 +203,7 @@ export function HeroReportCard({
             )}
           </div>
 
-          <p className="mt-4 font-mono-code text-[11px] leading-relaxed text-[#A19A96]">
+          <p className="mt-4 font-data text-[11px] leading-relaxed text-[#A19A96]">
             Oca 2025 – {latestPeriodShort} ({report.displayMonthCount} ay) · {report.groups.length}{' '}
             ana grup · {report.totalSubgroupCount} alt grup · Güncelleme:{' '}
             {formatDateTR(report.lastDataUpdated)} ·{' '}
@@ -221,7 +221,7 @@ export function HeroReportCard({
         <div className="lg:col-span-5">
           <div className="zen-card overflow-hidden rounded-xl">
             <div className="zen-panel-bar flex items-center justify-between gap-2 px-4 py-3">
-              <span className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#CDC6C1]">
+              <span className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#CDC6C1]">
                 Kampüs fiyat gündemi
               </span>
               <span className="text-[11px] text-[#A19A96]">İncelemek için seçin</span>
@@ -240,7 +240,7 @@ export function HeroReportCard({
                     className="group block w-full px-4 py-3.5 text-left transition-colors hover:bg-white/[0.03]"
                   >
                     <div className="flex items-baseline justify-between gap-3">
-                      <span className="inline-flex items-center gap-2 font-mono-code text-[10.5px] uppercase tracking-[0.06em] text-[#A19A96]">
+                      <span className="inline-flex items-center gap-2 font-data text-[10.5px] uppercase tracking-[0.06em] text-[#A19A96]">
                         <span
                           className="h-1.5 w-1.5 shrink-0 rounded-full"
                           style={{ backgroundColor: accentColor }}
@@ -249,7 +249,7 @@ export function HeroReportCard({
                         {highlight.kicker}
                       </span>
                       <span
-                        className="shrink-0 font-mono-code text-[12px] font-semibold tabular-nums"
+                        className="shrink-0 font-data text-[12px] font-semibold tabular-nums"
                         style={{ color: accentColor }}
                       >
                         {highlight.metric}

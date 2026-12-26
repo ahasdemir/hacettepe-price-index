@@ -96,7 +96,7 @@ export function Footer({
           </nav>
         </div>
 
-        <div className="shrink-0 font-mono-code text-[11px] text-left sm:text-right">
+        <div className="shrink-0 font-data text-[11px] text-left sm:text-right">
           <p className="text-[#CDC6C1]">
             Bağımsız açık veri projesi · {formatPeriodFull(latestPeriod)} · Son güncelleme:{' '}
             {formatDateTR(lastDataUpdated)}

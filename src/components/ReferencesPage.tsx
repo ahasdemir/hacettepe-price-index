@@ -139,7 +139,7 @@ export function ReferencesPage({
         <div className="grid grid-cols-1 items-start gap-9 sm:gap-12 lg:grid-cols-12 lg:gap-12">
           {/* Left Column */}
           <div className="lg:col-span-7">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] sm:text-[11px]">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-data text-[10.5px] font-medium uppercase tracking-[0.06em] sm:text-[11px]">
               <a
                 href="/"
                 onClick={(e) => handleHomeLink(e)}
@@ -164,7 +164,7 @@ export function ReferencesPage({
                 n ≥ {weightSource.minResponses}
               </strong>{' '}
               yanıt toplanana kadar (güncel:{' '}
-              <span className="font-mono-code tabular-nums text-[#FDF5F1]">
+              <span className="font-data tabular-nums text-[#FDF5F1]">
                 {weightSource.responseCount}/{weightSource.minResponses}
               </span>
               ) hütüfe ağırlıkları hakemli{' '}
@@ -204,7 +204,7 @@ export function ReferencesPage({
               </a>
             </div>
 
-            <p className="mt-4 font-mono-code text-[11px] leading-relaxed text-[#A19A96]">
+            <p className="mt-4 font-data text-[11px] leading-relaxed text-[#A19A96]">
               Maliye Çalışmaları Dergisi (69), 31–47 · DOI: {ACADEMIC_CALIBRATION_META.doi} · APA
               7. Baskı
             </p>
@@ -243,7 +243,7 @@ export function ReferencesPage({
           <div className="lg:col-span-5">
             <div className="zen-card overflow-hidden rounded-xl">
               <div className="zen-panel-bar flex items-center justify-between gap-2 px-4 py-3">
-                <span className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#CDC6C1]">
+                <span className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#CDC6C1]">
                   Yapısal Sepet Ayrışması
                 </span>
                 <span className="text-[11px] text-[#A19A96]">Öğrenci vs. TÜİK 2026</span>
@@ -257,11 +257,11 @@ export function ReferencesPage({
                     className="group block px-4 py-3.5 text-left transition-colors hover:bg-white/[0.03]"
                   >
                     <div className="flex items-baseline justify-between gap-3">
-                      <p className="font-mono-code text-[10px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+                      <p className="font-data text-[10px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                         {item.eyebrow}
                       </p>
                       <span
-                        className={`shrink-0 font-mono-code text-[12px] font-semibold tabular-nums ${item.deltaTone}`}
+                        className={`shrink-0 font-data text-[12px] font-semibold tabular-nums ${item.deltaTone}`}
                       >
                         {item.delta}
                       </span>
@@ -272,7 +272,7 @@ export function ReferencesPage({
                     <p className="mt-1.5 text-[12px] leading-relaxed text-[#B5AEA9]">
                       {item.summary}
                     </p>
-                    <p className="mt-2 font-mono-code text-[11px] text-[#A19A96]">
+                    <p className="mt-2 font-data text-[11px] text-[#A19A96]">
                       Öğrenci: <span className="text-[#FDF5F1]">{item.studentPct}</span> · TÜİK 2026:{' '}
                       <span className="text-[#CDC6C1]">{item.tuikPct}</span>
                     </p>
@@ -291,7 +291,7 @@ export function ReferencesPage({
       >
         <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-7 sm:flex-row sm:items-end">
           <div>
-            <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+            <p className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
               01 · Geçici Proxy Kalibrasyonu ve Ağırlık Yapısı
             </p>
             <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
@@ -320,7 +320,7 @@ export function ReferencesPage({
                 farkları.
               </p>
             </div>
-            <div className="flex items-center gap-4 font-mono-code text-[11px] text-[#B5AEA9]">
+            <div className="flex items-center gap-4 font-data text-[11px] text-[#B5AEA9]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-sm bg-[#B497FF]" aria-hidden="true" />
                 Öğrenci Proxy
@@ -351,7 +351,7 @@ export function ReferencesPage({
                       />
                       <span className="truncate">{group.shortName}</span>
                     </span>
-                    <div className="flex shrink-0 items-center gap-2.5 font-mono-code text-[11.5px] tabular-nums">
+                    <div className="flex shrink-0 items-center gap-2.5 font-data text-[11.5px] tabular-nums">
                       <span className="text-[#FDF5F1]">
                         %{formatNumber(row.normalizedWeight, 2)}
                       </span>
@@ -399,7 +399,7 @@ export function ReferencesPage({
               <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
                 Tablo R1 · 9/12 COICOP-2018 Harcama Grubunun Proxy Kalibrasyonu (n = 393)
               </h3>
-              <span className="inline-flex items-center gap-1 font-mono-code text-[10.5px] text-[#B5AEA9] sm:hidden">
+              <span className="inline-flex items-center gap-1 font-data text-[10.5px] text-[#B5AEA9] sm:hidden">
                 <MoveHorizontal className="h-3 w-3" aria-hidden="true" />
                 Yana kaydırın
               </span>
@@ -407,7 +407,7 @@ export function ReferencesPage({
             <p className="mt-1 text-[12px] leading-relaxed text-[#B5AEA9] sm:text-[12.5px]">
               Makaledeki 14 harcama kaleminin (toplam 3.141 ₺; yuvarlanmış ortalama 3.144 ₺) 11&apos;i
               hütüfe&apos;nin kapsadığı 9 COICOP-2018 grubuna eşleştirilerek{' '}
-              <strong className="font-mono-code tabular-nums text-[#FDF5F1]">
+              <strong className="font-data tabular-nums text-[#FDF5F1]">
                 2.895 ₺ (%92,17)
               </strong>{' '}
               kapsam sağlamakta ve nispi oranları korunarak %100,00&apos;e normalize edilmektedir.
@@ -417,7 +417,7 @@ export function ReferencesPage({
           <div className="chart-scroll overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-[12.5px] sm:text-[13px]">
               <thead>
-                <tr className="border-b border-[#2E2824] font-mono-code text-[10px] uppercase tracking-[0.06em] text-[#B5AEA9] sm:text-[10.5px]">
+                <tr className="border-b border-[#2E2824] font-data text-[10px] uppercase tracking-[0.06em] text-[#B5AEA9] sm:text-[10.5px]">
                   <th className="sticky left-0 z-10 bg-[#1D1815] px-4 py-3 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
                     <span className="normal-case">hütüfe</span> Grubu
                   </th>
@@ -429,7 +429,7 @@ export function ReferencesPage({
                   <th className="px-4 py-3 text-right sm:px-5">Fark</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#292320] font-mono-code tabular-nums">
+              <tbody className="divide-y divide-[#292320] font-data tabular-nums">
                 {CALIBRATION_MAPPING.map((row) => {
                   const group = groupMap.get(row.groupId);
                   if (!group) return null;
@@ -520,7 +520,7 @@ export function ReferencesPage({
       >
         <div className="mb-5 flex flex-col justify-between gap-4 sm:mb-7 lg:flex-row lg:items-end">
           <div>
-            <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+            <p className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
               02 · Dış Akademik Kaynakça ve Veri Platformları (APA 7)
             </p>
             <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
@@ -568,10 +568,10 @@ export function ReferencesPage({
 
         <div className="zen-card overflow-hidden rounded-xl">
           <div className="zen-panel-bar flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
-            <span className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#B5AEA9]">
+            <span className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#B5AEA9]">
               Dış Kaynak Dizini (APA 7. Baskı)
             </span>
-            <span className="font-mono-code text-[11px] tabular-nums text-[#B5AEA9]">
+            <span className="font-data text-[11px] tabular-nums text-[#B5AEA9]">
               {filteredRefs.length} / {ACADEMIC_REFERENCES.length} kayıt
             </span>
           </div>
@@ -586,7 +586,7 @@ export function ReferencesPage({
                   className="px-4 py-4 transition-colors hover:bg-white/[0.02] sm:px-6 sm:py-5"
                 >
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2 font-mono-code text-[11px]">
+                    <div className="flex flex-wrap items-center gap-2 font-data text-[11px]">
                       <span className="tabular-nums text-[#A19A96]">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
@@ -606,7 +606,7 @@ export function ReferencesPage({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-4 font-mono-code text-[11px] no-print">
+                    <div className="flex items-center gap-4 font-data text-[11px] no-print">
                       <button
                         type="button"
                         onClick={() => handleCopy(ref.id, ref.apaPlainText)}
@@ -654,7 +654,7 @@ export function ReferencesPage({
       {/* Section 03: Friendly Collegial Note on Neighboring METU MEPI */}
       <section className="border-t border-[#352F2C] pt-11 sm:pt-14">
         <div className="mb-5 sm:mb-7">
-          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+          <p className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
             03 · {MEPI_COLLEGIAL_NOTE.eyebrow}
           </p>
           <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
@@ -687,7 +687,7 @@ export function ReferencesPage({
                       style={{ backgroundColor: idx === 0 ? '#5EEAD4' : '#B497FF' }}
                       aria-hidden="true"
                     />
-                    <p className="font-mono-code text-[11px] font-semibold uppercase tracking-[0.06em] text-[#FDF5F1]">
+                    <p className="font-data text-[11px] font-semibold uppercase tracking-[0.06em] text-[#FDF5F1]">
                       {item.label}
                     </p>
                   </div>
@@ -706,7 +706,7 @@ export function ReferencesPage({
         <div className="zen-card rounded-xl p-5 sm:p-6">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
-              <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+              <p className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                 04 · Yazılım ve Açık Veri Seti Atfı (Hakemli Kaynakçadan Ayrıdır)
               </p>
               <h3 className="font-display mt-1 text-[18px] font-medium text-[#FDF5F1]">

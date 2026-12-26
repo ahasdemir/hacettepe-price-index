@@ -128,7 +128,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
     >
       <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-7 sm:flex-row sm:items-end sm:gap-4">
         <div>
-          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+          <p className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
             01 · Genel Eğilim ve Karşılaştırma
           </p>
           <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
@@ -185,7 +185,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   type="button"
                   aria-pressed={range === id}
                   onClick={() => setRange(id)}
-                  className={`whitespace-nowrap rounded-[5px] px-2.5 py-1.5 font-mono-code font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3 ${
+                  className={`whitespace-nowrap rounded-[5px] px-2.5 py-1.5 font-data font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3 ${
                     range === id
                       ? 'bg-[#FDF5F1] text-[#1A1512]'
                       : 'text-[#A19A96] hover:text-[#FDF5F1]'
@@ -219,11 +219,11 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
                     hütüfe
                   </p>
-                  <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
+                  <p className="font-data text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
                     {benchmarkSummary.hu.label} · 25=100
                   </p>
                 </div>
-                <div className="mt-1 font-mono-code tabular-nums sm:mt-0 sm:text-right">
+                <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
                   <p className="text-[14px] font-semibold text-[#B497FF] sm:text-[15px]">
                     {formatNumber(benchmarkSummary.hu.value, 2)}
                   </p>
@@ -239,11 +239,11 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
                     Web TÜFE
                   </p>
-                  <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
+                  <p className="font-data text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
                     {benchmarkSummary.wt.label} · 25=100
                   </p>
                 </div>
-                <div className="mt-1 font-mono-code tabular-nums sm:mt-0 sm:text-right">
+                <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
                   <p className="text-[14px] font-semibold text-[#F56665] sm:text-[15px]">
                     {formatNumber(benchmarkSummary.wt.value, 2)}
                   </p>
@@ -259,11 +259,11 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
                     TÜİK Resmi
                   </p>
-                  <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
+                  <p className="font-data text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
                     {benchmarkSummary.tuik.label} · 25=100
                   </p>
                 </div>
-                <div className="mt-1 font-mono-code tabular-nums sm:mt-0 sm:text-right">
+                <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
                   <p className="text-[14px] font-semibold text-[#F5B971] sm:text-[15px]">
                     {formatNumber(benchmarkSummary.tuik.value, 2)}
                   </p>
@@ -284,11 +284,11 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                 <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
                   hütüfe
                 </p>
-                <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
+                <p className="font-data text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
                   {latestPeriodShort} · Yıllık
                 </p>
               </div>
-              <div className="mt-1 font-mono-code tabular-nums sm:mt-0 sm:text-right">
+              <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
                 <p className="text-[14px] font-semibold text-[#B497FF] sm:text-[15px]">
                   {formatPct(report.latestHeadline.yoy, 2)}
                 </p>
@@ -303,11 +303,11 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                 <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
                   Web TÜFE
                 </p>
-                <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
+                <p className="font-data text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
                   {latestWtShort} · Yıllık
                 </p>
               </div>
-              <div className="mt-1 font-mono-code tabular-nums sm:mt-0 sm:text-right">
+              <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
                 <p className="text-[14px] font-semibold text-[#F56665] sm:text-[15px]">
                   {formatPct(report.latestWebTufeYoY, 2)}
                 </p>
@@ -322,11 +322,11 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                 <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
                   TÜİK Resmi
                 </p>
-                <p className="font-mono-code text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
+                <p className="font-data text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
                   {latestTuikYoY?.label ?? latestWtShort} · Yıllık
                 </p>
               </div>
-              <div className="mt-1 font-mono-code tabular-nums sm:mt-0 sm:text-right">
+              <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
                 <p className="text-[14px] font-semibold text-[#F5B971] sm:text-[15px]">
                   {formatPct(latestTuikYoY?.yoy, 2)}
                 </p>
@@ -378,10 +378,10 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                       const pt = payload[0].payload;
                       return (
                         <div className="max-w-[230px] rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[11.5px] shadow-xl sm:max-w-none sm:px-3.5 sm:py-2.5 sm:text-[12px]">
-                          <p className="font-mono-code text-[10.5px] font-semibold uppercase text-[#A19A96] sm:text-[11px]">
+                          <p className="font-data text-[10.5px] font-semibold uppercase text-[#A19A96] sm:text-[11px]">
                             {formatPeriodFull(pt.period)} · Oca 2025 = 100
                           </p>
-                          <div className="mt-1.5 space-y-1 font-mono-code tabular-nums">
+                          <div className="mt-1.5 space-y-1 font-data tabular-nums">
                             <p className="flex items-center justify-between gap-3 sm:gap-4">
                               <span className="font-sans text-[#CDC6C1]">hütüfe Endeks:</span>
                               <strong className="text-[#B497FF]">
@@ -462,10 +462,10 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                       const pt = payload[0].payload;
                       return (
                         <div className="max-w-[230px] rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[11.5px] shadow-xl sm:max-w-none sm:px-3.5 sm:py-2.5 sm:text-[12px]">
-                          <p className="font-mono-code text-[10.5px] font-semibold uppercase text-[#A19A96] sm:text-[11px]">
+                          <p className="font-data text-[10.5px] font-semibold uppercase text-[#A19A96] sm:text-[11px]">
                             {formatPeriodFull(pt.period)}
                           </p>
-                          <div className="mt-1.5 space-y-1 font-mono-code tabular-nums">
+                          <div className="mt-1.5 space-y-1 font-data tabular-nums">
                             <p className="flex items-center justify-between gap-3 sm:gap-4">
                               <span className="font-sans font-medium text-[#B497FF]">
                                 hütüfe Yıllık:
@@ -563,10 +563,10 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                       const pt = payload[0].payload;
                       return (
                         <div className="max-w-[230px] rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[11.5px] shadow-xl sm:max-w-none sm:px-3.5 sm:py-2.5 sm:text-[12px]">
-                          <p className="font-mono-code text-[10.5px] font-semibold uppercase text-[#A19A96] sm:text-[11px]">
+                          <p className="font-data text-[10.5px] font-semibold uppercase text-[#A19A96] sm:text-[11px]">
                             {formatPeriodFull(pt.period)} · Oca 2025 = 100
                           </p>
-                          <div className="mt-1.5 space-y-1 font-mono-code tabular-nums">
+                          <div className="mt-1.5 space-y-1 font-data tabular-nums">
                             <p className="flex items-center justify-between gap-3 sm:gap-4">
                               <span className="font-sans font-medium text-[#B497FF]">hütüfe:</span>
                               <strong className="text-[#FDF5F1]">

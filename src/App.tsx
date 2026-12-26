@@ -83,7 +83,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
       return (
         <div className="mx-auto max-w-[680px] px-4 py-16 sm:py-24">
           <div className="zen-card rounded-xl p-6 sm:p-8" role="alert">
-            <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#F56665]">
+            <p className="font-data text-[11px] font-medium uppercase tracking-[0.08em] text-[#F56665]">
               GÖRÜNTÜLEME HATASI
             </p>
             <h1 className="font-display mt-2 text-[24px] font-medium text-[#FDF5F1] sm:text-[30px]">
@@ -93,7 +93,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
               Sayfayı yenileyebilir veya ana rapora dönebilirsiniz.
             </p>
             {this.state.errorMessage && (
-              <p className="mt-3 rounded-lg border border-[#352F2C] bg-[#1A1512] px-3 py-2 font-mono-code text-[11.5px] text-[#A19A96]">
+              <p className="mt-3 rounded-lg border border-[#352F2C] bg-[#1A1512] px-3 py-2 font-data text-[11.5px] text-[#A19A96]">
                 {this.state.errorMessage}
               </p>
             )}
@@ -132,7 +132,7 @@ function RouteFallback() {
         <div className="h-3 w-36 animate-pulse rounded bg-white/10" />
         <div className="mt-4 h-8 w-2/3 animate-pulse rounded bg-white/10" />
         <div className="mt-3 h-4 w-1/2 animate-pulse rounded bg-white/10" />
-        <p className="mt-5 font-mono-code text-[12px] text-[#A19A96]">Sayfa yükleniyor…</p>
+        <p className="mt-5 font-data text-[12px] text-[#A19A96]">Sayfa yükleniyor…</p>
       </div>
     </div>
   );
@@ -163,7 +163,7 @@ function SurveyCampusOnlyCard({
   return (
     <div className="mx-auto max-w-[680px] px-4 py-16 sm:py-24">
       <section className="zen-card rounded-xl p-6 sm:p-8">
-        <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
+        <p className="font-data text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
           404 · SAYFA BULUNAMADI (ŞİMDİLİK)
         </p>
         <h1 className="font-display mt-2 text-[28px] font-medium leading-[1.12] tracking-[-0.024em] text-[#FDF5F1] sm:text-[36px]">
@@ -223,7 +223,7 @@ function SurveyCampusOnlyCard({
           <p
             role="status"
             aria-live="polite"
-            className="mt-3.5 font-mono-code text-[11.5px] text-[#F5B971]"
+            className="mt-3.5 font-data text-[11.5px] text-[#F5B971]"
           >
             Hâlâ Hacettepe ağı dışında görünüyorsun — Wi-Fi veya VPN bağlandıktan sonra tekrar
             deneyebilirsin.
@@ -279,7 +279,7 @@ function NotFoundCard({
   return (
     <div className="mx-auto max-w-[680px] px-4 py-16 sm:py-24">
       <section className="zen-card rounded-xl p-6 sm:p-8">
-        <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
+        <p className="font-data text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
           404 · SAYFA BULUNAMADI
         </p>
         <h1 className="font-display mt-2 text-[28px] font-medium leading-[1.12] tracking-[-0.024em] text-[#FDF5F1] sm:text-[36px]">

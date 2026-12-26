@@ -325,7 +325,7 @@ function InteractiveCanvas({
               </span>
             ))
           ) : (
-            <span className="no-print inline-flex items-center gap-1.5 font-mono-code text-[10.5px] text-[#A19A96]">
+            <span className="no-print inline-flex items-center gap-1.5 font-data text-[10.5px] text-[#A19A96]">
               <MoveHorizontal className="h-3 w-3 shrink-0" aria-hidden="true" />
               {isScrollable ? 'Yana kaydırarak inceleyin' : 'Yakınlaştırıp yana kaydırabilirsiniz'}
             </span>
@@ -355,7 +355,7 @@ function InteractiveCanvas({
               onClick={() => setZoom((z) => (z > 1.05 ? 1 : 2))}
               aria-label={zoom > 1.05 ? 'Yakınlaştırmayı sıfırla' : '2x yakınlaştır'}
               title={zoom > 1.05 ? 'Sıfırla (1x)' : '2x Yakınlaştır'}
-              className={`min-w-[36px] rounded px-1.5 py-0.5 text-center font-mono-code text-[11px] font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] ${
+              className={`min-w-[36px] rounded px-1.5 py-0.5 text-center font-data text-[11px] font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] ${
                 zoom > 1.05
                   ? 'bg-white/[0.1] text-[#FDF5F1]'
                   : 'text-[#A19A96] hover:text-[#FDF5F1]'
@@ -647,7 +647,7 @@ export function InteractiveChartFrame({
                 {children}
               </InteractiveCanvas>
 
-              <p className="mt-2.5 text-center font-mono-code text-[10.5px] text-[#A19A96]">
+              <p className="mt-2.5 text-center font-data text-[10.5px] text-[#A19A96]">
                 İki parmakla veya + / − düğmeleriyle yakınlaştırabilir, alt aralık çubuğundan dönem
                 seçebilirsiniz.
               </p>

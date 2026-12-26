@@ -173,7 +173,7 @@ export function GroupComparisonSection({
     >
       <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-7 sm:flex-row sm:items-end sm:gap-4">
         <div>
-          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+          <p className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
             02 · Harcama Grupları Analizi
           </p>
           <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
@@ -230,7 +230,7 @@ export function GroupComparisonSection({
               type="button"
               aria-pressed={isCoreFourActive}
               onClick={() => setSelectedGroups(CORE_FOUR_GROUPS)}
-              className={`rounded-md border px-2.5 py-1 font-mono-code text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:text-[11.5px] ${
+              className={`rounded-md border px-2.5 py-1 font-data text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:text-[11.5px] ${
                 isCoreFourActive
                   ? 'border-white/30 bg-white/[0.08] text-[#FDF5F1]'
                   : 'border-[#352F2C] bg-transparent text-[#B6AFAB] hover:border-white/25 hover:text-[#FDF5F1]'
@@ -242,7 +242,7 @@ export function GroupComparisonSection({
               type="button"
               aria-pressed={isAllActive}
               onClick={() => setSelectedGroups(allGroupIds)}
-              className={`rounded-md border px-2.5 py-1 font-mono-code text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:text-[11.5px] ${
+              className={`rounded-md border px-2.5 py-1 font-data text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:text-[11.5px] ${
                 isAllActive
                   ? 'border-white/30 bg-white/[0.08] text-[#FDF5F1]'
                   : 'border-[#352F2C] bg-transparent text-[#B6AFAB] hover:border-white/25 hover:text-[#FDF5F1]'
@@ -289,7 +289,7 @@ export function GroupComparisonSection({
                   />
                 )}
                 <span>{g.shortName}</span>
-                <span className="font-mono-code tabular-nums text-[10.5px] text-[#CDC6C1] sm:text-[11px]">
+                <span className="font-data tabular-nums text-[10.5px] text-[#CDC6C1] sm:text-[11px]">
                   {metric === 'index'
                     ? formatPct(g.cumulativeChange, 1, true)
                     : formatPct(g.latestYoY, 1)}
@@ -350,15 +350,15 @@ export function GroupComparisonSection({
                     const compactGrid = isCompactViewport && sorted.length > 5;
                     return (
                       <div className="max-w-[260px] rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-2.5 py-2 text-[11px] shadow-xl sm:max-w-none sm:px-3.5 sm:py-2.5 sm:text-[12px]">
-                        <p className="mb-1.5 font-mono-code text-[10.5px] font-semibold uppercase text-[#A19A96] sm:text-[11px]">
+                        <p className="mb-1.5 font-data text-[10.5px] font-semibold uppercase text-[#A19A96] sm:text-[11px]">
                           {formatPeriodFull(period)}
                           {metric === 'index' ? ' · Oca 2025 = 100' : ''}
                         </p>
                         <div
                           className={
                             compactGrid
-                              ? 'grid grid-cols-2 gap-x-3 gap-y-1 font-mono-code tabular-nums'
-                              : 'space-y-1 font-mono-code tabular-nums'
+                              ? 'grid grid-cols-2 gap-x-3 gap-y-1 font-data tabular-nums'
+                              : 'space-y-1 font-data tabular-nums'
                           }
                         >
                           {sorted.map((entry) => (
@@ -453,21 +453,21 @@ export function GroupComparisonSection({
                       <span className="inline-flex flex-wrap items-center gap-1.5 font-medium leading-snug text-[#E7E0DB] transition-colors group-hover:text-[#FDF5F1]">
                         <span>{row.fullName}</span>
                         {isNegative && (
-                          <span className="font-mono-code text-[10px] font-medium text-[#34D399]">
+                          <span className="font-data text-[10px] font-medium text-[#34D399]">
                             (düşüş)
                           </span>
                         )}
                       </span>
-                      <span className="mt-0.5 block font-mono-code text-[10.5px] text-[#A19A96] tabular-nums sm:hidden">
+                      <span className="mt-0.5 block font-data text-[10.5px] text-[#A19A96] tabular-nums sm:hidden">
                         Ağırlık %{formatNumber(row.weight, 1)} · Yıllık {formatPct(row.yoy, 1)}
                       </span>
                     </div>
                     <div className="flex shrink-0 items-center gap-3 tabular-nums">
-                      <span className="hidden font-mono-code text-[11px] text-[#A19A96] sm:inline">
+                      <span className="hidden font-data text-[11px] text-[#A19A96] sm:inline">
                         w:%{formatNumber(row.weight, 1)} · {formatPct(row.yoy, 1)}
                       </span>
                       <span
-                        className={`whitespace-nowrap text-right font-mono-code font-semibold sm:min-w-[92px] ${
+                        className={`whitespace-nowrap text-right font-data font-semibold sm:min-w-[92px] ${
                           isNegative ? 'text-[#34D399]' : 'text-[#FDF5F1]'
                         }`}
                       >
@@ -539,11 +539,11 @@ export function GroupComparisonSection({
                       const pt = payload[0].payload;
                       return (
                         <div className="rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[12px] shadow-xl tabular-nums">
-                          <p className="font-mono-code text-[11px] uppercase text-[#A19A96]">
+                          <p className="font-data text-[11px] uppercase text-[#A19A96]">
                             {formatPeriodFull(pt.period)}
                           </p>
                           <p
-                            className={`mt-0.5 font-mono-code font-semibold ${
+                            className={`mt-0.5 font-data font-semibold ${
                               pt.mom < 0 ? 'text-[#34D399]' : 'text-[#B497FF]'
                             }`}
                           >

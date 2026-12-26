@@ -178,7 +178,7 @@ export function MethodologySection({
     >
       <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-7 sm:flex-row sm:items-end sm:gap-4">
         <div>
-          <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+          <p className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
             05 · Ağırlık Yapısı, Veri Kalitesi ve Metodoloji
           </p>
           <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
@@ -217,7 +217,7 @@ export function MethodologySection({
             <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
               Tablo 1 · Öğrenci Sepeti ve TÜİK 2026 Ağırlıkları (9/12 Grup)
             </h3>
-            <span className="inline-flex items-center gap-1 font-mono-code text-[10.5px] text-[#B5AEA9] sm:hidden">
+            <span className="inline-flex items-center gap-1 font-data text-[10.5px] text-[#B5AEA9] sm:hidden">
               <MoveHorizontal className="h-3 w-3" aria-hidden="true" />
               Yana kaydırın
             </span>
@@ -225,18 +225,18 @@ export function MethodologySection({
           <p className="mt-1.5 text-[12px] leading-relaxed text-[#B5AEA9] sm:text-[12.5px]">
             hütüfe, 12 COICOP-2018 ana grubunun kampüs verisiyle izlenebilen{' '}
             <strong className="text-[#FDF5F1]">9 grubunu</strong> kapsar (TÜİK 2026 sepetinin{' '}
-            <strong className="font-mono-code tabular-nums text-[#FDF5F1]">
+            <strong className="font-data tabular-nums text-[#FDF5F1]">
               %{formatNumber(COVERED_TUIK_WEIGHT_TOTAL, 2)}
             </strong>
             &apos;si).{' '}
             {weightSource.isProxy ? (
               <>
                 Hacettepe öğrenci anketi{' '}
-                <strong className="font-mono-code tabular-nums text-[#FDF5F1]">
+                <strong className="font-data tabular-nums text-[#FDF5F1]">
                   n ≥ {weightSource.minResponses}
                 </strong>{' '}
                 eşiğine ulaşana kadar (güncel:{' '}
-                <strong className="font-mono-code tabular-nums text-[#D4C2FF]">
+                <strong className="font-data tabular-nums text-[#D4C2FF]">
                   {weightSource.responseCount}/{weightSource.minResponses}
                 </strong>
                 ), ağırlıklar{' '}
@@ -282,7 +282,7 @@ export function MethodologySection({
         <div className="chart-scroll overflow-x-auto">
           <table className="w-full min-w-[560px] text-left text-[12.5px] sm:text-[13px]">
             <thead>
-              <tr className="border-b border-[#2E2824] font-mono-code text-[10px] uppercase tracking-[0.06em] text-[#B5AEA9] sm:text-[10.5px]">
+              <tr className="border-b border-[#2E2824] font-data text-[10px] uppercase tracking-[0.06em] text-[#B5AEA9] sm:text-[10.5px]">
                 <th className="sticky left-0 z-10 bg-[#1D1815] px-4 py-3 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
                   Harcama Grubu
                 </th>
@@ -295,7 +295,7 @@ export function MethodologySection({
                 <th className="px-4 py-3 text-right sm:px-5">Alt Grup</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#292320] font-mono-code tabular-nums">
+            <tbody className="divide-y divide-[#292320] font-data tabular-nums">
               {report.groups.map((g) => (
                 <tr key={g.id} className="hover:bg-white/[0.03]">
                   <td className="sticky left-0 z-10 bg-[#1D1815] px-4 py-3 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
@@ -394,7 +394,7 @@ export function MethodologySection({
               </p>
             </div>
             {dataQuality.isPreliminary && (
-              <span className="font-mono-code text-[11px] font-medium text-[#F5B971]">
+              <span className="font-data text-[11px] font-medium text-[#F5B971]">
                 Öncü Veri
               </span>
             )}
@@ -403,7 +403,7 @@ export function MethodologySection({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px] sm:text-[13px]">
               <thead>
-                <tr className="border-b border-[#2E2824] font-mono-code text-[10px] uppercase tracking-[0.06em] text-[#B5AEA9]">
+                <tr className="border-b border-[#2E2824] font-data text-[10px] uppercase tracking-[0.06em] text-[#B5AEA9]">
                   <th className="px-4 py-2.5 sm:px-5">Kalite Göstergesi</th>
                   <th className="px-4 py-2.5 text-right sm:px-5">Değer</th>
                 </tr>
@@ -413,7 +413,7 @@ export function MethodologySection({
                   <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
                     Doğrudan gözlem kapsaması (resmi tarife, basın, katalog · gözlenen aylar)
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code font-semibold text-[#5EEAD4] sm:px-5">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data font-semibold text-[#5EEAD4] sm:px-5">
                     %{formatNumber(dataQuality.directObservedWeightPct, 1)}
                   </td>
                 </tr>
@@ -421,7 +421,7 @@ export function MethodologySection({
                   <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
                     Enterpolasyonlu ara aylar (seyrek market/kafe serilerinde köprülenen pay)
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code font-semibold text-[#38BDF8] sm:px-5">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data font-semibold text-[#38BDF8] sm:px-5">
                     %{formatNumber(dataQuality.interpolatedWeightPct, 1)}
                   </td>
                 </tr>
@@ -429,7 +429,7 @@ export function MethodologySection({
                   <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
                     Web TÜFE / dolaylı endeks zinciri ağırlığı
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code font-semibold text-[#B497FF] sm:px-5">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data font-semibold text-[#B497FF] sm:px-5">
                     %{formatNumber(dataQuality.proxyWeightPct, 1)}
                   </td>
                 </tr>
@@ -437,7 +437,7 @@ export function MethodologySection({
                   <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
                     Topluluk bildirimi / tahmini aralık ağırlığı (güncel gözlem öncelikli)
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code font-semibold text-[#F5B971] sm:px-5">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data font-semibold text-[#F5B971] sm:px-5">
                     %{formatNumber(dataQuality.communityWeightPct, 1)}
                   </td>
                 </tr>
@@ -445,7 +445,7 @@ export function MethodologySection({
                   <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
                     2025+ penceresinde ≤ 2 doğrudan gözlemi olan seyrek kalemler
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code font-semibold text-[#FDF5F1] sm:px-5">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data font-semibold text-[#FDF5F1] sm:px-5">
                     {dataQuality.sparseItemsCount} seri
                   </td>
                 </tr>
@@ -453,7 +453,7 @@ export function MethodologySection({
                   <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
                     Bayat taşıma (carry-forward) uyarısı (piyasa ≥ 2 ay · tarife ≥ 12 ay)
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code font-semibold text-[#F5B971] sm:px-5">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data font-semibold text-[#F5B971] sm:px-5">
                     {dataQuality.staleItemsCount} seri (%{formatNumber(dataQuality.staleWeightPct, 1)})
                   </td>
                 </tr>
@@ -461,7 +461,7 @@ export function MethodologySection({
                   <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
                     Gösterim penceresi &amp; ortak baz
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code text-[#CDC6C1] sm:px-5">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data text-[#CDC6C1] sm:px-5">
                     2025-01 = 100 ({report.displayMonthCount} ay · Oca 2025 –{' '}
                     {formatPeriodShort(report.latestPeriod)})
                   </td>
@@ -470,7 +470,7 @@ export function MethodologySection({
                   <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
                     Yıllık Aralık zincirleme (2027+)
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code text-[#CDC6C1] sm:px-5">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data text-[#CDC6C1] sm:px-5">
                     {report.chainLinkYears.length > 0
                       ? `Aktif (${report.chainLinkYears.join(', ')})`
                       : `${report.stagedChainSeriesCount} ek seri hazır (2027-01)`}
@@ -480,7 +480,7 @@ export function MethodologySection({
                   <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
                     Tarihsel ham tarife arşivi
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono-code text-[#A19A96] sm:px-5">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data text-[#A19A96] sm:px-5">
                     2023–2024 arşivi repoda korunur (2025 YoY hesabı için)
                   </td>
                 </tr>
@@ -492,7 +492,7 @@ export function MethodologySection({
         {/* Open Data Download & Survey Contribution Card */}
         <div className="zen-card flex flex-col justify-between rounded-xl p-4 sm:p-6 lg:col-span-5">
           <div>
-            <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+            <p className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
               Açık Veri ve Tekrarlanabilirlik
             </p>
             <h3 className="mt-1.5 text-[15px] font-semibold text-[#FDF5F1] sm:text-[16px]">
@@ -502,7 +502,7 @@ export function MethodologySection({
               Aktif ağırlık profilindeki ({report.weightProfile === 'student_budget' ? 'Öğrenci Sepeti' : 'TÜİK 2026'})
               2025-01 = 100 bazlı manşet serisi, 9 ana grup ve {report.totalSubgroupCount} alt grubun
               aylık endekslerini doğrudan tarayıcınızdan indirebilirsiniz. Son veri güncellemesi:{' '}
-              <span className="font-mono-code text-[#FDF5F1]">
+              <span className="font-data text-[#FDF5F1]">
                 {formatDateTR(report.lastDataUpdated)}
               </span>
               .
@@ -572,7 +572,7 @@ export function MethodologySection({
                 className="flex items-center justify-between gap-2 border-b border-[#292320] pb-2 last:border-b-0"
               >
                 <span>{ex.name}</span>
-                <span className="shrink-0 font-mono-code font-medium text-[#B5AEA9]">
+                <span className="shrink-0 font-data font-medium text-[#B5AEA9]">
                   %{formatNumber(ex.weight, 2)}
                 </span>
               </li>
@@ -590,7 +590,7 @@ export function MethodologySection({
               return (
                 <span
                   key={lvl}
-                  className={`rounded border px-2 py-0.5 font-mono-code text-[10.5px] font-medium ${meta.className}`}
+                  className={`rounded border px-2 py-0.5 font-data text-[10.5px] font-medium ${meta.className}`}
                 >
                   {meta.label}
                 </span>

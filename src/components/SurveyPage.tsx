@@ -617,7 +617,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
   if (submitSuccess) {
     return (
       <div className="mx-auto max-w-[920px] space-y-8 px-3.5 pt-7 pb-16 sm:px-6 sm:pt-14">
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] sm:text-[11px]">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-data text-[10.5px] font-medium uppercase tracking-[0.06em] sm:text-[11px]">
           <button
             type="button"
             onClick={onNavigateHome}
@@ -635,7 +635,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
         <section className="zen-card rounded-xl p-6 sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="space-y-2.5">
-              <p className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#5EEAD4]">
+              <p className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#5EEAD4]">
                 Anonim Katkı Alındı
               </p>
               <h1 ref={successHeadingRef} tabIndex={-1} className="font-display text-[28px] font-medium leading-[1.1] tracking-[-0.025em] text-[#FDF5F1] focus:outline-none sm:text-[36px]">
@@ -653,7 +653,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
             </div>
 
             {submitSuccess.id && (
-              <div className="shrink-0 rounded-lg border border-[#352F2C] bg-[#1A1512] px-3.5 py-2.5 font-mono-code text-[11.5px]">
+              <div className="shrink-0 rounded-lg border border-[#352F2C] bg-[#1A1512] px-3.5 py-2.5 font-data text-[11.5px]">
                 <div className="text-[10px] uppercase tracking-wider text-[#A19A96]">
                   Anonim Kayıt Kodu
                 </div>
@@ -666,10 +666,10 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
 
           <div className="mt-7 border-t border-[#2E2824] pt-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#B6AFAB]">
+              <h2 className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#B6AFAB]">
                 Kaydedilen Sepet Dağılımın vs Mevcut Ağırlıklar
               </h2>
-              <span className="font-mono-code text-[12px] text-[#CDC6C1]">
+              <span className="font-data text-[12px] text-[#CDC6C1]">
                 Toplam: {formatTRY(submitSuccess.totalTry)}
               </span>
             </div>
@@ -707,7 +707,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                         {g.shortLabel}
                       </span>
                     </div>
-                    <div className="ml-2 shrink-0 text-right font-mono-code text-[12px]">
+                    <div className="ml-2 shrink-0 text-right font-data text-[12px]">
                       <span className="font-medium text-[#FDF5F1]">
                         {formatPct(userShare, 1)}
                       </span>
@@ -758,7 +758,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
       <section>
         <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-end lg:gap-10">
           <div className="lg:col-span-7">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] sm:text-[11px]">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-data text-[10.5px] font-medium uppercase tracking-[0.06em] sm:text-[11px]">
               <button
                 type="button"
                 onClick={onNavigateHome}
@@ -791,12 +791,12 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
           <div className="lg:col-span-5">
             <div className="zen-card rounded-xl p-5">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+                <span className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                   {weightsMeta.status === 'active'
                     ? 'Hacettepe Ağırlıkları Aktif'
                     : 'Örneklem Toplama İlerlemesi'}
                 </span>
-                <span className="font-mono-code text-[12px] font-semibold text-[#FDF5F1] tabular-nums">
+                <span className="font-data text-[12px] font-semibold text-[#FDF5F1] tabular-nums">
                   {weightsMeta.response_count} / {weightsMeta.min_responses} yanıt
                 </span>
               </div>
@@ -850,7 +850,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 </h2>
                 <p className="mt-1 text-[13px] text-[#B5AEA9]">
                   Son 1–2 aydaki ortalama aylık harcamanı gir. Harcama yapmadığın
-                  grupları boş veya <span className="font-mono-code text-[#FDF5F1]">0</span>{' '}
+                  grupları boş veya <span className="font-data text-[#FDF5F1]">0</span>{' '}
                   bırakabilirsin (en az {MIN_ACTIVE_GROUPS} grup dolu olmalı).
                 </p>
               </div>
@@ -902,7 +902,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
 
                     <div className="flex shrink-0 items-center justify-between gap-3 pl-4 sm:justify-end sm:pl-0">
                       <span
-                        className={`w-[86px] text-left font-mono-code text-[11px] tabular-nums sm:text-right ${
+                        className={`w-[86px] text-left font-data text-[11px] tabular-nums sm:text-right ${
                           isActive ? 'font-medium text-[#D4C2FF]' : 'text-[#8C8580]'
                         }`}
                       >
@@ -924,7 +924,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                           onBlur={() => handleInputBlur(group.key)}
                           aria-describedby={`${inputId}-hint`}
                           aria-invalid={parsedStats.invalidFields[group.key] ? 'true' : undefined}
-                          className={`font-mono-code h-10 w-full rounded-lg border bg-[#16120F] pr-8 pl-3 text-right text-[14px] text-[#FDF5F1] placeholder-[#716A66] transition-colors focus:border-[#B497FF] focus-visible:ring-2 focus-visible:ring-[#B497FF]/50 focus-visible:outline-none ${
+                          className={`font-data h-10 w-full rounded-lg border bg-[#16120F] pr-8 pl-3 text-right text-[14px] text-[#FDF5F1] placeholder-[#716A66] transition-colors focus:border-[#B497FF] focus-visible:ring-2 focus-visible:ring-[#B497FF]/50 focus-visible:outline-none ${
                             parsedStats.invalidFields[group.key]
                               ? 'border-[#F5B971]'
                               : 'border-[#352F2C]'
@@ -932,7 +932,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                         />
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center font-mono-code text-[13px] text-[#A19A96]"
+                          className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center font-data text-[13px] text-[#A19A96]"
                         >
                           ₺
                         </span>
@@ -945,7 +945,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
 
             {/* Inline basket validation footer strip */}
             <div role="status" aria-live="polite" aria-atomic="true" className="flex flex-wrap items-center justify-between gap-3 border-t border-[#352F2C] bg-[#1A1512] px-5 py-3.5 sm:px-6">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono-code text-[11.5px]">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-data text-[11.5px]">
                 <span
                   className={parsedStats.enoughGroups ? 'text-[#5EEAD4]' : 'text-[#A19A96]'}
                 >
@@ -966,7 +966,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 </span>
               </div>
 
-              <div className="font-mono-code text-[14px] font-semibold text-[#FDF5F1] tabular-nums">
+              <div className="font-data text-[14px] font-semibold text-[#FDF5F1] tabular-nums">
                 Toplam:{' '}
                 <span className="text-[#B497FF]">
                   {formatTRY(parsedStats.totalTry)}
@@ -982,7 +982,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 <h2 className="font-display text-[18px] font-medium tracking-[-0.015em] text-[#FDF5F1] sm:text-[20px]">
                   2. Anonim Demografik Bilgiler
                 </h2>
-                <span className="font-mono-code text-[11px] text-[#A19A96]">
+                <span className="font-data text-[11px] text-[#A19A96]">
                   İsteğe bağlı
                 </span>
               </div>
@@ -995,7 +995,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
             <div className="mt-5 space-y-5">
               {/* Campus */}
               <div>
-                <span className="block font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+                <span className="block font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                   Kampüs
                 </span>
                 <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Kampüs seçimi">
@@ -1022,7 +1022,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
 
               {/* Housing */}
               <div>
-                <span className="block font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+                <span className="block font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                   Barınma Türü
                 </span>
                 <div
@@ -1053,7 +1053,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
 
               {/* Degree */}
               <div>
-                <span className="block font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+                <span className="block font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                   Eğitim Düzeyi
                 </span>
                 <div
@@ -1084,7 +1084,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
 
               {/* Grade */}
               <div>
-                <span className="block font-mono-code text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+                <span className="block font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                   Sınıf
                 </span>
                 <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Sınıf seçimi">
@@ -1169,7 +1169,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
               <span className="text-[13px] leading-[1.55] text-[#EFE9E4]">
                 Kişisel veri, öğrenci numarası veya IP adresi toplanmadığını anladım;
                 anonim harcama paylarımın akademik ve açık veri kapsamında{' '}
-                <span className="font-mono-code text-[#B497FF]">
+                <span className="font-data text-[#B497FF]">
                   hacettepe-price-index
                 </span>{' '}
                 deposunda paylaşılmasına onay veriyorum.
@@ -1237,10 +1237,10 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                         )}
 
                         <details className="rounded-lg border border-[#352F2C] bg-[#16120F] p-3">
-                          <summary className="cursor-pointer font-mono-code text-[11.5px] text-[#B6AFAB] hover:text-[#FDF5F1]">
+                          <summary className="cursor-pointer font-data text-[11.5px] text-[#B6AFAB] hover:text-[#FDF5F1]">
                             Anonim JSON önizlemesini göster
                           </summary>
-                          <pre className="mt-2.5 max-h-56 overflow-auto font-mono-code text-[11px] leading-relaxed text-[#CDC6C1]">
+                          <pre className="mt-2.5 max-h-56 overflow-auto font-mono text-[11px] leading-relaxed text-[#CDC6C1]">
                             {manualExportJson}
                           </pre>
                         </details>
@@ -1273,7 +1273,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 )}
               </button>
 
-              <span className="inline-flex items-center gap-1.5 font-mono-code text-[11px] text-[#A19A96]">
+              <span className="inline-flex items-center gap-1.5 font-data text-[11px] text-[#A19A96]">
                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                 Yalnızca normalize % paylar kaydedilir
               </span>
@@ -1286,14 +1286,14 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
           <div className="zen-card rounded-xl p-5 sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="font-mono-code text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+                <p className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
                   Sepet Kıyaslaması
                 </p>
                 <h2 className="font-display mt-1 text-[19px] font-medium tracking-[-0.015em] text-[#FDF5F1]">
                   Mevcut Ağırlıklar vs Senin Sepetin
                 </h2>
               </div>
-              <div className="text-right font-mono-code">
+              <div className="text-right font-data">
                 <div className="text-[10px] uppercase tracking-wider text-[#A19A96]">
                   Aylık Toplam
                 </div>
@@ -1305,7 +1305,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
 
             {/* Live Stacked Composition Bar */}
             <div className="mt-4">
-              <div className="mb-1.5 flex items-center justify-between font-mono-code text-[11px] text-[#B6AFAB]">
+              <div className="mb-1.5 flex items-center justify-between font-data text-[11px] text-[#B6AFAB]">
                 <span>
                   {parsedStats.totalTry > 0
                     ? 'Senin anlık harcama dağılımın (%100)'
@@ -1340,7 +1340,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
             </div>
 
             {/* Legend */}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[#2E2824] pb-3 font-mono-code text-[11px] text-[#B6AFAB]">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[#2E2824] pb-3 font-data text-[11px] text-[#B6AFAB]">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span className="inline-flex items-center gap-1.5">
                   <span
@@ -1384,7 +1384,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                         <span className="truncate text-[#EFE9E4]">{g.shortLabel}</span>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-2 font-mono-code text-[11.5px] tabular-nums">
+                      <div className="flex shrink-0 items-center gap-2 font-data text-[11.5px] tabular-nums">
                         <span className="text-[#FDF5F1]">
                           {hasUserData ? formatPct(userShare, 1) : '—'}
                         </span>
@@ -1443,7 +1443,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                   {parsedStats.topDiffGroup.shortLabel}
                 </strong>{' '}
                 kaleminde: mevcut referans ortalamasına kıyasla{' '}
-                <strong className="font-mono-code font-semibold text-[#FDF5F1]">
+                <strong className="font-data font-semibold text-[#FDF5F1]">
                   {formatPoints(parsedStats.topDiffVal, 1)}
                 </strong>{' '}
                 fark.
