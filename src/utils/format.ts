@@ -51,7 +51,7 @@ export function formatDateTR(dateStr: string | null | undefined): string {
 }
 
 export function formatPct(val: number | null | undefined, digits = 2, signed = false): string {
-  if (val === null || val === undefined || Number.isNaN(val)) return '—';
+  if (val === null || val === undefined || !Number.isFinite(val)) return '—';
   const threshold = Math.pow(10, -digits) / 2;
   const normalized = Math.abs(val) < threshold ? 0 : val;
   const prefix = normalized < 0 ? '-%' : signed && normalized > 0 ? '+%' : '%';
@@ -62,7 +62,7 @@ export function formatPct(val: number | null | undefined, digits = 2, signed = f
 }
 
 export function formatPoints(val: number | null | undefined, digits = 2): string {
-  if (val === null || val === undefined || Number.isNaN(val)) return '—';
+  if (val === null || val === undefined || !Number.isFinite(val)) return '—';
   const threshold = Math.pow(10, -digits) / 2;
   const normalized = Math.abs(val) < threshold ? 0 : val;
   const sign = normalized < 0 ? '-' : normalized > 0 ? '+' : '';
@@ -73,7 +73,7 @@ export function formatPoints(val: number | null | undefined, digits = 2): string
 }
 
 export function formatNumber(val: number | null | undefined, digits = 1): string {
-  if (val === null || val === undefined || Number.isNaN(val)) return '—';
+  if (val === null || val === undefined || !Number.isFinite(val)) return '—';
   return val.toLocaleString('tr-TR', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
@@ -81,7 +81,7 @@ export function formatNumber(val: number | null | undefined, digits = 1): string
 }
 
 export function formatTRY(val: number | null | undefined): string {
-  if (val === null || val === undefined || Number.isNaN(val)) return '—';
+  if (val === null || val === undefined || !Number.isFinite(val)) return '—';
   const hasDecimals = Math.abs(val - Math.round(val)) > 0.001;
   return `${val.toLocaleString('tr-TR', {
     minimumFractionDigits: hasDecimals ? 2 : 0,

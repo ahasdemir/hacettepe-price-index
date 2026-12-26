@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ACADEMIC_REFERENCES,
+  CALIBRATION_WEIGHT_BY_GROUP,
   SOFTWARE_DATASET_CITATION,
 } from '../src/data/academicCalibration';
 import {
@@ -8,13 +9,23 @@ import {
   parseAmountInput,
 } from '../src/components/SurveyPage';
 import {
+  buildInternalItemSeries,
   computeChainLinkedGroupIndex,
   computeIndexReport,
   DISPLAY_START_PERIOD,
   FOOD_OVERLAP_WEIGHT_SHARE,
+  isVisibleSeries,
+  PERIODS,
+  resolveStudentWeights,
+  type SurveyWeightsPayload,
 } from '../src/data/indexEngine';
-import { buildAllItemDefinitions } from '../src/data/itemRegistry';
-import type { GroupId, WeightProfileId } from '../src/types';
+import { buildAllItemDefinitions, type WebTufeChainIndices } from '../src/data/itemRegistry';
+import {
+  buildWebTufeApparelSubgroups,
+  normalizeSubgroupWeightsTo100,
+  type WebTufeMonthlySubgroup,
+} from '../src/data/subgroupCatalog';
+import type { GroupId, PriceObservation, WeightProfileId } from '../src/types';
 import { formatPct, formatPoints } from '../src/utils/format';
 
 const VALID_GROUP_IDS = new Set<GroupId>([
@@ -146,7 +157,7 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
       }
     });
 
-    it('aggregates all 9 groups into Web TÜFE-style COICOP subgroups with consistent Laspeyres math', () => {
+    it('aggregates all 9 groups into Web TÜFE-style COICOP subgroups with consistent Laspeyres math and YoY contributions', () => {
       expect(report.totalSubgroupCount).toBe(report.allSubgroups.length);
       expect(report.totalSubgroupCount).toBeGreaterThanOrEqual(30);
 
@@ -161,6 +172,14 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
         expect(g.subgroups.length).toBeGreaterThan(0);
         const intraSum = g.subgroups.reduce((acc, sg) => acc + sg.intraGroupWeight, 0);
         expect(Math.abs(intraSum - 100)).toBeLessThanOrEqual(0.01);
+
+        const activeGroupWeight =
+          profile === 'tuik_2026' ? g.tuik2026NormalizedWeight : g.studentBudgetWeight;
+        const subgroupHeadlineWeightSum = g.subgroups.reduce(
+          (acc, sg) => acc + sg.headlineWeight,
+          0
+        );
+        expect(Math.abs(subgroupHeadlineWeightSum - activeGroupWeight)).toBeLessThanOrEqual(0.05);
 
         for (const sg of g.subgroups) {
           expect(seenIds.has(sg.id)).toBe(false);
@@ -179,6 +198,20 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
           }
         }
 
+        // Verify subgroup headlineYoYContrib sums consistently to parent groupYoYContrib for every group (including giyim)
+        const parentGroupYoYContrib = report.latestHeadline.groupYoYContrib[g.id];
+        if (parentGroupYoYContrib !== null) {
+          for (const sg of g.subgroups) {
+            expect(sg.headlineYoYContrib).not.toBeNull();
+            expect(Number.isFinite(sg.headlineYoYContrib as number)).toBe(true);
+          }
+          const subgroupContribSum = g.subgroups.reduce(
+            (acc, sg) => acc + (sg.headlineYoYContrib ?? 0),
+            0
+          );
+          expect(Math.abs(subgroupContribSum - parentGroupYoYContrib)).toBeLessThanOrEqual(0.05);
+        }
+
         // For direct/hybrid groups (2025-01=100 base), weighted subgroup indices must match parent group latestIndex
         if (g.id !== 'giyim') {
           const reconstructed = g.subgroups.reduce(
@@ -186,17 +219,31 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
             0
           );
           expect(Math.abs(reconstructed - g.latestIndex)).toBeLessThanOrEqual(0.05);
+        } else {
+          // Verify giyim Web TÜFE apparel subgroup decomposition weights & origin
+          expect(g.subgroups.length).toBe(5);
+          for (const sg of g.subgroups) {
+            expect(sg.dataOrigin).toBe('webtufe');
+            expect(sg.intraGroupWeight).toBeGreaterThan(0);
+            expect(sg.headlineWeight).toBeGreaterThan(0);
+          }
         }
       }
     });
 
-    it('reports accurate weightSource metadata while survey is collecting', () => {
-      expect(report.weightSource.isProxy).toBe(true);
-      expect(report.weightSource.status).toBe('collecting');
-      expect(report.weightSource.minResponses).toBe(50);
-      expect(report.weightSource.responseCount).toBeGreaterThanOrEqual(0);
-      expect(report.weightSource.shortLabel.length).toBeGreaterThan(0);
-      expect(report.weightSource.detailLabel.length).toBeGreaterThan(0);
+    it('reports state-consistent weightSource metadata regardless of survey status', () => {
+      const { status, isProxy, responseCount, minResponses, shortLabel, detailLabel } =
+        report.weightSource;
+      expect(['collecting', 'active']).toContain(status);
+      expect(minResponses).toBeGreaterThan(0);
+      expect(responseCount).toBeGreaterThanOrEqual(0);
+      expect(
+        status === 'active'
+          ? !isProxy && responseCount >= minResponses
+          : isProxy
+      ).toBe(true);
+      expect(shortLabel.length).toBeGreaterThan(0);
+      expect(detailLabel.length).toBeGreaterThan(0);
     });
 
     it('computes 4-bucket dataQuality weight breakdown summing to ~100% with staleness reporting', () => {
@@ -249,6 +296,482 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
     });
   }
 );
+
+describe('resolveStudentWeights (synthetic survey payload fixtures)', () => {
+  const validSurveyWeights: Record<string, number> = {
+    gida: 22.5,
+    ulastirma: 8.5,
+    barinma: 31.0,
+    yemekhane_kafe: 14.5,
+    giyim: 7.5,
+    spor_kultur: 5.0,
+    iletisim: 3.5,
+    alkol_tutun: 4.5,
+    egitim: 3.0,
+  };
+
+  it('returns Kırklareli proxy weights when status is collecting', () => {
+    const resolved = resolveStudentWeights({
+      status: 'collecting',
+      response_count: 18,
+      min_responses: 50,
+      weights: validSurveyWeights,
+    });
+
+    expect(resolved.weightSource.status).toBe('collecting');
+    expect(resolved.weightSource.isProxy).toBe(true);
+    expect(resolved.weightSource.responseCount).toBe(18);
+    expect(resolved.weightSource.minResponses).toBe(50);
+    expect(resolved.weightSource.detailLabel).toContain('18/50');
+
+    const total = Object.values(resolved.weights).reduce((acc, w) => acc + w, 0);
+    expect(total).toBeCloseTo(100, 6);
+    // Proxy weights must reflect CALIBRATION_WEIGHT_BY_GROUP proportions, not survey weights
+    const rawCalibTotal = Object.values(CALIBRATION_WEIGHT_BY_GROUP).reduce((a, b) => a + b, 0);
+    const expectedGida = (CALIBRATION_WEIGHT_BY_GROUP.gida / rawCalibTotal) * 100;
+    expect(Math.abs(resolved.weights.gida - expectedGida)).toBeLessThanOrEqual(0.02);
+  });
+
+  it('activates survey weights when status is active with all 9 valid survey keys (mapping iletisim & egitim)', () => {
+    // Non-100 raw totals to also verify Hamilton normalization to exact 100.00
+    const rawUnnormalized: Record<string, number> = {
+      gida: 60,
+      ulastirma: 20,
+      barinma: 90,
+      yemekhane_kafe: 45,
+      giyim: 25,
+      spor_kultur: 15,
+      iletisim: 11,
+      alkol_tutun: 17,
+      egitim: 17,
+    }; // sum = 300
+
+    const resolved = resolveStudentWeights({
+      status: 'active',
+      response_count: 74,
+      min_responses: 50,
+      weights: rawUnnormalized,
+    });
+
+    expect(resolved.weightSource.status).toBe('active');
+    expect(resolved.weightSource.isProxy).toBe(false);
+    expect(resolved.weightSource.responseCount).toBe(74);
+    expect(resolved.weightSource.minResponses).toBe(50);
+    expect(resolved.weightSource.shortLabel).toContain('Anket');
+    expect(resolved.weightSource.detailLabel).toContain('n = 74');
+
+    const sum = Object.values(resolved.weights).reduce((acc, w) => acc + w, 0);
+    expect(Number(sum.toFixed(2))).toBe(100);
+
+    // Exact mapping verification: iletisim -> bilgi_iletisim (11/300 = 3.67%), egitim -> egitim_kampus (17/300 = 5.67%)
+    expect(resolved.weights.gida).toBe(20);
+    expect(resolved.weights.barinma).toBe(30);
+    expect(resolved.weights.bilgi_iletisim).toBeCloseTo((11 / 300) * 100, 1);
+    expect(resolved.weights.egitim_kampus).toBeCloseTo((17 / 300) * 100, 1);
+  });
+
+  it('falls back safely to proxy weights when active payload has missing group, NaN, Infinity, negative, or <= 0 total', () => {
+    const proxyBaseline = resolveStudentWeights({
+      status: 'collecting',
+      response_count: 0,
+      min_responses: 50,
+      weights: null,
+    }).weights;
+
+    const invalidCases: Array<[string, SurveyWeightsPayload]> = [
+      [
+        'missing group (egitim omitted)',
+        {
+          status: 'active',
+          response_count: 60,
+          min_responses: 50,
+          weights: Object.fromEntries(
+            Object.entries(validSurveyWeights).filter(([k]) => k !== 'egitim')
+          ),
+        },
+      ],
+      [
+        'NaN weight value',
+        {
+          status: 'active',
+          response_count: 60,
+          min_responses: 50,
+          weights: { ...validSurveyWeights, iletisim: Number.NaN },
+        },
+      ],
+      [
+        'Infinity weight value',
+        {
+          status: 'active',
+          response_count: 60,
+          min_responses: 50,
+          weights: { ...validSurveyWeights, gida: Number.POSITIVE_INFINITY },
+        },
+      ],
+      [
+        'negative weight value',
+        {
+          status: 'active',
+          response_count: 60,
+          min_responses: 50,
+          weights: { ...validSurveyWeights, barinma: -5 },
+        },
+      ],
+      [
+        'all-zero weights (total <= 0)',
+        {
+          status: 'active',
+          response_count: 60,
+          min_responses: 50,
+          weights: Object.fromEntries(Object.keys(validSurveyWeights).map((k) => [k, 0])),
+        },
+      ],
+      [
+        'null weights object',
+        {
+          status: 'active',
+          response_count: 60,
+          min_responses: 50,
+          weights: null,
+        },
+      ],
+    ];
+
+    for (const [, payload] of invalidCases) {
+      const resolved = resolveStudentWeights(payload);
+      expect(resolved.weightSource.isProxy).toBe(true);
+      expect(resolved.weightSource.status).toBe('collecting');
+      expect(resolved.weights).toEqual(proxyBaseline);
+    }
+
+    // Non-finite response_count & non-positive min_responses default safely to 0 and 50
+    const sanitizedMeta = resolveStudentWeights({
+      status: 'collecting',
+      response_count: Number.NaN,
+      min_responses: 0,
+      weights: null,
+    });
+    expect(sanitizedMeta.weightSource.responseCount).toBe(0);
+    expect(sanitizedMeta.weightSource.minResponses).toBe(50);
+  });
+});
+
+describe('isVisibleSeries', () => {
+  const obs = (date: string, price = 100): PriceObservation => ({
+    date,
+    price,
+    confidence: 'verified',
+  });
+
+  it('always returns true for indexed series regardless of observation count', () => {
+    expect(isVisibleSeries({ inIndex: true, observations: [] })).toBe(true);
+    expect(isVisibleSeries({ inIndex: true, observations: [obs('2025-01-10')] })).toBe(true);
+  });
+
+  it('requires at least 2 distinct observation dates for non-indexed series', () => {
+    expect(isVisibleSeries({ inIndex: false, observations: [] })).toBe(false);
+    expect(isVisibleSeries({ inIndex: false, observations: [obs('2025-05-01')] })).toBe(false);
+    expect(
+      isVisibleSeries({
+        inIndex: false,
+        observations: [obs('2025-05-01', 100), obs('2025-05-01', 105)],
+      })
+    ).toBe(false);
+    expect(
+      isVisibleSeries({
+        inIndex: false,
+        observations: [obs('2025-05-01', 100), obs('2025-05-02', 105)],
+      })
+    ).toBe(true);
+    expect(
+      isVisibleSeries({
+        inIndex: false,
+        observations: [obs('2025-05-01', 100), obs('2025-05-01', 102), obs('2025-06-01', 110)],
+      })
+    ).toBe(true);
+  });
+});
+
+describe('buildInternalItemSeries (pure synthetic series modes)', () => {
+  const obs = (date: string, price: number): PriceObservation => ({
+    date,
+    price,
+    confidence: 'verified',
+  });
+
+  const latestPeriod = PERIODS[PERIODS.length - 1];
+
+  function buildAllInternalPeriods(): string[] {
+    const [endY, endM] = latestPeriod.split('-').map((n) => parseInt(n, 10));
+    const list: string[] = [];
+    for (let y = 2023; y <= endY; y++) {
+      const maxM = y === endY ? endM : 12;
+      for (let m = 1; m <= maxM; m++) {
+        list.push(`${y}-${String(m).padStart(2, '0')}`);
+      }
+    }
+    return list;
+  }
+
+  const allInternalPeriods = buildAllInternalPeriods();
+
+  function makeSyntheticChains(
+    foodOverride?: Record<string, number>,
+    foodCompOverride?: Record<string, number>
+  ): WebTufeChainIndices {
+    const food: Record<string, number> = {};
+    const apparel: Record<string, number> = {};
+    const comms: Record<string, number> = {};
+    const alctob: Record<string, number> = {};
+    allInternalPeriods.forEach((p, idx) => {
+      food[p] = foodOverride?.[p] ?? 100 + idx * 2;
+      apparel[p] = 100 + idx;
+      comms[p] = 100 + idx * 0.5;
+      alctob[p] = 100 + idx * 3;
+    });
+    return {
+      food,
+      apparel,
+      comms,
+      alctob,
+      ...(foodCompOverride ? { foodComplementary: foodCompOverride } : {}),
+    };
+  }
+
+  it('handles step mode with back-fill before first observation, forward carry, and 2025-01 = 100 rebasing', () => {
+    const empty = buildInternalItemSeries([], 'step');
+    expect(empty.internalPrice).toEqual({});
+    expect(empty.internalIndex).toEqual({});
+
+    const { internalPrice, internalIndex } = buildInternalItemSeries(
+      [obs('2024-06-01', 50), obs('2025-03-15', 75), obs('2025-09-01', 100)],
+      'step'
+    );
+
+    expect(internalPrice['2023-01']).toBe(50);
+    expect(internalPrice['2024-05']).toBe(50);
+    expect(internalPrice['2025-01']).toBe(50);
+    expect(internalPrice['2025-02']).toBe(50);
+    expect(internalPrice['2025-03']).toBe(75);
+    expect(internalPrice['2025-08']).toBe(75);
+    expect(internalPrice['2025-09']).toBe(100);
+    expect(internalPrice[latestPeriod]).toBe(100);
+
+    expect(internalIndex['2025-01']).toBeCloseTo(100, 8);
+    expect(internalIndex['2025-03']).toBeCloseTo(150, 8);
+    expect(internalIndex['2025-09']).toBeCloseTo(200, 8);
+  });
+
+  it('bridges interpolated_chain gaps proportionally to chains.food and extrapolates outside first/last anchors', () => {
+    const customFood: Record<string, number> = {};
+    allInternalPeriods.forEach((p, idx) => {
+      customFood[p] = 100 + idx;
+    });
+    // Explicitly control 2025-01..2025-06 values for exact arithmetic verification
+    customFood['2025-01'] = 80;
+    customFood['2025-02'] = 100; // anchor 1 (price 200)
+    customFood['2025-03'] = 120; // t = (120-100)/(180-100) = 0.25 => price 220
+    customFood['2025-04'] = 160; // t = (160-100)/(180-100) = 0.75 => price 260
+    customFood['2025-05'] = 180; // anchor 2 (price 280)
+    customFood['2025-06'] = 225; // post-anchor ratio = 225/180 = 1.25 => price 350
+
+    const chains = makeSyntheticChains(customFood);
+    const { internalPrice, internalIndex } = buildInternalItemSeries(
+      [obs('2025-02-10', 200), obs('2025-05-15', 280)],
+      'interpolated_chain',
+      chains
+    );
+
+    // Exact anchors
+    expect(internalPrice['2025-02']).toBeCloseTo(200, 8);
+    expect(internalPrice['2025-05']).toBeCloseTo(280, 8);
+    // Proportional bridging between anchors
+    expect(internalPrice['2025-03']).toBeCloseTo(220, 8);
+    expect(internalPrice['2025-04']).toBeCloseTo(260, 8);
+    // Backward extrapolation before first anchor: 200 * (80 / 100) = 160
+    expect(internalPrice['2025-01']).toBeCloseTo(160, 8);
+    // Forward extrapolation after last anchor: 280 * (225 / 180) = 350
+    expect(internalPrice['2025-06']).toBeCloseTo(350, 8);
+    // Rebased strictly to 2025-01 = 100
+    expect(internalIndex['2025-01']).toBeCloseTo(100, 8);
+    expect(internalIndex['2025-02']).toBeCloseTo((200 / 160) * 100, 8);
+    expect(internalIndex['2025-06']).toBeCloseTo((350 / 160) * 100, 8);
+  });
+
+  it('falls back to linear time interpolation in interpolated_chain when fNext === fPrev and clamps out-of-range ratios', () => {
+    const flatFood: Record<string, number> = {};
+    for (const p of allInternalPeriods) {
+      flatFood[p] = 100;
+    }
+    const chains = makeSyntheticChains(flatFood);
+    const { internalPrice, internalIndex } = buildInternalItemSeries(
+      [obs('2025-01-05', 100), obs('2025-05-05', 140)],
+      'interpolated_chain',
+      chains
+    );
+
+    // fNext === fPrev === 100 -> linear step of +10/month across 4-month span (no NaN)
+    expect(internalPrice['2025-01']).toBeCloseTo(100, 8);
+    expect(internalPrice['2025-02']).toBeCloseTo(110, 8);
+    expect(internalPrice['2025-03']).toBeCloseTo(120, 8);
+    expect(internalPrice['2025-04']).toBeCloseTo(130, 8);
+    expect(internalPrice['2025-05']).toBeCloseTo(140, 8);
+    for (const p of allInternalPeriods) {
+      expect(Number.isFinite(internalPrice[p])).toBe(true);
+      expect(Number.isFinite(internalIndex[p])).toBe(true);
+    }
+
+    // Clamp t to [0, 1] when intermediate food chain dips below fPrev or exceeds fNext
+    const nonMonotonicFood = { ...flatFood, '2025-01': 100, '2025-02': 80, '2025-03': 200, '2025-04': 120 };
+    const clamped = buildInternalItemSeries(
+      [obs('2025-01-01', 100), obs('2025-04-01', 130)],
+      'interpolated_chain',
+      makeSyntheticChains(nonMonotonicFood)
+    );
+    expect(clamped.internalPrice['2025-02']).toBeCloseTo(100, 8); // t clamped to 0
+    expect(clamped.internalPrice['2025-03']).toBeCloseTo(130, 8); // t clamped to 1
+  });
+
+  it('handles snapshot_only mode for empty, post-2025-01, pre-2025-01, and beyond-latest observations', () => {
+    const empty = buildInternalItemSeries([], 'snapshot_only');
+    expect(empty.internalPrice).toEqual({});
+    expect(empty.internalIndex).toEqual({});
+
+    // Post-2025-01 observations start at first observation month
+    const post2025 = buildInternalItemSeries(
+      [obs('2025-06-10', 80), obs('2025-10-05', 100)],
+      'snapshot_only'
+    );
+    expect(post2025.internalPrice['2025-01']).toBeUndefined();
+    expect(post2025.internalPrice['2025-05']).toBeUndefined();
+    expect(post2025.internalPrice['2025-06']).toBe(80);
+    expect(post2025.internalIndex['2025-06']).toBeCloseTo(100, 8);
+    expect(post2025.internalPrice['2025-09']).toBe(80);
+    expect(post2025.internalPrice['2025-10']).toBe(100);
+    expect(post2025.internalIndex['2025-10']).toBeCloseTo(125, 8);
+
+    // Pre-2025-01 observations clamp startPeriod to DISPLAY_START_PERIOD (2025-01)
+    const pre2025 = buildInternalItemSeries(
+      [obs('2024-05-01', 40), obs('2025-04-01', 60)],
+      'snapshot_only'
+    );
+    expect(pre2025.internalPrice['2024-05']).toBeUndefined();
+    expect(pre2025.internalPrice['2024-12']).toBeUndefined();
+    expect(pre2025.internalPrice['2025-01']).toBe(40);
+    expect(pre2025.internalIndex['2025-01']).toBeCloseTo(100, 8);
+    expect(pre2025.internalPrice['2025-04']).toBe(60);
+    expect(pre2025.internalIndex['2025-04']).toBeCloseTo(150, 8);
+
+    // Observation after latestPeriod falls back to populating latestPeriod with index 100
+    const futureOnly = buildInternalItemSeries([obs('2099-01-01', 250)], 'snapshot_only');
+    expect(Object.keys(futureOnly.internalPrice)).toEqual([latestPeriod]);
+    expect(futureOnly.internalPrice[latestPeriod]).toBe(250);
+    expect(futureOnly.internalIndex[latestPeriod]).toBe(100);
+  });
+
+  it('routes webtufe_*_chain modes to the corresponding chain and prefers foodComplementary', () => {
+    const foodComp: Record<string, number> = {};
+    for (const p of allInternalPeriods) foodComp[p] = 177;
+
+    const withComp = makeSyntheticChains(undefined, foodComp);
+    const resComp = buildInternalItemSeries([], 'webtufe_food_chain', withComp);
+    expect(resComp.internalIndex['2025-01']).toBe(177);
+    expect(resComp.internalPrice['2025-01']).toBe(177);
+
+    const withoutComp = makeSyntheticChains();
+    const resFallback = buildInternalItemSeries([], 'webtufe_food_chain', withoutComp);
+    expect(resFallback.internalIndex['2025-01']).toBe(withoutComp.food['2025-01']);
+
+    const resApparel = buildInternalItemSeries([], 'webtufe_apparel_chain', withoutComp);
+    expect(resApparel.internalIndex['2025-01']).toBe(withoutComp.apparel['2025-01']);
+  });
+});
+
+describe('subgroupCatalog (normalizeSubgroupWeightsTo100 & buildWebTufeApparelSubgroups)', () => {
+  it('normalizes subgroup weights to exact 100.00 via Hamilton method and handles total <= 0', () => {
+    const thirds = normalizeSubgroupWeightsTo100([1, 1, 1]);
+    expect(thirds).toEqual([33.34, 33.33, 33.33]);
+    expect(Number(thirds.reduce((a, b) => a + b, 0).toFixed(2))).toBe(100);
+
+    const uneven = normalizeSubgroupWeightsTo100([12.345, 23.456, 64.199]);
+    expect(Number(uneven.reduce((a, b) => a + b, 0).toFixed(2))).toBe(100);
+
+    expect(normalizeSubgroupWeightsTo100([7])).toEqual([100]);
+    expect(normalizeSubgroupWeightsTo100([0, 0, 0])).toEqual([0, 0, 0]);
+    expect(normalizeSubgroupWeightsTo100([-5, -10])).toEqual([0, 0]);
+    expect(normalizeSubgroupWeightsTo100([])).toEqual([]);
+  });
+
+  it('builds Web TÜFE apparel subgroups with proportional YoY contribution allocation and handles edge cases', () => {
+    // Production fixture with non-null groupYoYContrib
+    const liveWithContrib = buildWebTufeApparelSubgroups(8.0, 2.4);
+    expect(liveWithContrib.length).toBe(5);
+    const intraSum = liveWithContrib.reduce((s, sg) => s + sg.intraGroupWeight, 0);
+    expect(Number(intraSum.toFixed(2))).toBe(100);
+    const headlineWeightSum = liveWithContrib.reduce((s, sg) => s + sg.headlineWeight, 0);
+    expect(Math.abs(headlineWeightSum - 8.0)).toBeLessThanOrEqual(0.05);
+    const contribSum = liveWithContrib.reduce((s, sg) => s + (sg.headlineYoYContrib ?? 0), 0);
+    expect(Math.abs(contribSum - 2.4)).toBeLessThanOrEqual(0.05);
+
+    // Null groupYoYContrib yields null headlineYoYContrib for every subgroup
+    const liveNullContrib = buildWebTufeApparelSubgroups(8.0, null);
+    expect(liveNullContrib.length).toBe(5);
+    for (const sg of liveNullContrib) {
+      expect(sg.headlineYoYContrib).toBeNull();
+    }
+
+    // Filters out entries with monthly.length < 2 -> returns [] when none valid
+    const invalidMonthly: WebTufeMonthlySubgroup[] = [
+      {
+        name: 'Tek Aylık Seri',
+        weight: 10,
+        mom: 1.5,
+        yoy: 12,
+        yoy_contrib: 0.5,
+        monthly: [{ period: '2026-01', mom: 1.5 }],
+      },
+    ];
+    expect(buildWebTufeApparelSubgroups(8.0, 1.5, invalidMonthly)).toEqual([]);
+
+    // rawContribSum === 0 (cancelling or zero contributions) safely sets headlineYoYContrib to null
+    const zeroContribFixtures: WebTufeMonthlySubgroup[] = [
+      {
+        name: 'Çocuk Özel Giyim',
+        weight: 60,
+        mom: 2.0,
+        yoy: 10.0,
+        yoy_contrib: 0.5,
+        monthly: [
+          { period: '2026-02', mom: 10.0 },
+          { period: '2026-01', mom: 0.0 },
+        ], // intentionally unsorted to test chronological sorting
+      },
+      {
+        name: 'Spor Ayakkabı',
+        weight: 40,
+        mom: -1.0,
+        yoy: 5.0,
+        yoy_contrib: -0.5,
+        monthly: [
+          { period: '2026-01', mom: 0.0 },
+          { period: '2026-02', mom: 5.0 },
+        ],
+      },
+    ];
+    const zeroContribResult = buildWebTufeApparelSubgroups(10.0, 1.8, zeroContribFixtures);
+    expect(zeroContribResult).toHaveLength(2);
+    expect(zeroContribResult[0].id).toBe('giyim_cocuk_ozel_giyim');
+    expect(zeroContribResult[0].basePeriod).toBe('2026-01');
+    expect(zeroContribResult[0].series.map((pt) => pt.period)).toEqual(['2026-01', '2026-02']);
+    expect(zeroContribResult[0].series[0].index).toBe(100);
+    expect(zeroContribResult[0].series[0].mom).toBeNull();
+    expect(zeroContribResult[0].series[1].index).toBe(110);
+    expect(zeroContribResult[0].cumulativeChange).toBe(10);
+    expect(zeroContribResult[0].description).toContain('Çocuk Özel Giyim');
+    expect(zeroContribResult[0].headlineYoYContrib).toBeNull();
+    expect(zeroContribResult[1].headlineYoYContrib).toBeNull();
+  });
+});
 
 describe('Basket diversification & representativeness invariants', () => {
   const report = computeIndexReport('student_budget');
