@@ -1,7 +1,7 @@
 {
   "metadata": {
     "project": "hacettepe-price-index",
-    "generated_at": "2026-12-24",
+    "generated_at": "2026-12-26",
     "currency": "TRY",
     "coverage": "2022-09 to 2026-12",
     "notes": "Resmi tarifeler (Hacettepe SKSDB, GSB/KYK, ABB EGO/UKOME, Ankara Dolmuş Esnafı) kesin yürürlük tarihleriyle derlenmiştir. ŞOK Market için kamuya açık günlük geçmiş fiyat arşivi bulunmadığından doğrulanmış katalog gözlemleri ve Aralık 2026 güncel Cepte Şok fiyatları ayrı işaretlenmiştir."
@@ -360,7 +360,8 @@
             { "date": "2024-12-04", "price": 89, "confidence": "catalog_archive", "source": "okatalog.com", "note": "4–10 Aralık 2024 ŞOK kataloğu" },
             { "date": "2025-08-01", "price": 110, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2026-01-01", "price": 149, "confidence": "catalog_archive", "source": "okatalog.com" },
-            { "date": "2026-12-19", "price": 279, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2026-12-19", "price": 279, "confidence": "verified", "source": "sokmarket.com.tr" },
+            { "date": "2026-12-26", "price": 250, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 279 TL -> 250 TL (%-10,39) · Deren Harman Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-harman-cay-1000-g-p-8786" }
           ]
         },
         {
@@ -373,7 +374,8 @@
             { "date": "2025-04-23", "price": 100, "confidence": "catalog_archive", "source": "okatalog.com", "note": "23–29 Nisan 2025 ŞOK kataloğu" },
             { "date": "2025-09-10", "price": 135, "confidence": "catalog_archive", "source": "okatalog.com", "note": "10–16 Eylül 2025 ŞOK kataloğu" },
             { "date": "2026-01-01", "price": 159, "confidence": "catalog_archive", "source": "okatalog.com" },
-            { "date": "2026-12-19", "price": 289, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2026-12-19", "price": 289, "confidence": "verified", "source": "sokmarket.com.tr" },
+            { "date": "2026-12-26", "price": 260, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 289 TL -> 260 TL (%-10,03) · Deren Rize Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-rize-cay-1000-g-p-5924" }
           ]
         },
         {
@@ -454,7 +456,8 @@
             { "date": "2025-11-01", "price": 82.45, "price_min": 75, "price_max": 89.9, "confidence": "catalog_archive", "source": "akakce.com" },
             { "date": "2026-12-19", "price": 79.9, "price_min": 70, "price_max": 80, "confidence": "verified", "source": "akakce.com / fiyatbilgisi.net" },
             { "date": "2026-12-20", "price": 105, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 79,90 TL -> 105 TL (+%31,41) · Anadolu Çiftliği L Yumurta 15'li (63-72 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821" },
-            { "date": "2026-12-23", "price": 109, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 105 TL -> 109 TL (+%3,81) · Anadolu Çiftliği L Yumurta 15'li (63-72 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821" }
+            { "date": "2026-12-23", "price": 109, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 105 TL -> 109 TL (+%3,81) · Anadolu Çiftliği L Yumurta 15'li (63-72 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821" },
+            { "date": "2026-12-26", "price": 89.9, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 109 TL -> 89,90 TL (%-17,52) · Anadolu Çiftliği L Yumurta 15'li (63-72 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821" }
           ]
         },
         {

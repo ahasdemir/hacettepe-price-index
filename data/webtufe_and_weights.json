@@ -2,9 +2,10 @@
   "metadata": {
     "source_webtufe": "https://www.webtufe.com/ (/sepet-gezgini, /raporlar/2025-02 .. 2026-11, homepage Dec 2026 prelim)",
     "source_tuik_weights": "TÜİK COICOP-2018 2026 TÜFE Ana Harcama Grupları Ağırlıkları (2025=100)",
-    "fetched_at": "2026-12-24",
+    "fetched_at": "2026-12-26",
     "source_student_weights": "Cengiz, Y., & Saruç, N. T. (2023). Kırklareli Üniversitesi’nin kent ekonomisine katkısı. Maliye Çalışmaları Dergisi, (69), 31–47. DOI: 10.26650/mcd2023-1269186 (Tablo 7, n=393 lisans öğrencisi, kapsanan 9 COICOP-2018 grubu = %92,17 -> %100 normalize)",
-    "latest_webtufe_period": "2026-12"
+    "latest_webtufe_period": "2026-12",
+    "latest_subgroups_period": "2026-12"
   },
   "tuik_2026_weights": {
     "gida_alkolsuz": 24.44,
@@ -649,31 +650,45 @@
   "webtufe_comms_subgroups_dec_2026": [
     {
       "name": "Mobil iletişim hizmetleri",
-      "weight": 1.1,
-      "mom": 5.34,
-      "yoy": 50.37,
-      "yoy_contrib": 0.55
+      "weight": 1.09,
+      "mom": 2.91,
+      "yoy": 46.9,
+      "yoy_contrib": 0.51
     },
     {
       "name": "Mobil telefon ve ekipmanları",
       "weight": 0.7,
-      "mom": 0.99,
+      "mom": 1,
       "yoy": 15.1,
       "yoy_contrib": 0.11
     },
     {
       "name": "İnternet erişim hizmetleri",
-      "weight": 0.2,
-      "mom": 2.27,
-      "yoy": 62.07,
+      "weight": 0.23,
+      "mom": 2.14,
+      "yoy": 61.86,
       "yoy_contrib": 0.14
     },
     {
-      "name": "Bilgisayar, dizüstü ve tablet",
-      "weight": 0.1,
-      "mom": 2.25,
-      "yoy": 39.48,
+      "name": "Bilgisayarlar, diz üstü bilsayarlar ve tablet bilgisayarlar",
+      "weight": 0.15,
+      "mom": 2.27,
+      "yoy": 39.51,
       "yoy_contrib": 0.06
+    },
+    {
+      "name": "Bilgisayar çevre birimleri ve sarf malzemeleri",
+      "weight": 0.07,
+      "mom": 1.71,
+      "yoy": 9.62,
+      "yoy_contrib": 0.01
+    },
+    {
+      "name": "Bilgi ve iletişim ekipmanlarının onarımı ve kiralanması",
+      "weight": 0.05,
+      "mom": 3.2,
+      "yoy": 34.14,
+      "yoy_contrib": 0.02
     }
   ],
   "webtufe_alctob_subgroups_dec_2026": [
@@ -1293,6 +1308,1152 @@
           "mom": 0
         }
       ]
+    }
+  ],
+  "webtufe_food_subgroups_latest": [
+    {
+      "name": "Et, taze, soğutulmuş veya dondurulmuş",
+      "weight": 4.14,
+      "mom": 2.98,
+      "yoy": 38,
+      "yoy_contrib": 1.58
+    },
+    {
+      "name": "Ekmek ve unlu mamuller",
+      "weight": 3.81,
+      "mom": 2.25,
+      "yoy": 31.75,
+      "yoy_contrib": 1.22
+    },
+    {
+      "name": "Peynir",
+      "weight": 1.56,
+      "mom": 3.71,
+      "yoy": 40.19,
+      "yoy_contrib": 0.63
+    },
+    {
+      "name": "Meyvesi yenen sebzeler, taze veya soğutulmuş (domates, biber, salatalık, kabak vb.)",
+      "weight": 1.39,
+      "mom": 9.35,
+      "yoy": 112.86,
+      "yoy_contrib": 1.57
+    },
+    {
+      "name": "Bitkisel sıvı yağlar",
+      "weight": 1.04,
+      "mom": -0.92,
+      "yoy": 14.53,
+      "yoy_contrib": 0.15
+    },
+    {
+      "name": "Diğer sebzeler, taze veya soğutulmuş (soğan, sarımsak, havuç, mantar, zeytin vb.)",
+      "weight": 0.82,
+      "mom": 3.54,
+      "yoy": 40.83,
+      "yoy_contrib": 0.34
+    },
+    {
+      "name": "Sert kabuklu meyveler, kabuklu veya kabuksuz",
+      "weight": 0.78,
+      "mom": -1.03,
+      "yoy": 7.6,
+      "yoy_contrib": 0.06
+    },
+    {
+      "name": "Çay ve demlenerek hazırlanan diğer bitkisel ürünler",
+      "weight": 0.73,
+      "mom": 2.3,
+      "yoy": 45.84,
+      "yoy_contrib": 0.34
+    },
+    {
+      "name": "Et, kurutulmuş, tuzlanmış, salamura edilmiş veya tütsülenmiş",
+      "weight": 0.64,
+      "mom": 0.07,
+      "yoy": 22.37,
+      "yoy_contrib": 0.14
+    },
+    {
+      "name": "Yumurtalar",
+      "weight": 0.63,
+      "mom": 1.83,
+      "yoy": 17.01,
+      "yoy_contrib": 0.11
+    },
+    {
+      "name": "Maden suları ve kaynak suları",
+      "weight": 0.62,
+      "mom": 0.78,
+      "yoy": 36.95,
+      "yoy_contrib": 0.23
+    },
+    {
+      "name": "Çiğ ve tam yağlı süt",
+      "weight": 0.6,
+      "mom": 3.74,
+      "yoy": 40.74,
+      "yoy_contrib": 0.25
+    },
+    {
+      "name": "Sert çekirdekli ve yumuşak çekirdekli meyveler, taze",
+      "weight": 0.53,
+      "mom": 0.53,
+      "yoy": -18.02,
+      "yoy_contrib": -0.09
+    },
+    {
+      "name": "Yoğurt ve benzeri ürünler",
+      "weight": 0.51,
+      "mom": 7.34,
+      "yoy": 45.03,
+      "yoy_contrib": 0.23
+    },
+    {
+      "name": "Tahıllar",
+      "weight": 0.49,
+      "mom": 2.28,
+      "yoy": 18.71,
+      "yoy_contrib": 0.09
+    },
+    {
+      "name": "Konserve edilmiş veya işlenmiş sebze içerikli ürünler (salça, turşu, zeytin vb.)",
+      "weight": 0.46,
+      "mom": 0.38,
+      "yoy": 25.51,
+      "yoy_contrib": 0.12
+    }
+  ],
+  "webtufe_apparel_subgroups_monthly_latest": [
+    {
+      "name": "Kadın ve kız çocuk giysileri",
+      "weight": 3.32,
+      "mom": -3.02,
+      "yoy": 18.29,
+      "yoy_contrib": 0.61,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 0.33
+        },
+        {
+          "period": "2026-01",
+          "mom": 2.19
+        },
+        {
+          "period": "2026-02",
+          "mom": -5.33
+        },
+        {
+          "period": "2026-03",
+          "mom": -2.51
+        },
+        {
+          "period": "2026-04",
+          "mom": 5.03
+        },
+        {
+          "period": "2026-05",
+          "mom": 6.81
+        },
+        {
+          "period": "2026-06",
+          "mom": 0.99
+        },
+        {
+          "period": "2026-07",
+          "mom": -5.9
+        },
+        {
+          "period": "2026-08",
+          "mom": -0.26
+        },
+        {
+          "period": "2026-09",
+          "mom": 6.46
+        },
+        {
+          "period": "2026-10",
+          "mom": 12.66
+        },
+        {
+          "period": "2026-11",
+          "mom": 1.42
+        },
+        {
+          "period": "2026-12",
+          "mom": -3.02
+        }
+      ]
+    },
+    {
+      "name": "Erkek ve erkek çocuk giysileri",
+      "weight": 3.11,
+      "mom": -3.25,
+      "yoy": 24.32,
+      "yoy_contrib": 0.76,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 1.24
+        },
+        {
+          "period": "2026-01",
+          "mom": 2.72
+        },
+        {
+          "period": "2026-02",
+          "mom": -6.39
+        },
+        {
+          "period": "2026-03",
+          "mom": -1.63
+        },
+        {
+          "period": "2026-04",
+          "mom": 6.75
+        },
+        {
+          "period": "2026-05",
+          "mom": 9.6
+        },
+        {
+          "period": "2026-06",
+          "mom": 1.92
+        },
+        {
+          "period": "2026-07",
+          "mom": -4.05
+        },
+        {
+          "period": "2026-08",
+          "mom": 0.22
+        },
+        {
+          "period": "2026-09",
+          "mom": 2.28
+        },
+        {
+          "period": "2026-10",
+          "mom": 14.8
+        },
+        {
+          "period": "2026-11",
+          "mom": 0.91
+        },
+        {
+          "period": "2026-12",
+          "mom": -3.25
+        }
+      ]
+    },
+    {
+      "name": "Erkek ayakkabıları",
+      "weight": 0.55,
+      "mom": -3.05,
+      "yoy": 5.39,
+      "yoy_contrib": 0.03,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": -0.26
+        },
+        {
+          "period": "2026-01",
+          "mom": 2.13
+        },
+        {
+          "period": "2026-02",
+          "mom": -8.73
+        },
+        {
+          "period": "2026-03",
+          "mom": -4.01
+        },
+        {
+          "period": "2026-04",
+          "mom": 2.43
+        },
+        {
+          "period": "2026-05",
+          "mom": 2.15
+        },
+        {
+          "period": "2026-06",
+          "mom": 2.53
+        },
+        {
+          "period": "2026-07",
+          "mom": -0.17
+        },
+        {
+          "period": "2026-08",
+          "mom": 0.89
+        },
+        {
+          "period": "2026-09",
+          "mom": 3.11
+        },
+        {
+          "period": "2026-10",
+          "mom": 8.89
+        },
+        {
+          "period": "2026-11",
+          "mom": 0.17
+        },
+        {
+          "period": "2026-12",
+          "mom": -3.05
+        }
+      ]
+    },
+    {
+      "name": "Kadın ayakkabıları",
+      "weight": 0.38,
+      "mom": -1.01,
+      "yoy": 0.21,
+      "yoy_contrib": 0,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": -1.29
+        },
+        {
+          "period": "2026-01",
+          "mom": 1.53
+        },
+        {
+          "period": "2026-02",
+          "mom": -7.32
+        },
+        {
+          "period": "2026-03",
+          "mom": -3.58
+        },
+        {
+          "period": "2026-04",
+          "mom": 2.16
+        },
+        {
+          "period": "2026-05",
+          "mom": 1.74
+        },
+        {
+          "period": "2026-06",
+          "mom": 2.37
+        },
+        {
+          "period": "2026-07",
+          "mom": -2.19
+        },
+        {
+          "period": "2026-08",
+          "mom": -1.05
+        },
+        {
+          "period": "2026-09",
+          "mom": 1.15
+        },
+        {
+          "period": "2026-10",
+          "mom": 8.02
+        },
+        {
+          "period": "2026-11",
+          "mom": -0.83
+        },
+        {
+          "period": "2026-12",
+          "mom": -1.01
+        }
+      ]
+    },
+    {
+      "name": "Diğer giyim eşyaları",
+      "weight": 0.27,
+      "mom": -2.29,
+      "yoy": -8.68,
+      "yoy_contrib": -0.02,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 3.82
+        },
+        {
+          "period": "2026-01",
+          "mom": 0.21
+        },
+        {
+          "period": "2026-02",
+          "mom": -6.52
+        },
+        {
+          "period": "2026-03",
+          "mom": -0.39
+        },
+        {
+          "period": "2026-04",
+          "mom": 0.31
+        },
+        {
+          "period": "2026-05",
+          "mom": -0.65
+        },
+        {
+          "period": "2026-06",
+          "mom": 2.59
+        },
+        {
+          "period": "2026-07",
+          "mom": -1.65
+        },
+        {
+          "period": "2026-08",
+          "mom": 0.02
+        },
+        {
+          "period": "2026-09",
+          "mom": 2.69
+        },
+        {
+          "period": "2026-10",
+          "mom": -0.19
+        },
+        {
+          "period": "2026-11",
+          "mom": -2.84
+        },
+        {
+          "period": "2026-12",
+          "mom": -2.29
+        }
+      ]
+    }
+  ],
+  "webtufe_apparel_subgroups_latest": [
+    {
+      "name": "Kadın ve kız çocuk giysileri",
+      "weight": 3.32,
+      "mom": -3.02,
+      "yoy": 18.29,
+      "yoy_contrib": 0.61
+    },
+    {
+      "name": "Erkek ve erkek çocuk giysileri",
+      "weight": 3.11,
+      "mom": -3.25,
+      "yoy": 24.32,
+      "yoy_contrib": 0.76
+    },
+    {
+      "name": "Erkek ayakkabıları",
+      "weight": 0.55,
+      "mom": -3.05,
+      "yoy": 5.39,
+      "yoy_contrib": 0.03
+    },
+    {
+      "name": "Kadın ayakkabıları",
+      "weight": 0.38,
+      "mom": -1.01,
+      "yoy": 0.21,
+      "yoy_contrib": 0
+    },
+    {
+      "name": "Diğer giyim eşyaları",
+      "weight": 0.27,
+      "mom": -2.29,
+      "yoy": -8.68,
+      "yoy_contrib": -0.02
+    }
+  ],
+  "webtufe_alctob_subgroups_monthly_latest": [
+    {
+      "name": "Sigaralar",
+      "weight": 2.25,
+      "mom": 1.99,
+      "yoy": 27.71,
+      "yoy_contrib": 0.62,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 0
+        },
+        {
+          "period": "2026-01",
+          "mom": 0.16
+        },
+        {
+          "period": "2026-02",
+          "mom": 2.87
+        },
+        {
+          "period": "2026-03",
+          "mom": 6.78
+        },
+        {
+          "period": "2026-04",
+          "mom": 0.09
+        },
+        {
+          "period": "2026-05",
+          "mom": 0.01
+        },
+        {
+          "period": "2026-06",
+          "mom": 4.05
+        },
+        {
+          "period": "2026-07",
+          "mom": 0.71
+        },
+        {
+          "period": "2026-08",
+          "mom": 7.07
+        },
+        {
+          "period": "2026-09",
+          "mom": 1.32
+        },
+        {
+          "period": "2026-10",
+          "mom": 0
+        },
+        {
+          "period": "2026-11",
+          "mom": 0
+        },
+        {
+          "period": "2026-12",
+          "mom": 1.99
+        }
+      ]
+    },
+    {
+      "name": "İçkiler ve likörler",
+      "weight": 0.29,
+      "mom": 0,
+      "yoy": 22.9,
+      "yoy_contrib": 0.07,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 0
+        },
+        {
+          "period": "2026-01",
+          "mom": 3.33
+        },
+        {
+          "period": "2026-02",
+          "mom": 1.46
+        },
+        {
+          "period": "2026-03",
+          "mom": 0
+        },
+        {
+          "period": "2026-04",
+          "mom": 0
+        },
+        {
+          "period": "2026-05",
+          "mom": 0
+        },
+        {
+          "period": "2026-06",
+          "mom": 0
+        },
+        {
+          "period": "2026-07",
+          "mom": 12.64
+        },
+        {
+          "period": "2026-08",
+          "mom": 4.07
+        },
+        {
+          "period": "2026-09",
+          "mom": 0
+        },
+        {
+          "period": "2026-10",
+          "mom": 0
+        },
+        {
+          "period": "2026-11",
+          "mom": 0
+        },
+        {
+          "period": "2026-12",
+          "mom": 0
+        }
+      ]
+    },
+    {
+      "name": "Biralar",
+      "weight": 0.28,
+      "mom": 4.88,
+      "yoy": 39.12,
+      "yoy_contrib": 0.11,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 0
+        },
+        {
+          "period": "2026-01",
+          "mom": 15.48
+        },
+        {
+          "period": "2026-02",
+          "mom": 0.58
+        },
+        {
+          "period": "2026-03",
+          "mom": 0
+        },
+        {
+          "period": "2026-04",
+          "mom": 0
+        },
+        {
+          "period": "2026-05",
+          "mom": 0
+        },
+        {
+          "period": "2026-06",
+          "mom": 0
+        },
+        {
+          "period": "2026-07",
+          "mom": 10.65
+        },
+        {
+          "period": "2026-08",
+          "mom": 3.21
+        },
+        {
+          "period": "2026-09",
+          "mom": 0
+        },
+        {
+          "period": "2026-10",
+          "mom": 0
+        },
+        {
+          "period": "2026-11",
+          "mom": 0
+        },
+        {
+          "period": "2026-12",
+          "mom": 4.88
+        }
+      ]
+    },
+    {
+      "name": "Şarap, üzümden",
+      "weight": 0.05,
+      "mom": 0,
+      "yoy": 4.96,
+      "yoy_contrib": 0,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": -0.16
+        },
+        {
+          "period": "2026-01",
+          "mom": 0.52
+        },
+        {
+          "period": "2026-02",
+          "mom": 0.68
+        },
+        {
+          "period": "2026-03",
+          "mom": 1.1
+        },
+        {
+          "period": "2026-04",
+          "mom": 0.84
+        },
+        {
+          "period": "2026-05",
+          "mom": 0.66
+        },
+        {
+          "period": "2026-06",
+          "mom": 0.11
+        },
+        {
+          "period": "2026-07",
+          "mom": 0.36
+        },
+        {
+          "period": "2026-08",
+          "mom": 0.58
+        },
+        {
+          "period": "2026-09",
+          "mom": 0
+        },
+        {
+          "period": "2026-10",
+          "mom": 0
+        },
+        {
+          "period": "2026-11",
+          "mom": 0
+        },
+        {
+          "period": "2026-12",
+          "mom": 0
+        }
+      ]
+    }
+  ],
+  "webtufe_alctob_subgroups_latest": [
+    {
+      "name": "Sigaralar",
+      "weight": 2.25,
+      "mom": 1.99,
+      "yoy": 27.71,
+      "yoy_contrib": 0.62
+    },
+    {
+      "name": "İçkiler ve likörler",
+      "weight": 0.29,
+      "mom": 0,
+      "yoy": 22.9,
+      "yoy_contrib": 0.07
+    },
+    {
+      "name": "Biralar",
+      "weight": 0.28,
+      "mom": 4.88,
+      "yoy": 39.12,
+      "yoy_contrib": 0.11
+    },
+    {
+      "name": "Şarap, üzümden",
+      "weight": 0.05,
+      "mom": 0,
+      "yoy": 4.96,
+      "yoy_contrib": 0
+    }
+  ],
+  "webtufe_comms_subgroups_monthly_latest": [
+    {
+      "name": "Mobil iletişim hizmetleri",
+      "weight": 1.09,
+      "mom": 2.91,
+      "yoy": 46.9,
+      "yoy_contrib": 0.51,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 5.4
+        },
+        {
+          "period": "2026-01",
+          "mom": 5.5
+        },
+        {
+          "period": "2026-02",
+          "mom": 5.64
+        },
+        {
+          "period": "2026-03",
+          "mom": 3.6
+        },
+        {
+          "period": "2026-04",
+          "mom": 1.12
+        },
+        {
+          "period": "2026-05",
+          "mom": 3.06
+        },
+        {
+          "period": "2026-06",
+          "mom": 3.61
+        },
+        {
+          "period": "2026-07",
+          "mom": 8.22
+        },
+        {
+          "period": "2026-08",
+          "mom": 2.07
+        },
+        {
+          "period": "2026-09",
+          "mom": 3.17
+        },
+        {
+          "period": "2026-10",
+          "mom": 0.22
+        },
+        {
+          "period": "2026-11",
+          "mom": 0.21
+        },
+        {
+          "period": "2026-12",
+          "mom": 2.91
+        }
+      ]
+    },
+    {
+      "name": "Mobil telefon ve ekipmanları",
+      "weight": 0.7,
+      "mom": 1,
+      "yoy": 15.1,
+      "yoy_contrib": 0.11,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 0.53
+        },
+        {
+          "period": "2026-01",
+          "mom": 0.8
+        },
+        {
+          "period": "2026-02",
+          "mom": -0.16
+        },
+        {
+          "period": "2026-03",
+          "mom": -0.01
+        },
+        {
+          "period": "2026-04",
+          "mom": 0.85
+        },
+        {
+          "period": "2026-05",
+          "mom": 0.1
+        },
+        {
+          "period": "2026-06",
+          "mom": 0.48
+        },
+        {
+          "period": "2026-07",
+          "mom": 0.72
+        },
+        {
+          "period": "2026-08",
+          "mom": 2.11
+        },
+        {
+          "period": "2026-09",
+          "mom": 6.83
+        },
+        {
+          "period": "2026-10",
+          "mom": 2.56
+        },
+        {
+          "period": "2026-11",
+          "mom": -0.91
+        },
+        {
+          "period": "2026-12",
+          "mom": 1
+        }
+      ]
+    },
+    {
+      "name": "İnternet erişim hizmetleri",
+      "weight": 0.23,
+      "mom": 2.14,
+      "yoy": 61.86,
+      "yoy_contrib": 0.14,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 0.08
+        },
+        {
+          "period": "2026-01",
+          "mom": 4.84
+        },
+        {
+          "period": "2026-02",
+          "mom": 4.21
+        },
+        {
+          "period": "2026-03",
+          "mom": 11.1
+        },
+        {
+          "period": "2026-04",
+          "mom": -0.25
+        },
+        {
+          "period": "2026-05",
+          "mom": 2.44
+        },
+        {
+          "period": "2026-06",
+          "mom": 2.96
+        },
+        {
+          "period": "2026-07",
+          "mom": 18.32
+        },
+        {
+          "period": "2026-08",
+          "mom": 2.07
+        },
+        {
+          "period": "2026-09",
+          "mom": 2.58
+        },
+        {
+          "period": "2026-10",
+          "mom": 0.34
+        },
+        {
+          "period": "2026-11",
+          "mom": -0.17
+        },
+        {
+          "period": "2026-12",
+          "mom": 2.14
+        }
+      ]
+    },
+    {
+      "name": "Bilgisayarlar, diz üstü bilsayarlar ve tablet bilgisayarlar",
+      "weight": 0.15,
+      "mom": 2.27,
+      "yoy": 39.51,
+      "yoy_contrib": 0.06,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 6.68
+        },
+        {
+          "period": "2026-01",
+          "mom": 4.3
+        },
+        {
+          "period": "2026-02",
+          "mom": 1.6
+        },
+        {
+          "period": "2026-03",
+          "mom": 1.91
+        },
+        {
+          "period": "2026-04",
+          "mom": 3.66
+        },
+        {
+          "period": "2026-05",
+          "mom": 1.56
+        },
+        {
+          "period": "2026-06",
+          "mom": 1.26
+        },
+        {
+          "period": "2026-07",
+          "mom": 1.26
+        },
+        {
+          "period": "2026-08",
+          "mom": 2.3
+        },
+        {
+          "period": "2026-09",
+          "mom": 3.57
+        },
+        {
+          "period": "2026-10",
+          "mom": 5.91
+        },
+        {
+          "period": "2026-11",
+          "mom": 4.29
+        },
+        {
+          "period": "2026-12",
+          "mom": 2.27
+        }
+      ]
+    },
+    {
+      "name": "Bilgisayar çevre birimleri ve sarf malzemeleri",
+      "weight": 0.07,
+      "mom": 1.71,
+      "yoy": 9.62,
+      "yoy_contrib": 0.01,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 1.73
+        },
+        {
+          "period": "2026-01",
+          "mom": 1.73
+        },
+        {
+          "period": "2026-02",
+          "mom": 1.04
+        },
+        {
+          "period": "2026-03",
+          "mom": 0.3
+        },
+        {
+          "period": "2026-04",
+          "mom": 1.34
+        },
+        {
+          "period": "2026-05",
+          "mom": -0.42
+        },
+        {
+          "period": "2026-06",
+          "mom": 0.58
+        },
+        {
+          "period": "2026-07",
+          "mom": 0.64
+        },
+        {
+          "period": "2026-08",
+          "mom": 0.64
+        },
+        {
+          "period": "2026-09",
+          "mom": 0.35
+        },
+        {
+          "period": "2026-10",
+          "mom": 1.1
+        },
+        {
+          "period": "2026-11",
+          "mom": 0.23
+        },
+        {
+          "period": "2026-12",
+          "mom": 1.71
+        }
+      ]
+    },
+    {
+      "name": "Bilgi ve iletişim ekipmanlarının onarımı ve kiralanması",
+      "weight": 0.05,
+      "mom": 3.2,
+      "yoy": 34.14,
+      "yoy_contrib": 0.02,
+      "monthly": [
+        {
+          "period": "2025-12",
+          "mom": 3.5
+        },
+        {
+          "period": "2026-01",
+          "mom": 5.88
+        },
+        {
+          "period": "2026-02",
+          "mom": 0
+        },
+        {
+          "period": "2026-03",
+          "mom": 0
+        },
+        {
+          "period": "2026-04",
+          "mom": 0
+        },
+        {
+          "period": "2026-05",
+          "mom": 0
+        },
+        {
+          "period": "2026-06",
+          "mom": 5.53
+        },
+        {
+          "period": "2026-07",
+          "mom": 5.03
+        },
+        {
+          "period": "2026-08",
+          "mom": 2.26
+        },
+        {
+          "period": "2026-09",
+          "mom": 2.45
+        },
+        {
+          "period": "2026-10",
+          "mom": 0.48
+        },
+        {
+          "period": "2026-11",
+          "mom": 5.24
+        },
+        {
+          "period": "2026-12",
+          "mom": 3.2
+        }
+      ]
+    }
+  ],
+  "webtufe_comms_subgroups_latest": [
+    {
+      "name": "Mobil iletişim hizmetleri",
+      "weight": 1.09,
+      "mom": 2.91,
+      "yoy": 46.9,
+      "yoy_contrib": 0.51
+    },
+    {
+      "name": "Mobil telefon ve ekipmanları",
+      "weight": 0.7,
+      "mom": 1,
+      "yoy": 15.1,
+      "yoy_contrib": 0.11
+    },
+    {
+      "name": "İnternet erişim hizmetleri",
+      "weight": 0.23,
+      "mom": 2.14,
+      "yoy": 61.86,
+      "yoy_contrib": 0.14
+    },
+    {
+      "name": "Bilgisayarlar, diz üstü bilsayarlar ve tablet bilgisayarlar",
+      "weight": 0.15,
+      "mom": 2.27,
+      "yoy": 39.51,
+      "yoy_contrib": 0.06
+    },
+    {
+      "name": "Bilgisayar çevre birimleri ve sarf malzemeleri",
+      "weight": 0.07,
+      "mom": 1.71,
+      "yoy": 9.62,
+      "yoy_contrib": 0.01
+    },
+    {
+      "name": "Bilgi ve iletişim ekipmanlarının onarımı ve kiralanması",
+      "weight": 0.05,
+      "mom": 3.2,
+      "yoy": 34.14,
+      "yoy_contrib": 0.02
     }
   ]
 }
