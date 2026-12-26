@@ -516,7 +516,7 @@ export const SUBGROUP_SPECS: SubgroupSpec[] = [
   },
 ];
 
-type WebTufeMonthlySubgroup = {
+export type WebTufeMonthlySubgroup = {
   name: string;
   weight: number;
   mom: number;
@@ -597,9 +597,10 @@ export function normalizeSubgroupWeightsTo100(rawWeights: number[]): number[] {
  */
 export function buildWebTufeApparelSubgroups(
   groupWeight: number,
-  groupYoYContrib: number | null
+  groupYoYContrib: number | null,
+  sourceSubgroups: WebTufeMonthlySubgroup[] = WEBTUFE_APPAREL_SUBGROUPS
 ): ExpenditureSubgroup[] {
-  const valid = WEBTUFE_APPAREL_SUBGROUPS.filter(
+  const valid = sourceSubgroups.filter(
     (s) => s && typeof s.name === 'string' && Array.isArray(s.monthly) && s.monthly.length >= 2
   );
   if (valid.length === 0) return [];
