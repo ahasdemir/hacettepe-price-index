@@ -770,7 +770,7 @@ describe('subgroupCatalog (normalizeSubgroupWeightsTo100 & buildWebTufeApparelSu
     expect(zeroContribResult[0].series[0].index).toBe(100);
     expect(zeroContribResult[0].series[0].mom).toBeNull();
     expect(zeroContribResult[0].series[1].index).toBe(110);
-    expect(zeroContribResult[0].cumulativeChange).toBe(10);
+    expect(zeroContribResult[0].cumulativeChange).toBeNull();
     expect(zeroContribResult[0].description).toContain('Çocuk Özel Giyim');
     expect(zeroContribResult[0].headlineYoYContrib).toBeNull();
     expect(zeroContribResult[1].headlineYoYContrib).toBeNull();
