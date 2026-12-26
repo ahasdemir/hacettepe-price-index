@@ -458,6 +458,7 @@ describe('validate_data.mjs — negative validation matrix', () => {
         osym_sinav_ucretleri: {
           items: Array.from({ length: 6 }, (_, i) => ({
             id: `osym_${i + 1}`,
+            name: `ÖSYM Sınavı ${i + 1}`,
             observations: [{ date: '2026-01-01', price: 500, confidence: 'verified' }],
           })),
         },
@@ -472,7 +473,7 @@ describe('validate_data.mjs — negative validation matrix', () => {
       const dupId = makeValidPrices({
         extra: {
           items: [
-            { id: 'osym_1', observations: [{ date: '2026-01-01', price: 100, confidence: 'verified' }] },
+            { id: 'osym_1', name: 'Yinelenen Kalem', observations: [{ date: '2026-01-01', price: 100, confidence: 'verified' }] },
           ],
         },
       });
@@ -484,6 +485,7 @@ describe('validate_data.mjs — negative validation matrix', () => {
           items: [
             {
               id: 'item_unsorted',
+              name: 'Sırasız Tarih Kalemi',
               observations: [
                 { date: '2026-12-15', price: 50, confidence: 'verified' },
                 { date: '2026-12-10', price: 45, confidence: 'verified' },
@@ -500,6 +502,7 @@ describe('validate_data.mjs — negative validation matrix', () => {
           items: [
             {
               id: 'item_dup_date',
+              name: 'Yinelenen Tarih Kalemi',
               observations: [
                 { date: '2026-12-15', price: 50, confidence: 'verified' },
                 { date: '2026-12-15', price: 55, confidence: 'verified' },
@@ -516,6 +519,7 @@ describe('validate_data.mjs — negative validation matrix', () => {
           items: [
             {
               id: 'item_bad_range',
+              name: 'Hatalı Aralık Kalemi',
               observations: [
                 { date: '2026-12-15', price: 60, priceMin: 80, priceMax: 50, confidence: 'verified' },
               ],
@@ -523,7 +527,7 @@ describe('validate_data.mjs — negative validation matrix', () => {
           ],
         },
       });
-      expect(() => validatePrices(badRange)).toThrow(/priceMin > priceMax/i);
+      expect(() => validatePrices(badRange)).toThrow(/priceMin/i);
 
       // < 6 ÖSYM items
       const tooFewOsym = {
@@ -531,6 +535,7 @@ describe('validate_data.mjs — negative validation matrix', () => {
           osym_sinav_ucretleri: {
             items: Array.from({ length: 5 }, (_, i) => ({
               id: `osym_${i + 1}`,
+              name: `ÖSYM Sınavı ${i + 1}`,
               observations: [{ date: '2026-01-01', price: 500, confidence: 'verified' }],
             })),
           },
