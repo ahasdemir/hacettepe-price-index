@@ -4,16 +4,25 @@
  *
  * Validates:
  *   - `data/automated_snapshots.json` (schema, dates, source integrity, freshness)
- *   - `data/prices.json` (unique IDs, sorted dates, finite positive prices, confidence enum)
- *   - `data/webtufe_and_weights.json` (weight sums 100.00 ±0.02, monthly continuity, finite bounds)
- *   - `data/survey/weights.json` (optional: schema & active weight sum 100.00 ±0.02)
+ *   - `data/snapshot_archive/*.json` (optional: monthly archived snapshot runs)
+ *   - `data/prices.json` (unique IDs, item names, sorted non-future dates, finite positive prices,
+ *     snake_case price_min/price_max bounds, outlier/typo guards, confidence enum, tariff_ref integrity)
+ *   - `SNAPSHOT_MAPPINGS` -> `data/prices.json` cross-file referential integrity
+ *   - `data/webtufe_and_weights.json` (weight sums 100.00 ±0.02, monthly continuity, finite bounds,
+ *     food / apparel / alctob / comms subgroups)
+ *   - `data/survey/weights.json` (optional: schema, canonical 9-group SURVEY_GROUPS keys,
+ *     active/preliminary weight sums 100.00 ±0.02, uncertainty CI bounds)
+ *   - `data/survey/responses/ (recursive .json)` (optional: schema, canonical share keys, share sum,
+ *     total_try bounds, duplicate ID guard, strict no-PII allowlist)
+ *   - `data/quarantine_anomalies.json` (optional: anomaly quarantine store schema)
  *
- * Zero external dependencies (Node.js 20+).
+ * Zero external dependencies (Node.js 20+ built-ins + local scripts).
  */
 
-import { readFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { readdir, readFile } from 'node:fs/promises';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { SNAPSHOT_MAPPINGS } from './sync_snapshots_to_prices.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -21,9 +30,58 @@ const REPO_ROOT = resolve(__dirname, '..');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const PERIOD_RE = /^\d{4}-\d{2}$/;
+const ARCHIVE_FILENAME_RE = /^\d{4}-\d{2}\.json$/;
 
 export const WEIGHT_SUM_TOLERANCE = 0.02;
 export const SNAPSHOT_STALE_DAYS = 14;
+export const MAX_PRICE_TRY = 1_000_000;
+export const MAX_SINGLE_STEP_RATIO = 10;
+export const MIN_SINGLE_STEP_RATIO = 0.1;
+export const MAX_LONG_GAP_STEP_RATIO = 50;
+
+/**
+ * Canonical 9-group student expenditure survey keys matching `api/survey.ts`
+ * and `scripts/aggregate_survey_weights.mjs`.
+ */
+export const SURVEY_GROUPS = [
+  'gida',
+  'ulastirma',
+  'barinma',
+  'yemekhane_kafe',
+  'giyim',
+  'spor_kultur',
+  'iletisim',
+  'alkol_tutun',
+  'egitim',
+];
+
+export const SURVEY_MIN_TOTAL_TRY = 500;
+export const SURVEY_MAX_TOTAL_TRY = 250_000;
+export const SURVEY_SHARE_SUM_TOLERANCE = 0.5;
+export const SURVEY_MIN_ACTIVE_GROUPS = 3;
+
+export const ALLOWED_SURVEY_RESPONSE_KEYS = new Set([
+  'schema_version',
+  'id',
+  'submitted_at',
+  'total_try',
+  'shares',
+  'demographics',
+]);
+
+export const ALLOWED_SURVEY_DEMOGRAPHIC_KEYS = new Set([
+  'campus',
+  'housing',
+  'degree',
+  'grade',
+]);
+
+const ALLOWED_DEMOGRAPHIC_ENUMS = {
+  campus: new Set(['beytepe', 'sihhiye', 'diger']),
+  housing: new Set(['hu_yurt', 'kyk', 'ozel_yurt', 'ev_kira', 'aile_yani']),
+  degree: new Set(['lisans', 'yuksek_lisans', 'doktora']),
+  grade: new Set(['hazirlik', '1', '2', '3', '4', '5+', 'lisansustu']),
+};
 
 /**
  * Canonical confidence enum matching `ConfidenceLevel` in `src/types/index.ts`
@@ -45,12 +103,32 @@ export const VALID_SURVEY_STATUSES = new Set([
   'archived',
 ]);
 
+export const VALID_QUARANTINE_STATUSES = new Set([
+  'pending_review',
+  'approved',
+  'rejected',
+  'dismissed',
+]);
+
+export const VALID_QUARANTINE_KINDS = new Set([
+  'out_of_bounds',
+  'single_step_ratio',
+]);
+
 function assert(cond, msg) {
   if (!cond) throw new Error(msg);
 }
 
+function isPlainObject(v) {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+}
+
 function isFiniteNumber(v) {
   return typeof v === 'number' && Number.isFinite(v);
+}
+
+function isValidIsoTimestamp(s) {
+  return typeof s === 'string' && s.trim().length > 0 && !Number.isNaN(Date.parse(s));
 }
 
 export function isValidIsoDate(s) {
@@ -92,13 +170,36 @@ async function readJson(relPath, { optional = false } = {}) {
   }
 }
 
-function validateWeightMap(weightsObj, label, { allowZero = false } = {}) {
+function assertExactKeySet(obj, expectedKeys, label) {
+  const expectedSet = new Set(expectedKeys);
+  const actualKeys = Object.keys(obj);
+  const missing = expectedKeys.filter((k) => !Object.hasOwn(obj, k));
+  const unknown = actualKeys.filter((k) => !expectedSet.has(k));
   assert(
-    weightsObj && typeof weightsObj === 'object' && !Array.isArray(weightsObj),
+    missing.length === 0,
+    `${label}: eksik kanonik anahtar(lar): ${missing.join(', ')}`
+  );
+  assert(
+    unknown.length === 0,
+    `${label}: bilinmeyen anahtar(lar): ${unknown.join(', ')}`
+  );
+}
+
+function validateWeightMap(
+  weightsObj,
+  label,
+  { allowZero = false, expectedKeys = null, tolerance = WEIGHT_SUM_TOLERANCE } = {}
+) {
+  assert(
+    isPlainObject(weightsObj),
     `${label}: geçerli bir ağırlık nesnesi bekleniyor`
   );
   const entries = Object.entries(weightsObj);
   assert(entries.length > 0, `${label}: boş ağırlık nesnesi`);
+
+  if (expectedKeys) {
+    assertExactKeySet(weightsObj, expectedKeys, label);
+  }
 
   let sum = 0;
   for (const [key, val] of entries) {
@@ -110,15 +211,63 @@ function validateWeightMap(weightsObj, label, { allowZero = false } = {}) {
   }
 
   assert(
-    Math.abs(sum - 100) <= WEIGHT_SUM_TOLERANCE,
-    `${label}: ağırlık toplamı 100.00 (±${WEIGHT_SUM_TOLERANCE}) olmalı, bulunan=${sum.toFixed(4)}`
+    Math.abs(sum - 100) <= tolerance,
+    `${label}: ağırlık toplamı 100.00 (±${tolerance}) olmalı, bulunan=${sum.toFixed(4)}`
   );
   return { sum, keys: entries.map(([k]) => k) };
 }
 
+function validateSnapshotRunSources(run, label) {
+  assert(
+    isPlainObject(run.sources),
+    `${label}: ${run.date} için sources nesnesi eksik`
+  );
+
+  const osym = run.sources.osym_fees;
+  if (osym) {
+    assert(
+      typeof osym.status === 'string',
+      `${label}: osym_fees status missing on ${run.date}`
+    );
+    if (osym.status === 'ok') {
+      assert(
+        Array.isArray(osym.data?.guides) && osym.data.guides.length > 0,
+        `${label}: osym_fees guides missing on ${run.date}`
+      );
+      assert(
+        (Array.isArray(osym.data?.verified_fee_registry) &&
+          osym.data.verified_fee_registry.length >= 6) ||
+          (Number.isInteger(osym.data?.registry_item_count) &&
+            osym.data.registry_item_count >= 6),
+        `${label}: osym_fees registry incomplete on ${run.date}`
+      );
+    }
+  }
+
+  const sksdbPage = run.sources.hacettepe_sksdb?.data?.pages?.atletik_ucretleri;
+  if (sksdbPage && sksdbPage.http_status === 200) {
+    assert(
+      Array.isArray(sksdbPage.tariff_tables) && sksdbPage.tariff_tables.length > 0,
+      `${label}: atletik tariff tables missing on ${run.date}`
+    );
+  }
+
+  const subgroupMonthly = run.sources.webtufe?.data?.subgroup_monthly_series;
+  if (subgroupMonthly) {
+    assert(
+      Array.isArray(subgroupMonthly.apparel) && subgroupMonthly.apparel.length >= 5,
+      `${label}: apparel subgroup series missing on ${run.date}`
+    );
+    assert(
+      Array.isArray(subgroupMonthly.alctob) && subgroupMonthly.alctob.length >= 4,
+      `${label}: alctob subgroup series missing on ${run.date}`
+    );
+  }
+}
+
 export function validateSnapshots(snapshots, { now = new Date() } = {}) {
   assert(
-    snapshots && typeof snapshots === 'object' && Array.isArray(snapshots.runs),
+    isPlainObject(snapshots) && Array.isArray(snapshots.runs),
     'automated_snapshots.json: `runs` dizisi bulunamadı'
   );
   assert(snapshots.runs.length > 0, 'automated_snapshots.json: `runs` dizisi boş');
@@ -128,7 +277,7 @@ export function validateSnapshots(snapshots, { now = new Date() } = {}) {
 
   for (const run of snapshots.runs) {
     assert(
-      run && typeof run === 'object',
+      isPlainObject(run),
       'automated_snapshots.json: geçersiz run kaydı'
     );
     assert(
@@ -141,51 +290,7 @@ export function validateSnapshots(snapshots, { now = new Date() } = {}) {
     );
     prevDate = run.date;
 
-    assert(
-      run.sources && typeof run.sources === 'object' && !Array.isArray(run.sources),
-      `automated_snapshots.json: ${run.date} için sources nesnesi eksik`
-    );
-
-    const osym = run.sources.osym_fees;
-    if (osym) {
-      assert(
-        typeof osym.status === 'string',
-        `automated_snapshots.json: osym_fees status missing on ${run.date}`
-      );
-      if (osym.status === 'ok') {
-        assert(
-          Array.isArray(osym.data?.guides) && osym.data.guides.length > 0,
-          `automated_snapshots.json: osym_fees guides missing on ${run.date}`
-        );
-        assert(
-          (Array.isArray(osym.data?.verified_fee_registry) &&
-            osym.data.verified_fee_registry.length >= 6) ||
-            (Number.isInteger(osym.data?.registry_item_count) &&
-              osym.data.registry_item_count >= 6),
-          `automated_snapshots.json: osym_fees registry incomplete on ${run.date}`
-        );
-      }
-    }
-
-    const sksdbPage = run.sources.hacettepe_sksdb?.data?.pages?.atletik_ucretleri;
-    if (sksdbPage && sksdbPage.http_status === 200) {
-      assert(
-        Array.isArray(sksdbPage.tariff_tables) && sksdbPage.tariff_tables.length > 0,
-        `automated_snapshots.json: atletik tariff tables missing on ${run.date}`
-      );
-    }
-
-    const subgroupMonthly = run.sources.webtufe?.data?.subgroup_monthly_series;
-    if (subgroupMonthly) {
-      assert(
-        Array.isArray(subgroupMonthly.apparel) && subgroupMonthly.apparel.length >= 5,
-        `automated_snapshots.json: apparel subgroup series missing on ${run.date}`
-      );
-      assert(
-        Array.isArray(subgroupMonthly.alctob) && subgroupMonthly.alctob.length >= 4,
-        `automated_snapshots.json: alctob subgroup series missing on ${run.date}`
-      );
-    }
+    validateSnapshotRunSources(run, 'automated_snapshots.json');
   }
 
   const latestDate = prevDate;
@@ -205,26 +310,163 @@ export function validateSnapshots(snapshots, { now = new Date() } = {}) {
   return { runCount: snapshots.runs.length, latestDate, ageDays, warnings };
 }
 
-export function validatePrices(prices) {
+export function validateSnapshotArchive(
+  archive,
+  { expectedPeriod = null, label = 'snapshot_archive' } = {}
+) {
+  assert(isPlainObject(archive), `${label}: kök nesne geçersiz`);
   assert(
-    prices &&
-      typeof prices === 'object' &&
-      prices.categories &&
-      typeof prices.categories === 'object' &&
-      !Array.isArray(prices.categories),
+    Number.isInteger(archive.schema_version) && archive.schema_version >= 1,
+    `${label}: geçersiz schema_version=${archive.schema_version}`
+  );
+  assert(
+    isValidPeriod(archive.period),
+    `${label}: geçersiz period=${JSON.stringify(archive.period)}`
+  );
+  if (expectedPeriod !== null) {
+    assert(
+      archive.period === expectedPeriod,
+      `${label}: dosya dönemi (${expectedPeriod}) ile archive.period (${archive.period}) uyuşmuyor`
+    );
+  }
+  if (archive.last_updated_utc !== null && archive.last_updated_utc !== undefined) {
+    assert(
+      isValidIsoTimestamp(archive.last_updated_utc),
+      `${label}: geçersiz last_updated_utc=${JSON.stringify(archive.last_updated_utc)}`
+    );
+  }
+  assert(
+    Array.isArray(archive.runs) && archive.runs.length > 0,
+    `${label}: runs dizisi eksik veya boş`
+  );
+
+  let prevDate = '';
+  for (const run of archive.runs) {
+    assert(isPlainObject(run), `${label}: geçersiz run kaydı`);
+    assert(
+      isValidIsoDate(run.date),
+      `${label}: geçersiz run tarihi ${JSON.stringify(run.date)}`
+    );
+    assert(
+      run.date.slice(0, 7) === archive.period,
+      `${label}: run tarihi (${run.date}) arşiv dönemi (${archive.period}) dışında`
+    );
+    assert(
+      run.date > prevDate,
+      `${label}: sıralı olmayan veya yinelenen run tarihi (${run.date} <= ${prevDate})`
+    );
+    prevDate = run.date;
+    validateSnapshotRunSources(run, label);
+  }
+
+  return { period: archive.period, runCount: archive.runs.length };
+}
+
+export async function validateSnapshotArchiveDir(archiveDir) {
+  let entries;
+  try {
+    entries = await readdir(archiveDir, { withFileTypes: true });
+  } catch (err) {
+    if (err?.code === 'ENOENT') {
+      return { fileCount: 0, runCount: 0 };
+    }
+    throw new Error(
+      `snapshot_archive okunamadı (${archiveDir}): ${err?.message || String(err)}`
+    );
+  }
+
+  let fileCount = 0;
+  let runCount = 0;
+
+  const files = entries
+    .filter((entry) => !entry.name.startsWith('.') && entry.isFile())
+    .map((entry) => entry.name)
+    .sort();
+
+  for (const fileName of files) {
+    const fullPath = join(archiveDir, fileName);
+    const label = `snapshot_archive/${fileName}`;
+    assert(
+      ARCHIVE_FILENAME_RE.test(fileName),
+      `${label}: geçersiz arşiv dosya adı (YYYY-MM.json bekleniyor)`
+    );
+    let parsed;
+    try {
+      const raw = await readFile(fullPath, 'utf8');
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      throw new Error(`${label}: bozuk JSON (${err?.message || String(err)})`);
+    }
+    const res = validateSnapshotArchive(parsed, {
+      expectedPeriod: fileName.slice(0, 7),
+      label,
+    });
+    fileCount += 1;
+    runCount += res.runCount;
+  }
+
+  return { fileCount, runCount };
+}
+
+export function validatePrices(prices, { now = new Date() } = {}) {
+  assert(
+    isPlainObject(prices) && isPlainObject(prices.categories),
     'prices.json: `categories` nesnesi eksik'
   );
+
+  const maxAllowedDateMs = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate() + 1
+  );
+  const maxAllowedDate = new Date(maxAllowedDateMs).toISOString().slice(0, 10);
 
   let itemCount = 0;
   let obsCount = 0;
   const seenItemIds = new Set();
+  const tariffRefs = [];
 
   for (const [catKey, cat] of Object.entries(prices.categories)) {
-    if (!Array.isArray(cat?.items)) continue;
+    assert(
+      isPlainObject(cat),
+      `prices.json: ${catKey} kategorisi geçerli bir nesne değil`
+    );
+
+    // Reference-only categories (e.g. `hacettepe_kyk`) intentionally omit `items`
+    // and point to a canonical item via `tariff_ref` instead.
+    const isTariffRefCategory =
+      cat.items === undefined &&
+      typeof cat.tariff_ref === 'string' &&
+      cat.tariff_ref.trim().length > 0;
+
+    if (isTariffRefCategory) {
+      if (cat.dorms !== undefined) {
+        assert(
+          Array.isArray(cat.dorms) && cat.dorms.length > 0,
+          `prices.json: ${catKey}.dorms boş olmayan bir dizi olmalı`
+        );
+      }
+      tariffRefs.push({ catKey, tariffRef: cat.tariff_ref.trim() });
+      continue;
+    }
+
+    assert(
+      Array.isArray(cat.items),
+      `prices.json: ${catKey} kategorisinde 'items' dizisi eksik veya geçersiz`
+    );
+
     for (const item of cat.items) {
       assert(
-        typeof item?.id === 'string' && item.id.trim().length > 0,
+        isPlainObject(item),
+        `prices.json: ${catKey} içinde geçersiz item nesnesi`
+      );
+      assert(
+        typeof item.id === 'string' && item.id.trim().length > 0,
         `prices.json: ${catKey} içinde eksik item.id`
+      );
+      assert(
+        typeof item.name === 'string' && item.name.trim().length > 0,
+        `prices.json: ${item.id} için geçerli item.name eksik`
       );
       assert(!seenItemIds.has(item.id), `prices.json: yinelenen item.id (${item.id})`);
       seenItemIds.add(item.id);
@@ -235,14 +477,20 @@ export function validatePrices(prices) {
 
       itemCount += 1;
       let prevDate = '';
+      let prevPrice = null;
+
       for (const obs of item.observations) {
         assert(
-          obs && typeof obs === 'object',
+          isPlainObject(obs),
           `prices.json: ${item.id} içinde geçersiz gözlem nesnesi`
         );
         assert(
           isValidIsoDate(obs.date),
           `prices.json: geçersiz tarih ${JSON.stringify(obs.date)} (${item.id})`
+        );
+        assert(
+          obs.date <= maxAllowedDate,
+          `prices.json: ileri tarihli gözlem (${item.id} @ ${obs.date} > ${maxAllowedDate})`
         );
         assert(
           obs.date > prevDate,
@@ -252,33 +500,84 @@ export function validatePrices(prices) {
           isFiniteNumber(obs.price) && obs.price > 0,
           `prices.json: geçersiz fiyat ${obs.price} (${item.id} @ ${obs.date})`
         );
-        if (obs.priceMin !== undefined) {
+        assert(
+          obs.price <= MAX_PRICE_TRY,
+          `prices.json: aşırı yüksek fiyat (${item.id} @ ${obs.date}: ${obs.price} > ${MAX_PRICE_TRY})`
+        );
+
+        // Explicitly reject stray camelCase priceMin / priceMax to prevent schema drift
+        assert(
+          !Object.hasOwn(obs, 'priceMin') && !Object.hasOwn(obs, 'priceMax'),
+          `prices.json: camelCase priceMin/priceMax yasak, snake_case price_min/price_max kullanın (${item.id} @ ${obs.date})`
+        );
+
+        if (obs.price_min !== undefined) {
           assert(
-            isFiniteNumber(obs.priceMin) && obs.priceMin > 0,
-            `prices.json: geçersiz priceMin ${obs.priceMin} (${item.id} @ ${obs.date})`
+            isFiniteNumber(obs.price_min) &&
+              obs.price_min > 0 &&
+              obs.price_min <= MAX_PRICE_TRY,
+            `prices.json: geçersiz price_min ${obs.price_min} (${item.id} @ ${obs.date})`
+          );
+          assert(
+            obs.price_min <= obs.price,
+            `prices.json: price_min (${obs.price_min}) > price (${obs.price}) (${item.id} @ ${obs.date})`
           );
         }
-        if (obs.priceMax !== undefined) {
+        if (obs.price_max !== undefined) {
           assert(
-            isFiniteNumber(obs.priceMax) && obs.priceMax > 0,
-            `prices.json: geçersiz priceMax ${obs.priceMax} (${item.id} @ ${obs.date})`
+            isFiniteNumber(obs.price_max) &&
+              obs.price_max > 0 &&
+              obs.price_max <= MAX_PRICE_TRY,
+            `prices.json: geçersiz price_max ${obs.price_max} (${item.id} @ ${obs.date})`
+          );
+          assert(
+            obs.price <= obs.price_max,
+            `prices.json: price (${obs.price}) > price_max (${obs.price_max}) (${item.id} @ ${obs.date})`
           );
         }
-        if (obs.priceMin !== undefined && obs.priceMax !== undefined) {
+        if (obs.price_min !== undefined && obs.price_max !== undefined) {
           assert(
-            obs.priceMin <= obs.priceMax,
-            `prices.json: priceMin > priceMax (${item.id} @ ${obs.date})`
+            obs.price_min <= obs.price_max,
+            `prices.json: price_min (${obs.price_min}) > price_max (${obs.price_max}) (${item.id} @ ${obs.date})`
           );
         }
+
+        // High-threshold time-aware typo/outlier protection across consecutive observations
+        if (prevPrice !== null) {
+          const daysBetween = Math.round(
+            (Date.parse(`${obs.date}T00:00:00Z`) - Date.parse(`${prevDate}T00:00:00Z`)) /
+              86_400_000
+          );
+          const gapFactor = daysBetween > 365 ? daysBetween / 365 : 1;
+          const effectiveMaxRatio = Math.min(
+            MAX_LONG_GAP_STEP_RATIO,
+            MAX_SINGLE_STEP_RATIO * gapFactor
+          );
+          const effectiveMinRatio = 1 / effectiveMaxRatio;
+          const ratio = obs.price / prevPrice;
+          assert(
+            ratio <= effectiveMaxRatio && ratio >= effectiveMinRatio,
+            `prices.json: aşırı tek-adım fiyat sıçraması/düşüşü (${item.id}: ${prevDate} ${prevPrice} -> ${obs.date} ${obs.price}, oran=${ratio.toFixed(2)}x, izin=[${effectiveMinRatio.toFixed(3)}x, ${effectiveMaxRatio.toFixed(2)}x])`
+          );
+        }
+
         assert(
           typeof obs.confidence === 'string' && VALID_CONFIDENCE_LEVELS.has(obs.confidence),
           `prices.json: geçersiz confidence=${JSON.stringify(obs.confidence)} (${item.id} @ ${obs.date}); geçerli değerler: ${[...VALID_CONFIDENCE_LEVELS].join(', ')}`
         );
 
         prevDate = obs.date;
+        prevPrice = obs.price;
         obsCount += 1;
       }
     }
+  }
+
+  for (const { catKey, tariffRef } of tariffRefs) {
+    assert(
+      seenItemIds.has(tariffRef),
+      `prices.json: ${catKey}.tariff_ref (${tariffRef}) mevcut bir item.id ile eşleşmiyor`
+    );
   }
 
   assert(
@@ -289,16 +588,138 @@ export function validatePrices(prices) {
   return { itemCount, obsCount };
 }
 
+export function validateSnapshotMappingReferences(prices, mappings = SNAPSHOT_MAPPINGS) {
+  assert(
+    isPlainObject(prices) && isPlainObject(prices.categories),
+    'prices.json: `categories` nesnesi eksik'
+  );
+  assert(
+    Array.isArray(mappings) && mappings.length > 0,
+    'SNAPSHOT_MAPPINGS: geçerli bir dizi bekleniyor'
+  );
+
+  const itemsByCategory = new Map();
+  for (const [catKey, cat] of Object.entries(prices.categories)) {
+    if (!Array.isArray(cat?.items)) continue;
+    itemsByCategory.set(
+      catKey,
+      new Set(cat.items.map((item) => item?.id).filter((id) => typeof id === 'string'))
+    );
+  }
+
+  const missing = [];
+  for (const mapping of mappings) {
+    const catKey = mapping?.categoryKey;
+    const itemId = mapping?.itemId;
+    assert(
+      typeof catKey === 'string' &&
+        catKey.length > 0 &&
+        typeof itemId === 'string' &&
+        itemId.length > 0,
+      `SNAPSHOT_MAPPINGS: geçersiz eşleme girdisi (${JSON.stringify(mapping)})`
+    );
+    const catItems = itemsByCategory.get(catKey);
+    if (!catItems || !catItems.has(itemId)) {
+      missing.push(`${catKey}.${itemId}`);
+    }
+  }
+
+  assert(
+    missing.length === 0,
+    `SNAPSHOT_MAPPINGS -> prices.json referans hatası: eksik hedef kalem(ler): ${missing.join(', ')}`
+  );
+
+  return { checkedCount: mappings.length };
+}
+
+function validateSubgroupSummaryRows(rows, label, minCount) {
+  assert(
+    Array.isArray(rows) && rows.length >= minCount,
+    `webtufe_and_weights.json: ${label} subgroup summary array invalid (min=${minCount})`
+  );
+  for (const row of rows) {
+    assert(
+      isPlainObject(row) && typeof row.name === 'string' && row.name.trim().length > 0,
+      `webtufe_and_weights.json: ${label} subgroup missing name`
+    );
+    assert(
+      isFiniteNumber(row.weight) && row.weight > 0 && row.weight <= 100,
+      `webtufe_and_weights.json: invalid ${label} subgroup weight on ${row.name}`
+    );
+    assert(
+      isFiniteNumber(row.mom) && row.mom >= -25 && row.mom <= 50,
+      `webtufe_and_weights.json: invalid ${label} subgroup mom on ${row.name}`
+    );
+    assert(
+      isFiniteNumber(row.yoy) && row.yoy >= -50 && row.yoy <= 400,
+      `webtufe_and_weights.json: invalid ${label} subgroup yoy on ${row.name}`
+    );
+    if (row.yoy_contrib !== undefined) {
+      assert(
+        isFiniteNumber(row.yoy_contrib),
+        `webtufe_and_weights.json: invalid ${label} subgroup yoy_contrib on ${row.name}`
+      );
+    }
+  }
+}
+
+function validateSubgroupMonthlyRows(rows, label, minCount) {
+  assert(
+    Array.isArray(rows) && rows.length >= minCount,
+    `webtufe_and_weights.json: ${label} subgroup monthly array invalid (min=${minCount})`
+  );
+  for (const subgroup of rows) {
+    assert(
+      isPlainObject(subgroup) &&
+        typeof subgroup.name === 'string' &&
+        subgroup.name.trim().length > 0,
+      `webtufe_and_weights.json: ${label} subgroup missing name`
+    );
+    assert(
+      isFiniteNumber(subgroup.weight) && subgroup.weight > 0 && subgroup.weight <= 100,
+      `webtufe_and_weights.json: invalid ${label} weight on ${subgroup.name}`
+    );
+    assert(
+      isFiniteNumber(subgroup.mom) && subgroup.mom >= -25 && subgroup.mom <= 50,
+      `webtufe_and_weights.json: invalid ${label} mom on ${subgroup.name}`
+    );
+    assert(
+      isFiniteNumber(subgroup.yoy) && subgroup.yoy >= -50 && subgroup.yoy <= 400,
+      `webtufe_and_weights.json: invalid ${label} yoy on ${subgroup.name}`
+    );
+    assert(
+      Array.isArray(subgroup.monthly) && subgroup.monthly.length >= 2,
+      `webtufe_and_weights.json: ${label} monthly history invalid on ${subgroup.name}`
+    );
+    let prevSubPeriod = '';
+    for (const point of subgroup.monthly) {
+      assert(
+        isPlainObject(point) && isValidPeriod(point.period),
+        `webtufe_and_weights.json: invalid ${label} subgroup period on ${subgroup.name}`
+      );
+      assert(
+        point.period > prevSubPeriod,
+        `webtufe_and_weights.json: unsorted ${label} subgroup months on ${subgroup.name}`
+      );
+      assert(
+        isFiniteNumber(point.mom) && point.mom >= -25 && point.mom <= 50,
+        `webtufe_and_weights.json: invalid ${label} subgroup monthly mom on ${subgroup.name}`
+      );
+      prevSubPeriod = point.period;
+    }
+  }
+}
+
 export function validateWebTufeAndWeights(webtufe) {
   assert(
-    webtufe && typeof webtufe === 'object',
+    isPlainObject(webtufe),
     'webtufe_and_weights.json: kök nesne geçersiz'
   );
 
   // 1. Validate TUIK 2026 weights (covered + excluded = 100.00 ± 0.02, normalized covered = 100.00 ± 0.02)
   const tuik = webtufe.tuik_2026_weights;
   assert(
-    tuik && typeof tuik === 'object' && !Array.isArray(tuik),
+    isPlainObject(tuik),
     'webtufe_and_weights.json: `tuik_2026_weights` eksik'
   );
   const tuikCoveredEntries = Object.entries(tuik).filter(
@@ -327,7 +748,7 @@ export function validateWebTufeAndWeights(webtufe) {
   let tuikExcludedSum = 0;
   for (const eg of excludedGroups) {
     assert(
-      eg && typeof eg === 'object' && isFiniteNumber(eg.weight) && eg.weight > 0 && eg.weight <= 100,
+      isPlainObject(eg) && isFiniteNumber(eg.weight) && eg.weight > 0 && eg.weight <= 100,
       `webtufe_and_weights.json: geçersiz excluded_groups girdisi (${JSON.stringify(eg)})`
     );
     tuikExcludedSum += eg.weight;
@@ -386,7 +807,7 @@ export function validateWebTufeAndWeights(webtufe) {
   let prevPeriod = '';
   for (const row of webtufe.webtufe_monthly) {
     assert(
-      row && typeof row === 'object',
+      isPlainObject(row),
       'webtufe_and_weights.json: geçersiz webtufe_monthly satırı'
     );
     assert(
@@ -428,32 +849,12 @@ export function validateWebTufeAndWeights(webtufe) {
     }
   }
 
-  // 4. Validate food / apparel / alctob subgroups (prefer period-agnostic *_latest keys, fallback to *_dec_2026)
+  // 4. Validate food subgroups (prefer period-agnostic *_latest keys, fallback to *_dec_2026)
   const foodSubgroups =
     webtufe.webtufe_food_subgroups_latest ?? webtufe.webtufe_food_subgroups_dec_2026;
-  assert(
-    Array.isArray(foodSubgroups) && foodSubgroups.length >= 10,
-    'webtufe_and_weights.json: food subgroups array invalid'
-  );
-  for (const row of foodSubgroups) {
-    assert(
-      typeof row?.name === 'string' && row.name.length > 0,
-      'webtufe_and_weights.json: food subgroup missing name'
-    );
-    assert(
-      isFiniteNumber(row.weight) && row.weight > 0 && row.weight <= 100,
-      `webtufe_and_weights.json: invalid food subgroup weight on ${row.name}`
-    );
-    assert(
-      isFiniteNumber(row.mom) && row.mom >= -25 && row.mom <= 50,
-      `webtufe_and_weights.json: invalid food subgroup mom on ${row.name}`
-    );
-    assert(
-      isFiniteNumber(row.yoy) && row.yoy >= -50 && row.yoy <= 400,
-      `webtufe_and_weights.json: invalid food subgroup yoy on ${row.name}`
-    );
-  }
+  validateSubgroupSummaryRows(foodSubgroups, 'food', 10);
 
+  // 5. Validate apparel & alctob subgroups
   for (const cfg of [
     {
       latestMonthlyKey: 'webtufe_apparel_subgroups_monthly_latest',
@@ -474,60 +875,35 @@ export function validateWebTufeAndWeights(webtufe) {
   ]) {
     const monthly = webtufe[cfg.latestMonthlyKey] ?? webtufe[cfg.monthlyKey];
     const summary = webtufe[cfg.latestSummaryKey] ?? webtufe[cfg.summaryKey];
-    assert(
-      Array.isArray(monthly) && monthly.length >= cfg.minCount,
-      `webtufe_and_weights.json: ${cfg.label} subgroup monthly array invalid`
-    );
+    validateSubgroupMonthlyRows(monthly, cfg.label, cfg.minCount);
     assert(
       Array.isArray(summary) && summary.length === monthly.length,
       `webtufe_and_weights.json: ${cfg.label} subgroup summary array invalid`
     );
-    for (const subgroup of monthly) {
+    validateSubgroupSummaryRows(summary, cfg.label, cfg.minCount);
+  }
+
+  // 6. Validate comms subgroups (all dynamically matched webtufe_comms_subgroups_* keys)
+  const commsSummaryKeys = Object.keys(webtufe).filter((k) =>
+    /^webtufe_comms_subgroups_(?!monthly_)/.test(k)
+  );
+  const commsMonthlyKeys = Object.keys(webtufe).filter((k) =>
+    /^webtufe_comms_subgroups_monthly_/.test(k)
+  );
+  assert(
+    commsSummaryKeys.length > 0,
+    'webtufe_and_weights.json: `webtufe_comms_subgroups_*` bölümü eksik'
+  );
+  for (const key of commsSummaryKeys) {
+    validateSubgroupSummaryRows(webtufe[key], `comms (${key})`, 3);
+  }
+  for (const key of commsMonthlyKeys) {
+    validateSubgroupMonthlyRows(webtufe[key], `comms (${key})`, 3);
+    const matchingSummaryKey = key.replace('_monthly_', '_');
+    if (Object.hasOwn(webtufe, matchingSummaryKey) && Array.isArray(webtufe[matchingSummaryKey])) {
       assert(
-        typeof subgroup.name === 'string' && subgroup.name.length > 0,
-        `webtufe_and_weights.json: ${cfg.label} subgroup missing name`
-      );
-      assert(
-        isFiniteNumber(subgroup.weight) && subgroup.weight > 0 && subgroup.weight <= 100,
-        `webtufe_and_weights.json: invalid ${cfg.label} weight on ${subgroup.name}`
-      );
-      assert(
-        isFiniteNumber(subgroup.mom) && subgroup.mom >= -25 && subgroup.mom <= 50,
-        `webtufe_and_weights.json: invalid ${cfg.label} mom on ${subgroup.name}`
-      );
-      assert(
-        isFiniteNumber(subgroup.yoy) && subgroup.yoy >= -50 && subgroup.yoy <= 400,
-        `webtufe_and_weights.json: invalid ${cfg.label} yoy on ${subgroup.name}`
-      );
-      assert(
-        Array.isArray(subgroup.monthly) && subgroup.monthly.length >= 2,
-        `webtufe_and_weights.json: ${cfg.label} monthly history invalid on ${subgroup.name}`
-      );
-      let prevSubPeriod = '';
-      for (const point of subgroup.monthly) {
-        assert(
-          isValidPeriod(point.period),
-          `webtufe_and_weights.json: invalid ${cfg.label} subgroup period on ${subgroup.name}`
-        );
-        assert(
-          point.period > prevSubPeriod,
-          `webtufe_and_weights.json: unsorted ${cfg.label} subgroup months on ${subgroup.name}`
-        );
-        assert(
-          isFiniteNumber(point.mom) && point.mom >= -25 && point.mom <= 50,
-          `webtufe_and_weights.json: invalid ${cfg.label} subgroup monthly mom on ${subgroup.name}`
-        );
-        prevSubPeriod = point.period;
-      }
-    }
-    for (const row of summary) {
-      assert(
-        typeof row.name === 'string' && row.name.length > 0,
-        `webtufe_and_weights.json: ${cfg.label} summary missing name`
-      );
-      assert(
-        isFiniteNumber(row.weight) && row.weight > 0 && row.weight <= 100,
-        `webtufe_and_weights.json: invalid ${cfg.label} summary weight on ${row.name}`
+        webtufe[matchingSummaryKey].length === webtufe[key].length,
+        `webtufe_and_weights.json: ${key} uzunluğu (${webtufe[key].length}) != ${matchingSummaryKey} (${webtufe[matchingSummaryKey].length})`
       );
     }
   }
@@ -540,9 +916,63 @@ export function validateWebTufeAndWeights(webtufe) {
   };
 }
 
+function validateSurveyUncertainty(uncertainty, label) {
+  assert(isPlainObject(uncertainty), `${label}: geçerli bir nesne bekleniyor`);
+  assertExactKeySet(uncertainty, SURVEY_GROUPS, label);
+
+  for (const key of SURVEY_GROUPS) {
+    const entry = uncertainty[key];
+    assert(isPlainObject(entry), `${label}.${key}: geçerli bir nesne bekleniyor`);
+    assert(
+      isFiniteNumber(entry.mean) && entry.mean >= 0 && entry.mean <= 100,
+      `${label}.${key}: geçersiz mean=${entry.mean}`
+    );
+    assert(
+      isFiniteNumber(entry.median) && entry.median >= 0 && entry.median <= 100,
+      `${label}.${key}: geçersiz median=${entry.median}`
+    );
+
+    const hasStdDev = Object.hasOwn(entry, 'std_dev');
+    const hasSd = Object.hasOwn(entry, 'sd');
+    assert(hasStdDev || hasSd, `${label}.${key}: std_dev (veya sd) eksik`);
+    if (hasStdDev) {
+      assert(
+        isFiniteNumber(entry.std_dev) && entry.std_dev >= 0,
+        `${label}.${key}: geçersiz std_dev=${entry.std_dev}`
+      );
+    }
+    if (hasSd) {
+      assert(
+        isFiniteNumber(entry.sd) && entry.sd >= 0,
+        `${label}.${key}: geçersiz sd=${entry.sd}`
+      );
+    }
+
+    assert(
+      isFiniteNumber(entry.se) && entry.se >= 0,
+      `${label}.${key}: geçersiz se=${entry.se}`
+    );
+    if (entry.ci95_margin !== undefined) {
+      assert(
+        isFiniteNumber(entry.ci95_margin) && entry.ci95_margin >= 0,
+        `${label}.${key}: geçersiz ci95_margin=${entry.ci95_margin}`
+      );
+    }
+    assert(
+      isFiniteNumber(entry.ci95_low) &&
+        isFiniteNumber(entry.ci95_high) &&
+        entry.ci95_low >= 0 &&
+        entry.ci95_low <= entry.mean &&
+        entry.mean <= entry.ci95_high &&
+        entry.ci95_high <= 100,
+      `${label}.${key}: geçersiz CI95 aralığı (0 <= ci95_low=${entry.ci95_low} <= mean=${entry.mean} <= ci95_high=${entry.ci95_high} <= 100)`
+    );
+  }
+}
+
 export function validateSurveyWeights(survey) {
   assert(
-    survey && typeof survey === 'object' && !Array.isArray(survey),
+    isPlainObject(survey),
     'survey/weights.json: kök nesne geçersiz'
   );
   assert(
@@ -569,11 +999,28 @@ export function validateSurveyWeights(survey) {
     );
     validateWeightMap(survey.weights, 'survey/weights.json (active weights)', {
       allowZero: true,
+      expectedKeys: SURVEY_GROUPS,
     });
   } else if (survey.weights !== null && survey.weights !== undefined) {
     validateWeightMap(survey.weights, 'survey/weights.json (weights)', {
       allowZero: true,
+      expectedKeys: SURVEY_GROUPS,
     });
+  }
+
+  if (survey.preliminary_weights !== null && survey.preliminary_weights !== undefined) {
+    validateWeightMap(
+      survey.preliminary_weights,
+      'survey/weights.json (preliminary_weights)',
+      {
+        allowZero: true,
+        expectedKeys: SURVEY_GROUPS,
+      }
+    );
+  }
+
+  if (survey.uncertainty !== null && survey.uncertainty !== undefined) {
+    validateSurveyUncertainty(survey.uncertainty, 'survey/weights.json (uncertainty)');
   }
 
   return {
@@ -583,12 +1030,209 @@ export function validateSurveyWeights(survey) {
   };
 }
 
+export function validateSurveyResponse(response, label = 'survey response') {
+  assert(isPlainObject(response), `${label}: kök nesne geçersiz`);
+
+  // Strict allowlist prevents any unexpected or PII field (e.g. ip, email, name, student_id)
+  const unexpectedKeys = Object.keys(response).filter(
+    (k) => !ALLOWED_SURVEY_RESPONSE_KEYS.has(k)
+  );
+  assert(
+    unexpectedKeys.length === 0,
+    `${label}: izin verilmeyen/PII alan(lar) tespit edildi: ${unexpectedKeys.join(', ')}`
+  );
+
+  assert(
+    Number.isInteger(response.schema_version) && response.schema_version >= 1,
+    `${label}: geçersiz schema_version=${response.schema_version}`
+  );
+  assert(
+    typeof response.id === 'string' && response.id.trim().length > 0,
+    `${label}: eksik veya geçersiz id`
+  );
+  assert(
+    isValidIsoTimestamp(response.submitted_at),
+    `${label}: geçersiz submitted_at=${JSON.stringify(response.submitted_at)}`
+  );
+  assert(
+    isFiniteNumber(response.total_try) &&
+      response.total_try >= SURVEY_MIN_TOTAL_TRY &&
+      response.total_try <= SURVEY_MAX_TOTAL_TRY,
+    `${label}: total_try=${response.total_try} aralık dışında ([${SURVEY_MIN_TOTAL_TRY}, ${SURVEY_MAX_TOTAL_TRY}])`
+  );
+
+  validateWeightMap(response.shares, `${label} (shares)`, {
+    allowZero: true,
+    expectedKeys: SURVEY_GROUPS,
+    tolerance: SURVEY_SHARE_SUM_TOLERANCE,
+  });
+
+  const activeGroups = SURVEY_GROUPS.filter((k) => response.shares[k] > 0).length;
+  assert(
+    activeGroups >= SURVEY_MIN_ACTIVE_GROUPS,
+    `${label}: en az ${SURVEY_MIN_ACTIVE_GROUPS} harcama grubu > 0 olmalı, bulunan=${activeGroups}`
+  );
+
+  if (response.demographics !== undefined && response.demographics !== null) {
+    assert(
+      isPlainObject(response.demographics),
+      `${label}: demographics geçerli bir nesne olmalı`
+    );
+    const badDemoKeys = Object.keys(response.demographics).filter(
+      (k) => !ALLOWED_SURVEY_DEMOGRAPHIC_KEYS.has(k)
+    );
+    assert(
+      badDemoKeys.length === 0,
+      `${label}: demographics içinde izin verilmeyen/PII alan(lar): ${badDemoKeys.join(', ')}`
+    );
+    for (const [field, allowedSet] of Object.entries(ALLOWED_DEMOGRAPHIC_ENUMS)) {
+      const val = response.demographics[field];
+      if (val === undefined || val === null) continue;
+      assert(
+        typeof val === 'string' && allowedSet.has(val),
+        `${label}: geçersiz demographics.${field}=${JSON.stringify(val)}`
+      );
+    }
+  }
+
+  return { id: response.id.trim(), activeGroups };
+}
+
+async function collectJsonFilesRecursive(dir) {
+  const results = [];
+  let entries;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch (err) {
+    if (err?.code === 'ENOENT') return null;
+    throw err;
+  }
+
+  for (const entry of entries) {
+    if (entry.name.startsWith('.')) continue;
+    const fullPath = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      const nested = await collectJsonFilesRecursive(fullPath);
+      if (nested) results.push(...nested);
+    } else if (entry.isFile() && entry.name.endsWith('.json')) {
+      results.push(fullPath);
+    }
+  }
+
+  results.sort();
+  return results;
+}
+
+export async function validateSurveyResponsesDir(responsesDir) {
+  const files = await collectJsonFilesRecursive(responsesDir);
+  if (files === null) {
+    return { fileCount: 0, uniqueIds: 0 };
+  }
+
+  const seenIds = new Set();
+  for (const filePath of files) {
+    const label = relative(responsesDir, filePath) || filePath;
+    let parsed;
+    try {
+      const raw = await readFile(filePath, 'utf8');
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      throw new Error(`survey/responses/${label}: bozuk JSON (${err?.message || String(err)})`);
+    }
+    const { id } = validateSurveyResponse(parsed, `survey/responses/${label}`);
+    assert(
+      !seenIds.has(id),
+      `survey/responses/${label}: yinelenen yanıt id (${id})`
+    );
+    seenIds.add(id);
+  }
+
+  return { fileCount: files.length, uniqueIds: seenIds.size };
+}
+
+export function validateQuarantineAnomalies(
+  quarantine,
+  label = 'quarantine_anomalies.json'
+) {
+  assert(isPlainObject(quarantine), `${label}: kök nesne geçersiz`);
+  assert(
+    Number.isInteger(quarantine.schema_version) && quarantine.schema_version >= 1,
+    `${label}: geçersiz schema_version=${quarantine.schema_version}`
+  );
+  if (quarantine.last_updated_utc !== null && quarantine.last_updated_utc !== undefined) {
+    assert(
+      isValidIsoTimestamp(quarantine.last_updated_utc),
+      `${label}: geçersiz last_updated_utc=${JSON.stringify(quarantine.last_updated_utc)}`
+    );
+  }
+  assert(
+    Array.isArray(quarantine.anomalies),
+    `${label}: 'anomalies' dizisi bulunamadı`
+  );
+
+  let pendingCount = 0;
+  for (const entry of quarantine.anomalies) {
+    assert(isPlainObject(entry), `${label}: geçersiz anomali kaydı`);
+    assert(
+      isValidIsoDate(entry.date),
+      `${label}: geçersiz tarih ${JSON.stringify(entry.date)}`
+    );
+    assert(
+      typeof entry.itemId === 'string' && entry.itemId.trim().length > 0,
+      `${label}: eksik veya geçersiz itemId`
+    );
+    const nextPrice = entry.nextPrice !== undefined ? entry.nextPrice : entry.price;
+    assert(
+      isFiniteNumber(nextPrice) && nextPrice > 0,
+      `${label}: geçersiz nextPrice=${nextPrice} (${entry.itemId} @ ${entry.date})`
+    );
+    if (entry.prevPrice !== null && entry.prevPrice !== undefined) {
+      assert(
+        isFiniteNumber(entry.prevPrice) && entry.prevPrice > 0,
+        `${label}: geçersiz prevPrice=${entry.prevPrice} (${entry.itemId} @ ${entry.date})`
+      );
+    }
+    if (entry.ratio !== null && entry.ratio !== undefined) {
+      assert(
+        isFiniteNumber(entry.ratio) && entry.ratio > 0,
+        `${label}: geçersiz ratio=${entry.ratio} (${entry.itemId} @ ${entry.date})`
+      );
+    }
+    if (entry.kind !== null && entry.kind !== undefined) {
+      assert(
+        typeof entry.kind === 'string' && VALID_QUARANTINE_KINDS.has(entry.kind),
+        `${label}: geçersiz kind=${JSON.stringify(entry.kind)} (${entry.itemId} @ ${entry.date})`
+      );
+    }
+    assert(
+      typeof entry.status === 'string' && VALID_QUARANTINE_STATUSES.has(entry.status),
+      `${label}: geçersiz status=${JSON.stringify(entry.status)} (${entry.itemId} @ ${entry.date})`
+    );
+    if (entry.detected_at_utc !== null && entry.detected_at_utc !== undefined) {
+      assert(
+        isValidIsoTimestamp(entry.detected_at_utc),
+        `${label}: geçersiz detected_at_utc=${JSON.stringify(entry.detected_at_utc)}`
+      );
+    }
+    if (entry.status === 'pending_review') {
+      pendingCount += 1;
+    }
+  }
+
+  return { anomalyCount: quarantine.anomalies.length, pendingCount };
+}
+
 async function main() {
   const snapshots = await readJson('data/automated_snapshots.json');
   const snapStats = validateSnapshots(snapshots);
 
+  const archiveStats = await validateSnapshotArchiveDir(
+    resolve(REPO_ROOT, 'data/snapshot_archive')
+  );
+
   const prices = await readJson('data/prices.json');
   const priceStats = validatePrices(prices);
+  const mappingStats = validateSnapshotMappingReferences(prices, SNAPSHOT_MAPPINGS);
 
   const webtufe = await readJson('data/webtufe_and_weights.json');
   const wtStats = validateWebTufeAndWeights(webtufe);
@@ -596,15 +1240,38 @@ async function main() {
   const survey = await readJson('data/survey/weights.json', { optional: true });
   const surveyStats = survey ? validateSurveyWeights(survey) : null;
 
+  const surveyResponsesStats = await validateSurveyResponsesDir(
+    resolve(REPO_ROOT, 'data/survey/responses')
+  );
+
+  const quarantine = await readJson('data/quarantine_anomalies.json', { optional: true });
+  const quarantineStats = quarantine ? validateQuarantineAnomalies(quarantine) : null;
+
   for (const warning of snapStats.warnings) {
     console.warn(`[validate_data] WARNING: ${warning}`);
   }
 
-  const surveyInfo = surveyStats
-    ? `, survey=${surveyStats.status} (${surveyStats.responseCount}/${surveyStats.minResponses})`
-    : '';
+  const extras = [];
+  if (surveyStats) {
+    extras.push(
+      `survey=${surveyStats.status} (${surveyStats.responseCount}/${surveyStats.minResponses})`
+    );
+  }
+  if (surveyResponsesStats.fileCount > 0) {
+    extras.push(`survey_responses=${surveyResponsesStats.fileCount}`);
+  }
+  if (archiveStats.fileCount > 0) {
+    extras.push(`archive=${archiveStats.fileCount} files/${archiveStats.runCount} runs`);
+  }
+  if (quarantineStats) {
+    extras.push(
+      `quarantine=${quarantineStats.anomalyCount} (${quarantineStats.pendingCount} pending)`
+    );
+  }
+  extras.push(`mappings=${mappingStats.checkedCount}`);
+
   console.log(
-    `[validate_data] OK — snapshots=${snapStats.runCount} runs (latest: ${snapStats.latestDate}, age=${snapStats.ageDays}d), prices=${priceStats.itemCount} items / ${priceStats.obsCount} observations, webtufe=${wtStats.monthCount} continuous months (latest: ${wtStats.latestPeriod}, tuik_sum=${wtStats.tuikGrandTotal.toFixed(2)}, student_sum=${wtStats.studentWeightSum.toFixed(2)})${surveyInfo}`
+    `[validate_data] OK — snapshots=${snapStats.runCount} runs (latest: ${snapStats.latestDate}, age=${snapStats.ageDays}d), prices=${priceStats.itemCount} items / ${priceStats.obsCount} observations, webtufe=${wtStats.monthCount} continuous months (latest: ${wtStats.latestPeriod}, tuik_sum=${wtStats.tuikGrandTotal.toFixed(2)}, student_sum=${wtStats.studentWeightSum.toFixed(2)}), ${extras.join(', ')}`
   );
 }
 
