@@ -178,16 +178,16 @@ function SurveyCampusOnlyCard({
             rel="noreferrer"
             className={INLINE_EXTERNAL_LINK_CLASS}
           >
-            Eduroam
+            eduroam
           </a>{' '}
-          ya da{' '}
+          veya{' '}
           <a
             href="https://bidb.hacettepe.edu.tr/tr/kablosuz"
             target="_blank"
             rel="noreferrer"
             className={INLINE_EXTERNAL_LINK_CLASS}
           >
-            Hacettepe
+            HACETTEPE
           </a>{' '}
           kablosuz ağlarından birine bağlanıp tekrar bakarsan, bu sayfa bir anda gerçekten var
           olabilir.
