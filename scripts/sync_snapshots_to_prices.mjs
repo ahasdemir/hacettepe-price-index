@@ -1154,7 +1154,7 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
   return { updatedWebTufe, changed, report };
 }
 
-function diffAtletikTariffTables(prevTables, currTables) {
+export function diffAtletikTariffTables(prevTables, currTables) {
   if (!Array.isArray(prevTables) || !Array.isArray(currTables)) return [];
   const changes = [];
   const prevByKey = new Map(prevTables.map((t) => [t?.key, t]));

@@ -466,7 +466,7 @@ function findInTree(node, predicate) {
   return null;
 }
 
-function extractProductsFromJsonLd(blocks, baseUrl) {
+export function extractProductsFromJsonLd(blocks, baseUrl) {
   const products = [];
   const seen = new Set();
 
@@ -636,7 +636,7 @@ function extractWebTufeTuikComparison(html) {
   return null;
 }
 
-function computeTuikMonthlyFromComparison(rows) {
+export function computeTuikMonthlyFromComparison(rows) {
   if (!Array.isArray(rows) || rows.length === 0) return new Map();
   // Keep latest non-null TÜİK index value for each YYYY-MM
   const byMonth = new Map();
@@ -850,7 +850,7 @@ async function collectWebTufe() {
 // Source 2: Çatı Açık Büfe — Hacettepe / Parlar (https://www.caticafe.com/hacettepe/)
 // ---------------------------------------------------------------------------
 
-function extractPriceNearKeyword(text, keywordRe, minPrice = 15, maxPrice = 500) {
+export function extractPriceNearKeyword(text, keywordRe, minPrice = 15, maxPrice = 500) {
   const globalRe = new RegExp(keywordRe.source, keywordRe.flags.includes('g') ? keywordRe.flags : `${keywordRe.flags}g`);
   let match;
   while ((match = globalRe.exec(text)) !== null) {

@@ -17,7 +17,7 @@
 
 import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -71,7 +71,7 @@ function round2(n) {
   return Math.round(n * 100) / 100;
 }
 
-async function collectJsonFiles(dir) {
+export async function collectJsonFiles(dir) {
   const results = [];
   let entries;
   try {
@@ -98,7 +98,7 @@ async function collectJsonFiles(dir) {
   return results;
 }
 
-function validateResponse(data) {
+export function validateResponse(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     return { ok: false, reason: 'JSON kökü nesne değil' };
   }
@@ -158,7 +158,7 @@ function validateResponse(data) {
   };
 }
 
-function computeMedian(sortedValues) {
+export function computeMedian(sortedValues) {
   const n = sortedValues.length;
   if (n === 0) return 0;
   const mid = Math.floor(n / 2);
@@ -194,7 +194,7 @@ function normalizeWeightsTo100(rawMeans) {
   return weights;
 }
 
-function computeGroupStats(validResponses) {
+export function computeGroupStats(validResponses) {
   const n = validResponses.length;
   const rawMeans = {};
   const uncertainty = {};
@@ -238,7 +238,7 @@ function computeGroupStats(validResponses) {
   return { normalizedWeights, uncertainty };
 }
 
-async function readExistingConfig(outputPath) {
+export async function readExistingConfig(outputPath) {
   let raw;
   try {
     raw = await readFile(outputPath, 'utf8');
@@ -406,7 +406,12 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error('[survey-weights] Fatal error:', err);
-  process.exit(1);
-});
+const isCliEntry =
+  process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+
+if (isCliEntry) {
+  main().catch((err) => {
+    console.error('[survey-weights] Fatal error:', err);
+    process.exit(1);
+  });
+}
