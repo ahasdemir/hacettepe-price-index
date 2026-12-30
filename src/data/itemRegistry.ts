@@ -2,6 +2,8 @@ import pricesJson from '../../data/prices.json';
 import webtufeJson from '../../data/webtufe_and_weights.json';
 import type { ConfidenceLevel, GroupId, PriceObservation, TrackedItem } from '../types';
 
+export type InterpolationMode = 'webtufe_food' | 'log_linear';
+
 export interface ItemDefinition {
   id: string;
   groupId: GroupId;
@@ -16,6 +18,8 @@ export interface ItemDefinition {
   chainWeight?: number;
   weightsByYear?: Record<number, number>;
   seriesMode: TrackedItem['seriesMode'];
+  /** Gap-bridging method for `interpolated_chain` items: supermarket food uses Web TÜFE food chain; campus cafes use service-appropriate log-linear interpolation without food coupling */
+  interpolationMode?: InterpolationMode;
   confidence: ConfidenceLevel;
   observations: PriceObservation[];
 }
@@ -60,6 +64,7 @@ interface RawItemSpec {
   chainWeight?: number;
   weightsByYear?: Record<number, number>;
   seriesMode: TrackedItem['seriesMode'];
+  interpolationMode?: InterpolationMode;
   confidence?: ConfidenceLevel;
   name?: string;
 }
@@ -166,6 +171,7 @@ function resolveRawSpec(spec: RawItemSpec): ItemDefinition {
     ...(typeof spec.chainWeight === "number" ? { chainWeight: spec.chainWeight } : {}),
     ...(spec.weightsByYear ? { weightsByYear: { ...spec.weightsByYear } } : {}),
     seriesMode: spec.seriesMode,
+    ...(spec.interpolationMode ? { interpolationMode: spec.interpolationMode } : {}),
     confidence: dominantConfidence,
     observations,
   };
@@ -1054,6 +1060,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     weightsByYear: { 2025: 10, 2027: 4 },
     inIndex: true,
     seriesMode: 'interpolated_chain',
+    interpolationMode: 'log_linear',
   },
   {
     categoryKey: 'kampus_kafe_zincir',
@@ -1067,6 +1074,7 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
     weightsByYear: { 2025: 10, 2027: 4 },
     inIndex: true,
     seriesMode: 'interpolated_chain',
+    interpolationMode: 'log_linear',
   },
   {
     categoryKey: 'kampus_yeme_icme',

@@ -50,7 +50,7 @@ export interface SoftwareDatasetCitation {
  * Turkish undergraduate students (2021–2022 cohort, 1st–4th year Gen Z students;
  * 38.9% rental housing, 34.9% state KYK dormitories, 91.9% out-of-province).
  * Sum of 14 rounded category means = 3,141 TRY (reported rounded total = 3,144 TRY).
- * Covered 9/12 COICOP-2018 groups sum to 2,895 TRY (92.17% of the Kırklareli student basket;
+ * Covered 9/13 COICOP-2018 divisions sum to 2,895 TRY (92.17% of the Kırklareli student basket;
  * the same 9 groups represent 83.70% of the TÜİK 2026 headline CPI basket).
  * Proportional normalization of the 9 covered groups yields exact sum = 100.00%.
  */
@@ -68,7 +68,7 @@ export const ACADEMIC_CALIBRATION_META = {
   excludedSubtotalTry: 246,
   excludedSharePct: 7.83,
   coveredGroupCount: 9,
-  totalCoicopGroupCount: 12,
+  totalCoicopGroupCount: 13,
   tuikCoveredSharePct: 83.7,
   isTemporaryProxy: true,
   minHacettepeSurveyResponses: 50,
@@ -223,7 +223,7 @@ export const MEPI_COLLEGIAL_NOTE = {
   paragraphs: [
     'Açık söylemek gerekirse hütüfe fikri ilk aklıma geldiğinde ve ilk verileri toplamaya başladığımda komşu kampüsteki MEPI (METU Price Index) projesinden haberim yoktu. Sepet ağırlıklarını akademik temele oturtmak için literatür taraması yaparken ODTÜ Araştırma ve Organizasyon Topluluğu (METU SOS) Enflasyon Araştırma Ekibi’nin 2023’ten bu yana çok benzer bir motivasyonla sahaya inip İktisat ve Toplum dergisinde düzenli kampüs enflasyonu raporları yayımladığını görmek beni gerçekten çok sevindirdi.',
     'İki proje aynı sorunun peşinde olsa da yöntem açısından birbirini güzel biçimde tamamlayan farklı yollardan ilerliyor. ODTÜ’deki arkadaşlar kampüs içi gıda işletmelerini bizzat saha ekibiyle dolaşıyor ve doğrudan öğrencilere uyguladıkları tüketim alışkanlığı anketleriyle (anket usulü) kampüs içi yemekhane, kantin ve kafe ağırlıklarını yerinde ölçüyorlar.',
-    'hütüfe ise bu noktada iki açıdan ayrışıyor: Birincisi, Hacettepe öğrenci harcama anketinde n ≥ 50 geçerli yanıta ulaşana kadar hakemli literatürdeki Kırklareli 2021–22 ağırlıklarını (Cengiz & Saruç, 2023) geçici proxy olarak kullanıyor; fiyat takibini ise resmi tarife arşivleri, Web TÜFE entegrasyonu ve otomatik web kazıma (GitHub Actions) üzerine kuruyor. İkincisi, kapsamı kampüs içi yeme-içmeyle sınırlı tutmayıp 12 COICOP-2018 ana grubunun 9’unu (TÜİK 2026 sepetinin %83,70’i; Kırklareli 2021–22 öğrenci sepetinin %92,17’si — ev eşyası, sağlık ve kişisel bakım/çeşitli kalemler hariç) 2025=100 bazında canlı olarak raporluyor.',
+    'hütüfe ise bu noktada iki açıdan ayrışıyor: Birincisi, Hacettepe öğrenci harcama anketinde n ≥ 50 geçerli yanıta ulaşana kadar hakemli literatürdeki Kırklareli 2021–22 ağırlıklarını (Cengiz & Saruç, 2023) geçici proxy olarak kullanıyor; fiyat takibini ise resmi tarife arşivleri, Web TÜFE entegrasyonu ve otomatik web kazıma (GitHub Actions) üzerine kuruyor. İkincisi, kapsamı kampüs içi yeme-içmeyle sınırlı tutmayıp 13 COICOP-2018 ana bölümünün 9’unu (TÜİK 2026 sepetinin %83,70’i; Kırklareli 2021–22 öğrenci sepetinin %92,17’si — ev eşyası, sağlık, sigorta/finansal hizmetler ve kişisel bakım/çeşitli mal-hizmetler hariç) Oca 2025 = 100 bazında canlı olarak raporluyor.',
   ],
   closing:
     'Komşu kampüsten ODTÜ SOS Enflasyon Araştırma Ekibi’nin emeğine sağlık — Ankara’nın iki yan yana kampüsünde öğrenci enflasyonunu görünür kılan bu iki bağımsız çalışmanın birbirini beslemesi ve ilham vermesi dileğiyle.',
@@ -234,7 +234,7 @@ export const MEPI_COLLEGIAL_NOTE = {
     },
     {
       label: 'hütüfe (Hacettepe)',
-      detail: 'Kırklareli 2021–22 geçici proxy ağırlıkları (Hacettepe anketi n ≥ 50 olana dek) + resmi tarifeler + Web TÜFE ile 9/12 COICOP-2018 gruplu (%83,70 TÜİK / %92,17 öğrenci kapsamı) endeks.',
+      detail: 'Kırklareli 2021–22 geçici proxy ağırlıkları (Hacettepe anketi n ≥ 50 olana dek) + resmi tarifeler + Web TÜFE ile 9/13 COICOP-2018 bölümlü (%83,70 TÜİK / %92,17 öğrenci kapsamı) endeks.',
     },
   ],
 } as const;
@@ -258,8 +258,8 @@ export const ACADEMIC_REFERENCES: AcademicReference[] = [
     url: 'https://doi.org/10.26650/mcd2023-1269186',
     urlLabel: 'DOI: 10.26650/mcd2023-1269186',
     usageNote:
-      'Hacettepe öğrenci harcama anketinde n ≥ 50 geçerli yanıt toplanana kadar Öğrenci Sepeti için geçici proxy ağırlık seti olarak kullanılmaktadır. Tablo 7’deki (n = 393 lisans öğrencisi, 2021–2022) 14 harcama kaleminin kapsanan 9/12 COICOP-2018 grubuna eşleştirilip (%92,17 öğrenci sepeti kapsaması → %100,00) oranlanmasıyla elde edilmiştir; iki çalışma farklı iller/yıllar içerdiğinden dışlanan kalemler birebir örtüşmez.',
-    highlightTag: 'Geçici Proxy · n = 393 · 9/12 Grup (%92,17)',
+      'Hacettepe öğrenci harcama anketinde n ≥ 50 geçerli yanıt toplanana kadar Öğrenci Sepeti için geçici proxy ağırlık seti olarak kullanılmaktadır. Tablo 7’deki (n = 393 lisans öğrencisi, 2021–2022) 14 harcama kaleminin kapsanan 9/13 COICOP-2018 bölümüne eşleştirilip (%92,17 öğrenci sepeti kapsaması → %100,00) oranlanmasıyla elde edilmiştir; iki çalışma farklı iller/yıllar içerdiğinden dışlanan kalemler birebir örtüşmez.',
+    highlightTag: 'Geçici Proxy · n = 393 · 9/13 Bölüm (%92,17)',
   },
   {
     id: 'webtufe-kaya-2026',
@@ -274,7 +274,7 @@ export const ACADEMIC_REFERENCES: AcademicReference[] = [
     url: 'https://www.webtufe.com',
     urlLabel: 'https://www.webtufe.com',
     usageNote:
-      'Bora Kaya tarafından yürütülen bağımsız, yüksek frekanslı web kazıma tabanlı TÜFE projesi (382 madde, 13 ana grup, her ayın 24’ünde kesinleşen zincirleme Laspeyres metodolojisi). hütüfe’de hem 2025=100 ortak tabanlı manşet kıyaslama ölçütü hem de Gıda, Giyim & Ayakkabı, Bilgi & İletişim ve Alkol-Tütün gruplarında tamamlayıcı aylık fiyat zinciri olarak kullanılmaktadır.',
+      'Bora Kaya tarafından yürütülen bağımsız, yüksek frekanslı web kazıma tabanlı TÜFE projesi (382 madde, 13 ana grup, her ayın 24’ünde kesinleşen zincirleme Laspeyres metodolojisi). hütüfe’de hem Oca 2025 = 100 ortak tabanına yeniden bazlanmış manşet kıyaslama ölçütü hem de Gıda, Giyim & Ayakkabı, Bilgi & İletişim ve Alkol-Tütün gruplarında tamamlayıcı aylık fiyat zinciri olarak kullanılmaktadır.',
     highlightTag: '382 Madde · Günlük Web Kazıma · 2025=100',
   },
   {
@@ -290,8 +290,8 @@ export const ACADEMIC_REFERENCES: AcademicReference[] = [
     url: 'https://www.tuik.gov.tr',
     urlLabel: 'https://www.tuik.gov.tr',
     usageNote:
-      'Klasik hanehalkı sepeti karşılaştırma profili (“TÜİK 2026” sekmesi, kapsanan 9/12 grup = %83,70 → %100,00 normalize; ev eşyası %7,92, sağlık %2,79 ve çeşitli/finansal hizmetler %5,59 kapsam dışıdır), COICOP-2018 grup sınıflaması ve 2023–2024 geriye zincirleme referans oranları için temel alınmıştır.',
-    highlightTag: 'COICOP-2018 · 2025=100 · 9/12 Grup (%83,70)',
+      'Klasik hanehalkı sepeti karşılaştırma profili (“TÜİK 2026” sekmesi, 13 COICOP-2018 bölümünden kapsanan 9 bölüm = %83,70 → %100,00 normalize; 4 bölüm kapsam dışıdır: ev eşyası %7,92, sağlık %2,79, sigorta/finansal hizmetler ile kişisel bakım ve çeşitli mal/hizmetler toplam %5,59), COICOP-2018 grup sınıflaması ve 2023–2024 geriye zincirleme referans oranları için temel alınmıştır.',
+    highlightTag: 'COICOP-2018 · 2025=100 · 9/13 Bölüm (%83,70)',
   },
   {
     id: 'mepi-odtu-2026',
@@ -307,7 +307,7 @@ export const ACADEMIC_REFERENCES: AcademicReference[] = [
     url: 'https://www.iktisatvetoplum.com',
     urlLabel: 'İktisat ve Toplum · Sayı 184',
     usageNote:
-      'hütüfe fikri doğduğunda henüz haberdar olunmamakla birlikte literatür taramasında keşfedilen, komşu ODTÜ kampüsünde doğrudan öğrenci anketleriyle kampüs gıda enflasyonunu ve burs alım gücünü ölçen değerli emsal serinin güncel halkasıdır. hütüfe, Hacettepe anketi n ≥ 50 eşiğine ulaşana kadar Kırklareli 2021–22 literatür ağırlıklarını geçici proxy olarak kullanır ve 12 COICOP-2018 grubunun 9’unu (TÜİK sepetinin %83,70’i, Kırklareli öğrenci sepetinin %92,17’si) takip eder.',
+      'hütüfe fikri doğduğunda henüz haberdar olunmamakla birlikte literatür taramasında keşfedilen, komşu ODTÜ kampüsünde doğrudan öğrenci anketleriyle kampüs gıda enflasyonunu ve burs alım gücünü ölçen değerli emsal serinin güncel halkasıdır. hütüfe, Hacettepe anketi n ≥ 50 eşiğine ulaşana kadar Kırklareli 2021–22 literatür ağırlıklarını geçici proxy olarak kullanır ve 13 COICOP-2018 bölümünün 9’unu (TÜİK sepetinin %83,70’i, Kırklareli öğrenci sepetinin %92,17’si) takip eder.',
     highlightTag: 'ODTÜ METU SOS · Anket Usulü · Sayı 184',
   },
   {
@@ -431,7 +431,7 @@ export const ACADEMIC_REFERENCES: AcademicReference[] = [
  */
 export const SOFTWARE_DATASET_CITATION: SoftwareDatasetCitation = {
   authorsAndYear: 'Hasdemir, A. (2026).',
-  title: 'hütüfe: Hacettepe Öğrenci Fiyat Endeksi (2025=100; 2023–2026 ham arşiv).',
+  title: 'hütüfe: Hacettepe Öğrenci Fiyat Endeksi (Oca 2025 = 100; 2023–2026 ham arşiv).',
   descriptor: 'Açık veri seti ve web uygulaması',
   repository: 'GitHub',
   url: 'https://github.com/ahasdemir/hacettepe-price-index',

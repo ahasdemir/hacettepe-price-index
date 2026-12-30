@@ -150,7 +150,13 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
             }
           }
           if (item.inIndex) {
-            expect(item.series[0].period).toBe('2025-01');
+            const isWtChain = item.seriesMode.startsWith('webtufe_');
+            const firstObsPeriod = item.observations[0]?.date.slice(0, 7);
+            const expectedStart =
+              !isWtChain && firstObsPeriod && firstObsPeriod > '2025-01'
+                ? firstObsPeriod
+                : '2025-01';
+            expect(item.series[0].period).toBe(expectedStart);
             expect(item.series[0].index).toBe(100);
           }
         }
@@ -542,7 +548,7 @@ describe('buildInternalItemSeries (pure synthetic series modes)', () => {
     };
   }
 
-  it('handles step mode with back-fill before first observation, forward carry, and 2025-01 = 100 rebasing', () => {
+  it('handles step mode without backward constant-fill before first observation, with forward carry and 2025-01 = 100 rebasing', () => {
     const empty = buildInternalItemSeries([], 'step');
     expect(empty.internalPrice).toEqual({});
     expect(empty.internalIndex).toEqual({});
@@ -552,8 +558,10 @@ describe('buildInternalItemSeries (pure synthetic series modes)', () => {
       'step'
     );
 
-    expect(internalPrice['2023-01']).toBe(50);
-    expect(internalPrice['2024-05']).toBe(50);
+    expect(internalPrice['2023-01']).toBeUndefined();
+    expect(internalPrice['2024-05']).toBeUndefined();
+    expect(internalIndex['2024-05']).toBeUndefined();
+    expect(internalPrice['2024-06']).toBe(50);
     expect(internalPrice['2025-01']).toBe(50);
     expect(internalPrice['2025-02']).toBe(50);
     expect(internalPrice['2025-03']).toBe(75);
@@ -566,7 +574,7 @@ describe('buildInternalItemSeries (pure synthetic series modes)', () => {
     expect(internalIndex['2025-09']).toBeCloseTo(200, 8);
   });
 
-  it('bridges interpolated_chain gaps proportionally to chains.food and extrapolates outside first/last anchors', () => {
+  it('bridges interpolated_chain gaps proportionally to chains.food without backward extrapolation before first anchor', () => {
     const customFood: Record<string, number> = {};
     allInternalPeriods.forEach((p, idx) => {
       customFood[p] = 100 + idx;
@@ -592,14 +600,14 @@ describe('buildInternalItemSeries (pure synthetic series modes)', () => {
     // Proportional bridging between anchors
     expect(internalPrice['2025-03']).toBeCloseTo(220, 8);
     expect(internalPrice['2025-04']).toBeCloseTo(260, 8);
-    // Backward extrapolation before first anchor: 200 * (80 / 100) = 160
-    expect(internalPrice['2025-01']).toBeCloseTo(160, 8);
+    // No backward extrapolation before first anchor (Issue #14)
+    expect(internalPrice['2025-01']).toBeUndefined();
+    expect(internalIndex['2025-01']).toBeUndefined();
     // Forward extrapolation after last anchor: 280 * (225 / 180) = 350
     expect(internalPrice['2025-06']).toBeCloseTo(350, 8);
-    // Rebased strictly to 2025-01 = 100
-    expect(internalIndex['2025-01']).toBeCloseTo(100, 8);
-    expect(internalIndex['2025-02']).toBeCloseTo((200 / 160) * 100, 8);
-    expect(internalIndex['2025-06']).toBeCloseTo((350 / 160) * 100, 8);
+    // Rebased cleanly to first anchor (2025-02 = 100) when 2025-01 is unobserved
+    expect(internalIndex['2025-02']).toBeCloseTo(100, 8);
+    expect(internalIndex['2025-06']).toBeCloseTo((350 / 200) * 100, 8);
   });
 
   it('falls back to linear time interpolation in interpolated_chain when fNext === fPrev and clamps out-of-range ratios', () => {
@@ -621,8 +629,13 @@ describe('buildInternalItemSeries (pure synthetic series modes)', () => {
     expect(internalPrice['2025-04']).toBeCloseTo(130, 8);
     expect(internalPrice['2025-05']).toBeCloseTo(140, 8);
     for (const p of allInternalPeriods) {
-      expect(Number.isFinite(internalPrice[p])).toBe(true);
-      expect(Number.isFinite(internalIndex[p])).toBe(true);
+      if (p < '2025-01') {
+        expect(internalPrice[p]).toBeUndefined();
+        expect(internalIndex[p]).toBeUndefined();
+      } else {
+        expect(Number.isFinite(internalPrice[p])).toBe(true);
+        expect(Number.isFinite(internalIndex[p])).toBe(true);
+      }
     }
 
     // Clamp t to [0, 1] when intermediate food chain dips below fPrev or exceeds fNext

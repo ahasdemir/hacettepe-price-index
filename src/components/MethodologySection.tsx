@@ -52,6 +52,74 @@ function escapeCsvCell(value: string | number | null | undefined): string {
   return str;
 }
 
+/**
+ * Builds the clean Open Data JSON export payload.
+ * Strips the deprecated `index2023` alias from `headlineSeries` and includes explicit
+ * base-period (`2025-01 = 100`) and COICOP-2018 (9/13 divisions) metadata.
+ */
+export function buildOpenDataJsonPayload(
+  report: IndexReport,
+  exportedAt: string = new Date().toISOString()
+) {
+  return {
+    schema: 'hu-tufe-open-data-v1',
+    exportedAt,
+    basePeriod: report.displayStartPeriod,
+    baseLabel: 'Oca 2025 = 100',
+    coicopCoveredDivisions: report.groups.length,
+    coicopTotalDivisions: ACADEMIC_CALIBRATION_META.totalCoicopGroupCount,
+    tuikWeightCoveragePct: COVERED_TUIK_WEIGHT_TOTAL,
+    displayStartPeriod: report.displayStartPeriod,
+    displayMonthCount: report.displayMonthCount,
+    latestPeriod: report.latestPeriod,
+    lastDataUpdated: report.lastDataUpdated,
+    chainLinkYears: report.chainLinkYears,
+    stagedChainSeriesCount: report.stagedChainSeriesCount,
+    weightProfile: report.weightProfile,
+    weightSource: report.weightSource,
+    dataQuality: report.dataQuality,
+    latestIndex: report.latestIndex,
+    cumulativeChange: report.cumulativeChange,
+    totalSubgroupCount: report.totalSubgroupCount,
+    headlineSeries: report.headlineSeries.map(({ index2023: _omitIndex2023, ...pt }) => {
+      void _omitIndex2023;
+      return pt;
+    }),
+    groups: report.groups.map((g) => ({
+      id: g.id,
+      code: g.code,
+      name: g.name,
+      shortName: g.shortName,
+      tuikGroupName: g.tuikGroupName,
+      studentBudgetWeight: g.studentBudgetWeight,
+      tuik2026NormalizedWeight: g.tuik2026NormalizedWeight,
+      tuik2026OriginalWeight: g.tuik2026OriginalWeight,
+      latestIndex: g.latestIndex,
+      cumulativeChange: g.cumulativeChange,
+      latestMoM: g.latestMoM,
+      latestYoY: g.latestYoY,
+      subgroupCount: g.subgroups.length,
+      series: g.series,
+      subgroups: g.subgroups.map((sg) => ({
+        id: sg.id,
+        code: sg.code,
+        name: sg.name,
+        shortName: sg.shortName,
+        dataOrigin: sg.dataOrigin,
+        intraGroupWeight: sg.intraGroupWeight,
+        headlineWeight: sg.headlineWeight,
+        basePeriod: sg.basePeriod,
+        latestIndex: sg.latestIndex,
+        cumulativeChange: sg.cumulativeChange,
+        latestMoM: sg.latestMoM,
+        latestYoY: sg.latestYoY,
+        headlineYoYContrib: sg.headlineYoYContrib,
+        series: sg.series,
+      })),
+    })),
+  };
+}
+
 export function MethodologySection({
   report,
   showSurvey,
@@ -74,55 +142,7 @@ export function MethodologySection({
   };
 
   const handleDownloadJson = () => {
-    const payload = {
-      schema: 'hu-tufe-open-data-v1',
-      exportedAt: new Date().toISOString(),
-      displayStartPeriod: report.displayStartPeriod,
-      displayMonthCount: report.displayMonthCount,
-      latestPeriod: report.latestPeriod,
-      lastDataUpdated: report.lastDataUpdated,
-      chainLinkYears: report.chainLinkYears,
-      stagedChainSeriesCount: report.stagedChainSeriesCount,
-      weightProfile: report.weightProfile,
-      weightSource: report.weightSource,
-      dataQuality: report.dataQuality,
-      latestIndex: report.latestIndex,
-      cumulativeChange: report.cumulativeChange,
-      totalSubgroupCount: report.totalSubgroupCount,
-      headlineSeries: report.headlineSeries,
-      groups: report.groups.map((g) => ({
-        id: g.id,
-        code: g.code,
-        name: g.name,
-        shortName: g.shortName,
-        tuikGroupName: g.tuikGroupName,
-        studentBudgetWeight: g.studentBudgetWeight,
-        tuik2026NormalizedWeight: g.tuik2026NormalizedWeight,
-        tuik2026OriginalWeight: g.tuik2026OriginalWeight,
-        latestIndex: g.latestIndex,
-        cumulativeChange: g.cumulativeChange,
-        latestMoM: g.latestMoM,
-        latestYoY: g.latestYoY,
-        subgroupCount: g.subgroups.length,
-        series: g.series,
-        subgroups: g.subgroups.map((sg) => ({
-          id: sg.id,
-          code: sg.code,
-          name: sg.name,
-          shortName: sg.shortName,
-          dataOrigin: sg.dataOrigin,
-          intraGroupWeight: sg.intraGroupWeight,
-          headlineWeight: sg.headlineWeight,
-          basePeriod: sg.basePeriod,
-          latestIndex: sg.latestIndex,
-          cumulativeChange: sg.cumulativeChange,
-          latestMoM: sg.latestMoM,
-          latestYoY: sg.latestYoY,
-          headlineYoYContrib: sg.headlineYoYContrib,
-          series: sg.series,
-        })),
-      })),
-    };
+    const payload = buildOpenDataJsonPayload(report);
     triggerBlobDownload(
       `hu-tufe-${report.weightProfile}-${report.latestPeriod}.json`,
       JSON.stringify(payload, null, 2),
@@ -135,12 +155,12 @@ export function MethodologySection({
     const headerRow = [
       'donem',
       'etiket',
-      'hu_tufe_endeks_2025_100',
+      'hu_tufe_endeks_2025_01_100',
       'hu_tufe_aylik_pct',
       'hu_tufe_yillik_pct',
-      'webtufe_endeks_2025_100',
+      'webtufe_endeks_2025_01_100',
       'webtufe_yillik_pct',
-      'tuik_endeks_2025_100',
+      'tuik_endeks_2025_01_100',
       'tuik_yillik_pct',
       ...groupHeaders,
     ];
@@ -182,7 +202,7 @@ export function MethodologySection({
             05 · Ağırlık Yapısı, Veri Kalitesi ve Metodoloji
           </p>
           <h2 className="font-display mt-1.5 text-[24px] font-medium leading-[1.12] tracking-[-0.026em] text-[#FDF5F1] sm:text-[32px]">
-            9/12 COICOP-2018 Kapsamı, Sepet Ağırlıkları ve Açık Veri
+            9/13 COICOP-2018 Kapsamı, Sepet Ağırlıkları ve Açık Veri
           </h2>
         </div>
 
@@ -215,7 +235,7 @@ export function MethodologySection({
         <div className="zen-panel-bar px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
-              Tablo 1 · Öğrenci Sepeti ve TÜİK 2026 Ağırlıkları (9/12 Grup)
+              Tablo 1 · Öğrenci Sepeti ve TÜİK 2026 Ağırlıkları (9/13 Bölüm)
             </h3>
             <span className="inline-flex items-center gap-1 font-data text-[10.5px] text-[#B5AEA9] sm:hidden">
               <MoveHorizontal className="h-3 w-3" aria-hidden="true" />
@@ -223,8 +243,8 @@ export function MethodologySection({
             </span>
           </div>
           <p className="mt-1.5 text-[12px] leading-relaxed text-[#B5AEA9] sm:text-[12.5px]">
-            hütüfe, 12 COICOP-2018 ana grubunun kampüs verisiyle izlenebilen{' '}
-            <strong className="text-[#FDF5F1]">9 grubunu</strong> kapsar (TÜİK 2026 sepetinin{' '}
+            hütüfe, 13 COICOP-2018 ana bölümünün kampüs verisiyle izlenebilen{' '}
+            <strong className="text-[#FDF5F1]">9 bölümünü</strong> kapsar (TÜİK 2026 sepetinin{' '}
             <strong className="font-data tabular-nums text-[#FDF5F1]">
               %{formatNumber(COVERED_TUIK_WEIGHT_TOTAL, 2)}
             </strong>
@@ -349,7 +369,7 @@ export function MethodologySection({
               ))}
               <tr className="bg-white/[0.03] font-semibold text-[#FDF5F1]">
                 <td className="sticky left-0 z-10 bg-[#231E1A] px-4 py-3.5 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
-                  Kapsanan {report.groups.length} / 12 COICOP Grubu Toplamı
+                  Kapsanan {report.groups.length} / {ACADEMIC_CALIBRATION_META.totalCoicopGroupCount} COICOP-2018 Bölümü Toplamı
                 </td>
                 <td
                   className={`whitespace-nowrap px-3 py-3.5 text-right ${
@@ -462,7 +482,7 @@ export function MethodologySection({
                     Gösterim penceresi &amp; ortak baz
                   </td>
                   <td className="whitespace-nowrap px-4 py-2.5 text-right font-data text-[#CDC6C1] sm:px-5">
-                    2025-01 = 100 ({report.displayMonthCount} ay · Oca 2025 –{' '}
+                    Oca 2025 = 100 ({report.displayMonthCount} ay · Oca 2025 –{' '}
                     {formatPeriodShort(report.latestPeriod)})
                   </td>
                 </tr>
@@ -500,7 +520,7 @@ export function MethodologySection({
             </h3>
             <p className="mt-2 text-[12.5px] leading-relaxed text-[#CDC6C1]">
               Aktif ağırlık profilindeki ({report.weightProfile === 'student_budget' ? 'Öğrenci Sepeti' : 'TÜİK 2026'})
-              2025-01 = 100 bazlı manşet serisi, 9 ana grup ve {report.totalSubgroupCount} alt grubun
+              Oca 2025 = 100 bazlı manşet serisi, 9 ana grup ve {report.totalSubgroupCount} alt grubun
               aylık endekslerini doğrudan tarayıcınızdan indirebilirsiniz. Son veri güncellemesi:{' '}
               <span className="font-data text-[#FDF5F1]">
                 {formatDateTR(report.lastDataUpdated)}
@@ -558,8 +578,9 @@ export function MethodologySection({
             Kapsam Dışı Bırakılan COICOP-2018 Grupları (TÜİK %16,30)
           </h3>
           <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#B5AEA9] sm:text-[13px]">
-            TÜİK 2026 COICOP-2018 sınıflamasındaki 13 ana gruptan kampüse özgü doğrudan tarife veya
-            güvenilir fiyat serisi bulunmayan 4 bölüm (Çeşitli + Sigorta/Finans birleşik 3 satırda)
+            TÜİK 2026 COICOP-2018 sınıflamasındaki 13 ana bölümden kampüse özgü doğrudan tarife veya
+            güvenilir fiyat serisi bulunmayan 4 bölüm (Ev eşyası, Sağlık, Sigorta ve finansal hizmetler,
+            Kişisel bakım ve çeşitli mal/hizmetler — aşağıda 3 özet satırda)
             sepet dışında tutulmuştur. Kapsanan 9 grup TÜİK 2026 sepetinin{' '}
             <strong className="text-[#FDF5F1]">%83,70</strong>&apos;ini, mevcut öğrenci harcama
             sepetinin ise <strong className="text-[#FDF5F1]">%92,17</strong>&apos;sini temsil eder
@@ -613,9 +634,10 @@ export function MethodologySection({
             </li>
             <li>
               <strong className="text-[#FDF5F1]">ŞOK Market, Alt Sepet Dağılımları &amp; Web TÜFE:</strong>{' '}
-              24 ŞOK SKU&apos;su ve 15 ürün ailesinin günlük kesitsel fiyat dağılımları (medyan,
-              geometrik ortalama ve eşleşmiş-örneklem Jevons altyapısı) arşivlenir; kamuya açık geçmişi
-              bulunmayan 2025–2026 dönem aralıkları Web TÜFE Gıda aylık serisiyle zincirlenir.
+              24 ŞOK SKU&apos;su ve 15 ürün ailesinin günlük kesitsel fiyat dağılımları arşivlenir; aynı ay
+              içindeki çoklu gözlemler Jevons geometrik ortalaması ile birleştirilir. ŞOK temel gıda ara
+              ayları Web TÜFE Gıda serisiyle köprülenirken, kampüs kafeleri log-doğrusal geometrik
+              enterpolasyonla bağımsız hesaplanır.
             </li>
             <li>
               <strong className="text-[#FDF5F1]">Yıllık Aralık Zincirlemesi &amp; Otomatik Takip:</strong>{' '}

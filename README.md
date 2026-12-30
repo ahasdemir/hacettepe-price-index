@@ -1,6 +1,6 @@
 # <img src="public/favicon.svg" alt="hütüfe" width="32" height="32" align="absmiddle" />&nbsp; hütüfe — Hacettepe Öğrenci Fiyat Endeksi
 
-Hacettepe Üniversitesi öğrencilerinin barınma, ulaşım, beslenme, giyim, iletişim, spor ve eğitim harcamalarındaki fiyat değişimlerini **COICOP-2018** sınıflandırmasının **kapsanan 9/12 ana grubu** (resmi TÜİK 2026 sepetinin **%83,70**'i) üzerinden **`2025-01 = 100`** ortak bazında ölçen ve **Web TÜFE / TÜİK** ile kıyaslayarak raporlayan açık veri projesi ve web uygulaması.
+Hacettepe Üniversitesi öğrencilerinin barınma, ulaşım, beslenme, giyim, iletişim, spor ve eğitim harcamalarındaki fiyat değişimlerini **COICOP-2018** sınıflandırmasının **kapsanan 9/13 ana bölümü** (resmi TÜİK 2026 sepetinin **%83,70**'i) üzerinden **`Oca 2025 = 100`** (`2025-01 = 100`) ortak bazında ölçen ve **Web TÜFE / TÜİK** ile kıyaslayarak raporlayan açık veri projesi ve web uygulaması.
 
 Resmi tarife geçmişleri (Hacettepe SKSDB yurt/öğrenci evi/konukevi/yemekhane/Atletik, GSB KYK, ABB EGO, Ankara dolmuş, ÖSYM), kampüs içi işletme gözlemleri ve **webtufe.com** aylık grup serileri tek bir Laspeyres endeks motorunda birleştirilir. Arayüzdeki gösterim penceresi **`2025-01 = 100`** bazında sunulurken, `2023–2024` dönemine ait ham tarife arşivi 2025 yılı yıllık enflasyon (YoY) hesaplamaları ve tarihsel denetlenebilirlik için repoda eksiksiz korunur.
 
@@ -25,7 +25,7 @@ Resmi tarife geçmişleri (Hacettepe SKSDB yurt/öğrenci evi/konukevi/yemekhane
 ## Öne çıkan özellikler
 
 - **Ortak `2025-01 = 100` gösterim penceresi + korunan `2023–2024` arşivi:** Tüm manşet ve grup endeksleri `2025-01 = 100,00` bazında Web TÜFE ve TÜİK serileriyle birebir ölçekte sunulur; geçmiş `2023–2024` resmi tarife kayıtları `data/prices.json` içinde korunarak 2025 yılının tüm ayları için gerçek yıllık enflasyon (YoY) hesaplanır.
-- **9/12 COICOP-2018 grubu ve tam toplamlı Laspeyres katkıları:** Kapsanan 9 ana harcama grubunun aylık seyri, kümülatif değişimi ve yıllık manşet enflasyona tam toplamlı puan katkıları ayrı ayrı hesaplanır.
+- **9/13 COICOP-2018 bölümü ve tam toplamlı Laspeyres katkıları:** Kapsanan 9 ana harcama grubunun aylık seyri, kümülatif değişimi ve yıllık manşet enflasyona tam toplamlı puan katkıları ayrı ayrı hesaplanır.
 - **Geçici proxy → Hacettepe Öğrenci Harcama Anketi (`/anket`) geçişi:** Varsayılan **Öğrenci Sepeti** profili, Hacettepe anketinde `n ≥ 50` geçerli yanıt toplanana kadar hakemli literatürdeki Kırklareli 2021–22 (Cengiz & Saruç, 2023) ağırlıklarını **geçici proxy** olarak kullanır ve bu durumu açıkça etiketler. `/anket` üzerinden toplanan anonim yanıtlar GitHub reposuna işlenir ve `n ≥ 50` eşiğinde otomatik devreye girer. İstenirse tek tıkla **TÜİK 2026** normalize ağırlıklarıyla kıyaslanabilir.
 - **Şeffaf veri kalitesi ölçümü:** Her gözlem 6 güven etiketinden birini taşır (`verified`, `webtufe`, `press_reported`, `catalog_archive`, `community_reported`, `community_estimate`). Endeks motoru manşet ağırlığının ne kadarının doğrudan gözlem, ne kadarının Web TÜFE zinciri ve ne kadarının topluluk verisine dayandığını raporlar.
 - **Anomali karantinası ve otomatik doğrulama:** Tek adımda `[0.4x, 2.5x]` veya kalem fiyat sınırları dışına çıkan otomatik okumalar `data/prices.json` dosyasına sessizce yazılmaz; `data/quarantine_anomalies.json` dosyasında `pending_review` kaydıyla karantinaya alınır.
@@ -46,7 +46,7 @@ hacettepe-price-index/
 │   ├── collect_prices.mjs              # Bağımlılıksız Node.js canlı web fiyat & Web TÜFE toplayıcısı
 │   ├── sync_snapshots_to_prices.mjs    # prices.json + webtufe senkronizer, anomali karantinası & PDF uyarıcısı
 │   ├── validate_data.mjs               # Yayın öncesi şema, süreklilik, ağırlık toplamı ve enum doğrulayıcısı
-│   └── aggregate_survey_weights.mjs    # Anonim öğrenci anket yanıtlarını tekilleştirip %95 GA ile birleştirir
+│   └── aggregate_survey_weights.mjs    # Anonim yanıtları %10 kırpılmış ortalama, Student's t %95 GA ve anomali kilidiyle birleştirir
 ├── tests/
 │   ├── indexEngine.test.ts             # Laspeyres değişmezleri, 2025-01=100 baz, formatlayıcı ve kaynakça testleri
 │   └── pipeline.test.ts                # Karantina, idempotentlik, Web TÜFE/TÜİK geri dolumu, validator & anket testleri
@@ -80,7 +80,7 @@ hacettepe-price-index/
 │   ├── utils/format.ts                 # Türkçe sayı, tarih ve güven etiketi biçimlendiriciler
 │   └── App.tsx                         # Ana rapor düzeni
 ├── docs/
-│   ├── METHODOLOGY.md                  # Metodoloji belgesi v1.0 ve revizyon politikası
+│   ├── METHODOLOGY.md                  # Metodoloji belgesi v1.2, kampanya/kalite kuralları ve revizyon günlüğü
 │   ├── SURVEY_SETUP.md                 # /anket GitHub PAT + Vercel ortam değişkeni kurulum rehberi
 │   └── screenshot-overview.png         # Uygulama ekran görüntüsü
 ├── vite.config.ts                      # Vite yapılandırması ve vendor chunk ayrıştırması (code-splitting)
@@ -91,7 +91,7 @@ hacettepe-price-index/
 
 ## Kapsanan harcama grupları ve ağırlık yapısı
 
-Kapsanan **9/12 COICOP-2018 grubu**, resmi **TÜİK 2026** sepetinin **%83,70**'ine karşılık gelir (Ev eşyası %7,92, Sağlık %2,79 ve Çeşitli/Finansal hizmetler %5,59 kapsam dışıdır).
+Kapsanan **9/13 COICOP-2018 bölümü**, resmi **TÜİK 2026** sepetinin **%83,70**'ine karşılık gelir (4 bölüm kapsam dışıdır: Ev eşyası %7,92, Sağlık %2,79, Sigorta ve finansal hizmetler ile Kişisel bakım/Çeşitli mal ve hizmetler toplam %5,59).
 
 Hacettepe Öğrenci Harcama Anketi (`/anket`) `n ≥ 50` geçerli yanıta ulaşana kadar **Öğrenci Sepeti** profili, geçici proxy olarak **Cengiz & Saruç (2023)** (*Maliye Çalışmaları Dergisi*, Sayı 69, Tablo 7, `n = 393` lisans öğrencisi, Kırklareli 2021–22; kapsanan 9 grup = %92,17 → %100,00 normalize) dağılımını kullanır. Detaylı geçiş kuralları [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) ve uygulamadaki **`/referanslar`** sayfasında yer alır.
 
@@ -106,7 +106,7 @@ Hacettepe Öğrenci Harcama Anketi (`/anket`) `n ≥ 50` geçerli yanıta ulaşa
 | `07` | **Bilgi ve İletişim** | **%2,87** | %3,70 | %3,10 | Gençlik GSM tarifeleri (GNÇ, FreeZone, Selfy), TurkNet, BTK TKÜ, Web TÜFE |
 | `08` | **Alkollü İçecekler ve Tütün** | **%6,01** | %3,29 | %2,75 | Sigara, bira, rakı resmi ÖTV zam tarihçesi + Web TÜFE Alkol-Tütün |
 | `09` | **Eğitim ve Kampüs Hizmetleri** | **%5,01** | %2,41 | %2,02 | SBE tezsiz yüksek lisans, uzatmalı katkı payı, HÜ-TÖMER, ÖSYM sınav ücretleri |
-| **Toplam** | **9 / 12 COICOP-2018 Grubu** | **%100,00** | **%100,00** | **%83,70** | **Kapsam dışı TÜİK ağırlığı: %16,30** |
+| **Toplam** | **9 / 13 COICOP-2018 Bölümü** | **%100,00** | **%100,00** | **%83,70** | **Kapsam dışı 4 bölüm TÜİK ağırlığı: %16,30** |
 
 ---
 
@@ -154,13 +154,13 @@ Her gün **07:00 UTC (10:00 TRT)**'de (veya manuel `workflow_dispatch` ile) uçt
 
 1. Öğrenciler `/anket` sayfası üzerinden anonim aylık harcama paylarını gönderir (`POST /api/survey` → `api/survey.ts`).
 2. API sıfır kişisel veri politikasıyla yanıtı doğrudan `data/survey/responses/YYYY-MM/<uuid>.json` dosyasına commit eder.
-3. `survey-weights.yml` tetiklenir, `scripts/aggregate_survey_weights.mjs` geçerli yanıtları tekilleştirip her grup için ortalama, medyan ve %95 güven aralığıyla `data/survey/weights.json` dosyasını günceller (`n ≥ 50` olduğunda `status: "active"`). Kurulum ayrıntıları için [`docs/SURVEY_SETUP.md`](docs/SURVEY_SETUP.md) dosyasına bakın.
+3. `survey-weights.yml` tetiklenir, `scripts/aggregate_survey_weights.mjs` geçerli yanıtları tekilleştirip demokratik %10 kırpılmış ortalama, plütokratik kıyaslama, kesin Student's *t* %95 güven aralığı, Hamilton yuvarlama ve manipülasyon/patlama anomali kilidiyle `data/survey/weights.json` dosyasını günceller (`n ≥ 50` ve anomali kilidi yokken `status: "active"`). Kurulum ayrıntıları için [`docs/SURVEY_SETUP.md`](docs/SURVEY_SETUP.md) dosyasına bakın.
 
 ---
 
 ## Veri kısıtları ve şeffaflık notları
 
-- **Kısmi COICOP-2018 kapsamı (%83,70):** Ev eşyası/mobilya (%7,92), sağlık (%2,79) ve çeşitli/finansal hizmetler (%5,59) kampüse özgü doğrudan tarife bulunmadığından hariç tutulmuştur.
+- **Kısmi COICOP-2018 kapsamı (9/13 bölüm · %83,70):** Ev eşyası/mobilya (%7,92), sağlık (%2,79), sigorta ve finansal hizmetler ile kişisel bakım/çeşitli mal ve hizmetler (toplam %5,59) kampüse özgü doğrudan tarife bulunmadığından hariç tutulmuştur.
 - **Geçici proxy ağırlıkları:** Hacettepe anketinde `n ≥ 50` geçerli yanıta ulaşılana kadar kullanılan Cengiz & Saruç (2023) ağırlıkları Kırklareli (2021–22) örneklemine dayanır ve Ankara/Hacettepe 2025–26 harcama yapısından sapabilir.
 - **Doğrudan gözlem vs. Web TÜFE zinciri:** Kampüste giyim mağazası bulunmadığından Giyim & Ayakkabı grubu ile ara ayları seyrek olan market kalemleri Web TÜFE aylık endeksleriyle tamamlanır; ŞOK Market için kamuya açık tarihsel API bulunmadığından geçmiş katalog noktaları arası Web TÜFE Gıda serisiyle köprülenir.
 - **Topluluk verisi etiketli kalemler:** Ücret tablosu yayımlamayan özel kampüs yurtları (`community_reported`) ve resmi tavan listesi yayımlanmayan fakülte kantini serisi (`community_estimate`) arayüzde ve veri setinde açıkça işaretlenmiştir.

@@ -143,12 +143,15 @@ describe('aggregate_survey_weights.mjs — helpers & edge cases', () => {
       const stats1 = computeGroupStats([r1]);
       expect(stats1.uncertainty.gida).toEqual({
         mean: 20,
+        raw_mean: 20,
         median: 20,
         std_dev: 0,
         se: 0,
         ci95_margin: 0,
         ci95_low: 20,
         ci95_high: 20,
+        df: 0,
+        t_critical: 0,
       });
 
       const r2 = validateResponse(makeValidSurveyResponse('s2', {}, { gida: 30, barinma: 25 }));
