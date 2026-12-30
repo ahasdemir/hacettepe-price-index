@@ -1,18 +1,21 @@
 # <img src="public/favicon.svg" alt="hütüfe" width="32" height="32" align="absmiddle" />&nbsp; hütüfe — Hacettepe Öğrenci Fiyat Endeksi
 
-Hacettepe Üniversitesi öğrencilerinin barınma, ulaşım, beslenme, giyim, iletişim, spor ve eğitim harcamalarındaki fiyat değişimlerini **COICOP-2018** sınıflandırmasının **kapsanan 9/13 ana bölümü** (resmi TÜİK 2026 sepetinin **%83,70**'i) üzerinden **`Oca 2025 = 100`** (`2025-01 = 100`) ortak bazında ölçen ve **Web TÜFE / TÜİK** ile kıyaslayarak raporlayan açık veri projesi ve web uygulaması.
+Hacettepe Üniversitesi öğrencilerinin barınma, ulaşım, beslenme, giyim, iletişim, spor ve eğitim harcamalarındaki fiyat değişimlerini **COICOP-2018** sınıflandırmasının **kapsanan 9/13 ana bölümü** (resmi TÜİK 2026 sepetinin **%83,70**'i) üzerinden **`Oca 2025 = 100`** (`2025-01 = 100`) ortak bazında ölçen ve **Web TÜFE / TÜİK** ile kıyaslayarak raporlayan bağımsız açık veri projesi ve web uygulaması.
 
-Resmi tarife geçmişleri (Hacettepe SKSDB yurt/öğrenci evi/konukevi/yemekhane/Atletik, GSB KYK, ABB EGO, Ankara dolmuş, ÖSYM), kampüs içi işletme gözlemleri ve **webtufe.com** aylık grup serileri tek bir Laspeyres endeks motorunda birleştirilir. Arayüzdeki gösterim penceresi **`2025-01 = 100`** bazında sunulurken, `2023–2024` dönemine ait ham tarife arşivi 2025 yılı yıllık enflasyon (YoY) hesaplamaları ve tarihsel denetlenebilirlik için repoda eksiksiz korunur.
+Resmi tarife geçmişleri (Hacettepe SKSDB yurt/öğrenci evi/konukevi/yemekhane/Atletik, GSB KYK, ABB EGO, Ankara dolmuş, ÖSYM), kampüs içi işletme gözlemleri ve **webtufe.com** aylık grup serileri tek bir Laspeyres endeks motorunda birleştirilir. Arayüzdeki gösterim penceresi **`Oca 2025 = 100`** bazında sunulurken, `2023–2024` dönemine ait ham tarife arşivi 2025 yılı yıllık enflasyon (YoY) hesaplamaları ve tarihsel denetlenebilirlik için repoda eksiksiz korunur.
 
+[![CI Quality Gate](https://github.com/ahasdemir/hacettepe-price-index/actions/workflows/ci.yml/badge.svg)](https://github.com/ahasdemir/hacettepe-price-index/actions/workflows/ci.yml)
+[![Canlı Site](https://img.shields.io/badge/Canl%C4%B1-hutufe.hasdemir.me-7C4FE8)](https://hutufe.hasdemir.me)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
-![Recharts](https://img.shields.io/badge/Charts-Recharts-961D29)
-![Vitest](https://img.shields.io/badge/Tests-Vitest-6E9F18?logo=vitest&logoColor=white)
-![Baz](https://img.shields.io/badge/Baz-2025--01%3D100-7C4FE8)
+![Recharts](https://img.shields.io/badge/Charts-Recharts_3-961D29)
+![Vitest](https://img.shields.io/badge/Tests-Vitest_5-6E9F18?logo=vitest&logoColor=white)
+![Baz](https://img.shields.io/badge/Baz-Oca_2025%3D100-7C4FE8)
 ![Lisans](https://img.shields.io/badge/Lisans-MIT-green)
 
-> **Metodoloji & Kurulum Belgeleri:** Endeks formülleri, veri kalitesi sınıfları, anomali karantinası ve revizyon politikası için **[`docs/METHODOLOGY.md`](docs/METHODOLOGY.md)**; `/anket` GitHub depolama kurulumu için **[`docs/SURVEY_SETUP.md`](docs/SURVEY_SETUP.md)** belgelerine bakın.
+> **Metodoloji & Kurulum Belgeleri:** Endeks formülleri, Jevons toplulaştırması, 2027+ zincirleme, veri kalitesi sınıfları, anomali karantinası ve revizyon politikası için **[`docs/METHODOLOGY.md`](docs/METHODOLOGY.md)** (v1.2); `/anket` API güvenliği ve Vercel/GitHub kurulumu için **[`docs/SURVEY_SETUP.md`](docs/SURVEY_SETUP.md)** belgelerine bakın.
 
 ---
 
@@ -22,14 +25,16 @@ Resmi tarife geçmişleri (Hacettepe SKSDB yurt/öğrenci evi/konukevi/yemekhane
 
 ---
 
-## Öne çıkan özellikler
+## Metodoloji ve öne çıkan özellikler
 
-- **Ortak `2025-01 = 100` gösterim penceresi + korunan `2023–2024` arşivi:** Tüm manşet ve grup endeksleri `2025-01 = 100,00` bazında Web TÜFE ve TÜİK serileriyle birebir ölçekte sunulur; geçmiş `2023–2024` resmi tarife kayıtları `data/prices.json` içinde korunarak 2025 yılının tüm ayları için gerçek yıllık enflasyon (YoY) hesaplanır.
-- **9/13 COICOP-2018 bölümü ve tam toplamlı Laspeyres katkıları:** Kapsanan 9 ana harcama grubunun aylık seyri, kümülatif değişimi ve yıllık manşet enflasyona tam toplamlı puan katkıları ayrı ayrı hesaplanır.
-- **Geçici proxy → Hacettepe Öğrenci Harcama Anketi (`/anket`) geçişi:** Varsayılan **Öğrenci Sepeti** profili, Hacettepe anketinde `n ≥ 50` geçerli yanıt toplanana kadar hakemli literatürdeki Kırklareli 2021–22 (Cengiz & Saruç, 2023) ağırlıklarını **geçici proxy** olarak kullanır ve bu durumu açıkça etiketler. `/anket` üzerinden toplanan anonim yanıtlar GitHub reposuna işlenir ve `n ≥ 50` eşiğinde otomatik devreye girer. İstenirse tek tıkla **TÜİK 2026** normalize ağırlıklarıyla kıyaslanabilir.
-- **Şeffaf veri kalitesi ölçümü:** Her gözlem 6 güven etiketinden birini taşır (`verified`, `webtufe`, `press_reported`, `catalog_archive`, `community_reported`, `community_estimate`). Endeks motoru manşet ağırlığının ne kadarının doğrudan gözlem, ne kadarının Web TÜFE zinciri ve ne kadarının topluluk verisine dayandığını raporlar.
-- **Anomali karantinası ve otomatik doğrulama:** Tek adımda `[0.4x, 2.5x]` veya kalem fiyat sınırları dışına çıkan otomatik okumalar `data/prices.json` dosyasına sessizce yazılmaz; `data/quarantine_anomalies.json` dosyasında `pending_review` kaydıyla karantinaya alınır.
-- **Sepet Gezgini (Basket Explorer):** Tüm gruplar, endekse giren kalemler ve endeks dışı (`inIndex: false`) ek izleme serileri aranabilir ağaç yapısında ve tarihli kaynak geçmişiyle incelenebilir.
+- **Ortak `Oca 2025 = 100` baz dönemi + korunan `2023–2024` arşivi:** Tüm manşet, grup ve alt grup endeksleri `2025-01 = 100,00` ortak bazında Web TÜFE ve TÜİK serileriyle birebir ölçekte sunulur (`Oca 2025 = 100`, TÜİK'in yıllık ortalama `2025 = 100` bazından ayrı olarak açıkça etiketlenir). `2023–2024` resmi tarife kayıtları `data/prices.json` içinde korunarak 2025 yılının tüm ayları için gerçek yıllık enflasyon (YoY) hesaplanır.
+- **Temel düzey Jevons geometrik ortalaması ve geriye doldurma yasağı:** Aynı takvim ayında birden fazla gözlem düşen seriler (ör. günlük ŞOK Market okumaları) son-gözlem yerine log-uzayında **Jevons geometrik ortalamasıyla** toplulaştırılır. İlk gözleminden önceki aylar geriye sabit doldurulmaz; geç başlayan seriler sabit baz döneminde aktif-ağırlık renormalizasyonu ve `2025-01` sonrası girişlerde alt grup akran zincirlemesiyle sıçramasız bağlanır.
+- **Çift sayımsız Gıda entegrasyonu & bağımsız kafe enterpolasyonu:** Gıda grubunda yerel ŞOK Market ürünleriyle çakışan alt gruplar arındırılarak **Ex-ŞOK** tamamlayıcı Web TÜFE zinciri üretilir; kampüs kafeleri (`coffeelab`, `coffy`) Web TÜFE Gıda'dan ayrıştırılıp hizmete özgü saf `log_linear` enterpolasyonla hesaplanır. `2025-02` öncesi Web TÜFE köprüsü doğrulanmış 2025 resmi `*_tuik_yoy` verilerinden türetilir.
+- **9/13 COICOP-2018 bölümü, tam toplamlı Laspeyres katkıları & 2027+ zincirleme:** Kapsanan 9 ana harcama grubunun ve alt gruplarının aylık seyri, kümülatif değişimi ve yıllık manşet enflasyona tam toplamlı puan katkıları alt grup–ana grup toplama tutarlılığıyla (*consistency-in-aggregation*) hesaplanır. `2027+` yılları için açık yıllık ağırlık takvimi (`weightsByYear`) ile Aralık zincirleme (chain-linking) altyapısı hazırdır.
+- **Geçici proxy → Hacettepe Öğrenci Harcama Anketi (`/anket`) geçişi:** Varsayılan **Öğrenci Sepeti** profili, Hacettepe anketinde `n ≥ 50` geçerli yanıt toplanana kadar hakemli literatürdeki Kırklareli 2021–22 (Cengiz & Saruç, 2023) ağırlıklarını **geçici proxy** olarak kullanır. Anket yanıtları demokratik **%10 simetrik kırpılmış ortalama** (`n ≥ 10`), kesin iki kuyruklu **Student's *t* %95 güven aralığı** (Winsorized SE), Hamilton yuvarlama, plütokratik kıyaslama ve manipülasyon/patlama anomali kilidi (`held_for_review`) ile işlenir; tek tıkla **TÜİK 2026** normalize ağırlıklarıyla kıyaslanabilir.
+- **4 kovalı veri kalitesi, bayat taşıma sınırları ve anomali karantinası:** Her gözlem 6 güven etiketinden birini taşır (`verified`, `webtufe`, `press_reported`, `catalog_archive`, `community_reported`, `community_estimate`). Tek adımda `[0.4x, 2.5x]` veya kalem fiyat sınırları dışına çıkan otomatik okumalar `data/prices.json`'a yazılmaz; `data/quarantine_anomalies.json` dosyasında `pending_review` kaydıyla karantinaya alınır.
+- **Sepet Gezgini, açık veri dışa aktarımı ve yazdırma desteği:** Tüm gruplar, alt gruplar ve endeks dışı (`inIndex: false`) ek izleme serileri Türkçe arama, sıralama (yıllık/aylık/ağırlık, artan/azalan) ve tarihli kaynak geçmişiyle incelenebilir; CSV/JSON açık veri indirilebilir ve yüksek kontrastlı `@media print` paletiyle PDF alınabilir.
+- **Gizlilik ve güvenlik sertleştirmesi:** Sıfır dış font/izleyici isteği (sistem/yerel font yığını), `vercel.json` üzerinde sıkı CSP/HSTS/XFO/Permissions-Policy başlıkları, `/anket` için KVKK veri minimizasyonu (`total_try` yalnızca bellekte doğrulanır, kalıcı kayıtta saklanmaz; paylar 1 ondalığa yuvarlanır), sıkı CORS/Origin/CSRF koruması ve günlük dönen geçici tuzlu `HMAC-SHA256` hız sınırlaması uygulanır.
 
 ---
 
@@ -37,53 +42,80 @@ Resmi tarife geçmişleri (Hacettepe SKSDB yurt/öğrenci evi/konukevi/yemekhane
 
 ```text
 hacettepe-price-index/
-├── .github/workflows/
-│   ├── update-prices.yml               # Günlük otonom veri toplama, senkronizasyon, doğrulama & deploy
-│   └── survey-weights.yml              # /anket yanıtları geldikçe data/survey/weights.json güncellemesi
+├── .github/
+│   ├── dependabot.yml                      # Haftalık npm & GitHub Actions bağımlılık güncellemeleri
+│   └── workflows/
+│       ├── ci.yml                          # CI Quality Gate: validate-data, typecheck, test:coverage & build
+│       ├── update-prices.yml               # Günlük otonom toplama, senkronizasyon, sağlık uyarısı & deploy
+│       └── survey-weights.yml              # /anket yanıtları geldikçe data/survey/weights.json güncellemesi
 ├── api/
-│   └── survey.ts                       # Vercel Serverless Function — POST /api/survey -> GitHub Contents API
+│   └── survey.ts                           # Vercel Serverless Function — GET/POST /api/survey (CORS, CSRF, HMAC rate limit, KVKK)
+├── public/
+│   ├── favicon.svg                         # Yeni hütüfe `ht` marka logosu
+│   ├── og-image.png                        # OpenGraph / Twitter sosyal paylaşım görseli (1200×630)
+│   ├── robots.txt                          # Arama motoru tarama kuralları
+│   └── sitemap.xml                         # Site haritası (/, /referanslar, /anket)
 ├── scripts/
-│   ├── collect_prices.mjs              # Bağımlılıksız Node.js canlı web fiyat & Web TÜFE toplayıcısı
-│   ├── sync_snapshots_to_prices.mjs    # prices.json + webtufe senkronizer, anomali karantinası & PDF uyarıcısı
-│   ├── validate_data.mjs               # Yayın öncesi şema, süreklilik, ağırlık toplamı ve enum doğrulayıcısı
-│   └── aggregate_survey_weights.mjs    # Anonim yanıtları %10 kırpılmış ortalama, Student's t %95 GA ve anomali kilidiyle birleştirir
-├── tests/
-│   ├── indexEngine.test.ts             # Laspeyres değişmezleri, 2025-01=100 baz, formatlayıcı ve kaynakça testleri
-│   └── pipeline.test.ts                # Karantina, idempotentlik, Web TÜFE/TÜİK geri dolumu, validator & anket testleri
+│   ├── lib/
+│   │   └── tracked_specs.mjs               # Paylaşılan ŞOK Market ürün regex & izleme tanımları
+│   ├── collect_prices.mjs                  # Bağımlılıksız Node.js canlı web fiyat & Web TÜFE toplayıcısı (sağlık raporu + aylık arşiv)
+│   ├── sync_snapshots_to_prices.mjs        # prices.json + webtufe senkronizer, anomali karantinası & PDF/tarife uyarıcısı
+│   ├── validate_data.mjs                   # Şema, süreklilik, ağırlık toplamı, sağlık/tazelik ve PII-siz anket doğrulayıcısı
+│   └── aggregate_survey_weights.mjs        # Demokratik %10 kırpılmış ortalama, Student's t %95 GA, plütokratik kıyas & anomali kilidi
 ├── data/
-│   ├── prices.json                     # Resmi tarife, market, kampüs ve ÖSYM zaman serileri (2022–güncel ham arşiv)
-│   ├── webtufe_and_weights.json        # Web TÜFE aylık 4 grup serisi, alt gruplar & TÜİK 2026 ağırlıkları
-│   ├── automated_snapshots.json        # Günlük cron işinin ürettiği tarihli anlık görüntüler
+│   ├── prices.json                         # 24 kategoride resmi tarife, market, kampüs ve ÖSYM zaman serileri (2022–güncel ham arşiv)
+│   ├── webtufe_and_weights.json            # Şema v2: Web TÜFE aylık 4 grup serisi, *_latest alt gruplar & TÜİK 2026 ağırlıkları
+│   ├── automated_snapshots.json            # Günlük cron işinin ürettiği tarihli anlık görüntüler (eski koşular aylık arşivlenir)
 │   ├── survey/
-│   │   ├── responses/                  # /anket üzerinden gelen anonim JSON yanıtları (YYYY-MM/<uuid>.json)
-│   │   └── weights.json                # Birleştirilmiş anket ağırlıkları ve aktivasyon durumu (collecting/active)
-│   ├── DATA_SUMMARY.md                 # Resmi tarifeler ve özet tablolar
-│   └── CAMPUS_BUSINESSES_REPORT.md     # Kampüs işletmeleri, kantin ve otomat araştırması
+│   │   ├── responses/                      # /anket anonim JSON yanıtları (YYYY-MM/<uuid>.json, total_try içermez)
+│   │   └── weights.json                    # Birleştirilmiş anket ağırlıkları, Student's t belirsizliği, metodoloji & anomali raporu
+│   ├── DATA_SUMMARY.md                     # Resmi tarifeler ve özet tablolar
+│   └── CAMPUS_BUSINESSES_REPORT.md         # Kampüs işletmeleri, kantin ve otomat araştırması
 ├── src/
 │   ├── data/
-│   │   ├── academicCalibration.ts      # Geçici proxy kalibrasyonu, dış APA 7 kaynakça & ayrı yazılım atıfı
-│   │   ├── itemRegistry.ts             # Kalem tanımları, grup içi ağırlıklar ve seri modları
-│   │   └── indexEngine.ts              # Saf TypeScript Laspeyres endeks, kalite ve katkı motoru (2025-01=100)
+│   │   ├── schemas.ts                      # Sıfır bağımlılıklı runtime tip koruyucuları (prices, webtufe, survey, GroupId)
+│   │   ├── academicCalibration.ts          # Geçici proxy kalibrasyonu, dış APA 7 kaynakça & ayrı yazılım atıfı
+│   │   ├── itemRegistry.ts                 # Kalem tanımları, grup içi ağırlıklar, seri ve enterpolasyon modları
+│   │   ├── subgroupCatalog.ts              # COICOP / Web TÜFE alt grup kataloğu ve eşleştirmeleri
+│   │   └── indexEngine.ts                  # Saf TypeScript Jevons + Laspeyres + 2027 zincirleme endeks motoru (Oca 2025 = 100)
 │   ├── components/
-│   │   ├── Header.tsx                  # Üst bar, ağırlık profili seçici, /anket /referanslar gezintisi & PDF
-│   │   ├── HeroReportCard.tsx          # Manşet enflasyon kartı, veri kalitesi ve özet bulgular
-│   │   ├── HeadlineChartSection.tsx    # Bölüm 01: Genel endeks ve Web TÜFE / TÜİK kıyaslaması
-│   │   ├── GroupComparisonSection.tsx  # Bölüm 02: Grup karşılaştırma, puan katkısı, zam şokları
-│   │   ├── BasketExplorerSection.tsx   # Bölüm 03: 2 sütunlu Sepet Gezgini ve inceleme paneli
-│   │   ├── FoodIntegrationSection.tsx  # Bölüm 04: Hacettepe + Web TÜFE gıda entegrasyonu
-│   │   ├── MethodologySection.tsx      # Bölüm 05: Ağırlık kaynağı, TÜİK 2026 tablosu ve metodoloji özeti
-│   │   ├── InteractiveChartFrame.tsx   # Etkileşimli grafik çerçevesi
-│   │   ├── SurveyPage.tsx              # /anket: Anonim Hacettepe öğrenci harcama payı anketi
-│   │   ├── ReferencesPage.tsx          # /referanslar: Kalibrasyon tablosu, dış kaynakça ve yazılım atıfı
-│   │   └── Footer.tsx                  # Kaynaklar, son güncelleme tarihi ve bağımsızlık uyarısı
-│   ├── types/index.ts                  # Veri ve endeks şemaları
-│   ├── utils/format.ts                 # Türkçe sayı, tarih ve güven etiketi biçimlendiriciler
-│   └── App.tsx                         # Ana rapor düzeni
+│   │   ├── Header.tsx                      # Üst bar, ağırlık profili seçici, /anket /referanslar gezintisi & PDF
+│   │   ├── HeroReportCard.tsx              # Manşet enflasyon kartı, %83,70 kısmi kapsam notu, veri kalitesi ve özet bulgular
+│   │   ├── HeadlineChartSection.tsx        # Bölüm 01: Genel endeks (LineChart, baz=100) ve Web TÜFE / TÜİK kıyaslaması
+│   │   ├── GroupComparisonSection.tsx      # Bölüm 02: Grup karşılaştırma, iki yönlü puan katkısı, %4 şok eşiği
+│   │   ├── BasketExplorerSection.tsx       # Bölüm 03: 2 sütunlu Sepet Gezgini (Türkçe arama, sıralama, detay paneli)
+│   │   ├── FoodIntegrationSection.tsx      # Bölüm 04: Hacettepe + Web TÜFE Ex-ŞOK gıda entegrasyonu
+│   │   ├── MethodologySection.tsx          # Bölüm 05: Ağırlık kaynağı, TÜİK 2026 tablosu, açık veri JSON/CSV indirici
+│   │   ├── InteractiveChartFrame.tsx       # Etkileşimli grafik çerçevesi ve yazdırma uyumlu gösterge
+│   │   ├── SurveyPage.tsx                  # /anket: Kampüs ağı doğrulamalı, KVKK aydınlatmalı anonim harcama anketi
+│   │   ├── ReferencesPage.tsx              # /referanslar: Kalibrasyon tablosu, dış kaynakça ve yazılım atıfı
+│   │   └── Footer.tsx                      # Kompakt geliştirici bilgisi, sosyal bağlantılar, MIT lisansı ve veri durumu
+│   ├── types/index.ts                      # Temiz veri, grup, alt grup ve endeks raporu tip tanımları
+│   ├── utils/format.ts                     # Türkçe sayı, eksen yüzdesi, puan, tarih ve güven etiketi biçimlendiricileri
+│   ├── index.css                           # Koyu tema + yüksek kontrastlı @media print renk değişkenleri ve yerel font yığını
+│   ├── main.tsx                            # React 19 giriş noktası
+│   └── App.tsx                             # Ana uygulama yönlendiricisi ve sayfa düzeni
+├── tests/
+│   ├── indexEngine.test.ts                 # Laspeyres değişmezleri, Oca 2025 = 100 baz ve grup tutarlılığı testleri
+│   ├── methodology.test.ts                 # Jevons, geriye doldurma yasağı, kafe enterpolasyonu, Student's t, anomali ve export testleri
+│   ├── chaining2027.test.ts                # 2027+ yıllık Aralık zincirleme ve alt grup tutarlılığı testleri
+│   ├── surveyApi.test.ts                   # CORS, CSRF, 413 UTF-8 stream abort, IP zinciri, HMAC rate limit, KVKK ve vercel.json testleri
+│   ├── validateDataGate.test.ts            # Şema, aralık, anomali, PII allowlist ve arşiv doğrulama kapısı testleri
+│   ├── pipelineHealth.test.ts              # Toplayıcı sağlık eşikleri, tazelik ve html_fallback uyarı testleri
+│   ├── pipeline.test.ts                    # Uçtan uca karantina, idempotentlik, Web TÜFE/TÜİK senkron ve arşiv testleri
+│   ├── collectors.test.ts                  # HTML/API ayrıştırıcı ve toplayıcı birim testleri
+│   ├── sync.test.ts                        # Snapshot senkronizasyonu ve runtime schema guard testleri
+│   ├── validators.test.ts                  # Anket yanıt doğrulama ve ağırlık birleştirme testleri
+│   └── format.test.ts                      # Türkçe sayı, eksen, puan ve tarih biçimlendirme testleri
 ├── docs/
-│   ├── METHODOLOGY.md                  # Metodoloji belgesi v1.2, kampanya/kalite kuralları ve revizyon günlüğü
-│   ├── SURVEY_SETUP.md                 # /anket GitHub PAT + Vercel ortam değişkeni kurulum rehberi
-│   └── screenshot-overview.png         # Uygulama ekran görüntüsü
-├── vite.config.ts                      # Vite yapılandırması ve vendor chunk ayrıştırması (code-splitting)
+│   ├── METHODOLOGY.md                      # Metodoloji belgesi v1.2, kampanya/kalite kuralları ve revizyon günlüğü
+│   ├── SURVEY_SETUP.md                     # /anket API güvenlik parametreleri, GitHub PAT ve Vercel kurulum rehberi
+│   └── screenshot-overview.png             # Uygulama ekran görüntüsü
+├── index.html                              # SEO meta etiketleri, OpenGraph/Twitter kartları, JSON-LD (sıfır dış font)
+├── vercel.json                             # CSP/HSTS/XFO/Permissions-Policy/COOP güvenlik başlıkları ve SPA rewrite kuralları
+├── tsconfig.json                           # Project references kökü (`tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.test.json`)
+├── vite.config.ts                          # Vite 8 (Rolldown) yapılandırması ve vendor chunk ayrıştırması
+├── vitest.config.ts                        # Vitest 5 + v8 kapsam raporu ve klasör bazlı coverage eşikleri
 └── package.json
 ```
 
@@ -97,7 +129,7 @@ Hacettepe Öğrenci Harcama Anketi (`/anket`) `n ≥ 50` geçerli yanıta ulaşa
 
 | Kod | Harcama Grubu | Geçici Proxy Öğrenci Sepeti | TÜİK 2026 Normalize | TÜİK 2026 Orijinal | Başlıca Veri Kaynakları |
 |---|---|---:|---:|---:|---|
-| `01` | **Gıda ve Alkolsüz İçecekler** | **%17,93** | %29,20 | %24,44 | Beytepe ŞOK Market + Web TÜFE Gıda |
+| `01` | **Gıda ve Alkolsüz İçecekler** | **%17,93** | %29,20 | %24,44 | Beytepe ŞOK Market + Web TÜFE Ex-ŞOK Gıda |
 | `02` | **Ulaştırma** | **%9,95** | %19,86 | %16,62 | EGO öğrenci abonman & bilet, Ankara dolmuş, HÜ araç pulu & otopark |
 | `03` | **Konut ve Barınma** | **%29,46** | %13,62 | %11,40 | HÜ Yurtları & Öğrenci Evleri, Konukevleri, KYK, Ankara kiralık endeksleri |
 | `04` | **Yemekhane, Lokanta ve Kafe** | **%15,96** | %13,30 | %11,13 | HÜ Merkez Yemekhane, fakülte kantini, CoffeeLAB, Coffy BAM, kampüs işletmeleri |
@@ -112,12 +144,12 @@ Hacettepe Öğrenci Harcama Anketi (`/anket`) `n ≥ 50` geçerli yanıta ulaşa
 
 ## Kurulum, test ve çalıştırma
 
-Gereksinimler: **Node.js 20+** ve **npm**.
+Gereksinimler: **Node.js 22+** (CI ortamı: Node 22; 20+ uyumlu) ve **npm**.
 
 ```bash
 git clone git@github.com:ahasdemir/hacettepe-price-index.git
 cd hacettepe-price-index
-npm install
+npm ci
 npm run dev
 ```
 
@@ -126,35 +158,43 @@ Uygulama varsayılan olarak `http://localhost:5173` adresinde açılır.
 ### Komutlar
 
 ```bash
-npm test                  # Vitest birim ve veri boru hattı testlerini çalıştırır
+npm run validate-data     # Veri şeması, ağırlık toplamı, aylık süreklilik, sağlık/tazelik ve PII kontrolü
+npm run typecheck         # Tüm TypeScript hedeflerini (src, api, tests, configs) `tsc -b` ile denetler
+npm test                  # Vitest birim ve entegrasyon testlerini çalıştırır (11 dosya, 298 test)
+npm run test:coverage     # v8 kapsam raporu + klasör bazlı minimum coverage eşik kontrolü
 npm run test:watch        # Vitest izleme (watch) modu
-npm run validate-data     # Veri şeması, ağırlık toplamı, aylık süreklilik ve enum kontrolü
-npm run update-data       # Canlı toplama + senkronizasyon + doğrulama
+npm run collect           # Canlı kaynaklardan fiyat ve Web TÜFE anlık görüntüsü toplar
+npm run sync-prices       # Anlık görüntüleri prices.json / webtufe_and_weights.json ile senkronize eder
+npm run update-data       # collect + sync-prices + validate-data uçtan uca veri güncelleme akışı
 npm run aggregate-survey  # data/survey/responses/ yanıtlarından data/survey/weights.json üretir
-npm run build             # TypeScript tip kontrolü + Vite code-split üretim derlemesi
+npm run build             # TypeScript tip kontrolü (`tsc -b`) + Vite 8 üretim derlemesi
 npm run preview           # Üretim derlemesini yerel önizleme
 ```
 
 ---
 
-## Otonom veri, anket ve yayın mimarisi
+## Otonom veri, kalite kapısı ve anket mimarisi
 
-### 1. Günlük Fiyat Toplama ve Senkronizasyon (`.github/workflows/update-prices.yml`)
+### 1. CI Kalite Kapısı (`.github/workflows/ci.yml`)
+
+`main` dalına yapılan her push ve pull request üzerinde otomatik olarak **validate-data → typecheck (`tsc -b`) → test:coverage (v8 eşikleri) → build** adımları çalıştırılır. Bağımlılıklar `.github/dependabot.yml` ile haftalık olarak takip edilir.
+
+### 2. Günlük Fiyat Toplama ve Senkronizasyon (`.github/workflows/update-prices.yml`)
 
 Her gün **07:00 UTC (10:00 TRT)**'de (veya manuel `workflow_dispatch` ile) uçtan uca boru hattı çalışır:
 
-1. **Canlı Veri Toplama (`scripts/collect_prices.mjs`):** Web TÜFE (`webtufe.com` + `/sepet-gezgini`), ŞOK Market (izlenen temel gıda ürünleri), Atatepe Cafe (FineDine QR menüsü), Çatı Açık Büfe (`caticafe.com/hacettepe`), Hacettepe SKSDB / Atletik PDF bağlantıları ile canlı üyelik ücret tabloları, ÖSYM resmi kılavuz PDF denetimi ve OfisGross izleme verilerini retry/backoff korumasıyla toplar; atomik yazar ve 365 günü aşan anlık görüntüleri `data/snapshot_archive/YYYY.json` altına arşivler.
-2. **Senkronizasyon & Anomali Karantinası (`scripts/sync_snapshots_to_prices.mjs`):**
+1. **Canlı Veri Toplama (`scripts/collect_prices.mjs`):** Web TÜFE (`webtufe.com` + `/sepet-gezgini`), ŞOK Market (izlenen temel gıda ürünleri), Atatepe Cafe (FineDine QR menüsü), Çatı Açık Büfe (`caticafe.com/hacettepe`), Hacettepe SKSDB / Atletik PDF bağlantıları ile canlı üyelik ücret tabloları, ÖSYM resmi kılavuz PDF denetimi ve OfisGross izleme verilerini retry/backoff korumasıyla toplar; atomik yazar ve 365 günü aşan anlık görüntüleri aylık `data/snapshot_archive/YYYY-MM.json` dosyalarına arşivler.
+2. **Senkronizasyon, Anomali Karantinası & Sağlık Alarmları (`scripts/sync_snapshots_to_prices.mjs`, `scripts/validate_data.mjs`):**
    - Doğrulanan ve `[0.4x, 2.5x]` tek adım filtresinden geçen fiyatları `data/prices.json`'a idempotent biçimde işler; sınır dışı sıçramaları `data/quarantine_anomalies.json` dosyasına `pending_review` olarak karantinaya alır.
-   - Web TÜFE yeni ay açılışlarını (`prelim: true`) ve açıklanan resmi TÜİK değerlerini (`prelim` bayrağını kaldırarak) `data/webtufe_and_weights.json` dosyasına aktarır.
-   - SKSDB / Atletik PDF veya canlı ücret tablosu değişikliklerini `detectTariffAlerts` ile yakalayıp otomatik GitHub Issue açar.
-3. **Kalite Kapısı (`scripts/validate_data.mjs`, `npm test`, `npm run build`):** Şema/bütünlük doğrulaması ve üretim derlemesi geçmeden `main` dalına değişiklik yazılmaz.
+   - Web TÜFE yeni ay açılışlarını (`prelim: true`) ve açıklanan resmi TÜİK değerlerini (`prelim` bayrağını kaldırarak) `data/webtufe_and_weights.json` (şema v2) dosyasına aktarır.
+   - SKSDB / Atletik PDF veya canlı ücret tablosu değişikliklerini (`detectTariffAlerts`) ve ardışık bozuk/bayat kaynak durumlarını otomatik GitHub Issue uyarısıyla bildirir.
+3. **Yayın Kapısı:** Şema/bütünlük doğrulaması, tip kontrolü, testler ve üretim derlemesi geçmeden `main` dalına değişiklik yazılmaz; başarılı yayın sonrası Vercel deploy hook tetiklenir.
 
-### 2. Anonim Öğrenci Harcama Anketi (`.github/workflows/survey-weights.yml`)
+### 3. Anonim Öğrenci Harcama Anketi (`.github/workflows/survey-weights.yml` & `api/survey.ts`)
 
-1. Öğrenciler `/anket` sayfası üzerinden anonim aylık harcama paylarını gönderir (`POST /api/survey` → `api/survey.ts`).
-2. API sıfır kişisel veri politikasıyla yanıtı doğrudan `data/survey/responses/YYYY-MM/<uuid>.json` dosyasına commit eder.
-3. `survey-weights.yml` tetiklenir, `scripts/aggregate_survey_weights.mjs` geçerli yanıtları tekilleştirip demokratik %10 kırpılmış ortalama, plütokratik kıyaslama, kesin Student's *t* %95 güven aralığı, Hamilton yuvarlama ve manipülasyon/patlama anomali kilidiyle `data/survey/weights.json` dosyasını günceller (`n ≥ 50` ve anomali kilidi yokken `status: "active"`). Kurulum ayrıntıları için [`docs/SURVEY_SETUP.md`](docs/SURVEY_SETUP.md) dosyasına bakın.
+1. Hacettepe kampüs ağındaki (AS24922) öğrenciler `/anket` sayfası üzerinden aylık harcama paylarını gönderir (`GET/POST /api/survey` → `api/survey.ts`).
+2. API sıkı Origin / `Sec-Fetch-Site` / `Content-Type: application/json` kontrolü, UTF-8 bayt-doğru 16 KiB sınır ve günlük dönen geçici tuzlu `HMAC-SHA256` hız sınırlaması uygular; `total_try` değerini yalnızca bellekte doğrulayıp kalıcı kayıttan çıkarır, payları 1 ondalığa yuvarlayarak nötr bot kimliğiyle `data/survey/responses/YYYY-MM/<uuid>.json` dosyasına commit eder.
+3. `survey-weights.yml` tetiklenir; `scripts/aggregate_survey_weights.mjs` geçerli yanıtları tekilleştirip demokratik %10 kırpılmış ortalama (`n ≥ 10`), kesin Student's *t* %95 güven aralığı, Hamilton yuvarlama, plütokratik kıyaslama ve manipülasyon/patlama anomali kilidiyle `data/survey/weights.json` dosyasını günceller (`n ≥ 50` ve anomali kilidi yokken `status: "active"`). Ayrıntılı kurulum ve ortam değişkenleri için [`docs/SURVEY_SETUP.md`](docs/SURVEY_SETUP.md) dosyasına bakın.
 
 ---
 
@@ -170,9 +210,9 @@ Her gün **07:00 UTC (10:00 TRT)**'de (veya manuel `workflow_dispatch` ile) uçt
 
 ## Yazar
 
-Ahmet Hasdemir — İktisat öğrencisi (Matematik yandal), Hacettepe Üniversitesi
+**Ahmet Hasdemir** — Hacettepe Üniversitesi, İktisat & Matematik
 
-[GitHub](https://github.com/ahasdemir) · [LinkedIn](https://www.linkedin.com/in/ahasdemir/)
+[GitHub](https://github.com/ahasdemir) · [LinkedIn](https://www.linkedin.com/in/ahasdemir/) · [X (Twitter)](https://x.com/ahmethsdemir)
 
 ## Lisans
 
