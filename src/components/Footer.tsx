@@ -97,7 +97,7 @@ export function Footer({
             </span>
             <p className="text-[12.5px] leading-snug text-[#CDC6C1]">
               <strong className="font-medium text-[#FDF5F1]">Ahmet Hasdemir</strong> — Hacettepe
-              Üniversitesi İktisat öğrencisi, Matematik yandal
+              Üniversitesi, İktisat &amp; Matematik
             </p>
           </div>
 
