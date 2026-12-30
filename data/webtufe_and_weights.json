@@ -1,5 +1,7 @@
 {
   "metadata": {
+    "schema_version": 2,
+    "as_of_period": "2026-12",
     "source_webtufe": "https://www.webtufe.com/ (/sepet-gezgini, /raporlar/2025-02 .. 2026-11, homepage Dec 2026 prelim)",
     "source_tuik_weights": "TÜİK COICOP-2018 2026 TÜFE Ana Harcama Grupları Ağırlıkları (2025=100)",
     "fetched_at": "2026-12-26",

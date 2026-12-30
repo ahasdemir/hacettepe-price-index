@@ -3,6 +3,40 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import pricesJson from '../data/prices.json';
+import surveyWeightsJson from '../data/survey/weights.json';
+import webtufeJson from '../data/webtufe_and_weights.json';
+import {
+  CONFIDENCE_LEVELS,
+  getLatestWebTufeAlctobSubgroupsMonthly,
+  getLatestWebTufeApparelSubgroupsMonthly,
+  getLatestWebTufeCommsSubgroupsMonthly,
+  getLatestWebTufeFoodSubgroups,
+  getLatestWebTufeSubgroupsSummary,
+  GROUP_IDS,
+  isConfidenceLevel,
+  isFiniteNumber,
+  isGroupId,
+  isPlainRecord,
+  isPricesDataset,
+  isRawPriceCategory,
+  isRawPriceItem,
+  isRawPriceObservation,
+  isSurveyUncertaintyEntry,
+  isSurveyWeightsDataset,
+  isValidIsoDate,
+  isValidPeriod,
+  isWebTufeDataset,
+  isWebTufeExcludedGroup,
+  isWebTufeMonthlyPoint,
+  isWebTufeMonthlyRow,
+  isWebTufeMonthlySubgroup,
+  isWebTufeSubgroup,
+  parsePricesDataset,
+  parseSurveyWeightsDataset,
+  parseWebTufeDataset,
+} from '../src/data/schemas';
+
 import {
   detectTariffAlerts,
   diffAtletikTariffTables,
@@ -594,6 +628,8 @@ describe('syncSnapshotsToWebTufe — food, apparel & alctob subgroup monthly ser
     expect(alctobMonthly[0].name).toBe('Alkol-Tütün 4');
     expect(synced.updatedWebTufe.webtufe_alctob_subgroups_latest).toHaveLength(4);
     expect(synced.updatedWebTufe.webtufe_alctob_subgroups_monthly_dec_2026).toHaveLength(4);
+    expect(synced.updatedWebTufe.metadata.schema_version).toBe(2);
+    expect(synced.updatedWebTufe.metadata.as_of_period).toBe('2026-12');
     expect(synced.updatedWebTufe.metadata.latest_subgroups_period).toBe('2026-12');
 
     // Re-applying identical snapshot is idempotent
@@ -737,5 +773,176 @@ describe('writeTextAtomic, writeJsonAtomic, loadQuarantineStore & formatPricesJs
     expect(formatted).toContain(
       '          { "date": "2026-12-15", "price": 65, "confidence": "verified", "note": "Test" }'
     );
+  });
+});
+
+describe('Runtime JSON schema guards (src/data/schemas.ts)', () => {
+  it('validates live repository JSON datasets (webtufe_and_weights, prices, survey/weights)', () => {
+    const webtufe = parseWebTufeDataset(webtufeJson);
+    expect(webtufe.metadata?.schema_version).toBe(2);
+    expect(webtufe.metadata?.as_of_period).toBe(webtufe.metadata?.latest_webtufe_period);
+    expect(webtufe.webtufe_monthly.length).toBeGreaterThanOrEqual(12);
+
+    const prices = parsePricesDataset(pricesJson);
+    expect(Object.keys(prices.categories).length).toBeGreaterThan(0);
+
+    const survey = parseSurveyWeightsDataset(surveyWeightsJson);
+    expect(['collecting', 'active']).toContain(survey.status);
+    expect(survey.min_responses).toBeGreaterThan(0);
+
+    expect(getLatestWebTufeFoodSubgroups(webtufe).length).toBeGreaterThanOrEqual(10);
+    expect(getLatestWebTufeApparelSubgroupsMonthly(webtufe).length).toBe(5);
+    expect(getLatestWebTufeAlctobSubgroupsMonthly(webtufe).length).toBe(4);
+    expect(getLatestWebTufeCommsSubgroupsMonthly(webtufe).length).toBeGreaterThanOrEqual(3);
+    expect(getLatestWebTufeSubgroupsSummary(webtufe, 'food').length).toBeGreaterThanOrEqual(10);
+    expect(getLatestWebTufeSubgroupsSummary(webtufe, 'comms').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('validates primitive, GroupId, and ConfidenceLevel guards accurately', () => {
+    for (const gid of GROUP_IDS) {
+      expect(isGroupId(gid)).toBe(true);
+    }
+    expect(isGroupId('unknown_group')).toBe(false);
+    expect(isGroupId(null)).toBe(false);
+    expect(isGroupId(123)).toBe(false);
+
+    for (const conf of CONFIDENCE_LEVELS) {
+      expect(isConfidenceLevel(conf)).toBe(true);
+    }
+    expect(isConfidenceLevel('unverified')).toBe(false);
+    expect(isConfidenceLevel(undefined)).toBe(false);
+
+    expect(isPlainRecord({ a: 1 })).toBe(true);
+    expect(isPlainRecord(null)).toBe(false);
+    expect(isPlainRecord([])).toBe(false);
+    expect(isPlainRecord('str')).toBe(false);
+
+    expect(isFiniteNumber(0)).toBe(true);
+    expect(isFiniteNumber(-12.5)).toBe(true);
+    expect(isFiniteNumber(Number.NaN)).toBe(false);
+    expect(isFiniteNumber(Number.POSITIVE_INFINITY)).toBe(false);
+    expect(isFiniteNumber('10')).toBe(false);
+
+    expect(isValidPeriod('2026-01')).toBe(true);
+    expect(isValidPeriod('2027-12')).toBe(true);
+    expect(isValidPeriod('2026-00')).toBe(false);
+    expect(isValidPeriod('2026-13')).toBe(false);
+    expect(isValidPeriod('2026-1')).toBe(false);
+    expect(isValidPeriod(202612)).toBe(false);
+
+    expect(isValidIsoDate('2026-12-30')).toBe(true);
+    expect(isValidIsoDate('2026-02-01')).toBe(true);
+    expect(isValidIsoDate('2026-13-01')).toBe(false);
+    expect(isValidIsoDate('2026-12-32')).toBe(false);
+    expect(isValidIsoDate('2026-12')).toBe(false);
+    expect(isValidIsoDate(null)).toBe(false);
+  });
+
+  it('prefers *_latest keys over legacy *_dec_2026 aliases, falls back cleanly, and filters malformed entries', () => {
+    const validSub = { name: 'Latest Ekmek', weight: 2.5, mom: 1.2, yoy: 30.1, yoy_contrib: 0.4 };
+    const legacySub = { name: 'Legacy Ekmek', weight: 2.5, mom: 1.0, yoy: 29.0, yoy_contrib: 0.3 };
+    const invalidSub = { name: '', weight: -1, mom: 1.0, yoy: 10, yoy_contrib: 0 };
+
+    const validMonthly = {
+      ...validSub,
+      name: 'Latest Giyim',
+      monthly: [
+        { period: '2026-11', mom: 0.5 },
+        { period: '2026-12', mom: 1.1 },
+      ],
+    };
+    const legacyMonthly = {
+      ...legacySub,
+      name: 'Legacy Giyim',
+      monthly: [{ period: '2026-12', mom: 0.8 }],
+    };
+
+    // Prefers *_latest and drops invalid entries
+    const bothPresent = {
+      webtufe_food_subgroups_latest: [validSub, invalidSub],
+      webtufe_food_subgroups_dec_2026: [legacySub],
+      webtufe_apparel_subgroups_monthly_latest: [validMonthly, { ...validMonthly, monthly: [] }],
+      webtufe_apparel_subgroups_monthly_dec_2026: [legacyMonthly],
+    };
+    expect(getLatestWebTufeFoodSubgroups(bothPresent)).toEqual([validSub]);
+    expect(getLatestWebTufeApparelSubgroupsMonthly(bothPresent)).toEqual([validMonthly]);
+
+    // Falls back to *_dec_2026 when *_latest is missing
+    const legacyOnly = {
+      webtufe_food_subgroups_dec_2026: [legacySub],
+      webtufe_alctob_subgroups_monthly_dec_2026: [legacyMonthly],
+    };
+    expect(getLatestWebTufeFoodSubgroups(legacyOnly)).toEqual([legacySub]);
+    expect(getLatestWebTufeAlctobSubgroupsMonthly(legacyOnly)).toEqual([legacyMonthly]);
+
+    // Handles non-objects and missing keys safely
+    expect(getLatestWebTufeFoodSubgroups(null)).toEqual([]);
+    expect(getLatestWebTufeCommsSubgroupsMonthly({})).toEqual([]);
+    expect(getLatestWebTufeSubgroupsSummary('bad', 'apparel')).toEqual([]);
+  });
+
+  it('rejects malformed Web TÜFE, prices, and survey datasets with descriptive errors', () => {
+    expect(isWebTufeMonthlyPoint({ period: '2026-12', mom: 1.5 })).toBe(true);
+    expect(isWebTufeMonthlyPoint({ period: 'bad', mom: 1.5 })).toBe(false);
+    expect(isWebTufeMonthlyPoint(null)).toBe(false);
+
+    expect(isWebTufeSubgroup(null)).toBe(false);
+    expect(isWebTufeMonthlySubgroup({ name: 'A', weight: 1, mom: 1, yoy: 2, yoy_contrib: 0, monthly: [] })).toBe(false);
+    expect(isWebTufeMonthlySubgroup(null)).toBe(false);
+
+    expect(isWebTufeExcludedGroup({ name: 'Sağlık', weight: 2.79 })).toBe(true);
+    expect(isWebTufeExcludedGroup({ name: '', weight: 2.79 })).toBe(false);
+    expect(isWebTufeExcludedGroup(null)).toBe(false);
+
+    expect(isWebTufeMonthlyRow({ period: '2026-12', wt_mom: 1.5, prelim: true, tuik_mom: null })).toBe(true);
+    expect(isWebTufeMonthlyRow({ period: '2026-12', wt_mom: 1.5, prelim: 'yes' })).toBe(false);
+    expect(isWebTufeMonthlyRow({ period: '2026-12', wt_mom: 1.5, tuik_mom: 'bad' })).toBe(false);
+    expect(isWebTufeMonthlyRow({ period: 'bad', wt_mom: 1.5 })).toBe(false);
+    expect(isWebTufeMonthlyRow(null)).toBe(false);
+
+    expect(isWebTufeDataset(null)).toBe(false);
+    expect(isWebTufeDataset({ metadata: 'bad', tuik_2026_weights: { covered_total: 83.7, excluded_groups: [] }, webtufe_monthly: [{ period: '2026-12', wt_mom: 1 }] })).toBe(false);
+    expect(isWebTufeDataset({ tuik_2026_weights: null, webtufe_monthly: [] })).toBe(false);
+    expect(isWebTufeDataset({ tuik_2026_weights: { covered_total: 'x', excluded_groups: [] }, webtufe_monthly: [] })).toBe(false);
+    expect(isWebTufeDataset({ tuik_2026_weights: { covered_total: 83.7, excluded_groups: [null] }, webtufe_monthly: [{ period: '2026-12', wt_mom: 1 }] })).toBe(false);
+    expect(isWebTufeDataset({ tuik_2026_weights: { covered_total: 83.7, excluded_groups: [] }, webtufe_monthly: [] })).toBe(false);
+    expect(() => parseWebTufeDataset({ invalid: true })).toThrow(/Invalid webtufe_and_weights\.json/);
+
+    expect(isRawPriceObservation({ date: '2026-12-01', price: 50, confidence: 'verified' })).toBe(true);
+    expect(isRawPriceObservation({ date: '2026-12-01', price: 0, confidence: 'verified' })).toBe(false);
+    expect(isRawPriceObservation({ date: '2026-12-01', price: 50, confidence: 'bad' })).toBe(false);
+    expect(isRawPriceObservation(null)).toBe(false);
+
+    expect(isRawPriceItem({ id: 'x', name: 'Test', observations: [] })).toBe(true);
+    expect(isRawPriceItem({ id: '', name: 'Test', observations: [] })).toBe(false);
+    expect(isRawPriceItem(null)).toBe(false);
+
+    expect(isRawPriceCategory({ label: 'Reference only' })).toBe(true);
+    expect(isRawPriceCategory({ items: 'not-array' })).toBe(false);
+    expect(isRawPriceCategory(null)).toBe(false);
+
+    expect(isPricesDataset(null)).toBe(false);
+    expect(isPricesDataset({ metadata: 'bad', categories: { a: { items: [] } } })).toBe(false);
+    expect(isPricesDataset({ categories: null })).toBe(false);
+    expect(isPricesDataset({ categories: {} })).toBe(false);
+    expect(() => parsePricesDataset({})).toThrow(/Invalid prices\.json/);
+
+    expect(isSurveyUncertaintyEntry({ mean: 10, median: 9, std_dev: 2 })).toBe(true);
+    expect(isSurveyUncertaintyEntry({ mean: 10, median: 'x' })).toBe(false);
+    expect(isSurveyUncertaintyEntry(null)).toBe(false);
+
+    expect(isSurveyWeightsDataset(null)).toBe(false);
+    expect(isSurveyWeightsDataset({ schema_version: '1', response_count: 1, min_responses: 50, status: 'collecting', weights: null })).toBe(false);
+    expect(isSurveyWeightsDataset({ generated_at: 123, response_count: 1, min_responses: 50, status: 'collecting', weights: null })).toBe(false);
+    expect(isSurveyWeightsDataset({ response_count: -1, min_responses: 50, status: 'collecting', weights: null })).toBe(false);
+    expect(isSurveyWeightsDataset({ response_count: 1, min_responses: 0, status: 'collecting', weights: null })).toBe(false);
+    expect(isSurveyWeightsDataset({ response_count: 1, min_responses: 50, status: 'paused', weights: null })).toBe(false);
+    expect(isSurveyWeightsDataset({ response_count: 1, min_responses: 50, status: 'collecting', method: 99, weights: null })).toBe(false);
+    expect(isSurveyWeightsDataset({ response_count: 1, min_responses: 50, status: 'active', weights: {} })).toBe(false);
+    expect(isSurveyWeightsDataset({ response_count: 1, min_responses: 50, status: 'collecting', weights: null, preliminary_weights: { gida: -5 } })).toBe(false);
+    expect(isSurveyWeightsDataset({ response_count: 1, min_responses: 50, status: 'collecting', weights: null, uncertainty: 'bad' })).toBe(false);
+    expect(isSurveyWeightsDataset({ response_count: 1, min_responses: 50, status: 'collecting', weights: null, uncertainty: { gida: { mean: 'bad' } } })).toBe(false);
+    expect(isSurveyWeightsDataset({ response_count: 50, min_responses: 50, status: 'active', weights: { gida: 100 }, generated_at: null, preliminary_weights: null, uncertainty: null })).toBe(true);
+    expect(() => parseSurveyWeightsDataset({ status: 'bad' })).toThrow(/Invalid survey\/weights\.json/);
   });
 });

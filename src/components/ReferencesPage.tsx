@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react';
+import { useMemo, useState, type MouseEvent } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, MoveHorizontal } from 'lucide-react';
 import {
   ACADEMIC_CALIBRATION_META,
@@ -21,6 +21,20 @@ interface ReferencesPageProps {
 }
 
 type RefFilter = 'all' | AcademicReference['category'];
+
+const FILTER_COUNTS = {
+  all: ACADEMIC_REFERENCES.length,
+  calibration: ACADEMIC_REFERENCES.filter((r) => r.category === 'calibration').length,
+  data_benchmark: ACADEMIC_REFERENCES.filter((r) => r.category === 'data_benchmark').length,
+  literature: ACADEMIC_REFERENCES.filter((r) => r.category === 'literature').length,
+} as const;
+
+const FILTER_TABS = [
+  { id: 'all', label: `Tümü (${FILTER_COUNTS.all})` },
+  { id: 'calibration', label: `Proxy Kalibrasyon (${FILTER_COUNTS.calibration})` },
+  { id: 'data_benchmark', label: `Web TÜFE & TÜİK (${FILTER_COUNTS.data_benchmark})` },
+  { id: 'literature', label: `Literatür (${FILTER_COUNTS.literature})` },
+] as const;
 
 function categoryDotColor(category: AcademicReference['category']): string {
   switch (category) {
@@ -110,27 +124,30 @@ export function ReferencesPage({
     onNavigateSurvey();
   };
 
-  const filteredRefs =
-    filter === 'all'
-      ? ACADEMIC_REFERENCES
-      : ACADEMIC_REFERENCES.filter((r) => r.category === filter);
-
-  const groupMap = new Map(report.groups.map((g) => [g.id, g]));
-
-  const maxWeight = Math.max(
-    ...CALIBRATION_MAPPING.map((row) => {
-      const g = groupMap.get(row.groupId);
-      return Math.max(row.normalizedWeight, g?.tuik2026NormalizedWeight ?? 0);
-    }),
-    30
+  const filteredRefs = useMemo(
+    () =>
+      filter === 'all'
+        ? ACADEMIC_REFERENCES
+        : ACADEMIC_REFERENCES.filter((r) => r.category === filter),
+    [filter]
   );
 
-  const filterCounts = {
-    all: ACADEMIC_REFERENCES.length,
-    calibration: ACADEMIC_REFERENCES.filter((r) => r.category === 'calibration').length,
-    data_benchmark: ACADEMIC_REFERENCES.filter((r) => r.category === 'data_benchmark').length,
-    literature: ACADEMIC_REFERENCES.filter((r) => r.category === 'literature').length,
-  };
+  const groupMap = useMemo(
+    () => new Map(report.groups.map((g) => [g.id, g])),
+    [report.groups]
+  );
+
+  const maxWeight = useMemo(
+    () =>
+      Math.max(
+        ...CALIBRATION_MAPPING.map((row) => {
+          const g = groupMap.get(row.groupId);
+          return Math.max(row.normalizedWeight, g?.tuik2026NormalizedWeight ?? 0);
+        }),
+        30
+      ),
+    [groupMap]
+  );
 
   return (
     <div className="mx-auto max-w-[1220px] space-y-12 px-3.5 pt-7 pb-14 sm:space-y-16 sm:px-6 sm:pt-12">
@@ -537,14 +554,7 @@ export function ReferencesPage({
             aria-label="Kaynak kategorisi filtresi"
             className="zen-seg no-scrollbar inline-flex max-w-full gap-0.5 self-start overflow-x-auto text-[11.5px] sm:text-[12px] lg:self-auto no-print"
           >
-            {(
-              [
-                { id: 'all', label: `Tümü (${filterCounts.all})` },
-                { id: 'calibration', label: `Proxy Kalibrasyon (${filterCounts.calibration})` },
-                { id: 'data_benchmark', label: `Web TÜFE & TÜİK (${filterCounts.data_benchmark})` },
-                { id: 'literature', label: `Literatür (${filterCounts.literature})` },
-              ] as const
-            ).map((tab) => {
+            {FILTER_TABS.map((tab) => {
               const active = filter === tab.id;
               return (
                 <button

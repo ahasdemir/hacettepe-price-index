@@ -1141,8 +1141,10 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
     report.comms_subgroups_updated;
 
   if (changed && updatedWebTufe.metadata && typeof updatedWebTufe.metadata === 'object') {
+    updatedWebTufe.metadata.schema_version = 2;
     updatedWebTufe.metadata.fetched_at = latestRun.date;
     if (latestSeriesPeriod) {
+      updatedWebTufe.metadata.as_of_period = latestSeriesPeriod;
       updatedWebTufe.metadata.latest_webtufe_period = latestSeriesPeriod;
       if (
         report.food_subgroups_updated ||

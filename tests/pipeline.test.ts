@@ -1221,6 +1221,8 @@ describe('Audit #26 regressions (month-rollover prelim, *_latest schema, quarant
     expect(janRow.prelim).toBe(true);
 
     // Period-agnostic *_latest keys + comms subgroup + bounds-filtered food subgroups
+    expect(afterFeb2.updatedWebTufe.metadata.schema_version).toBe(2);
+    expect(afterFeb2.updatedWebTufe.metadata.as_of_period).toBe('2027-02');
     expect(afterFeb2.updatedWebTufe.metadata.latest_subgroups_period).toBe('2027-02');
     expect(afterFeb2.updatedWebTufe.webtufe_food_subgroups_latest).toHaveLength(10);
     expect(afterFeb2.updatedWebTufe.webtufe_food_subgroups_latest[0].name).toBe('Ekmek');

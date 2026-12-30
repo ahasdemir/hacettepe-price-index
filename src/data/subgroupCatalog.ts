@@ -1,6 +1,13 @@
 import webtufeJson from '../../data/webtufe_and_weights.json';
 import type { ExpenditureSubgroup, GroupId, SubgroupSeriesPoint } from '../types';
 import { formatPeriodShort } from '../utils/format';
+import {
+  getLatestWebTufeApparelSubgroupsMonthly,
+  isWebTufeMonthlySubgroup,
+  type WebTufeMonthlySubgroup,
+} from './schemas';
+
+export type { WebTufeMonthlySubgroup };
 
 export interface SubgroupSpec {
   id: string;
@@ -516,28 +523,8 @@ export const SUBGROUP_SPECS: SubgroupSpec[] = [
   },
 ];
 
-export type WebTufeMonthlySubgroup = {
-  name: string;
-  weight: number;
-  mom: number;
-  yoy: number;
-  yoy_contrib: number;
-  monthly: Array<{ period: string; mom: number }>;
-};
-
 const WEBTUFE_APPAREL_SUBGROUPS: WebTufeMonthlySubgroup[] =
-  (
-    webtufeJson as {
-      webtufe_apparel_subgroups_monthly_latest?: WebTufeMonthlySubgroup[];
-      webtufe_apparel_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[];
-    }
-  ).webtufe_apparel_subgroups_monthly_latest ??
-  (
-    webtufeJson as {
-      webtufe_apparel_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[];
-    }
-  ).webtufe_apparel_subgroups_monthly_dec_2026 ??
-  [];
+  getLatestWebTufeApparelSubgroupsMonthly(webtufeJson);
 
 const APPAREL_DESCRIPTIONS: Record<string, string> = {
   'Kadın ve kız çocuk giysileri':
@@ -601,7 +588,7 @@ export function buildWebTufeApparelSubgroups(
   sourceSubgroups: WebTufeMonthlySubgroup[] = WEBTUFE_APPAREL_SUBGROUPS
 ): ExpenditureSubgroup[] {
   const valid = sourceSubgroups.filter(
-    (s) => s && typeof s.name === 'string' && Array.isArray(s.monthly) && s.monthly.length >= 2
+    (s): s is WebTufeMonthlySubgroup => isWebTufeMonthlySubgroup(s) && s.monthly.length >= 2
   );
   if (valid.length === 0) return [];
 
