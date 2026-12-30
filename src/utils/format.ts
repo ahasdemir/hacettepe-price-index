@@ -28,26 +28,42 @@ const MONTHS_TR_FULL = [
   'Aralık',
 ];
 
+const YEAR_RE = /^\d{4}$/;
+const TWO_DIGIT_RE = /^\d{1,2}$/;
+
 export function formatPeriodShort(period: string | null | undefined): string {
   if (!period) return '—';
-  const [y, m] = period.split('-');
-  const idx = parseInt(m, 10) - 1;
+  const parts = period.trim().split('-');
+  if (parts.length < 2) return '—';
+  const [y, m] = parts;
+  if (!YEAR_RE.test(y) || !m) return '—';
+  const idx = TWO_DIGIT_RE.test(m) ? parseInt(m, 10) - 1 : -1;
   return `${MONTHS_TR[idx] ?? m} ${y.slice(2)}`;
 }
 
 export function formatPeriodFull(period: string | null | undefined): string {
   if (!period) return '—';
-  const [y, m] = period.split('-');
-  const idx = parseInt(m, 10) - 1;
+  const parts = period.trim().split('-');
+  if (parts.length < 2) return '—';
+  const [y, m] = parts;
+  if (!YEAR_RE.test(y) || !m) return '—';
+  const idx = TWO_DIGIT_RE.test(m) ? parseInt(m, 10) - 1 : -1;
   return `${MONTHS_TR_FULL[idx] ?? m} ${y}`;
 }
 
 export function formatDateTR(dateStr: string | null | undefined): string {
   if (!dateStr) return '—';
-  const [y, m, d] = dateStr.split('-');
-  const idx = parseInt(m, 10) - 1;
-  if (!d) return `${MONTHS_TR[idx] ?? m} ${y}`;
-  return `${parseInt(d, 10)} ${MONTHS_TR[idx] ?? m} ${y}`;
+  const parts = dateStr.trim().split('-');
+  if (parts.length < 2) return '—';
+  const [y, m, d] = parts;
+  if (!YEAR_RE.test(y) || !m) return '—';
+  const idx = TWO_DIGIT_RE.test(m) ? parseInt(m, 10) - 1 : -1;
+  const monthLabel = MONTHS_TR[idx] ?? m;
+  if (!d) return `${monthLabel} ${y}`;
+  if (!TWO_DIGIT_RE.test(d)) return '—';
+  const dayNum = parseInt(d, 10);
+  if (dayNum < 1 || dayNum > 31) return '—';
+  return `${dayNum} ${monthLabel} ${y}`;
 }
 
 export function formatPct(val: number | null | undefined, digits = 2, signed = false): string {
@@ -61,29 +77,59 @@ export function formatPct(val: number | null | undefined, digits = 2, signed = f
   })}`;
 }
 
-export function formatPoints(val: number | null | undefined, digits = 2): string {
+export function formatPoints(
+  val: number | null | undefined,
+  digits = 2,
+  compact = false
+): string {
   if (val === null || val === undefined || !Number.isFinite(val)) return '—';
   const threshold = Math.pow(10, -digits) / 2;
   const normalized = Math.abs(val) < threshold ? 0 : val;
   const sign = normalized < 0 ? '-' : normalized > 0 ? '+' : '';
+  const unit = compact ? 'p' : 'puan';
   return `${sign}${Math.abs(normalized).toLocaleString('tr-TR', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  })} puan`;
+  })} ${unit}`;
 }
 
 export function formatNumber(val: number | null | undefined, digits = 1): string {
   if (val === null || val === undefined || !Number.isFinite(val)) return '—';
-  return val.toLocaleString('tr-TR', {
+  const threshold = Math.pow(10, -digits) / 2;
+  const normalized = Math.abs(val) < threshold ? 0 : val;
+  return normalized.toLocaleString('tr-TR', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
+  });
+}
+
+export function formatAxisPct(val: number | null | undefined, maxDecimals = 1): string {
+  if (val === null || val === undefined || !Number.isFinite(val)) return '—';
+  const threshold = Math.pow(10, -maxDecimals) / 2;
+  const normalized = Math.abs(val) < threshold ? 0 : val;
+  const prefix = normalized < 0 ? '-%' : '%';
+  return `${prefix}${Math.abs(normalized).toLocaleString('tr-TR', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: maxDecimals,
+  })}`;
+}
+
+export function formatAxisNumber(val: number | null | undefined, maxDecimals = 1): string {
+  if (val === null || val === undefined || !Number.isFinite(val)) return '—';
+  const threshold = Math.pow(10, -maxDecimals) / 2;
+  const normalized = Math.abs(val) < threshold ? 0 : val;
+  return normalized.toLocaleString('tr-TR', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: maxDecimals,
   });
 }
 
 export function formatTRY(val: number | null | undefined): string {
   if (val === null || val === undefined || !Number.isFinite(val)) return '—';
   const hasDecimals = Math.abs(val - Math.round(val)) > 0.001;
-  return `${val.toLocaleString('tr-TR', {
+  const threshold = hasDecimals ? 0.005 : 0.5;
+  const normalized = Math.abs(val) < threshold ? 0 : val;
+  return `${normalized.toLocaleString('tr-TR', {
     minimumFractionDigits: hasDecimals ? 2 : 0,
     maximumFractionDigits: hasDecimals ? 2 : 0,
   })} ₺`;

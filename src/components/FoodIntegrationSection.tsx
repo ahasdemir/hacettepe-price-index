@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import type { ExpenditureSubgroup, GroupId, IndexReport } from '../types';
 import {
+  formatAxisPct,
   formatNumber,
   formatPct,
   formatPeriodFull,
@@ -56,8 +57,10 @@ export function FoodIntegrationSection({
 
   const foodLegendItems: ChartLegendItem[] = useMemo(
     () => [
-      { label: 'Web TÜFE Gıda Aylık (%)', color: '#9B72FF' },
-      ...(hasNegativeFoodMoM ? [{ label: 'Aylık Düşüş (<%0)', color: '#34D399' }] : []),
+      { label: 'Web TÜFE Gıda Aylık (%)', color: 'var(--series-food-bar, #9B72FF)' },
+      ...(hasNegativeFoodMoM
+        ? [{ label: 'Aylık Düşüş (<%0)', color: 'var(--series-neg, #34D399)' }]
+        : []),
     ],
     [hasNegativeFoodMoM]
   );
@@ -70,6 +73,13 @@ export function FoodIntegrationSection({
   const diningGroup = report.groups.find((g) => g.id === 'yemekhane_kafe');
   const foodGroup = report.groups.find((g) => g.id === 'gida');
 
+  const foodColor = foodGroup
+    ? `var(--group-${foodGroup.id}, ${foodGroup.color})`
+    : 'var(--group-gida, #B497FF)';
+  const diningColor = diningGroup
+    ? `var(--group-${diningGroup.id}, ${diningGroup.color})`
+    : 'var(--group-yemekhane_kafe, #F56665)';
+
   const campusFoodSubgroups = useMemo<CampusFoodSubgroupRow[]>(() => {
     const rows: CampusFoodSubgroupRow[] = [];
     if (diningGroup) {
@@ -77,7 +87,7 @@ export function FoodIntegrationSection({
         rows.push({
           subgroup,
           parentShortName: diningGroup.shortName,
-          parentColor: diningGroup.color,
+          parentColor: `var(--group-${diningGroup.id}, ${diningGroup.color})`,
         });
       }
     }
@@ -86,7 +96,7 @@ export function FoodIntegrationSection({
         rows.push({
           subgroup,
           parentShortName: foodGroup.shortName,
-          parentColor: foodGroup.color,
+          parentColor: `var(--group-${foodGroup.id}, ${foodGroup.color})`,
         });
       }
     }
@@ -98,7 +108,8 @@ export function FoodIntegrationSection({
   return (
     <section
       id="gida-webtufe"
-      className="scroll-mt-[112px] border-t border-[#352F2C] pt-11 sm:pt-14 lg:scroll-mt-[84px]"
+      tabIndex={-1}
+      className="scroll-mt-[76px] border-t border-[#352F2C] pt-11 focus:outline-none sm:pt-14 lg:scroll-mt-[116px]"
     >
       {/* Editorial Section Header */}
       <div className="mb-5 sm:mb-7">
@@ -146,11 +157,14 @@ export function FoodIntegrationSection({
           <p className="font-data text-[10px] uppercase tracking-[0.06em] text-[#A19A96]">
             HÜ Gıda &amp; Market
           </p>
-          <p className="font-display mt-1 text-[21px] font-medium tabular-nums text-[#B497FF] sm:text-[23px]">
+          <p
+            className="font-display mt-1 text-[21px] font-medium tabular-nums sm:text-[23px]"
+            style={{ color: foodColor }}
+          >
             {formatPct(foodGroup?.latestYoY, 1)}
           </p>
           <p className="mt-0.5 font-data text-[10.5px] text-[#A19A96] tabular-nums">
-            25=100: {formatPct(foodGroup?.cumulativeChange, 1, true)}
+            Oca 25=100: {formatPct(foodGroup?.cumulativeChange, 1, true)}
           </p>
         </div>
 
@@ -158,11 +172,14 @@ export function FoodIntegrationSection({
           <p className="font-data text-[10px] uppercase tracking-[0.06em] text-[#A19A96]">
             HÜ Yemekhane &amp; Kafe
           </p>
-          <p className="font-display mt-1 text-[21px] font-medium tabular-nums text-[#F43F5E] sm:text-[23px]">
+          <p
+            className="font-display mt-1 text-[21px] font-medium tabular-nums sm:text-[23px]"
+            style={{ color: diningColor }}
+          >
             {formatPct(diningGroup?.latestYoY, 1)}
           </p>
           <p className="mt-0.5 font-data text-[10.5px] text-[#A19A96] tabular-nums">
-            25=100: {formatPct(diningGroup?.cumulativeChange, 1, true)}
+            Oca 25=100: {formatPct(diningGroup?.cumulativeChange, 1, true)}
           </p>
         </div>
       </div>
@@ -202,7 +219,7 @@ export function FoodIntegrationSection({
             <ResponsiveContainer width="100%" height="100%" debounce={40}>
               <BarChart
                 data={foodSeries2025}
-                margin={{ top: 8, right: 10, left: 0, bottom: 0 }}
+                margin={{ top: 12, right: 10, left: 0, bottom: 0 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
                 <XAxis
@@ -216,10 +233,19 @@ export function FoodIntegrationSection({
                   tick={{ fontSize: isCompactViewport ? 10 : 11, fill: '#A19A96' }}
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={(v) => `%${v}`}
+                  tickFormatter={(v) => formatAxisPct(Number(v))}
                   width={yAxisWidth}
                 />
-                <ReferenceLine y={0} stroke="#544E4B" />
+                <ReferenceLine
+                  y={0}
+                  stroke="var(--series-ref-line, #544E4B)"
+                  label={{
+                    value: '%0',
+                    position: 'insideTopRight',
+                    fill: 'var(--series-ref-label, #A19A96)',
+                    fontSize: 10,
+                  }}
+                />
                 <Tooltip
                   allowEscapeViewBox={{ x: false, y: false }}
                   cursor={{ fill: 'rgba(255,255,255,0.04)' }}
@@ -263,7 +289,11 @@ export function FoodIntegrationSection({
                   {foodSeries2025.map((entry) => (
                     <Cell
                       key={entry.period}
-                      fill={entry.webtufeFoodMoM < 0 ? '#34D399' : '#9B72FF'}
+                      fill={
+                        entry.webtufeFoodMoM < 0
+                          ? 'var(--series-neg, #34D399)'
+                          : 'var(--series-food-bar, #9B72FF)'
+                      }
                     />
                   ))}
                 </Bar>
@@ -388,7 +418,7 @@ export function FoodIntegrationSection({
                             <span className="font-semibold text-[#E7E0DB]">
                               {formatPct(subgroup.cumulativeChange, 1, true)}
                             </span>
-                            <span className="text-[9.5px] text-[#A19A96]">25=100</span>
+                            <span className="text-[9.5px] text-[#A19A96]">Oca 25=100</span>
                           </span>
                         )}
                       </td>

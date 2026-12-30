@@ -74,6 +74,20 @@ export function Header({
     e.preventDefault();
     setMobileMenuOpen(false);
     onNavigateHome(sectionHash);
+    if (sectionHash) {
+      const targetId = sectionHash.replace(/^#/, '');
+      window.requestAnimationFrame(() => {
+        window.setTimeout(() => {
+          const el = document.getElementById(targetId);
+          if (el) {
+            if (!el.hasAttribute('tabindex')) {
+              el.setAttribute('tabindex', '-1');
+            }
+            el.focus({ preventScroll: true });
+          }
+        }, 50);
+      });
+    }
   };
 
   const handleSurveyClick = (e: MouseEvent<HTMLAnchorElement>) => {

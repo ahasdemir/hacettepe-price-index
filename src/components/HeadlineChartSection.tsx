@@ -1,7 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  Area,
-  AreaChart,
   Brush,
   CartesianGrid,
   Line,
@@ -13,7 +11,14 @@ import {
   YAxis,
 } from 'recharts';
 import type { IndexReport } from '../types';
-import { formatNumber, formatPct, formatPeriodFull, formatPeriodShort } from '../utils/format';
+import {
+  formatAxisNumber,
+  formatAxisPct,
+  formatNumber,
+  formatPct,
+  formatPeriodFull,
+  formatPeriodShort,
+} from '../utils/format';
 import { InteractiveChartFrame, type ChartLegendItem } from './InteractiveChartFrame';
 
 interface HeadlineChartSectionProps {
@@ -22,6 +27,11 @@ interface HeadlineChartSectionProps {
 
 type ChartMode = 'benchmark_2025' | 'index' | 'yoy';
 type RangeMode = 'all' | '1y' | '6m';
+
+const INDEX_Y_DOMAIN: [(dataMin: number) => number, (dataMax: number) => number] = [
+  (dataMin) => Math.floor(Math.min(100, dataMin) - 2),
+  (dataMax) => Math.ceil(Math.max(100, dataMax) + 2),
+];
 
 export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
   const [mode, setMode] = useState<ChartMode>('benchmark_2025');
@@ -92,16 +102,16 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
       ? `Ocak 2025 = 100 bazında resmi kampüs/Ankara tarifeleri ve Web TÜFE Gıda zinciriyle hesaplanan ${report.displayMonthCount} aylık Laspeyres endeksi.`
       : mode === 'yoy'
       ? `Aynı ayın bir önceki yıla göre yüzdesel değişimi (${latestWtShort} Web TÜFE: yıllık ${formatPct(report.latestWebTufeYoY, 2)}, aylık ${formatPct(report.latestWebTufeMoM, 2, true)}).`
-      : `Web TÜFE kamuya açık değerlendirme raporları (Şub 2025 – ${latestWtShort}) ve TÜİK resmi serisiyle ortak tabanda (Oca 2025 = 100) kıyas.`;
+      : `Web TÜFE kamuya açık değerlendirme raporları (Şub 2025 – ${latestWtShort}) ve TÜİK resmi serisinin ortak tabana (Oca 2025 = 100) yeniden bazlanmış kıyası.`;
 
   const legendItems: ChartLegendItem[] = useMemo(() => {
     if (mode === 'index') {
-      return [{ label: 'hütüfe (Oca 2025 = 100)', color: '#B497FF' }];
+      return [{ label: 'hütüfe (Oca 2025 = 100)', color: 'var(--series-hu, #B497FF)' }];
     }
     return [
-      { label: 'hütüfe', color: '#B497FF' },
-      { label: 'Web TÜFE', color: '#F56665' },
-      { label: 'TÜİK Resmi', color: '#F5B971', dashed: true },
+      { label: 'hütüfe', color: 'var(--series-hu, #B497FF)' },
+      { label: 'Web TÜFE', color: 'var(--series-wt, #F56665)' },
+      { label: 'TÜİK Resmi', color: 'var(--series-tuik, #F5B971)', dashed: true },
     ];
   }, [mode]);
 
@@ -124,7 +134,8 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
   return (
     <section
       id="ozet"
-      className="scroll-mt-[112px] border-t border-[#352F2C] pt-11 sm:pt-14 lg:scroll-mt-[84px]"
+      tabIndex={-1}
+      className="scroll-mt-[76px] border-t border-[#352F2C] pt-11 focus:outline-none sm:pt-14 lg:scroll-mt-[116px]"
     >
       <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-7 sm:flex-row sm:items-end sm:gap-4">
         <div>
@@ -146,7 +157,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
             {(
               [
                 ['benchmark_2025', `${periodSpanShort} Kıyas`, `${periodSpanShort} Kıyas`],
-                ['index', 'Endeks', 'Endeks (2025=100)'],
+                ['index', 'Endeks', 'Endeks (Oca 2025=100)'],
                 ['yoy', 'Yıllık (%)', 'Yıllık Enflasyon (%)'],
               ] as const
             ).map(([id, mobileLabel, desktopLabel]) => (
@@ -220,7 +231,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     hütüfe
                   </p>
                   <p className="font-data text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
-                    {benchmarkSummary.hu.label} · 25=100
+                    {benchmarkSummary.hu.label} · Oca 25=100
                   </p>
                 </div>
                 <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
@@ -240,7 +251,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     Web TÜFE
                   </p>
                   <p className="font-data text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
-                    {benchmarkSummary.wt.label} · 25=100
+                    {benchmarkSummary.wt.label} · Oca 25=100
                   </p>
                 </div>
                 <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
@@ -260,7 +271,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     TÜİK Resmi
                   </p>
                   <p className="font-data text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
-                    {benchmarkSummary.tuik.label} · 25=100
+                    {benchmarkSummary.tuik.label} · Oca 25=100
                   </p>
                 </div>
                 <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
@@ -351,9 +362,9 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
           {({ isExpanded, isCompactViewport, tickGap, yAxisWidth, zoom }) => (
             <ResponsiveContainer width="100%" height="100%" debounce={40}>
               {mode === 'index' ? (
-                <AreaChart
+                <LineChart
                   data={chartData}
-                  margin={{ top: 10, right: isCompactViewport ? 10 : 16, left: 0, bottom: 0 }}
+                  margin={{ top: 12, right: isCompactViewport ? 10 : 16, left: 0, bottom: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
                   <XAxis
@@ -367,10 +378,21 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     tick={{ fontSize: isCompactViewport ? 10 : 11, fill: '#A19A96' }}
                     tickLine={false}
                     axisLine={false}
-                    domain={['auto', 'auto']}
+                    domain={INDEX_Y_DOMAIN}
+                    tickFormatter={(v) => formatAxisNumber(Number(v))}
                     width={yAxisWidth}
                   />
-                  <ReferenceLine y={100} stroke="#544E4B" strokeDasharray="3 3" />
+                  <ReferenceLine
+                    y={100}
+                    stroke="var(--series-ref-line, #544E4B)"
+                    strokeDasharray="3 3"
+                    label={{
+                      value: 'Baz = 100 (Oca 2025)',
+                      position: 'insideTopRight',
+                      fill: 'var(--series-ref-label, #A19A96)',
+                      fontSize: 10,
+                    }}
+                  />
                   <Tooltip
                     allowEscapeViewBox={{ x: false, y: false }}
                     content={({ active, payload }) => {
@@ -389,7 +411,9 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                               </strong>
                             </p>
                             <p className="flex items-center justify-between gap-3 sm:gap-4">
-                              <span className="font-sans text-[#CDC6C1]">Kümülatif (25=100):</span>
+                              <span className="font-sans text-[#CDC6C1]">
+                                Kümülatif (Oca 25=100):
+                              </span>
                               <span className="text-[#FDF5F1]">
                                 {formatPct(pt.index - 100, 2, true)}
                               </span>
@@ -413,16 +437,19 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                       );
                     }}
                   />
-                  <Area
+                  <Line
                     type="monotone"
                     dataKey="index"
                     name="hütüfe (Oca 2025 = 100)"
-                    stroke="#B497FF"
-                    strokeWidth={2.2}
-                    fill="#9B72FF"
-                    fillOpacity={0.1}
-                    dot={zoom >= 2 ? { r: 2.5, fill: '#B497FF' } : false}
-                    activeDot={{ r: 4, fill: '#B497FF', stroke: '#1A1512', strokeWidth: 2 }}
+                    stroke="var(--series-hu, #B497FF)"
+                    strokeWidth={2.4}
+                    dot={zoom >= 2 ? { r: 2.5, fill: 'var(--series-hu, #B497FF)' } : false}
+                    activeDot={{
+                      r: 4.5,
+                      fill: 'var(--series-hu, #B497FF)',
+                      stroke: '#1A1512',
+                      strokeWidth: 2,
+                    }}
                   />
                   {isExpanded && chartData.length > 6 && (
                     <Brush
@@ -433,11 +460,11 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                       travellerWidth={10}
                     />
                   )}
-                </AreaChart>
+                </LineChart>
               ) : mode === 'yoy' ? (
                 <LineChart
                   data={chartData}
-                  margin={{ top: 10, right: isCompactViewport ? 10 : 16, left: 0, bottom: 0 }}
+                  margin={{ top: 12, right: isCompactViewport ? 10 : 16, left: 0, bottom: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
                   <XAxis
@@ -451,10 +478,19 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     tick={{ fontSize: isCompactViewport ? 10 : 11, fill: '#A19A96' }}
                     tickLine={false}
                     axisLine={false}
-                    tickFormatter={(v) => `%${v}`}
+                    tickFormatter={(v) => formatAxisPct(Number(v))}
                     width={yAxisWidth + 2}
                   />
-                  <ReferenceLine y={0} stroke="#544E4B" />
+                  <ReferenceLine
+                    y={0}
+                    stroke="var(--series-ref-line, #544E4B)"
+                    label={{
+                      value: '%0',
+                      position: 'insideTopRight',
+                      fill: 'var(--series-ref-label, #A19A96)',
+                      fontSize: 10,
+                    }}
+                  />
                   <Tooltip
                     allowEscapeViewBox={{ x: false, y: false }}
                     content={({ active, payload }) => {
@@ -499,18 +535,18 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     type="monotone"
                     dataKey="yoy"
                     name="hütüfe Yıllık (%)"
-                    stroke="#B497FF"
+                    stroke="var(--series-hu, #B497FF)"
                     strokeWidth={2.5}
-                    dot={zoom >= 2 ? { r: 2.5, fill: '#B497FF' } : false}
+                    dot={zoom >= 2 ? { r: 2.5, fill: 'var(--series-hu, #B497FF)' } : false}
                     activeDot={{ r: 4.5 }}
                   />
                   <Line
                     type="monotone"
                     dataKey="webtufeYoY"
                     name="Web TÜFE Yıllık (%)"
-                    stroke="#F56665"
+                    stroke="var(--series-wt, #F56665)"
                     strokeWidth={2.2}
-                    dot={{ r: 2.5, fill: '#F56665' }}
+                    dot={{ r: 2.5, fill: 'var(--series-wt, #F56665)' }}
                     activeDot={{ r: 4.5 }}
                     connectNulls
                   />
@@ -518,10 +554,10 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     type="monotone"
                     dataKey="tuikYoY"
                     name="TÜİK Resmi Yıllık (%)"
-                    stroke="#F5B971"
+                    stroke="var(--series-tuik, #F5B971)"
                     strokeWidth={2}
                     strokeDasharray="5 4"
-                    dot={{ r: 2.5, fill: '#F5B971' }}
+                    dot={{ r: 2.5, fill: 'var(--series-tuik, #F5B971)' }}
                     activeDot={{ r: 4.5 }}
                     connectNulls
                   />
@@ -538,7 +574,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
               ) : (
                 <LineChart
                   data={chartData}
-                  margin={{ top: 10, right: isCompactViewport ? 10 : 16, left: 0, bottom: 0 }}
+                  margin={{ top: 12, right: isCompactViewport ? 10 : 16, left: 0, bottom: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
                   <XAxis
@@ -552,10 +588,21 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     tick={{ fontSize: isCompactViewport ? 10 : 11, fill: '#A19A96' }}
                     tickLine={false}
                     axisLine={false}
-                    domain={['auto', 'auto']}
+                    domain={INDEX_Y_DOMAIN}
+                    tickFormatter={(v) => formatAxisNumber(Number(v))}
                     width={yAxisWidth}
                   />
-                  <ReferenceLine y={100} stroke="#544E4B" strokeDasharray="3 3" />
+                  <ReferenceLine
+                    y={100}
+                    stroke="var(--series-ref-line, #544E4B)"
+                    strokeDasharray="3 3"
+                    label={{
+                      value: 'Baz = 100 (Oca 2025)',
+                      position: 'insideTopRight',
+                      fill: 'var(--series-ref-label, #A19A96)',
+                      fontSize: 10,
+                    }}
+                  />
                   <Tooltip
                     allowEscapeViewBox={{ x: false, y: false }}
                     content={({ active, payload }) => {
@@ -602,18 +649,26 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     type="monotone"
                     dataKey="index"
                     name="hütüfe (Oca 2025 = 100)"
-                    stroke="#B497FF"
+                    stroke="var(--series-hu, #B497FF)"
                     strokeWidth={2.5}
-                    dot={isCompactViewport && zoom <= 1.2 ? false : { r: 2.5, fill: '#B497FF' }}
+                    dot={
+                      isCompactViewport && zoom <= 1.2
+                        ? false
+                        : { r: 2.5, fill: 'var(--series-hu, #B497FF)' }
+                    }
                     activeDot={{ r: 4.5 }}
                   />
                   <Line
                     type="monotone"
                     dataKey="webtufeIndex2025"
                     name="Web TÜFE (Oca 2025 = 100)"
-                    stroke="#F56665"
+                    stroke="var(--series-wt, #F56665)"
                     strokeWidth={2.2}
-                    dot={isCompactViewport && zoom <= 1.2 ? false : { r: 2.5, fill: '#F56665' }}
+                    dot={
+                      isCompactViewport && zoom <= 1.2
+                        ? false
+                        : { r: 2.5, fill: 'var(--series-wt, #F56665)' }
+                    }
                     activeDot={{ r: 4.5 }}
                     connectNulls
                   />
@@ -621,10 +676,14 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     type="monotone"
                     dataKey="tuikIndex2025"
                     name="TÜİK Resmi (Oca 2025 = 100)"
-                    stroke="#F5B971"
+                    stroke="var(--series-tuik, #F5B971)"
                     strokeWidth={2}
                     strokeDasharray="5 4"
-                    dot={isCompactViewport && zoom <= 1.2 ? false : { r: 2.5, fill: '#F5B971' }}
+                    dot={
+                      isCompactViewport && zoom <= 1.2
+                        ? false
+                        : { r: 2.5, fill: 'var(--series-tuik, #F5B971)' }
+                    }
                     activeDot={{ r: 4.5 }}
                     connectNulls
                   />

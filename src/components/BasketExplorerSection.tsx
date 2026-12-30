@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
   ChevronDown,
   ChevronRight,
   ChevronsDownUp,
@@ -11,10 +13,10 @@ import {
   X,
 } from 'lucide-react';
 import {
-  Area,
-  AreaChart,
   Brush,
   CartesianGrid,
+  Line,
+  LineChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -23,6 +25,7 @@ import {
 } from 'recharts';
 import type { ExpenditureGroup, ExpenditureSubgroup, GroupId, IndexReport } from '../types';
 import {
+  formatAxisNumber,
   formatNumber,
   formatPct,
   formatPeriodFull,
@@ -38,23 +41,41 @@ interface BasketExplorerSectionProps {
   focusNonce?: number;
 }
 
-type ViewMode = 'tree' | 'yoy' | 'mom';
+type ViewMode = 'tree' | 'yoy' | 'mom' | 'weight';
+type SortDir = 'desc' | 'asc';
 
 type Selection =
   | { kind: 'group'; group: ExpenditureGroup }
   | { kind: 'subgroup'; subgroup: ExpenditureSubgroup; group: ExpenditureGroup };
 
-const GROUP_ACCENT_COLORS: Record<GroupId, string> = {
-  gida: '#B497FF',
-  barinma: '#22D3EE',
-  ulastirma: '#F59E0B',
-  yemekhane_kafe: '#F43F5E',
-  bilgi_iletisim: '#4ADE80',
-  alkol_tutun: '#FB923C',
-  spor_kultur: '#E879F9',
-  giyim: '#38BDF8',
-  egitim_kampus: '#FACC15',
-};
+const VALID_GROUP_IDS: ReadonlySet<string> = new Set<GroupId>([
+  'gida',
+  'ulastirma',
+  'barinma',
+  'yemekhane_kafe',
+  'giyim',
+  'spor_kultur',
+  'bilgi_iletisim',
+  'alkol_tutun',
+  'egitim_kampus',
+]);
+
+function isGroupId(value: string): value is GroupId {
+  return VALID_GROUP_IDS.has(value);
+}
+
+function groupCssColor(id: GroupId, fallbackColor: string): string {
+  return `var(--group-${id}, ${fallbackColor})`;
+}
+
+function normalizeSearchTr(text: string): string {
+  return text.trim().toLocaleLowerCase('tr-TR');
+}
+
+const INDEX_Y_DOMAIN: [(dataMin: number) => number, (dataMax: number) => number] = [
+  (dataMin) => Math.floor(Math.min(100, dataMin) - 2),
+  (dataMax) => Math.ceil(Math.max(100, dataMax) + 2),
+];
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -67,6 +88,7 @@ export function BasketExplorerSection({
 }: BasketExplorerSectionProps) {
   const [search, setSearch] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('tree');
+  const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
     gida: true,
@@ -79,10 +101,19 @@ export function BasketExplorerSection({
     alkol_tutun: true,
     egitim_kampus: false,
   });
+  const [collapsedDuringSearch, setCollapsedDuringSearch] = useState<Record<string, boolean>>({});
 
   const sheetDialogRef = useRef<HTMLDivElement | null>(null);
   const sheetCloseBtnRef = useRef<HTMLButtonElement | null>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
+
+  const normalizedQuery = normalizeSearchTr(search);
+  const isSearching = normalizedQuery.length > 0;
+
+  // Whenever the search query changes, start matching groups expanded while allowing manual collapse
+  useEffect(() => {
+    setCollapsedDuringSearch({});
+  }, [normalizedQuery]);
 
   const groupById = useMemo(
     () => new Map<GroupId, ExpenditureGroup>(report.groups.map((g) => [g.id, g])),
@@ -113,12 +144,14 @@ export function BasketExplorerSection({
   const selection: Selection = useMemo(() => {
     if (!selectionId) return defaultSelection;
     if (selectionId.startsWith('group:')) {
-      const gid = selectionId.replace('group:', '') as GroupId;
-      const g = groupById.get(gid);
-      if (g) return { kind: 'group', group: g };
+      const rawId = selectionId.slice('group:'.length);
+      if (isGroupId(rawId)) {
+        const g = groupById.get(rawId);
+        if (g) return { kind: 'group', group: g };
+      }
     }
     if (selectionId.startsWith('subgroup:')) {
-      const sid = selectionId.replace('subgroup:', '');
+      const sid = selectionId.slice('subgroup:'.length);
       for (const g of report.groups) {
         const sub = g.subgroups.find((s) => s.id === sid);
         if (sub) return { kind: 'subgroup', subgroup: sub, group: g };
@@ -143,6 +176,12 @@ export function BasketExplorerSection({
     if (!focusedGroupId && !focusedSubgroupId) return;
     if (focusedGroupId) {
       setExpandedGroups((prev) => ({ ...prev, [focusedGroupId]: true }));
+      setCollapsedDuringSearch((prev) => {
+        if (!prev[focusedGroupId]) return prev;
+        const next = { ...prev };
+        delete next[focusedGroupId];
+        return next;
+      });
     }
     if (focusedSubgroupId) {
       setSelectionId(`subgroup:${focusedSubgroupId}`);
@@ -221,44 +260,50 @@ export function BasketExplorerSection({
   };
 
   const filteredGroups = useMemo(() => {
-    const q = search.trim().toLocaleLowerCase('tr-TR');
+    const q = normalizedQuery;
     return report.groups
       .map((g) => {
         const groupMatches =
           !q ||
-          g.name.toLocaleLowerCase('tr-TR').includes(q) ||
-          g.shortName.toLocaleLowerCase('tr-TR').includes(q) ||
-          g.code.includes(q);
+          normalizeSearchTr(g.name).includes(q) ||
+          normalizeSearchTr(g.shortName).includes(q) ||
+          normalizeSearchTr(g.tuikGroupName).includes(q) ||
+          normalizeSearchTr(g.code).includes(q);
         const subgroups = g.subgroups.filter((sub) => {
           if (!q || groupMatches) return true;
           return (
-            sub.shortName.toLocaleLowerCase('tr-TR').includes(q) ||
-            sub.name.toLocaleLowerCase('tr-TR').includes(q) ||
-            sub.description.toLocaleLowerCase('tr-TR').includes(q) ||
-            sub.code.includes(q)
+            normalizeSearchTr(sub.shortName).includes(q) ||
+            normalizeSearchTr(sub.name).includes(q) ||
+            normalizeSearchTr(sub.description).includes(q) ||
+            normalizeSearchTr(sub.code).includes(q)
           );
         });
         return { group: g, subgroups };
       })
       .filter(({ subgroups }) => subgroups.length > 0);
-  }, [report.groups, search]);
+  }, [report.groups, normalizedQuery]);
 
   const rankedSubgroups = useMemo(() => {
     const flat = filteredGroups.flatMap(({ group, subgroups }) =>
       subgroups.map((subgroup) => ({ group, subgroup }))
     );
-    if (viewMode === 'yoy') {
-      return [...flat].sort(
-        (a, b) => (b.subgroup.latestYoY ?? -9999) - (a.subgroup.latestYoY ?? -9999)
-      );
-    }
-    if (viewMode === 'mom') {
-      return [...flat].sort(
-        (a, b) => (b.subgroup.latestMoM ?? -9999) - (a.subgroup.latestMoM ?? -9999)
-      );
-    }
-    return flat;
-  }, [filteredGroups, viewMode]);
+    if (viewMode === 'tree') return flat;
+
+    const getMetric = (sub: ExpenditureSubgroup): number | null => {
+      if (viewMode === 'yoy') return sub.latestYoY;
+      if (viewMode === 'mom') return sub.latestMoM;
+      return sub.headlineWeight;
+    };
+
+    return [...flat].sort((a, b) => {
+      const va = getMetric(a.subgroup);
+      const vb = getMetric(b.subgroup);
+      if (va === null && vb === null) return 0;
+      if (va === null) return 1;
+      if (vb === null) return -1;
+      return sortDir === 'desc' ? vb - va : va - vb;
+    });
+  }, [filteredGroups, viewMode, sortDir]);
 
   const matchedSubgroupCount = useMemo(
     () => filteredGroups.reduce((sum, entry) => sum + entry.subgroups.length, 0),
@@ -273,13 +318,29 @@ export function BasketExplorerSection({
     return Math.max(100, ...vals);
   }, [report.allSubgroups]);
 
+  const isGroupExpanded = useCallback(
+    (gid: string) =>
+      isSearching ? !collapsedDuringSearch[gid] : Boolean(expandedGroups[gid]),
+    [isSearching, collapsedDuringSearch, expandedGroups]
+  );
+
   const allVisibleExpanded = useMemo(() => {
     if (filteredGroups.length === 0) return false;
-    return filteredGroups.every(({ group }) => Boolean(expandedGroups[group.id]));
-  }, [filteredGroups, expandedGroups]);
+    return filteredGroups.every(({ group }) => isGroupExpanded(group.id));
+  }, [filteredGroups, isGroupExpanded]);
 
   const toggleAllGroups = () => {
     const nextState = !allVisibleExpanded;
+    if (isSearching) {
+      setCollapsedDuringSearch((prev) => {
+        const updated = { ...prev };
+        for (const { group } of filteredGroups) {
+          updated[group.id] = !nextState;
+        }
+        return updated;
+      });
+      return;
+    }
     setExpandedGroups((prev) => {
       const updated = { ...prev };
       for (const { group } of filteredGroups) {
@@ -292,6 +353,8 @@ export function BasketExplorerSection({
   const resetFilters = () => {
     setSearch('');
     setViewMode('tree');
+    setSortDir('desc');
+    setCollapsedDuringSearch({});
   };
 
   const inspectorChartData = useMemo(() => {
@@ -314,21 +377,25 @@ export function BasketExplorerSection({
   }, [selection]);
 
   const toggleGroupExpand = (gid: string) => {
+    if (isSearching) {
+      setCollapsedDuringSearch((prev) => ({ ...prev, [gid]: !prev[gid] }));
+      return;
+    }
     setExpandedGroups((prev) => ({ ...prev, [gid]: !prev[gid] }));
   };
 
   const activeSummaryLabel =
     selection.kind === 'group' ? selection.group.name : selection.subgroup.shortName;
-  const activeSummaryColor =
-    GROUP_ACCENT_COLORS[selection.group.id] ?? selection.group.color;
+  const activeSummaryColor = groupCssColor(selection.group.id, selection.group.color);
 
   const viewTabs: Array<readonly [ViewMode, string]> = [
     ['tree', `Grup Kırılımı (${report.groups.length})`],
-    ['yoy', 'Yıllık Sıralama'],
-    ['mom', 'Aylık Sıralama'],
+    ['yoy', 'Yıllık'],
+    ['mom', 'Aylık'],
+    ['weight', 'Ağırlık'],
   ];
 
-  const isSearching = search.trim().length > 0;
+  const hasActiveFilters = isSearching || viewMode !== 'tree' || sortDir !== 'desc';
 
   const renderSubgroupRow = (
     subgroup: ExpenditureSubgroup,
@@ -337,7 +404,7 @@ export function BasketExplorerSection({
   ) => {
     const isSelectedSub =
       selection.kind === 'subgroup' && selection.subgroup.id === subgroup.id;
-    const groupColor = GROUP_ACCENT_COLORS[group.id] ?? group.color;
+    const groupColor = groupCssColor(group.id, group.color);
     const yoyVal = subgroup.latestYoY;
     const momVal = subgroup.latestMoM;
     const isNegYoY = yoyVal !== null && yoyVal < 0;
@@ -346,10 +413,10 @@ export function BasketExplorerSection({
       yoyVal !== null
         ? Math.min(100, Math.max(4, (Math.abs(yoyVal) / maxAbsYoY) * 100))
         : 0;
-    const barColor = isNegYoY ? '#34D399' : groupColor;
+    const barColor = isNegYoY ? 'var(--series-neg, #34D399)' : groupColor;
     const baseTag =
       subgroup.basePeriod === report.displayStartPeriod
-        ? '25=100'
+        ? 'Oca 25=100'
         : `${formatPeriodShort(subgroup.basePeriod)}=100`;
 
     return (
@@ -414,7 +481,7 @@ export function BasketExplorerSection({
               </span>
             </div>
             {yoyVal !== null && (
-              <div className="ml-auto mt-1 h-1 w-20 overflow-hidden rounded-sm bg-[#2E2824]">
+              <div className="print-bar-track ml-auto mt-1 h-1 w-20 overflow-hidden rounded-sm bg-[#2E2824]">
                 <div
                   className="h-full rounded-sm"
                   style={{ width: `${barWidth}%`, backgroundColor: barColor }}
@@ -486,7 +553,7 @@ export function BasketExplorerSection({
                   >
                     {formatPct(yoyVal, 1)}
                   </span>
-                  <div className="mt-1 h-1 w-full overflow-hidden rounded-sm bg-[#2E2824]">
+                  <div className="print-bar-track mt-1 h-1 w-full overflow-hidden rounded-sm bg-[#2E2824]">
                     <div
                       className="h-full rounded-sm"
                       style={{
@@ -519,7 +586,8 @@ export function BasketExplorerSection({
   return (
     <section
       id="sepet-gezgini"
-      className="scroll-mt-[112px] border-t border-[#352F2C] pt-11 sm:pt-14 lg:scroll-mt-[84px]"
+      tabIndex={-1}
+      className="scroll-mt-[76px] border-t border-[#352F2C] pt-11 focus:outline-none sm:pt-14 lg:scroll-mt-[116px]"
     >
       <div className="mb-5 sm:mb-7">
         <p className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
@@ -529,7 +597,7 @@ export function BasketExplorerSection({
           Sepet Gezgini · Ana Gruplar ve Alt Gruplar
         </h2>
         <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-[#CDC6C1] sm:text-[14.5px]">
-          9 ana harcama grubunun altındaki{' '}
+          {report.groups.length} ana harcama grubunun altındaki{' '}
           <strong className="font-semibold text-[#FDF5F1]">
             {report.totalSubgroupCount} alt grubun
           </strong>{' '}
@@ -541,26 +609,53 @@ export function BasketExplorerSection({
 
       {/* Controls Bar */}
       <div className="no-print mb-3.5 flex flex-col gap-3 sm:mb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div
-          role="group"
-          aria-label="Görünüm ve sıralama seçimi"
-          className="zen-seg no-scrollbar inline-flex max-w-full gap-0.5 self-start overflow-x-auto text-[11.5px] sm:text-[12px]"
-        >
-          {viewTabs.map(([id, label]) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Görünüm ve sıralama seçimi"
+            className="zen-seg no-scrollbar inline-flex max-w-full gap-0.5 self-start overflow-x-auto text-[11.5px] sm:text-[12px]"
+          >
+            {viewTabs.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={viewMode === id}
+                onClick={() => setViewMode(id)}
+                className={`shrink-0 whitespace-nowrap rounded-[5px] px-3 py-1.5 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 ${
+                  viewMode === id
+                    ? 'bg-[#FDF5F1] text-[#1A1512]'
+                    : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {viewMode !== 'tree' && (
             <button
-              key={id}
               type="button"
-              aria-pressed={viewMode === id}
-              onClick={() => setViewMode(id)}
-              className={`shrink-0 whitespace-nowrap rounded-[5px] px-3 py-1.5 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 ${
-                viewMode === id
-                  ? 'bg-[#FDF5F1] text-[#1A1512]'
-                  : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
-              }`}
+              onClick={() => setSortDir((prev) => (prev === 'desc' ? 'asc' : 'desc'))}
+              aria-label={
+                sortDir === 'desc'
+                  ? 'Sıralama yönü: En yüksekten en düşüğe. Artan sıralamaya geçmek için tıklayın.'
+                  : 'Sıralama yönü: En düşükten en yükseğe. Azalan sıralamaya geçmek için tıklayın.'
+              }
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-[#352F2C] bg-[#16120F] px-2.5 font-data text-[11.5px] font-medium text-[#FDF5F1] transition-colors hover:border-white/30 hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
             >
-              {label}
+              {sortDir === 'desc' ? (
+                <>
+                  <ArrowDownWideNarrow className="h-3.5 w-3.5 text-[#B497FF]" aria-hidden="true" />
+                  <span>En Yüksek</span>
+                </>
+              ) : (
+                <>
+                  <ArrowUpNarrowWide className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
+                  <span>En Düşük</span>
+                </>
+              )}
             </button>
-          ))}
+          )}
         </div>
 
         <div className="flex flex-1 items-center justify-end gap-2 sm:flex-initial">
@@ -575,7 +670,7 @@ export function BasketExplorerSection({
               inputMode="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Yurt, EGO, Yemekhane, Gıda ara..."
+              placeholder="Yurt, EGO, Yemekhane, İletişim ara..."
               aria-label="Alt grup veya ana grup ara"
               className="w-full rounded-lg border border-[#352F2C] bg-[#16120F] py-2 pl-9 pr-9 text-[13px] text-[#FDF5F1] placeholder:text-[#8C8580] focus:border-[#B497FF] focus:outline-none"
             />
@@ -601,7 +696,7 @@ export function BasketExplorerSection({
           {isSearching ? ` (“${search.trim()}”)` : ''}
         </p>
         <div className="flex items-center gap-2">
-          {(isSearching || viewMode !== 'tree') && (
+          {hasActiveFilters && (
             <button
               type="button"
               onClick={resetFilters}
@@ -611,7 +706,7 @@ export function BasketExplorerSection({
               Sıfırla
             </button>
           )}
-          {viewMode === 'tree' && !isSearching && filteredGroups.length > 0 && (
+          {viewMode === 'tree' && filteredGroups.length > 0 && (
             <button
               type="button"
               onClick={toggleAllGroups}
@@ -701,14 +796,14 @@ export function BasketExplorerSection({
 
             {viewMode === 'tree'
               ? filteredGroups.map(({ group, subgroups }) => {
-                  const isOpen = isSearching || Boolean(expandedGroups[group.id]);
+                  const isOpen = isGroupExpanded(group.id);
                   const isSelectedGroup =
                     selection.kind === 'group' && selection.group.id === group.id;
                   const groupWeight =
                     report.weightProfile === 'tuik_2026'
                       ? group.tuik2026NormalizedWeight
                       : group.studentBudgetWeight;
-                  const groupColor = GROUP_ACCENT_COLORS[group.id] ?? group.color;
+                  const groupColor = groupCssColor(group.id, group.color);
                   const isNegMoM = group.latestMoM !== null && group.latestMoM < 0;
 
                   return (
@@ -749,7 +844,7 @@ export function BasketExplorerSection({
                                   %{formatNumber(groupWeight, 1)} · {subgroups.length} alt grup
                                 </span>
                                 <span className="hidden sm:inline">
-                                  {subgroups.length} alt grup · 25=100:{' '}
+                                  {subgroups.length} alt grup · Oca 25=100:{' '}
                                   {formatPct(group.cumulativeChange, 1, true)}
                                 </span>
                               </span>
@@ -828,8 +923,8 @@ export function BasketExplorerSection({
           </div>
         </div>
 
-        {/* Right: Sticky Inspector Card (Desktop lg+) */}
-        <aside className="zen-card chart-scroll hidden rounded-xl p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-5 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+        {/* Right: Sticky Inspector Card (Desktop lg+, and full-height in print) */}
+        <aside className="zen-card chart-scroll hidden rounded-xl p-5 sm:p-6 lg:sticky lg:top-[116px] lg:col-span-5 lg:block lg:max-h-[calc(100vh-8.5rem)] lg:overflow-y-auto print:static print:block print:max-h-none print:overflow-visible">
           {selection.kind === 'group' ? (
             <GroupInspector
               group={selection.group}
@@ -933,7 +1028,7 @@ function GroupInspector({
       ? group.tuik2026NormalizedWeight
       : group.studentBudgetWeight;
   const contrib = report.latestHeadline.groupYoYContrib[group.id] ?? 0;
-  const accentColor = GROUP_ACCENT_COLORS[group.id] ?? group.color;
+  const accentColor = groupCssColor(group.id, group.color);
 
   return (
     <div>
@@ -986,7 +1081,7 @@ function GroupInspector({
         </div>
         <div className="bg-[#1A1512] p-3">
           <span className="block font-data text-[10px] uppercase text-[#A19A96]">
-            2025=100 Kümülatif
+            Oca 2025 = 100 Kümülatif
           </span>
           <span className="mt-1 block font-data tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
             {formatPct(group.cumulativeChange, 1, true)}
@@ -1008,9 +1103,9 @@ function GroupInspector({
           surfaceBg="#1D1815"
           srSummary={`${group.name} grubu Ocak 2025 = 100 endeksi ${formatNumber(group.latestIndex, 2)}, kümülatif değişim ${formatPct(group.cumulativeChange, 1, true)}, yıllık ${formatPct(group.latestYoY, 2)}.`}
         >
-          {({ isExpanded, tickGap, yAxisWidth }) => (
+          {({ isExpanded, tickGap, yAxisWidth, zoom }) => (
             <ResponsiveContainer width="100%" height="100%" debounce={40}>
-              <AreaChart data={chartData} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+              <LineChart data={chartData} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
                 <XAxis
                   dataKey="label"
@@ -1023,10 +1118,21 @@ function GroupInspector({
                   tick={{ fontSize: 10, fill: '#A19A96' }}
                   tickLine={false}
                   axisLine={false}
-                  domain={['auto', 'auto']}
+                  domain={INDEX_Y_DOMAIN}
+                  tickFormatter={(v) => formatAxisNumber(Number(v))}
                   width={yAxisWidth}
                 />
-                <ReferenceLine y={100} stroke="#544E4B" strokeDasharray="3 3" />
+                <ReferenceLine
+                  y={100}
+                  stroke="var(--series-ref-line, #544E4B)"
+                  strokeDasharray="3 3"
+                  label={{
+                    value: 'Baz = 100',
+                    position: 'insideTopRight',
+                    fill: 'var(--series-ref-label, #A19A96)',
+                    fontSize: 9.5,
+                  }}
+                />
                 <Tooltip
                   allowEscapeViewBox={{ x: false, y: false }}
                   content={({ active, payload }) => {
@@ -1049,13 +1155,13 @@ function GroupInspector({
                     );
                   }}
                 />
-                <Area
+                <Line
                   type="monotone"
                   dataKey="value"
                   stroke={accentColor}
-                  strokeWidth={2}
-                  fill={accentColor}
-                  fillOpacity={0.12}
+                  strokeWidth={2.2}
+                  dot={zoom >= 2 ? { r: 2.2, fill: accentColor } : false}
+                  activeDot={{ r: 4, fill: accentColor, stroke: '#1A1512', strokeWidth: 1.5 }}
                 />
                 {isExpanded && chartData.length > 6 && (
                   <Brush
@@ -1066,7 +1172,7 @@ function GroupInspector({
                     travellerWidth={10}
                   />
                 )}
-              </AreaChart>
+              </LineChart>
             </ResponsiveContainer>
           )}
         </InteractiveChartFrame>
@@ -1124,7 +1230,7 @@ function SubgroupInspector({
   chartData: InspectorChartPoint[];
   onSelectGroup: (groupId: GroupId) => void;
 }) {
-  const accentColor = GROUP_ACCENT_COLORS[group.id] ?? group.color;
+  const accentColor = groupCssColor(group.id, group.color);
   const baseShort = formatPeriodShort(subgroup.basePeriod);
   const baseFull = formatPeriodFull(subgroup.basePeriod);
   const [showAllMonths, setShowAllMonths] = useState(false);
@@ -1201,7 +1307,7 @@ function SubgroupInspector({
           <span className="mt-0.5 block font-data text-[10px] text-[#A19A96] tabular-nums">
             Grup içi %{formatNumber(subgroup.intraGroupWeight, 1)}
             {subgroup.headlineYoYContrib !== null
-              ? ` · ${formatPoints(subgroup.headlineYoYContrib, 2).replace(' puan', ' p')}`
+              ? ` · ${formatPoints(subgroup.headlineYoYContrib, 2, true)}`
               : ''}
           </span>
         </div>
@@ -1234,9 +1340,9 @@ function SubgroupInspector({
           surfaceBg="#1D1815"
           srSummary={`${subgroup.name} alt grubu ${baseFull} = 100 endeksi ${formatNumber(subgroup.latestIndex, 2)}, aylık değişim ${formatPct(subgroup.latestMoM, 2, true)}, yıllık değişim ${formatPct(subgroup.latestYoY, 2)}.`}
         >
-          {({ isExpanded, tickGap, yAxisWidth }) => (
+          {({ isExpanded, tickGap, yAxisWidth, zoom }) => (
             <ResponsiveContainer width="100%" height="100%" debounce={40}>
-              <AreaChart data={chartData} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+              <LineChart data={chartData} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
                 <XAxis
                   dataKey="label"
@@ -1249,10 +1355,21 @@ function SubgroupInspector({
                   tick={{ fontSize: 10, fill: '#A19A96' }}
                   tickLine={false}
                   axisLine={false}
-                  domain={['auto', 'auto']}
+                  domain={INDEX_Y_DOMAIN}
+                  tickFormatter={(v) => formatAxisNumber(Number(v))}
                   width={yAxisWidth}
                 />
-                <ReferenceLine y={100} stroke="#544E4B" strokeDasharray="3 3" />
+                <ReferenceLine
+                  y={100}
+                  stroke="var(--series-ref-line, #544E4B)"
+                  strokeDasharray="3 3"
+                  label={{
+                    value: 'Baz = 100',
+                    position: 'insideTopRight',
+                    fill: 'var(--series-ref-label, #A19A96)',
+                    fontSize: 9.5,
+                  }}
+                />
                 <Tooltip
                   allowEscapeViewBox={{ x: false, y: false }}
                   content={({ active, payload }) => {
@@ -1280,13 +1397,13 @@ function SubgroupInspector({
                     );
                   }}
                 />
-                <Area
+                <Line
                   type="monotone"
                   dataKey="value"
                   stroke={accentColor}
-                  strokeWidth={2}
-                  fill={accentColor}
-                  fillOpacity={0.14}
+                  strokeWidth={2.2}
+                  dot={zoom >= 2 ? { r: 2.2, fill: accentColor } : false}
+                  activeDot={{ r: 4, fill: accentColor, stroke: '#1A1512', strokeWidth: 1.5 }}
                 />
                 {isExpanded && chartData.length > 6 && (
                   <Brush
@@ -1297,7 +1414,7 @@ function SubgroupInspector({
                     travellerWidth={10}
                   />
                 )}
-              </AreaChart>
+              </LineChart>
             </ResponsiveContainer>
           )}
         </InteractiveChartFrame>

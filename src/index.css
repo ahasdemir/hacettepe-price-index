@@ -22,10 +22,32 @@
     --text-secondary: #CDC6C1;
     --text-tertiary: #B6AFAB;
     --text-muted: #A19A96;
+
+    /* Chart series & canonical COICOP group palette (dark theme) */
+    --series-hu: #B497FF;
+    --series-wt: #F56665;
+    --series-tuik: #F5B971;
+    --series-neg: #34D399;
+    --series-normal-bar: rgba(155, 114, 255, 0.48);
+    --series-food-bar: #9B72FF;
+    --series-ref-line: #544E4B;
+    --series-ref-label: #A19A96;
+    --series-shock-line: #F56665;
+    --series-latest-stroke: #FDF5F1;
+
+    --group-gida: #B497FF;
+    --group-ulastirma: #F5B971;
+    --group-barinma: #5EEAD4;
+    --group-yemekhane_kafe: #F56665;
+    --group-giyim: #38BDF8;
+    --group-spor_kultur: #E879F9;
+    --group-bilgi_iletisim: #34D399;
+    --group-alkol_tutun: #FB923C;
+    --group-egitim_kampus: #A19A96;
   }
 
   html {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'Plus Jakarta Sans', 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     scroll-behavior: smooth;
     color-scheme: dark;
     overflow-x: clip;
@@ -46,11 +68,11 @@
 }
 
 .font-display {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 .font-data {
-  font-family: 'IBM Plex Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'IBM Plex Sans', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
 }
@@ -179,6 +201,28 @@
     --text-secondary: #27272a;
     --text-tertiary: #3f3f46;
     --text-muted: #52525b;
+
+    /* High-contrast print inks for white paper (WCAG AA/AAA >= 5.5:1) */
+    --series-hu: #5B21B6;
+    --series-wt: #B91C1C;
+    --series-tuik: #92400E;
+    --series-neg: #047857;
+    --series-normal-bar: #6D28D9;
+    --series-food-bar: #5B21B6;
+    --series-ref-line: #52525B;
+    --series-ref-label: #27272A;
+    --series-shock-line: #B91C1C;
+    --series-latest-stroke: #111111;
+
+    --group-gida: #5B21B6;
+    --group-ulastirma: #9A3412;
+    --group-barinma: #0F766E;
+    --group-yemekhane_kafe: #B91C1C;
+    --group-giyim: #0369A1;
+    --group-spor_kultur: #86198F;
+    --group-bilgi_iletisim: #047857;
+    --group-alkol_tutun: #C2410C;
+    --group-egitim_kampus: #3F3F46;
   }
 
   html,
@@ -232,6 +276,13 @@
     background-color: #ffffff !important;
   }
 
+  /* Reset sticky & viewport-clipped side panels so full content prints cleanly */
+  aside {
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
   /* Clean light bordered cards */
   .zen-card {
     background-color: #ffffff !important;
@@ -244,6 +295,14 @@
   .zen-panel-bar {
     background-color: #f4f4f5 !important;
     border-bottom: 1px solid #d4d4d8 !important;
+  }
+
+  .print-bar-track {
+    background-color: #e4e4e7 !important;
+  }
+
+  .print-zero-line {
+    background-color: #52525b !important;
   }
 
   a {
@@ -285,13 +344,21 @@
     page-break-inside: avoid;
   }
 
-  /* Ensure chart SVG text remains legible on white paper */
+  /* Ensure chart SVG text, axes, and reference lines remain crisp on white paper */
   svg text,
   .recharts-text {
     fill: #27272a !important;
   }
 
   .recharts-cartesian-grid line {
-    stroke: #e4e4e7 !important;
+    stroke: #d4d4d8 !important;
+  }
+
+  .recharts-cartesian-axis-line {
+    stroke: #71717a !important;
+  }
+
+  .recharts-reference-line line {
+    stroke-opacity: 0.9 !important;
   }
 }

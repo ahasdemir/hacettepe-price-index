@@ -14,7 +14,14 @@ import {
   YAxis,
 } from 'recharts';
 import type { GroupId, IndexReport } from '../types';
-import { formatNumber, formatPct, formatPeriodFull, formatPoints } from '../utils/format';
+import {
+  formatAxisNumber,
+  formatAxisPct,
+  formatNumber,
+  formatPct,
+  formatPeriodFull,
+  formatPoints,
+} from '../utils/format';
 import { InteractiveChartFrame, type ChartLegendItem } from './InteractiveChartFrame';
 
 interface GroupComparisonSectionProps {
@@ -24,22 +31,27 @@ interface GroupComparisonSectionProps {
 
 const CORE_FOUR_GROUPS: GroupId[] = ['gida', 'barinma', 'ulastirma', 'yemekhane_kafe'];
 
-interface GroupVisualStyle {
-  color: string;
-  strokeDasharray?: string;
-}
-
-const GROUP_VISUALS: Record<GroupId, GroupVisualStyle> = {
-  gida: { color: '#B497FF' },
-  barinma: { color: '#22D3EE' },
-  ulastirma: { color: '#F59E0B' },
-  yemekhane_kafe: { color: '#F43F5E' },
-  bilgi_iletisim: { color: '#4ADE80', strokeDasharray: '6 3' },
-  alkol_tutun: { color: '#FB923C', strokeDasharray: '4 3' },
-  spor_kultur: { color: '#E879F9', strokeDasharray: '8 3 2 3' },
-  giyim: { color: '#38BDF8', strokeDasharray: '2 3' },
-  egitim_kampus: { color: '#FACC15', strokeDasharray: '6 2 2 2' },
+const GROUP_DASH_PATTERNS: Partial<Record<GroupId, string>> = {
+  bilgi_iletisim: '6 3',
+  alkol_tutun: '4 3',
+  spor_kultur: '8 3 2 3',
+  giyim: '2 3',
+  egitim_kampus: '6 2 2 2',
 };
+
+const INDEX_Y_DOMAIN: [(dataMin: number) => number, (dataMax: number) => number] = [
+  (dataMin) => Math.floor(Math.min(100, dataMin) - 2),
+  (dataMax) => Math.ceil(Math.max(100, dataMax) + 2),
+];
+
+const SHOCK_Y_DOMAIN: [(dataMin: number) => number, (dataMax: number) => number] = [
+  (dataMin) => Math.min(0, Math.floor(dataMin - 1)),
+  (dataMax) => Math.max(5, Math.ceil(dataMax + 1)),
+];
+
+function groupCssColor(id: GroupId, fallbackColor: string): string {
+  return `var(--group-${id}, ${fallbackColor})`;
+}
 
 export function GroupComparisonSection({
   report,
@@ -109,7 +121,7 @@ export function GroupComparisonSection({
         id: g.id,
         name: g.shortName,
         fullName: g.name,
-        color: GROUP_VISUALS[g.id]?.color ?? g.color,
+        color: groupCssColor(g.id, g.color),
         contrib: Number((report.latestHeadline.groupYoYContrib[g.id] ?? 0).toFixed(2)),
         yoy: g.latestYoY !== null ? Number(g.latestYoY.toFixed(2)) : null,
         cumulative: g.cumulativeChange,
@@ -121,10 +133,15 @@ export function GroupComparisonSection({
       .sort((a, b) => b.contrib - a.contrib);
   }, [report]);
 
-  const maxAbsContrib = useMemo(
-    () => Math.max(...contributionData.map((d) => Math.abs(d.contrib)), 0.01),
-    [contributionData]
-  );
+  const contribScale = useMemo(() => {
+    const maxPos = Math.max(...contributionData.map((d) => Math.max(0, d.contrib)), 0.01);
+    const maxNeg = Math.max(...contributionData.map((d) => Math.max(0, -d.contrib)), 0);
+    const hasNegative = maxNeg > 0;
+    const effectiveMaxNeg = hasNegative ? Math.max(maxNeg, maxPos * 0.12) : 0;
+    const totalSpan = Math.max(effectiveMaxNeg + maxPos, 0.01);
+    const zeroPct = hasNegative ? (effectiveMaxNeg / totalSpan) * 100 : 0;
+    return { maxPos, maxNeg, hasNegative, totalSpan, zeroPct };
+  }, [contributionData]);
 
   const monthlyShockData = useMemo(() => {
     return report.headlineSeries.map((pt) => ({
@@ -141,10 +158,10 @@ export function GroupComparisonSection({
 
   const shockLegendItems: ChartLegendItem[] = useMemo(
     () => [
-      { label: 'Son Ay', color: '#B497FF' },
-      { label: 'Şok (≥%4)', color: '#F56665' },
-      ...(hasNegativeMoM ? [{ label: 'Düşüş (<%0)', color: '#34D399' }] : []),
-      { label: 'Normal', color: 'rgba(155, 114, 255, 0.55)' },
+      { label: 'Son Ay (çerçeveli)', color: 'var(--series-hu, #B497FF)', outlined: true },
+      { label: 'Şok (≥%4)', color: 'var(--series-wt, #F56665)' },
+      ...(hasNegativeMoM ? [{ label: 'Düşüş (<%0)', color: 'var(--series-neg, #34D399)' }] : []),
+      { label: 'Normal', color: 'var(--series-normal-bar, rgba(155, 114, 255, 0.48))' },
     ],
     [hasNegativeMoM]
   );
@@ -169,7 +186,8 @@ export function GroupComparisonSection({
   return (
     <section
       id="harcama-gruplari"
-      className="scroll-mt-[112px] border-t border-[#352F2C] pt-11 sm:pt-14 lg:scroll-mt-[84px]"
+      tabIndex={-1}
+      className="scroll-mt-[76px] border-t border-[#352F2C] pt-11 focus:outline-none sm:pt-14 lg:scroll-mt-[116px]"
     >
       <div className="mb-5 flex flex-col justify-between gap-3.5 sm:mb-7 sm:flex-row sm:items-end sm:gap-4">
         <div>
@@ -196,7 +214,7 @@ export function GroupComparisonSection({
                 : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
             }`}
           >
-            Endeks (2025=100)
+            Endeks (Oca 2025=100)
           </button>
           <button
             type="button"
@@ -261,8 +279,8 @@ export function GroupComparisonSection({
         >
           {report.groups.map((g) => {
             const active = selectedGroups.includes(g.id);
-            const visual = GROUP_VISUALS[g.id] ?? { color: g.color };
-            const isDashed = Boolean(visual.strokeDasharray);
+            const dashPattern = GROUP_DASH_PATTERNS[g.id];
+            const colorVar = groupCssColor(g.id, g.color);
             return (
               <button
                 key={g.id}
@@ -275,16 +293,16 @@ export function GroupComparisonSection({
                     : 'border-[#352F2C] bg-transparent text-[#A19A96] hover:border-white/20 hover:text-[#E7E0DB]'
                 }`}
               >
-                {isDashed ? (
+                {dashPattern ? (
                   <span
                     className="inline-block h-0.5 w-3 shrink-0 border-t-2 border-dashed"
-                    style={{ borderColor: active ? visual.color : '#8C8580' }}
+                    style={{ borderColor: active ? colorVar : '#8C8580' }}
                     aria-hidden="true"
                   />
                 ) : (
                   <span
                     className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: active ? visual.color : '#8C8580' }}
+                    style={{ backgroundColor: active ? colorVar : '#8C8580' }}
                     aria-hidden="true"
                   />
                 )}
@@ -316,7 +334,7 @@ export function GroupComparisonSection({
             <ResponsiveContainer width="100%" height="100%" debounce={40}>
               <LineChart
                 data={multiSeriesData}
-                margin={{ top: 8, right: isCompactViewport ? 10 : 16, left: 0, bottom: 0 }}
+                margin={{ top: 12, right: isCompactViewport ? 10 : 16, left: 0, bottom: 0 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
                 <XAxis
@@ -330,14 +348,35 @@ export function GroupComparisonSection({
                   tick={{ fontSize: isCompactViewport ? 10 : 11, fill: '#A19A96' }}
                   tickLine={false}
                   axisLine={false}
-                  domain={['auto', 'auto']}
-                  tickFormatter={(v) => (metric === 'yoy' ? `%${v}` : String(v))}
+                  domain={metric === 'index' ? INDEX_Y_DOMAIN : ['auto', 'auto']}
+                  tickFormatter={(v) =>
+                    metric === 'yoy' ? formatAxisPct(Number(v)) : formatAxisNumber(Number(v))
+                  }
                   width={yAxisWidth + (metric === 'yoy' ? 2 : 0)}
                 />
                 {metric === 'index' ? (
-                  <ReferenceLine y={100} stroke="#544E4B" strokeDasharray="3 3" />
+                  <ReferenceLine
+                    y={100}
+                    stroke="var(--series-ref-line, #544E4B)"
+                    strokeDasharray="3 3"
+                    label={{
+                      value: 'Baz = 100',
+                      position: 'insideTopRight',
+                      fill: 'var(--series-ref-label, #A19A96)',
+                      fontSize: 10,
+                    }}
+                  />
                 ) : (
-                  <ReferenceLine y={0} stroke="#544E4B" />
+                  <ReferenceLine
+                    y={0}
+                    stroke="var(--series-ref-line, #544E4B)"
+                    label={{
+                      value: '%0',
+                      position: 'insideTopRight',
+                      fill: 'var(--series-ref-label, #A19A96)',
+                      fontSize: 10,
+                    }}
+                  />
                 )}
                 <Tooltip
                   allowEscapeViewBox={{ x: false, y: false }}
@@ -388,17 +427,18 @@ export function GroupComparisonSection({
                 {report.groups
                   .filter((g) => selectedGroups.includes(g.id))
                   .map((g) => {
-                    const visual = GROUP_VISUALS[g.id] ?? { color: g.color };
+                    const colorVar = groupCssColor(g.id, g.color);
+                    const dashPattern = GROUP_DASH_PATTERNS[g.id];
                     return (
                       <Line
                         key={g.id}
                         type="monotone"
                         dataKey={g.id}
                         name={g.shortName}
-                        stroke={visual.color}
-                        strokeWidth={visual.strokeDasharray ? 2.1 : 2.4}
-                        strokeDasharray={visual.strokeDasharray}
-                        dot={zoom >= 2 ? { r: 2.2, fill: visual.color } : false}
+                        stroke={colorVar}
+                        strokeWidth={dashPattern ? 2.1 : 2.4}
+                        strokeDasharray={dashPattern}
+                        dot={zoom >= 2 ? { r: 2.2, fill: colorVar } : false}
                         activeDot={{ r: 4.5, stroke: '#1A1512', strokeWidth: 1.5 }}
                         connectNulls
                       />
@@ -421,7 +461,7 @@ export function GroupComparisonSection({
 
       {/* Secondary 2-Column Figures */}
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Şekil 3: Contribution Bars */}
+        {/* Şekil 3: Diverging Contribution Bars */}
         <div className="zen-card rounded-xl p-4 sm:p-6">
           <div className="mb-4 border-b border-[#2E2824] pb-3.5">
             <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
@@ -433,13 +473,46 @@ export function GroupComparisonSection({
             </p>
           </div>
 
+          {contribScale.hasNegative && (
+            <div className="relative mb-2 px-2 font-data text-[10px] text-[#A19A96]" aria-hidden="true">
+              <div className="relative h-3.5 w-full">
+                <span className="absolute left-0 top-0 text-[#34D399]">− puan (düşüş)</span>
+                <span
+                  className="absolute top-0 -translate-x-1/2 font-semibold text-[#CDC6C1]"
+                  style={{ left: `${contribScale.zeroPct}%` }}
+                >
+                  0
+                </span>
+                <span className="absolute right-0 top-0">+ puan (artış)</span>
+              </div>
+            </div>
+          )}
+
           <div className="space-y-2 sm:space-y-2.5">
             {contributionData.map((row) => {
               const isNegative = row.contrib < 0;
               const absVal = Math.abs(row.contrib);
-              const pctWidth =
-                absVal < 0.005 ? 0 : Math.min(100, Math.max(4, (absVal / maxAbsContrib) * 100));
-              const barColor = isNegative ? '#34D399' : row.color;
+              const rawSpanPct =
+                absVal < 0.005 ? 0 : (absVal / contribScale.totalSpan) * 100;
+              const barColor = isNegative ? 'var(--series-neg, #34D399)' : row.color;
+
+              let barLeftPct = contribScale.zeroPct;
+              let barWidthPct = rawSpanPct;
+              if (absVal >= 0.005) {
+                if (contribScale.hasNegative) {
+                  if (isNegative) {
+                    barWidthPct = Math.min(contribScale.zeroPct, Math.max(1.5, rawSpanPct));
+                    barLeftPct = contribScale.zeroPct - barWidthPct;
+                  } else {
+                    const maxRightPct = 100 - contribScale.zeroPct;
+                    barWidthPct = Math.min(maxRightPct, Math.max(1.5, rawSpanPct));
+                    barLeftPct = contribScale.zeroPct;
+                  }
+                } else {
+                  barLeftPct = 0;
+                  barWidthPct = Math.min(100, Math.max(2, rawSpanPct));
+                }
+              }
 
               return (
                 <button
@@ -464,7 +537,7 @@ export function GroupComparisonSection({
                     </div>
                     <div className="flex shrink-0 items-center gap-3 tabular-nums">
                       <span className="hidden font-data text-[11px] text-[#A19A96] sm:inline">
-                        w:%{formatNumber(row.weight, 1)} · {formatPct(row.yoy, 1)}
+                        Ağırlık %{formatNumber(row.weight, 1)} · {formatPct(row.yoy, 1)}
                       </span>
                       <span
                         className={`whitespace-nowrap text-right font-data font-semibold sm:min-w-[92px] ${
@@ -475,11 +548,30 @@ export function GroupComparisonSection({
                       </span>
                     </div>
                   </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-[#2E2824]">
-                    <div
-                      className="h-full rounded-sm transition-all"
-                      style={{ width: `${pctWidth}%`, backgroundColor: barColor }}
-                    />
+                  <div className="print-bar-track relative mt-2 h-2 w-full overflow-hidden rounded-sm bg-[#2E2824]">
+                    {contribScale.hasNegative && (
+                      <div
+                        className="print-zero-line pointer-events-none absolute inset-y-0 z-10 w-px bg-[#7A726D]"
+                        style={{ left: `${contribScale.zeroPct}%` }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    {barWidthPct > 0 && (
+                      <div
+                        className={`absolute inset-y-0 transition-all ${
+                          contribScale.hasNegative
+                            ? isNegative
+                              ? 'rounded-l-sm'
+                              : 'rounded-r-sm'
+                            : 'rounded-sm'
+                        }`}
+                        style={{
+                          left: `${barLeftPct}%`,
+                          width: `${barWidthPct}%`,
+                          backgroundColor: barColor,
+                        }}
+                      />
+                    )}
                   </div>
                 </button>
               );
@@ -494,14 +586,14 @@ export function GroupComparisonSection({
               Şekil 4 · Aylık Enflasyon Şok Takvimi ({monthlyShockData.length} Ay, %)
             </h3>
             <p className="mt-0.5 text-[12px] text-[#A19A96]">
-              Eylül (yurt/yemekhane), Ocak ve Ağustos (EGO/dolmuş) tarife şokları mercan rengiyle
-              vurgulanır.
+              Eylül (yurt/yemekhane), Ocak ve Ağustos (EGO/dolmuş) ≥%4 tarife şokları mercan
+              rengiyle, son ay ise dış çerçeveyle vurgulanır.
             </p>
           </div>
 
           <InteractiveChartFrame
             title={`Şekil 4 · Aylık Enflasyon Şok Takvimi (${monthlyShockData.length} Ay, %)`}
-            subtitle="Mercan renkli sütunlar ≥ %4,0 aylık şok dönemlerini, lila son ayı, yeşil düşüş aylarını gösterir."
+            subtitle="Mercan sütunlar ≥%4,0 şok aylarını, yeşil düşüş aylarını, dış çerçeve son ayı gösterir."
             pointCount={monthlyShockData.length}
             heightClass="h-[245px] sm:h-[265px]"
             minPointPx={32}
@@ -513,7 +605,7 @@ export function GroupComparisonSection({
               <ResponsiveContainer width="100%" height="100%" debounce={40}>
                 <BarChart
                   data={monthlyShockData}
-                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                  margin={{ top: 12, right: 8, left: 0, bottom: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#2E2824" vertical={false} />
                   <XAxis
@@ -527,16 +619,30 @@ export function GroupComparisonSection({
                     tick={{ fontSize: isCompactViewport ? 10 : 11, fill: '#A19A96' }}
                     tickLine={false}
                     axisLine={false}
-                    tickFormatter={(v) => `%${v}`}
+                    domain={SHOCK_Y_DOMAIN}
+                    tickFormatter={(v) => formatAxisPct(Number(v))}
                     width={yAxisWidth}
                   />
-                  <ReferenceLine y={0} stroke="#544E4B" />
+                  <ReferenceLine y={0} stroke="var(--series-ref-line, #544E4B)" />
+                  <ReferenceLine
+                    y={4}
+                    stroke="var(--series-shock-line, #F56665)"
+                    strokeDasharray="4 3"
+                    strokeOpacity={0.8}
+                    label={{
+                      value: 'Şok eşiği (%4)',
+                      position: 'insideTopRight',
+                      fill: 'var(--series-shock-line, #F56665)',
+                      fontSize: 10,
+                    }}
+                  />
                   <Tooltip
                     allowEscapeViewBox={{ x: false, y: false }}
                     cursor={{ fill: 'rgba(255,255,255,0.04)' }}
                     content={({ active, payload }) => {
                       if (!active || !payload?.length) return null;
                       const pt = payload[0].payload;
+                      const isShock = pt.mom >= 4.0;
                       return (
                         <div className="rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-3 py-2 text-[12px] shadow-xl tabular-nums">
                           <p className="font-data text-[11px] uppercase text-[#A19A96]">
@@ -544,10 +650,15 @@ export function GroupComparisonSection({
                           </p>
                           <p
                             className={`mt-0.5 font-data font-semibold ${
-                              pt.mom < 0 ? 'text-[#34D399]' : 'text-[#B497FF]'
+                              pt.mom < 0
+                                ? 'text-[#34D399]'
+                                : isShock
+                                ? 'text-[#F56665]'
+                                : 'text-[#B497FF]'
                             }`}
                           >
                             Aylık: {formatPct(pt.mom, 2, true)}
+                            {isShock ? ' · Şok' : ''}
                           </p>
                         </div>
                       );
@@ -558,18 +669,19 @@ export function GroupComparisonSection({
                       const isLatest = idx === monthlyShockData.length - 1;
                       const isSpike = entry.mom >= 4.0;
                       const isNegative = entry.mom < 0;
+                      const fill = isNegative
+                        ? 'var(--series-neg, #34D399)'
+                        : isSpike
+                        ? 'var(--series-wt, #F56665)'
+                        : isLatest
+                        ? 'var(--series-hu, #B497FF)'
+                        : 'var(--series-normal-bar, rgba(155, 114, 255, 0.48))';
                       return (
                         <Cell
                           key={entry.period}
-                          fill={
-                            isLatest
-                              ? '#B497FF'
-                              : isNegative
-                              ? '#34D399'
-                              : isSpike
-                              ? '#F56665'
-                              : 'rgba(155, 114, 255, 0.45)'
-                          }
+                          fill={fill}
+                          stroke={isLatest ? 'var(--series-latest-stroke, #FDF5F1)' : 'none'}
+                          strokeWidth={isLatest ? 1.75 : 0}
                         />
                       );
                     })}

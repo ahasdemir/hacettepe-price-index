@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import { useMemo, type MouseEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { GroupId, IndexReport } from '../types';
 import {
@@ -35,7 +35,10 @@ export function HeroReportCard({
   const spreadVsWebTufe =
     yoy !== null && webTufeYoY !== null ? yoy - webTufeYoY : null;
 
-  const groupColorMap = new Map<GroupId, string>(groups.map((g) => [g.id, g.color]));
+  const groupColorMap = useMemo(
+    () => new Map<GroupId, string>(groups.map((g) => [g.id, g.color])),
+    [groups]
+  );
 
   const handleSurveyLink = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -77,8 +80,8 @@ export function HeroReportCard({
 
           <p className="mt-2.5 max-w-[540px] text-[14.5px] leading-[1.58] text-[#CDC6C1] sm:mt-3.5 sm:text-[15.5px]">
             SKSDB yurt ve yemekhane tarifeleri, EGO/dolmuş, Beytepe ŞOK Market ve Web TÜFE
-            verileriyle <strong className="font-semibold text-[#FDF5F1]">2025=100</strong> bazlı
-            açık fiyat endeksi.
+            verileriyle <strong className="font-semibold text-[#FDF5F1]">Oca 2025 = 100</strong>{' '}
+            bazlı açık fiyat endeksi.
           </p>
 
           {/* Compact Editorial Provenance Line */}
@@ -108,7 +111,7 @@ export function HeroReportCard({
               </span>
             ) : (
               <span className="text-[#E7E0DB]">
-                Ağırlık: TÜİK 2026 Normalize (9/12 grup)
+                Ağırlık: TÜİK 2026 Normalize ({groups.length}/13 COICOP-2018 grubu)
               </span>
             )}
             <span className="mx-2 text-[#544E4B]" aria-hidden="true">
@@ -139,7 +142,7 @@ export function HeroReportCard({
 
             <div className="px-4 py-3.5 sm:py-4">
               <p className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
-                2025-01 = 100 Kümülatif
+                Oca 2025 = 100 Kümülatif
               </p>
               <p className="font-display mt-1.5 whitespace-nowrap tabular-nums text-[28px] font-medium leading-none tracking-[-0.026em] text-[#FDF5F1] sm:text-[31px]">
                 {formatPct(report.cumulativeChange, 1, true)}
@@ -155,11 +158,14 @@ export function HeroReportCard({
               </p>
               <p className="font-display mt-1.5 whitespace-nowrap tabular-nums text-[28px] font-medium leading-none tracking-[-0.026em] text-[#B497FF] sm:text-[31px]">
                 {spreadVsWebTufe !== null
-                  ? formatPoints(spreadVsWebTufe, 2).replace(' puan', ' p')
+                  ? formatPoints(spreadVsWebTufe, 2, true)
                   : '—'}
               </p>
               <p className="mt-1.5 text-[11.5px] leading-snug text-[#A19A96]">
                 Web TÜFE ({webTufeYoY !== null ? formatPct(webTufeYoY, 2) : '—'}) ile fark
+              </p>
+              <p className="mt-1 font-data text-[10px] leading-snug text-[#A19A96]">
+                Kısmi kapsam: {groups.length}/13 COICOP-2018 (%83,70 TÜİK)
               </p>
             </div>
           </div>
@@ -229,7 +235,8 @@ export function HeroReportCard({
 
             <div className="divide-y divide-[#2E2824]">
               {report.headlineHighlights.map((highlight) => {
-                const accentColor = groupColorMap.get(highlight.groupId) ?? '#B497FF';
+                const rawColor = groupColorMap.get(highlight.groupId) ?? '#B497FF';
+                const accentColor = `var(--group-${highlight.groupId}, ${rawColor})`;
                 return (
                   <button
                     key={highlight.id}

@@ -24,6 +24,7 @@ export interface ChartLegendItem {
   label: string;
   color: string;
   dashed?: boolean;
+  outlined?: boolean;
 }
 
 export interface InteractiveChartRenderContext {
@@ -286,7 +287,7 @@ function InteractiveCanvas({
     ? `${zoom}x`
     : `${zoom.toFixed(1).replace('.', ',')}x`;
   const tickGap = zoom >= 2.5 ? 10 : zoom >= 1.5 ? 18 : isCompactViewport ? 28 : 24;
-  const yAxisWidth = isCompactViewport ? 38 : 48;
+  const yAxisWidth = isCompactViewport ? 42 : 52;
 
   const surfaceVarStyle = surfaceBg
     ? ({ '--chart-bg': surfaceBg } as CSSProperties)
@@ -312,6 +313,15 @@ function InteractiveCanvas({
                   <span
                     className="inline-block h-0.5 w-3.5 border-t-2 border-dashed"
                     style={{ borderColor: item.color }}
+                    aria-hidden="true"
+                  />
+                ) : item.outlined ? (
+                  <span
+                    className="inline-block h-2.5 w-2.5 shrink-0 rounded-[3px] border-[1.5px]"
+                    style={{
+                      backgroundColor: item.color,
+                      borderColor: 'var(--series-latest-stroke, #FDF5F1)',
+                    }}
                     aria-hidden="true"
                   />
                 ) : (

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { ConfidenceLevel } from '../src/types';
 import {
   confidenceBadgeMeta,
+  formatAxisNumber,
+  formatAxisPct,
   formatDateTR,
   formatNumber,
   formatPct,
@@ -32,10 +34,15 @@ describe('formatPeriodShort', () => {
     }
   });
 
-  it('handles missing and out-of-range period strings gracefully', () => {
+  it('handles missing, malformed, and out-of-range period strings gracefully', () => {
     expect(formatPeriodShort(null)).toBe('—');
     expect(formatPeriodShort(undefined)).toBe('—');
     expect(formatPeriodShort('')).toBe('—');
+    expect(formatPeriodShort('2025')).toBe('—');
+    expect(formatPeriodShort('invalid')).toBe('—');
+    expect(formatPeriodShort('2025-')).toBe('—');
+    expect(formatPeriodShort('-01')).toBe('—');
+    expect(formatPeriodShort('25-01')).toBe('—');
     expect(formatPeriodShort('2025-13')).toBe('13 25');
     expect(formatPeriodShort('2025-00')).toBe('00 25');
     expect(formatPeriodShort('2025-xx')).toBe('xx 25');
@@ -63,10 +70,13 @@ describe('formatPeriodFull', () => {
     }
   });
 
-  it('handles missing and out-of-range period strings gracefully', () => {
+  it('handles missing, malformed, and out-of-range period strings gracefully', () => {
     expect(formatPeriodFull(null)).toBe('—');
     expect(formatPeriodFull(undefined)).toBe('—');
     expect(formatPeriodFull('')).toBe('—');
+    expect(formatPeriodFull('2025')).toBe('—');
+    expect(formatPeriodFull('invalid')).toBe('—');
+    expect(formatPeriodFull('2025-')).toBe('—');
     expect(formatPeriodFull('2025-13')).toBe('13 2025');
     expect(formatPeriodFull('2025-00')).toBe('00 2025');
     expect(formatPeriodFull('2026-ab')).toBe('ab 2026');
@@ -82,10 +92,15 @@ describe('formatDateTR', () => {
     expect(formatDateTR('2025-02')).toBe('Şub 2025');
   });
 
-  it('handles missing and invalid month date strings gracefully', () => {
+  it('handles missing, malformed, and invalid date strings gracefully', () => {
     expect(formatDateTR(null)).toBe('—');
     expect(formatDateTR(undefined)).toBe('—');
     expect(formatDateTR('')).toBe('—');
+    expect(formatDateTR('invalid')).toBe('—');
+    expect(formatDateTR('2025')).toBe('—');
+    expect(formatDateTR('2025-01-xx')).toBe('—');
+    expect(formatDateTR('2025-01-00')).toBe('—');
+    expect(formatDateTR('2025-01-32')).toBe('—');
     expect(formatDateTR('2025-13-07')).toBe('7 13 2025');
     expect(formatDateTR('2025-99')).toBe('99 2025');
   });
@@ -113,13 +128,16 @@ describe('formatPct', () => {
 });
 
 describe('formatPoints', () => {
-  it('formats signed Turkish contribution points without double-sign artifacts', () => {
+  it('formats signed Turkish contribution points in full and compact modes without double-sign artifacts', () => {
     expect(formatPoints(1.25, 2)).toBe('+1,25 puan');
     expect(formatPoints(-0.45, 2)).toBe('-0,45 puan');
     expect(formatPoints(-0.45, 2)).not.toContain('+-');
     expect(formatPoints(0, 2)).toBe('0,00 puan');
     expect(formatPoints(-0.001, 2)).toBe('0,00 puan');
     expect(formatPoints(12.34, 1)).toBe('+12,3 puan');
+    expect(formatPoints(1.25, 2, true)).toBe('+1,25 p');
+    expect(formatPoints(-0.45, 2, true)).toBe('-0,45 p');
+    expect(formatPoints(-0.001, 2, true)).toBe('0,00 p');
   });
 
   it('returns em-dash for null, undefined, NaN, Infinity, and -Infinity', () => {
@@ -132,10 +150,14 @@ describe('formatPoints', () => {
 });
 
 describe('formatNumber', () => {
-  it('formats numbers with Turkish grouping and requested fraction digits', () => {
+  it('formats numbers with Turkish grouping, precision, and -0 threshold normalization', () => {
     expect(formatNumber(1234.56)).toBe('1.234,6');
     expect(formatNumber(100, 2)).toBe('100,00');
     expect(formatNumber(0, 1)).toBe('0,0');
+    expect(formatNumber(-0, 1)).toBe('0,0');
+    expect(formatNumber(-0.001, 2)).toBe('0,00');
+    expect(formatNumber(-0.04, 1)).toBe('0,0');
+    expect(formatNumber(-0.4, 0)).toBe('0');
     expect(formatNumber(-42.35, 2)).toBe('-42,35');
     expect(formatNumber(9876543, 0)).toBe('9.876.543');
   });
@@ -149,9 +171,51 @@ describe('formatNumber', () => {
   });
 });
 
+describe('formatAxisPct', () => {
+  it('formats Turkish chart Y-axis percentage ticks with sign before % and comma decimals', () => {
+    expect(formatAxisPct(0)).toBe('%0');
+    expect(formatAxisPct(-0)).toBe('%0');
+    expect(formatAxisPct(-0.01)).toBe('%0');
+    expect(formatAxisPct(4)).toBe('%4');
+    expect(formatAxisPct(40)).toBe('%40');
+    expect(formatAxisPct(-2)).toBe('-%2');
+    expect(formatAxisPct(-1.5)).toBe('-%1,5');
+    expect(formatAxisPct(2.5)).toBe('%2,5');
+    expect(formatAxisPct(1250)).toBe('%1.250');
+  });
+
+  it('returns em-dash for invalid values', () => {
+    expect(formatAxisPct(null)).toBe('—');
+    expect(formatAxisPct(undefined)).toBe('—');
+    expect(formatAxisPct(Number.NaN)).toBe('—');
+    expect(formatAxisPct(Number.POSITIVE_INFINITY)).toBe('—');
+  });
+});
+
+describe('formatAxisNumber', () => {
+  it('formats Turkish chart Y-axis index numbers with grouping and comma decimals', () => {
+    expect(formatAxisNumber(0)).toBe('0');
+    expect(formatAxisNumber(-0)).toBe('0');
+    expect(formatAxisNumber(-0.01)).toBe('0');
+    expect(formatAxisNumber(100)).toBe('100');
+    expect(formatAxisNumber(125.5)).toBe('125,5');
+    expect(formatAxisNumber(1200)).toBe('1.200');
+  });
+
+  it('returns em-dash for invalid values', () => {
+    expect(formatAxisNumber(null)).toBe('—');
+    expect(formatAxisNumber(undefined)).toBe('—');
+    expect(formatAxisNumber(Number.NaN)).toBe('—');
+    expect(formatAxisNumber(Number.NEGATIVE_INFINITY)).toBe('—');
+  });
+});
+
 describe('formatTRY', () => {
-  it('formats integer TRY amounts without decimals and fractional amounts with 2 decimals', () => {
+  it('formats integer TRY amounts without decimals, fractional amounts with 2 decimals, and normalizes -0', () => {
     expect(formatTRY(0)).toBe('0 ₺');
+    expect(formatTRY(-0)).toBe('0 ₺');
+    expect(formatTRY(-0.0004)).toBe('0 ₺');
+    expect(formatTRY(-0.002)).toBe('0,00 ₺');
     expect(formatTRY(150)).toBe('150 ₺');
     expect(formatTRY(6500)).toBe('6.500 ₺');
     expect(formatTRY(150.0004)).toBe('150 ₺');
