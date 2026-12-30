@@ -98,6 +98,10 @@ export async function collectJsonFiles(dir) {
   return results;
 }
 
+/**
+ * @param {any} data
+ * @returns {{ ok: true, id: string, shares: Record<string, number> } | { ok: false, reason: string }}
+ */
 export function validateResponse(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     return { ok: false, reason: 'JSON kökü nesne değil' };
@@ -146,6 +150,7 @@ export function validateResponse(data) {
   }
 
   // Re-scale exact response shares to 100.0 so tiny rounding noise doesn't accumulate
+  /** @type {Record<string, number>} */
   const exactShares = {};
   for (const key of SURVEY_GROUPS) {
     exactShares[key] = (shares[key] / sum) * 100;
@@ -194,9 +199,14 @@ function normalizeWeightsTo100(rawMeans) {
   return weights;
 }
 
+/**
+ * @param {Array<{ shares: Record<string, number> }>} validResponses
+ */
 export function computeGroupStats(validResponses) {
   const n = validResponses.length;
+  /** @type {Record<string, number>} */
   const rawMeans = {};
+  /** @type {Record<string, { mean: number, median: number, std_dev: number, se: number, ci95_margin: number, ci95_low: number, ci95_high: number }>} */
   const uncertainty = {};
 
   for (const key of SURVEY_GROUPS) {

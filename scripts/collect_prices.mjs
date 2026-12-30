@@ -425,6 +425,11 @@ function extractNextData(html) {
   }
 }
 
+/**
+ * @param {string} html
+ * @param {Record<string, number> | null} [diagnostics]
+ * @returns {string[]}
+ */
 export function extractNextFlightLines(html, diagnostics = null) {
   if (!html) return [];
   const chunks = [];
@@ -576,6 +581,11 @@ function mapCoicopKey(groupName) {
     .replace(/^_|_$/g, '');
 }
 
+/**
+ * @param {string} html
+ * @param {string[] | null} [flightLines]
+ * @returns {any}
+ */
 export function extractWebTufeBasketPayload(html, flightLines = null) {
   const lines = flightLines ?? extractNextFlightLines(html);
   for (const line of lines) {
@@ -828,11 +838,13 @@ async function collectWebTufe() {
       main_groups: mainGroups,
       monthly_series: monthlySeries,
       food_subgroups: foodSubgroups,
-      subgroup_monthly_series: {
-        apparel: apparelSubgroupsMonthly,
-        alctob: alctobSubgroupsMonthly,
-        comms: commsSubgroupsMonthly,
-      },
+      subgroup_monthly_series: basketPayload
+        ? {
+            apparel: apparelSubgroupsMonthly,
+            alctob: alctobSubgroupsMonthly,
+            comms: commsSubgroupsMonthly,
+          }
+        : null,
       parser_diagnostics: {
         homepage_flight_lines: homeFlightLines.length,
         basket_flight_lines: basketFlightLines.length,
@@ -1004,6 +1016,12 @@ function computeMedian(values) {
   return Math.round(med * 100) / 100;
 }
 
+/**
+ * @param {string} html
+ * @param {string} menuId
+ * @param {Record<string, number> | null} [diagnostics]
+ * @returns {any[] | null}
+ */
 export function extractFineDineFlatList(html, menuId, diagnostics = null) {
   const lines = extractNextFlightLines(html, diagnostics);
   const targetLine = lines.find((line) => line.includes('flatListState') && line.includes(menuId));
@@ -1736,12 +1754,19 @@ export function computeJevonsElementaryIndex(
  * daily snapshots retain cross-SKU price distributions (median & geometric
  * mean) and matched-sample SKU keys immune to single-SKU stockouts.
  */
+/**
+ * @param {any[]} products
+ * @param {any[]} basketSpecs
+ * @param {{ maxItemsPerBasket?: number }} [options]
+ * @returns {Record<string, any>}
+ */
 export function buildElementaryBaskets(
   products,
   basketSpecs,
   { maxItemsPerBasket = 25 } = {}
 ) {
   const list = Array.isArray(products) ? products : [];
+  /** @type {Record<string, any>} */
   const baskets = {};
 
   for (const spec of Array.isArray(basketSpecs) ? basketSpecs : []) {
@@ -1971,6 +1996,12 @@ const SOK_SEARCH_QUERIES = [
   'camasir deterjani',
 ];
 
+/**
+ * @param {string} html
+ * @param {string} baseUrl
+ * @param {Record<string, number> | null} [stats]
+ * @returns {any[]}
+ */
 export function extractSokProductsFromFlight(html, baseUrl, stats = null) {
   const lines = extractNextFlightLines(html, stats);
   const products = [];
@@ -2228,9 +2259,11 @@ async function runSourceSafely(name, fn) {
   }
 }
 
-function parseCliArgs(argv) {
+export function parseCliArgs(argv) {
   let dryRun = false;
   let outputPath = DEFAULT_OUTPUT_PATH;
+  let healthReportPath = null;
+  let allowUnhealthy = false;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -2239,10 +2272,15 @@ function parseCliArgs(argv) {
     } else if (arg === '--out' && argv[i + 1]) {
       outputPath = resolve(process.cwd(), argv[i + 1]);
       i += 1;
+    } else if (arg === '--health-report-json' && argv[i + 1]) {
+      healthReportPath = resolve(process.cwd(), argv[i + 1]);
+      i += 1;
+    } else if (arg === '--allow-unhealthy') {
+      allowUnhealthy = true;
     }
   }
 
-  return { dryRun, outputPath };
+  return { dryRun, outputPath, healthReportPath, allowUnhealthy };
 }
 
 function createInitialStore() {
@@ -2291,6 +2329,8 @@ export async function loadSnapshotStore(filePath) {
   };
 }
 
+export const CRITICAL_COLLECTOR_SOURCES = ['webtufe', 'sok_market'];
+
 function summarizeSources(sources) {
   const summary = { ok: 0, partial: 0, blocked: 0, error: 0 };
   for (const res of Object.values(sources || {})) {
@@ -2302,6 +2342,73 @@ function summarizeSources(sources) {
     }
   }
   return summary;
+}
+
+/**
+ * Evaluates collector run health so total or critical-source outages cannot
+ * silently pass CI or mask dataset staleness in automated_snapshots.json.
+ *
+ * @param {Record<string, { status?: string }>} sources
+ * @param {{ date?: string | null, timestampUtc?: string | null, criticalSources?: string[] }} [options]
+ */
+export function evaluateCollectionHealth(
+  sources,
+  { date = null, timestampUtc = null, criticalSources = CRITICAL_COLLECTOR_SOURCES } = {}
+) {
+  const entries = Object.entries(sources || {});
+  const summary = summarizeSources(sources);
+  const okSources = [];
+  const partialSources = [];
+  const failedSources = [];
+
+  for (const [key, res] of entries) {
+    const st = res?.status;
+    if (st === 'ok') okSources.push(key);
+    else if (st === 'partial') partialSources.push(key);
+    else failedSources.push(key);
+  }
+
+  const totalFailure = entries.length > 0 && summary.ok === 0 && summary.partial === 0;
+  const noOkSources = entries.length > 0 && summary.ok === 0;
+  const presentCritical = criticalSources.filter((k) =>
+    Object.prototype.hasOwnProperty.call(sources || {}, k)
+  );
+  const criticalBothFailed =
+    presentCritical.length >= 2 &&
+    presentCritical.every((k) => {
+      const st = sources[k]?.status;
+      return st !== 'ok' && st !== 'partial';
+    });
+
+  const fatalReasons = [];
+  if (totalFailure) {
+    fatalReasons.push(
+      `Tüm kaynaklar başarısız veya engelli (ok=0, partial=0, blocked=${summary.blocked}, error=${summary.error})`
+    );
+  } else if (noOkSources) {
+    fatalReasons.push(
+      `Hiçbir kaynak 'ok' dönmedi (ok=0, partial=${summary.partial}, blocked=${summary.blocked}, error=${summary.error})`
+    );
+  }
+  if (criticalBothFailed) {
+    fatalReasons.push(
+      `Kritik kaynaklar birlikte başarısız (${presentCritical.join(' + ')})`
+    );
+  }
+
+  return {
+    date,
+    timestamp_utc: timestampUtc,
+    healthy: fatalReasons.length === 0,
+    total_failure: totalFailure,
+    should_persist_snapshot: !totalFailure,
+    critical_both_failed: criticalBothFailed,
+    summary,
+    ok_sources: okSources,
+    partial_sources: partialSources,
+    failed_sources: failedSources,
+    fatal_reasons: fatalReasons,
+  };
 }
 
 /**
@@ -2485,7 +2592,9 @@ const SOURCE_SYNC_STATUS = {
 };
 
 async function main() {
-  const { dryRun, outputPath } = parseCliArgs(process.argv.slice(2));
+  const { dryRun, outputPath, healthReportPath, allowUnhealthy } = parseCliArgs(
+    process.argv.slice(2)
+  );
   const now = new Date();
   const timestampUtc = now.toISOString();
   const dateStr = timestampUtc.slice(0, 10);
@@ -2507,12 +2616,17 @@ async function main() {
   );
 
   const sources = Object.fromEntries(entries);
-  const summary = summarizeSources(sources);
+  const health = evaluateCollectionHealth(sources, { date: dateStr, timestampUtc });
+  const { summary } = health;
 
   for (const [key, res] of entries) {
     console.log(
       `  - ${key.padEnd(16)} status=${res.status.padEnd(7)} duration=${res.duration_ms}ms sync_status=${SOURCE_SYNC_STATUS[key] || 'unknown'}`
     );
+  }
+
+  if (healthReportPath) {
+    writeJsonAtomic(healthReportPath, health, { backup: false });
   }
 
   const runEntry = {
@@ -2528,24 +2642,34 @@ async function main() {
     const serialized = JSON.stringify(runEntry, null, 2);
     JSON.parse(serialized);
     console.log(
-      `[collect_prices] Dry run complete (summary: ok=${summary.ok}, partial=${summary.partial}, blocked=${summary.blocked}, error=${summary.error}). No files modified.`
+      `[collect_prices] Dry run complete (summary: ok=${summary.ok}, partial=${summary.partial}, blocked=${summary.blocked}, error=${summary.error}, healthy=${health.healthy}). No files modified.`
     );
-    return;
+  } else if (!health.should_persist_snapshot) {
+    console.error(
+      '[collect_prices] FATAL: Tüm kaynaklar başarısız/engelli; tazelik kontrolünü maskelememek için snapshot dosyası güncellenmedi.'
+    );
+  } else {
+    const store = await loadSnapshotStore(outputPath);
+    const { store: updated, archived } = upsertRun(store, runEntry);
+
+    // Önce arşiv yazılır; arşiv yazımı başarısız olursa snapshot dosyasına
+    // dokunulmaz, böylece 365 sınırını aşan run'lar kaybolmaz.
+    if (archived.length > 0) {
+      await archiveRuns(outputPath, archived);
+    }
+    writeJsonAtomic(outputPath, updated, { backup: true });
+
+    console.log(
+      `[collect_prices] Saved snapshot to ${outputPath} (total runs: ${updated.runs.length}, archived: ${archived.length}, ok=${summary.ok}, partial=${summary.partial}, blocked=${summary.blocked}, error=${summary.error}).`
+    );
   }
 
-  const store = await loadSnapshotStore(outputPath);
-  const { store: updated, archived } = upsertRun(store, runEntry);
-
-  // Önce arşiv yazılır; arşiv yazımı başarısız olursa snapshot dosyasına
-  // dokunulmaz, böylece 365 sınırını aşan run'lar kaybolmaz.
-  if (archived.length > 0) {
-    await archiveRuns(outputPath, archived);
+  if (!health.healthy && !allowUnhealthy) {
+    console.error(
+      `[collect_prices] FATAL health gate: ${health.fatal_reasons.join('; ')}`
+    );
+    process.exitCode = 1;
   }
-  writeJsonAtomic(outputPath, updated, { backup: true });
-
-  console.log(
-    `[collect_prices] Saved snapshot to ${outputPath} (total runs: ${updated.runs.length}, archived: ${archived.length}, ok=${summary.ok}, partial=${summary.partial}, blocked=${summary.blocked}, error=${summary.error}).`
-  );
 }
 
 const isCliEntry =

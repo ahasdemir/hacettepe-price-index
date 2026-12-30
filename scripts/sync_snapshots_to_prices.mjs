@@ -538,6 +538,10 @@ function updateCoverageEnd(coverage, latestMonth) {
 /**
  * Pure sync function for `data/prices.json`:
  * Returns `{ updatedPrices, changed, report }`. Does not mutate inputs.
+ *
+ * @param {any} snapshotsDoc
+ * @param {any} pricesDoc
+ * @param {{ monthlyCheckpoints?: boolean, allowAnomalies?: boolean, approvedAnomalies?: Array<Record<string, any>> }} [options]
  */
 export function syncSnapshotsToPrices(
   snapshotsDoc,
@@ -582,21 +586,21 @@ export function syncSnapshotsToPrices(
   const report = {
     runs_scanned: validRuns.length,
     latest_snapshot_date: validRuns.length > 0 ? validRuns[validRuns.length - 1].date : null,
-    inserted: [],
-    updated: [],
+    inserted: /** @type {any[]} */ ([]),
+    updated: /** @type {any[]} */ ([]),
     skipped_same_date: 0,
     skipped_unchanged_same_month: 0,
     skipped_changes_only: 0,
     skipped_missing_source: 0,
-    manual_conflicts: [],
-    anomalies: [],
+    manual_conflicts: /** @type {any[]} */ ([]),
+    anomalies: /** @type {any[]} */ ([]),
     anomalies_quarantined: 0,
-    missing_targets: [],
+    missing_targets: /** @type {string[]} */ ([]),
     osym_registry_audit: {
       checked: false,
       points_checked: 0,
       mismatch_count: 0,
-      mismatches: [],
+      mismatches: /** @type {any[]} */ ([]),
     },
   };
 

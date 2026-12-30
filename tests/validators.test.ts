@@ -75,31 +75,38 @@ describe('aggregate_survey_weights.mjs — helpers & edge cases', () => {
       const slightlyOff = makeValidSurveyResponse('  resp-ok  ', { total_try: null }, { gida: 25.4 }); // sum = 100.4
       const res = validateResponse(slightlyOff);
       expect(res.ok).toBe(true);
+      if (!res.ok) throw new Error(res.reason);
       expect(res.id).toBe('resp-ok');
-      const sum = Object.values(res.shares as Record<string, number>).reduce((a, b) => a + b, 0);
+      const sum = Object.values(res.shares).reduce((a, b) => a + b, 0);
       expect(sum).toBeCloseTo(100, 8);
     });
 
     it('rejects all invalid root, id, total_try, shares, active group count, and share sum deviation paths', () => {
+      const invalidReason = (input: unknown): string => {
+        const res = validateResponse(input);
+        expect(res.ok).toBe(false);
+        return res.ok ? '' : res.reason;
+      };
+
       expect(validateResponse(null).ok).toBe(false);
       expect(validateResponse([]).ok).toBe(false);
-      expect(validateResponse(makeValidSurveyResponse('   ')).reason).toMatch(/id/i);
+      expect(invalidReason(makeValidSurveyResponse('   '))).toMatch(/id/i);
 
       // total_try < 500, > 250_000, NaN, non-number
-      expect(validateResponse(makeValidSurveyResponse('r1', { total_try: 499 })).reason).toMatch(/total_try/i);
-      expect(validateResponse(makeValidSurveyResponse('r2', { total_try: 250_001 })).reason).toMatch(/total_try/i);
-      expect(validateResponse(makeValidSurveyResponse('r3', { total_try: Number.NaN })).reason).toMatch(/total_try/i);
-      expect(validateResponse(makeValidSurveyResponse('r4', { total_try: '10000' })).reason).toMatch(/total_try/i);
+      expect(invalidReason(makeValidSurveyResponse('r1', { total_try: 499 }))).toMatch(/total_try/i);
+      expect(invalidReason(makeValidSurveyResponse('r2', { total_try: 250_001 }))).toMatch(/total_try/i);
+      expect(invalidReason(makeValidSurveyResponse('r3', { total_try: Number.NaN }))).toMatch(/total_try/i);
+      expect(invalidReason(makeValidSurveyResponse('r4', { total_try: '10000' }))).toMatch(/total_try/i);
 
       // missing/invalid shares object
-      expect(validateResponse(makeValidSurveyResponse('r5', { shares: null })).reason).toMatch(/shares/i);
-      expect(validateResponse(makeValidSurveyResponse('r6', { shares: [] })).reason).toMatch(/shares/i);
+      expect(invalidReason(makeValidSurveyResponse('r5', { shares: null }))).toMatch(/shares/i);
+      expect(invalidReason(makeValidSurveyResponse('r6', { shares: [] }))).toMatch(/shares/i);
 
       // invalid group value (< 0, > 100, missing/string)
-      expect(validateResponse(makeValidSurveyResponse('r7', {}, { gida: -1 })).reason).toMatch(/Geçersiz pay/i);
-      expect(validateResponse(makeValidSurveyResponse('r8', {}, { gida: 101 })).reason).toMatch(/Geçersiz pay/i);
+      expect(invalidReason(makeValidSurveyResponse('r7', {}, { gida: -1 }))).toMatch(/Geçersiz pay/i);
+      expect(invalidReason(makeValidSurveyResponse('r8', {}, { gida: 101 }))).toMatch(/Geçersiz pay/i);
       expect(
-        validateResponse(makeValidSurveyResponse('r9', {}, { gida: '25' as unknown as number })).reason
+        invalidReason(makeValidSurveyResponse('r9', {}, { gida: '25' as unknown as number }))
       ).toMatch(/Geçersiz pay/i);
 
       // < 3 active groups (only 2 groups > 0)
@@ -114,11 +121,11 @@ describe('aggregate_survey_weights.mjs — helpers & edge cases', () => {
         alkol_tutun: 0,
         egitim: 0,
       });
-      expect(validateResponse(twoGroupsOnly).reason).toMatch(/En az 3 grup/i);
+      expect(invalidReason(twoGroupsOnly)).toMatch(/En az 3 grup/i);
 
       // Share sum deviation > 0.5 (below 99.5 and above 100.5)
-      expect(validateResponse(makeValidSurveyResponse('r11', {}, { gida: 24.4 })).reason).toMatch(/100'den sapıyor/i);
-      expect(validateResponse(makeValidSurveyResponse('r12', {}, { gida: 25.6 })).reason).toMatch(/100'den sapıyor/i);
+      expect(invalidReason(makeValidSurveyResponse('r11', {}, { gida: 24.4 }))).toMatch(/100'den sapıyor/i);
+      expect(invalidReason(makeValidSurveyResponse('r12', {}, { gida: 25.6 }))).toMatch(/100'den sapıyor/i);
     });
   });
 
@@ -132,6 +139,7 @@ describe('aggregate_survey_weights.mjs — helpers & edge cases', () => {
 
     it('computes zero variance / zero SE for n = 1 and exact even-n median for n = 2', () => {
       const r1 = validateResponse(makeValidSurveyResponse('s1', {}, { gida: 20, barinma: 35 }));
+      if (!r1.ok) throw new Error(r1.reason);
       const stats1 = computeGroupStats([r1]);
       expect(stats1.uncertainty.gida).toEqual({
         mean: 20,
@@ -144,6 +152,7 @@ describe('aggregate_survey_weights.mjs — helpers & edge cases', () => {
       });
 
       const r2 = validateResponse(makeValidSurveyResponse('s2', {}, { gida: 30, barinma: 25 }));
+      if (!r2.ok) throw new Error(r2.reason);
       const stats2 = computeGroupStats([r1, r2]);
       expect(stats2.uncertainty.gida.median).toBe(25);
       expect(stats2.uncertainty.gida.mean).toBe(25);

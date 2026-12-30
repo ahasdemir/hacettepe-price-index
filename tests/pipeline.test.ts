@@ -387,8 +387,8 @@ describe('sync_snapshots_to_prices.mjs', () => {
     const modAlert = alerts.find(
       (a: { type: string }) => a.type === 'modified_pdf'
     );
-    expect(modAlert.changes.join(' ')).toContain('etag');
-    expect(modAlert.changes.join(' ')).toContain('size');
+    expect(modAlert?.changes?.join(' ')).toContain('etag');
+    expect(modAlert?.changes?.join(' ')).toContain('size');
   });
 });
 
@@ -1042,7 +1042,7 @@ describe('Audit #25 regressions (collect_prices.mjs resilience, merge, parsing &
     });
     expect(cfAttempts).toBe(1);
     expect(blocked.blocked).toBe(true);
-    expect(blocked.response.status).toBe(403);
+    expect(blocked.response?.status).toBe(403);
 
     // 3. Transient HTTP 429 with Retry-After must still retry instead of short-circuiting as blocked
     let rateLimitAttempts = 0;

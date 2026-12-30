@@ -37,6 +37,7 @@ jobs:
       quarantine_changed: ${{ steps.sync.outputs.quarantine_changed }}
       anomalies_quarantined: ${{ steps.sync.outputs.anomalies_quarantined }}
       tariff_alerts_count: ${{ steps.sync.outputs.tariff_alerts_count }}
+      pipeline_alerts_count: ${{ steps.validate.outputs.pipeline_alerts_count }}
       has_dataset_changes: ${{ steps.stage.outputs.has_dataset_changes }}
 
     steps:
@@ -60,9 +61,9 @@ jobs:
             if [ -f data/automated_snapshots.json ]; then
               cp data/automated_snapshots.json /tmp/dry_snapshots.json
             fi
-            node scripts/collect_prices.mjs --out /tmp/dry_snapshots.json
+            node scripts/collect_prices.mjs --out /tmp/dry_snapshots.json --health-report-json /tmp/collect-health.json
           else
-            node scripts/collect_prices.mjs
+            node scripts/collect_prices.mjs --health-report-json /tmp/collect-health.json
           fi
 
       - name: Sync snapshots into prices.json & webtufe_and_weights.json
@@ -90,11 +91,31 @@ jobs:
           "
 
       - name: Validate dataset schemas & invariants
-        run: node scripts/validate_data.mjs
+        id: validate
+        env:
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            node scripts/validate_data.mjs --health-report-json /tmp/validate-health.json
+          else
+            node scripts/validate_data.mjs --strict-freshness --health-report-json /tmp/validate-health.json
+          fi
+          node -e "
+            const fs = require('node:fs');
+            const health = JSON.parse(fs.readFileSync('/tmp/validate-health.json', 'utf8'));
+            const sync = JSON.parse(fs.readFileSync('/tmp/sync-report.json', 'utf8'));
+            let count = Array.isArray(health.alerts) ? health.alerts.length : 0;
+            if ((sync.prices?.osym_registry_audit?.mismatch_count || 0) > 0) count += 1;
+            if ((sync.prices?.missing_targets?.length || 0) > 0) count += 1;
+            if ((sync.prices?.manual_conflicts?.length || 0) > 0) count += 1;
+            const out = process.env.GITHUB_OUTPUT;
+            if (out) fs.appendFileSync(out, 'pipeline_alerts_count=' + count + '\n');
+          "
 
-      - name: Install dependencies, run tests & verify production build gate
+      - name: Install dependencies, typecheck, run tests & verify production build gate
         run: |
           npm ci --ignore-scripts
+          npm run typecheck
           npm test
           npm run build
 
@@ -105,6 +126,12 @@ jobs:
           rm -rf /tmp/publish-artifact
           mkdir -p /tmp/publish-artifact/repo/data
           cp /tmp/sync-report.json /tmp/publish-artifact/sync-report.json
+          if [ -f /tmp/collect-health.json ]; then
+            cp /tmp/collect-health.json /tmp/publish-artifact/collect-health.json
+          fi
+          if [ -f /tmp/validate-health.json ]; then
+            cp /tmp/validate-health.json /tmp/publish-artifact/validate-health.json
+          fi
 
           FILES=(data/automated_snapshots.json data/prices.json data/webtufe_and_weights.json)
           if [ -f data/quarantine_anomalies.json ]; then
@@ -304,8 +331,9 @@ jobs:
             CURRENT_BASE=$(git rev-parse HEAD~1)
             if [ "$CURRENT_BASE" != "$VALIDATED_BASE" ]; then
               echo "Upstream main advanced (${VALIDATED_BASE} -> ${CURRENT_BASE}); re-running validation, tests & build gate..."
-              env -u GITHUB_TOKEN node scripts/validate_data.mjs
+              env -u GITHUB_TOKEN node scripts/validate_data.mjs --strict-freshness
               env -u GITHUB_TOKEN npm ci --ignore-scripts
+              env -u GITHUB_TOKEN npm run typecheck
               env -u GITHUB_TOKEN npm test
               env -u GITHUB_TOKEN npm run build
               VALIDATED_BASE="$CURRENT_BASE"
@@ -523,6 +551,125 @@ jobs:
           );
           EOF
 
+      - name: File GitHub Issue alert for operational pipeline health & audit anomalies
+        if: >-
+          needs.collect-and-validate.outputs.pipeline_alerts_count != '0' &&
+          needs.collect-and-validate.outputs.pipeline_alerts_count != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node <<'EOF'
+          const fs = require('node:fs');
+          const { execFileSync } = require('node:child_process');
+
+          function sanitizeCell(val, maxLen = 220) {
+            if (val == null) return '—';
+            const cleaned = String(val)
+              .replace(/[\r\n\t]+/g, ' ')
+              .replace(/https?:\/\//gi, '')
+              .replace(/[\[\]()!<>`|@\\]/g, '')
+              .replace(/\s+/g, ' ')
+              .trim();
+            if (!cleaned) return '—';
+            return cleaned.length > maxLen ? `${cleaned.slice(0, maxLen)}…` : cleaned;
+          }
+
+          const repo = process.env.REPO;
+          let health = null;
+          let sync = null;
+          try {
+            health = JSON.parse(fs.readFileSync('/tmp/publish-artifact/validate-health.json', 'utf8'));
+          } catch {}
+          try {
+            sync = JSON.parse(fs.readFileSync('/tmp/publish-artifact/sync-report.json', 'utf8'));
+          } catch {}
+
+          const healthAlerts = Array.isArray(health?.alerts) ? health.alerts : [];
+          const osymMismatches = Array.isArray(sync?.prices?.osym_registry_audit?.mismatches)
+            ? sync.prices.osym_registry_audit.mismatches
+            : [];
+          const missingTargets = Array.isArray(sync?.prices?.missing_targets)
+            ? sync.prices.missing_targets
+            : [];
+          const manualConflicts = Array.isArray(sync?.prices?.manual_conflicts)
+            ? sync.prices.manual_conflicts
+            : [];
+
+          if (
+            healthAlerts.length === 0 &&
+            osymMismatches.length === 0 &&
+            missingTargets.length === 0 &&
+            manualConflicts.length === 0
+          ) {
+            process.exit(0);
+          }
+
+          const title = '[Veri Hattı Uyarısı] Sürekli kaynak arızası veya senkronizasyon denetim uyarısı';
+          const existingRaw = execFileSync(
+            'gh',
+            ['issue', 'list', '--repo', repo, '--state', 'open', '--limit', '50', '--json', 'title'],
+            { encoding: 'utf8' }
+          );
+          const existing = JSON.parse(existingRaw || '[]');
+          if (existing.some((issue) => issue.title === title)) {
+            console.log(`Open issue already exists for "${title}"; skipping duplicate.`);
+            process.exit(0);
+          }
+
+          const today = new Date().toISOString().slice(0, 10);
+          const lines = [
+            'Otonom veri hattı sağlık denetimi (`validate_data.mjs` / `sync_snapshots_to_prices.mjs`) inceleme gerektiren operasyonel uyarılar tespit etti:',
+            '',
+            `- **Tarih (UTC):** ${today}`,
+            `- **Workflow Koşusu:** ${process.env.RUN_URL}`,
+            '',
+          ];
+
+          if (healthAlerts.length > 0) {
+            lines.push('### Kaynak Sağlığı & Tazelik Uyarıları', '');
+            for (const a of healthAlerts.slice(0, 30)) {
+              lines.push(
+                `- [${sanitizeCell(a?.severity, 20)}] **${sanitizeCell(a?.source, 50)}** (\`${sanitizeCell(a?.kind, 40)}\`): ${sanitizeCell(a?.message, 220)}`
+              );
+            }
+            lines.push('');
+          }
+
+          if (osymMismatches.length > 0) {
+            lines.push(`### ÖSYM Kayıt Denetimi Uyuşmazlıkları (${osymMismatches.length})`, '');
+            for (const m of osymMismatches.slice(0, 20)) {
+              lines.push(`- ${sanitizeCell(JSON.stringify(m), 220)}`);
+            }
+            lines.push('');
+          }
+
+          if (missingTargets.length > 0) {
+            lines.push(`### prices.json Eksik Eşleme Hedefleri (${missingTargets.length})`, '');
+            for (const t of missingTargets.slice(0, 30)) {
+              lines.push(`- \`${sanitizeCell(t, 120)}\``);
+            }
+            lines.push('');
+          }
+
+          if (manualConflicts.length > 0) {
+            lines.push(`### Manuel Fiyat Çakışmaları (${manualConflicts.length})`, '');
+            for (const c of manualConflicts.slice(0, 20)) {
+              lines.push(
+                `- \`${sanitizeCell(c?.date, 20)}\` **${sanitizeCell(c?.itemId, 80)}**: prices.json=${sanitizeCell(c?.existingPrice, 20)} TL vs snapshot=${sanitizeCell(c?.snapshotPrice, 20)} TL`
+              );
+            }
+            lines.push('');
+          }
+
+          execFileSync(
+            'gh',
+            ['issue', 'create', '--repo', repo, '--title', title, '--body', lines.join('\n')],
+            { stdio: 'inherit' }
+          );
+          EOF
+
       - name: Write workflow job summary
         if: always()
         env:
@@ -551,6 +698,11 @@ jobs:
           try {
             const snaps = JSON.parse(fs.readFileSync('data/automated_snapshots.json', 'utf8'));
             latestSnap = snaps.runs?.[snaps.runs.length - 1] || null;
+          } catch {}
+
+          let validateHealth = null;
+          try {
+            validateHealth = JSON.parse(fs.readFileSync('/tmp/publish-artifact/validate-health.json', 'utf8'));
           } catch {}
 
           const lines = [
@@ -588,6 +740,14 @@ jobs:
               }
               lines.push('');
             }
+          }
+
+          if (Array.isArray(validateHealth?.alerts) && validateHealth.alerts.length > 0) {
+            lines.push('### Operational Health Alerts', '');
+            for (const a of validateHealth.alerts.slice(0, 20)) {
+              lines.push(`- **[${clean(a?.severity)}] ${clean(a?.source)}** (\`${clean(a?.kind)}\`): ${clean(a?.message)}`);
+            }
+            lines.push('');
           }
 
           fs.appendFileSync(summaryPath, lines.join('\n'));

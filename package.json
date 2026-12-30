@@ -6,9 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "collect": "node scripts/collect_prices.mjs",
     "sync-prices": "node scripts/sync_snapshots_to_prices.mjs",
     "validate-data": "node scripts/validate_data.mjs",
@@ -23,9 +25,11 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.8",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.5.2",
+    "@vitest/coverage-v8": "^5.1.2",
     "tailwindcss": "^4.1.8",
     "typescript": "^7.1.2",
     "vite": "^6.3.5",

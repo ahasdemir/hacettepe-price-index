@@ -30,7 +30,9 @@ afterEach(async () => {
 });
 
 function makeBasePricesDoc(
-  observations = [{ date: '2026-12-01', price: 100, confidence: 'verified' }],
+  observations: Array<Record<string, unknown>> = [
+    { date: '2026-12-01', price: 100, confidence: 'verified' },
+  ],
   extraCategories: Record<string, unknown> = {}
 ) {
   return {

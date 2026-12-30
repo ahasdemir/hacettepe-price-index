@@ -67,9 +67,10 @@ jobs:
       - name: Validate dataset schemas & invariants
         run: node scripts/validate_data.mjs
 
-      - name: Install dependencies, run tests & verify production build gate
+      - name: Install dependencies, typecheck, run tests & verify production build gate
         run: |
           npm ci --ignore-scripts
+          npm run typecheck
           npm test
           npm run build
 

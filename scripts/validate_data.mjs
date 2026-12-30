@@ -19,7 +19,7 @@
  * Zero external dependencies (Node.js 20+ built-ins + local scripts).
  */
 
-import { readdir, readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SNAPSHOT_MAPPINGS } from './sync_snapshots_to_prices.mjs';
@@ -34,6 +34,11 @@ const ARCHIVE_FILENAME_RE = /^\d{4}-\d{2}\.json$/;
 
 export const WEIGHT_SUM_TOLERANCE = 0.02;
 export const SNAPSHOT_STALE_DAYS = 14;
+export const CONSECUTIVE_FAILURE_ALERT_DAYS = 3;
+export const CONSECUTIVE_DEGRADED_ALERT_DAYS = 3;
+export const PERSISTENT_MISSING_SKU_DAYS = 7;
+export const CRITICAL_SNAPSHOT_SOURCES = ['webtufe', 'sok_market'];
+export const VALID_SOURCE_STATUSES = new Set(['ok', 'partial', 'blocked', 'error']);
 export const MAX_PRICE_TRY = 1_000_000;
 export const MAX_SINGLE_STEP_RATIO = 10;
 export const MIN_SINGLE_STEP_RATIO = 0.1;
@@ -223,25 +228,39 @@ function validateSnapshotRunSources(run, label) {
     `${label}: ${run.date} için sources nesnesi eksik`
   );
 
-  const osym = run.sources.osym_fees;
-  if (osym) {
+  for (const [sourceKey, sourceObj] of Object.entries(run.sources)) {
+    if (sourceObj === null || sourceObj === undefined) continue;
     assert(
-      typeof osym.status === 'string',
-      `${label}: osym_fees status missing on ${run.date}`
+      isPlainObject(sourceObj),
+      `${label}: ${sourceKey} kaynağı ${run.date} için nesne olmalı`
     );
-    if (osym.status === 'ok') {
+    if (sourceKey === 'osym_fees') {
       assert(
-        Array.isArray(osym.data?.guides) && osym.data.guides.length > 0,
-        `${label}: osym_fees guides missing on ${run.date}`
-      );
-      assert(
-        (Array.isArray(osym.data?.verified_fee_registry) &&
-          osym.data.verified_fee_registry.length >= 6) ||
-          (Number.isInteger(osym.data?.registry_item_count) &&
-            osym.data.registry_item_count >= 6),
-        `${label}: osym_fees registry incomplete on ${run.date}`
+        typeof sourceObj.status === 'string',
+        `${label}: osym_fees status missing on ${run.date}`
       );
     }
+    if (sourceObj.status !== undefined) {
+      assert(
+        typeof sourceObj.status === 'string' && VALID_SOURCE_STATUSES.has(sourceObj.status),
+        `${label}: ${sourceKey} geçersiz status=${JSON.stringify(sourceObj.status)} on ${run.date}`
+      );
+    }
+  }
+
+  const osym = run.sources.osym_fees;
+  if (osym && osym.status === 'ok') {
+    assert(
+      Array.isArray(osym.data?.guides) && osym.data.guides.length > 0,
+      `${label}: osym_fees guides missing on ${run.date}`
+    );
+    assert(
+      (Array.isArray(osym.data?.verified_fee_registry) &&
+        osym.data.verified_fee_registry.length >= 6) ||
+        (Number.isInteger(osym.data?.registry_item_count) &&
+          osym.data.registry_item_count >= 6),
+      `${label}: osym_fees registry incomplete on ${run.date}`
+    );
   }
 
   const sksdbPage = run.sources.hacettepe_sksdb?.data?.pages?.atletik_ucretleri;
@@ -252,8 +271,12 @@ function validateSnapshotRunSources(run, label) {
     );
   }
 
-  const subgroupMonthly = run.sources.webtufe?.data?.subgroup_monthly_series;
-  if (subgroupMonthly) {
+  const webtufe = run.sources.webtufe;
+  const subgroupMonthly = webtufe?.data?.subgroup_monthly_series;
+  const isHtmlFallback = webtufe?.data?.parser_mode === 'html_fallback';
+  const webtufeFailed = webtufe?.status === 'error' || webtufe?.status === 'blocked';
+  // html_fallback mode intentionally has no RSC subgroup monthly arrays; never brick CI on fallback runs.
+  if (subgroupMonthly && !isHtmlFallback && !webtufeFailed) {
     assert(
       Array.isArray(subgroupMonthly.apparel) && subgroupMonthly.apparel.length >= 5,
       `${label}: apparel subgroup series missing on ${run.date}`
@@ -265,7 +288,18 @@ function validateSnapshotRunSources(run, label) {
   }
 }
 
-export function validateSnapshots(snapshots, { now = new Date() } = {}) {
+/**
+ * Validates automated_snapshots.json schema, prevents total-failure runs from
+ * masking dataset staleness, tracks per-source freshness / consecutive outages /
+ * persistent missing SKUs, and optionally enforces strict freshness in CI.
+ *
+ * @param {any} snapshots
+ * @param {{ now?: Date, strictFreshness?: boolean }} [options]
+ */
+export function validateSnapshots(
+  snapshots,
+  { now = new Date(), strictFreshness = false } = {}
+) {
   assert(
     isPlainObject(snapshots) && Array.isArray(snapshots.runs),
     'automated_snapshots.json: `runs` dizisi bulunamadı'
@@ -273,9 +307,18 @@ export function validateSnapshots(snapshots, { now = new Date() } = {}) {
   assert(snapshots.runs.length > 0, 'automated_snapshots.json: `runs` dizisi boş');
 
   const warnings = [];
+  /** @type {Array<{ severity: 'critical' | 'warning', kind: string, source: string, message: string, details?: Record<string, any> }>} */
+  const alerts = [];
   let prevDate = '';
 
-  for (const run of snapshots.runs) {
+  let anyRunHasSources = false;
+  /** @type {string | null} */
+  let lastHealthyDate = null;
+  let latestRunAllFailed = false;
+  const observedSources = new Set();
+
+  for (let idx = 0; idx < snapshots.runs.length; idx += 1) {
+    const run = snapshots.runs[idx];
     assert(
       isPlainObject(run),
       'automated_snapshots.json: geçersiz run kaydı'
@@ -291,25 +334,232 @@ export function validateSnapshots(snapshots, { now = new Date() } = {}) {
     prevDate = run.date;
 
     validateSnapshotRunSources(run, 'automated_snapshots.json');
+
+    const sourceEntries = Object.entries(run.sources).filter(
+      ([, v]) => isPlainObject(v) && typeof v.status === 'string'
+    );
+    if (sourceEntries.length > 0) {
+      anyRunHasSources = true;
+      let okCount = 0;
+      let partialCount = 0;
+      for (const [srcKey, srcVal] of sourceEntries) {
+        observedSources.add(srcKey);
+        if (srcVal.status === 'ok') okCount += 1;
+        else if (srcVal.status === 'partial') partialCount += 1;
+      }
+      if (okCount > 0 || partialCount > 0) {
+        lastHealthyDate = run.date;
+      }
+      if (idx === snapshots.runs.length - 1 && okCount === 0 && partialCount === 0) {
+        latestRunAllFailed = true;
+      }
+    }
+  }
+
+  if (anyRunHasSources) {
+    assert(
+      lastHealthyDate !== null,
+      'automated_snapshots.json: kullanılabilir (ok/partial) kaynak içeren hiç koşu yok — tüm kaynaklar başarısız/engelli'
+    );
   }
 
   const latestDate = prevDate;
-  const latestMs = Date.parse(`${latestDate}T00:00:00Z`);
+  const effectiveFreshDate = anyRunHasSources ? lastHealthyDate : latestDate;
+  const effectiveMs = Date.parse(`${effectiveFreshDate}T00:00:00Z`);
   const nowUtcMidnightMs = Date.UTC(
     now.getUTCFullYear(),
     now.getUTCMonth(),
     now.getUTCDate()
   );
-  const ageDays = Math.floor((nowUtcMidnightMs - latestMs) / 86_400_000);
-  if (ageDays > SNAPSHOT_STALE_DAYS) {
-    warnings.push(
-      `automated_snapshots.json: son çalıştırma (${latestDate}) ${ageDays} gün eski (eşik: >${SNAPSHOT_STALE_DAYS} gün)`
-    );
+  const ageDays = Math.floor((nowUtcMidnightMs - effectiveMs) / 86_400_000);
+
+  if (latestRunAllFailed) {
+    const msg = `automated_snapshots.json: son koşu (${latestDate}) tüm kaynaklarda başarısız/engelli (son sağlıklı koşu: ${lastHealthyDate})`;
+    warnings.push(msg);
+    alerts.push({
+      severity: 'critical',
+      kind: 'total_failure',
+      source: 'all',
+      message: msg,
+      details: { latestDate, lastHealthyDate },
+    });
   }
 
-  return { runCount: snapshots.runs.length, latestDate, ageDays, warnings };
+  if (ageDays > SNAPSHOT_STALE_DAYS) {
+    const msg = `automated_snapshots.json: son çalıştırma (${effectiveFreshDate}) ${ageDays} gün eski (eşik: >${SNAPSHOT_STALE_DAYS} gün)`;
+    warnings.push(msg);
+    alerts.push({
+      severity: 'critical',
+      kind: 'snapshot_stale',
+      source: 'all',
+      message: msg,
+      details: { effectiveFreshDate, ageDays, thresholdDays: SNAPSHOT_STALE_DAYS },
+    });
+  }
+
+  /** @type {Record<string, any>} */
+  const sourceHealth = {};
+  for (const srcKey of [...observedSources].sort()) {
+    const runsWithSrc = snapshots.runs.filter(
+      (r) => isPlainObject(r.sources?.[srcKey]) && typeof r.sources[srcKey].status === 'string'
+    );
+    const latestSrc = runsWithSrc[runsWithSrc.length - 1]?.sources[srcKey];
+    let lastOkDate = null;
+    let lastUsableDate = null;
+    for (const r of runsWithSrc) {
+      const st = r.sources[srcKey].status;
+      if (st === 'ok') {
+        lastOkDate = r.date;
+        lastUsableDate = r.date;
+      } else if (st === 'partial') {
+        lastUsableDate = r.date;
+      }
+    }
+
+    let consecutiveFailures = 0;
+    for (let i = runsWithSrc.length - 1; i >= 0; i -= 1) {
+      const st = runsWithSrc[i].sources[srcKey].status;
+      if (st === 'error' || st === 'blocked') consecutiveFailures += 1;
+      else break;
+    }
+
+    let consecutiveDegraded = 0;
+    for (let i = runsWithSrc.length - 1; i >= 0; i -= 1) {
+      const st = runsWithSrc[i].sources[srcKey].status;
+      if (st !== 'ok') consecutiveDegraded += 1;
+      else break;
+    }
+
+    // Track SKUs missing across N consecutive trailing runs
+    const latestMissing = Array.isArray(latestSrc?.data?.missing_tracked_ids)
+      ? latestSrc.data.missing_tracked_ids.filter((id) => typeof id === 'string')
+      : [];
+    const persistentMissingSkus = [];
+    for (const sku of latestMissing) {
+      let streak = 0;
+      for (let i = runsWithSrc.length - 1; i >= 0; i -= 1) {
+        const missList = runsWithSrc[i].sources[srcKey]?.data?.missing_tracked_ids;
+        if (Array.isArray(missList) && missList.includes(sku)) streak += 1;
+        else break;
+      }
+      if (streak >= PERSISTENT_MISSING_SKU_DAYS) {
+        persistentMissingSkus.push({ sku, streak });
+      }
+    }
+
+    const staleDays =
+      lastUsableDate !== null
+        ? Math.floor((nowUtcMidnightMs - Date.parse(`${lastUsableDate}T00:00:00Z`)) / 86_400_000)
+        : null;
+
+    sourceHealth[srcKey] = {
+      latestStatus: latestSrc?.status ?? 'unknown',
+      lastOkDate,
+      lastUsableDate,
+      staleDays,
+      consecutiveFailures,
+      consecutiveDegraded,
+      persistentMissingSkus,
+    };
+
+    if (consecutiveFailures >= CONSECUTIVE_FAILURE_ALERT_DAYS) {
+      const msg = `${srcKey}: ardışık ${consecutiveFailures} koşudur başarısız/engelli (son kullanılabilir: ${lastUsableDate ?? 'yok'})`;
+      warnings.push(msg);
+      alerts.push({
+        severity: 'critical',
+        kind: 'consecutive_failures',
+        source: srcKey,
+        message: msg,
+        details: { consecutiveFailures, lastUsableDate, latestStatus: latestSrc?.status },
+      });
+    } else if (consecutiveDegraded >= CONSECUTIVE_DEGRADED_ALERT_DAYS) {
+      const msg = `${srcKey}: ardışık ${consecutiveDegraded} koşudur kısmi/bozuk (son status=${latestSrc?.status})`;
+      warnings.push(msg);
+      alerts.push({
+        severity: 'warning',
+        kind: 'consecutive_degraded',
+        source: srcKey,
+        message: msg,
+        details: { consecutiveDegraded, latestStatus: latestSrc?.status },
+      });
+    }
+
+    if (persistentMissingSkus.length > 0) {
+      const skuDesc = persistentMissingSkus.map((s) => `${s.sku} (${s.streak}g)`).join(', ');
+      const msg = `${srcKey}: sürekli eksik takip SKU'su (${skuDesc})`;
+      warnings.push(msg);
+      alerts.push({
+        severity: 'warning',
+        kind: 'persistent_missing_sku',
+        source: srcKey,
+        message: msg,
+        details: { persistentMissingSkus },
+      });
+    }
+
+    if (CRITICAL_SNAPSHOT_SOURCES.includes(srcKey)) {
+      if (lastUsableDate === null) {
+        const msg = `${srcKey}: kritik kaynak hiçbir koşuda kullanılabilir (ok/partial) veri üretmedi`;
+        warnings.push(msg);
+        alerts.push({
+          severity: 'critical',
+          kind: 'source_never_usable',
+          source: srcKey,
+          message: msg,
+        });
+      } else if (staleDays !== null && staleDays > SNAPSHOT_STALE_DAYS) {
+        const msg = `${srcKey}: kritik kaynak ${staleDays} gündür güncel değil (son kullanılabilir: ${lastUsableDate})`;
+        warnings.push(msg);
+        alerts.push({
+          severity: 'critical',
+          kind: 'source_stale',
+          source: srcKey,
+          message: msg,
+          details: { staleDays, lastUsableDate, thresholdDays: SNAPSHOT_STALE_DAYS },
+        });
+      }
+    }
+  }
+
+  if (strictFreshness) {
+    assert(
+      !latestRunAllFailed,
+      `automated_snapshots.json (--strict-freshness): son koşu (${latestDate}) tüm kaynaklarda başarısız/engelli`
+    );
+    assert(
+      ageDays <= SNAPSHOT_STALE_DAYS,
+      `automated_snapshots.json (--strict-freshness): son sağlıklı koşu (${effectiveFreshDate}) ${ageDays} gün eski (eşik: >${SNAPSHOT_STALE_DAYS} gün)`
+    );
+    for (const srcKey of CRITICAL_SNAPSHOT_SOURCES) {
+      const h = sourceHealth[srcKey];
+      if (!h) continue;
+      assert(
+        h.lastUsableDate !== null,
+        `automated_snapshots.json (--strict-freshness): kritik kaynak ${srcKey} hiç kullanılabilir veri üretmedi`
+      );
+      assert(
+        h.staleDays <= SNAPSHOT_STALE_DAYS,
+        `automated_snapshots.json (--strict-freshness): kritik kaynak ${srcKey} ${h.staleDays} gündür bayat (son: ${h.lastUsableDate})`
+      );
+    }
+  }
+
+  return {
+    runCount: snapshots.runs.length,
+    latestDate,
+    lastHealthyDate: effectiveFreshDate,
+    ageDays,
+    latestRunAllFailed,
+    sourceHealth,
+    alerts,
+    warnings,
+  };
 }
 
+/**
+ * @param {any} archive
+ * @param {{ expectedPeriod?: string | null, label?: string }} [options]
+ */
 export function validateSnapshotArchive(
   archive,
   { expectedPeriod = null, label = 'snapshot_archive' } = {}
@@ -588,6 +838,10 @@ export function validatePrices(prices, { now = new Date() } = {}) {
   return { itemCount, obsCount };
 }
 
+/**
+ * @param {any} prices
+ * @param {Array<{ categoryKey: string, itemId: string }>} [mappings]
+ */
 export function validateSnapshotMappingReferences(prices, mappings = SNAPSHOT_MAPPINGS) {
   assert(
     isPlainObject(prices) && isPlainObject(prices.categories),
@@ -1222,9 +1476,25 @@ export function validateQuarantineAnomalies(
   return { anomalyCount: quarantine.anomalies.length, pendingCount };
 }
 
+export function parseCliArgs(argv) {
+  let strictFreshness = false;
+  let healthReportPath = null;
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--strict-freshness') {
+      strictFreshness = true;
+    } else if (arg === '--health-report-json' && argv[i + 1]) {
+      healthReportPath = resolve(process.cwd(), argv[i + 1]);
+      i += 1;
+    }
+  }
+  return { strictFreshness, healthReportPath };
+}
+
 async function main() {
+  const { strictFreshness, healthReportPath } = parseCliArgs(process.argv.slice(2));
   const snapshots = await readJson('data/automated_snapshots.json');
-  const snapStats = validateSnapshots(snapshots);
+  const snapStats = validateSnapshots(snapshots, { strictFreshness });
 
   const archiveStats = await validateSnapshotArchiveDir(
     resolve(REPO_ROOT, 'data/snapshot_archive')
@@ -1249,6 +1519,23 @@ async function main() {
 
   for (const warning of snapStats.warnings) {
     console.warn(`[validate_data] WARNING: ${warning}`);
+  }
+
+  if (healthReportPath) {
+    await mkdir(dirname(healthReportPath), { recursive: true });
+    const healthPayload = {
+      generated_at_utc: new Date().toISOString(),
+      strict_freshness: strictFreshness,
+      run_count: snapStats.runCount,
+      latest_date: snapStats.latestDate,
+      last_healthy_date: snapStats.lastHealthyDate,
+      age_days: snapStats.ageDays,
+      latest_run_all_failed: snapStats.latestRunAllFailed,
+      warnings: snapStats.warnings,
+      alerts: snapStats.alerts,
+      source_health: snapStats.sourceHealth,
+    };
+    await writeFile(healthReportPath, `${JSON.stringify(healthPayload, null, 2)}\n`, 'utf8');
   }
 
   const extras = [];
