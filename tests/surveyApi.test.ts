@@ -458,7 +458,10 @@ describe('Security hardening: CORS, Origin/CSRF, Campus Oracle, Rate Limiting & 
   });
 
   it('normalizes and allowlists strict production origins and gates VERCEL_URL/localhost to non-production modes', () => {
+    expect(DEFAULT_ALLOWED_ORIGINS).toContain('https://hutufe.hasdemir.me');
     expect(DEFAULT_ALLOWED_ORIGINS).toContain(PROD_ORIGIN);
+    expect(isOriginAllowed('https://hutufe.hasdemir.me')).toBe(true);
+    expect(isOriginAllowed('https://hutufe.hasdemir.me.evil.com')).toBe(false);
     expect(normalizeOrigin('https://hacettepe-price-index.vercel.app/')).toBe(PROD_ORIGIN);
     expect(normalizeOrigin('null')).toBeNull();
     expect(normalizeOrigin('https://evil.example/path')).toBeNull();

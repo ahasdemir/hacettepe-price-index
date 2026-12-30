@@ -53,8 +53,7 @@ function escapeCsvCell(value: string | number | null | undefined): string {
 }
 
 /**
- * Builds the clean Open Data JSON export payload.
- * Strips the deprecated `index2023` alias from `headlineSeries` and includes explicit
+ * Builds the clean Open Data JSON export payload with explicit
  * base-period (`2025-01 = 100`) and COICOP-2018 (9/13 divisions) metadata.
  */
 export function buildOpenDataJsonPayload(
@@ -81,10 +80,7 @@ export function buildOpenDataJsonPayload(
     latestIndex: report.latestIndex,
     cumulativeChange: report.cumulativeChange,
     totalSubgroupCount: report.totalSubgroupCount,
-    headlineSeries: report.headlineSeries.map(({ index2023: _omitIndex2023, ...pt }) => {
-      void _omitIndex2023;
-      return pt;
-    }),
+    headlineSeries: report.headlineSeries.map((pt) => ({ ...pt })),
     groups: report.groups.map((g) => ({
       id: g.id,
       code: g.code,

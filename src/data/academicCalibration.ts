@@ -441,5 +441,3 @@ export const SOFTWARE_DATASET_CITATION: SoftwareDatasetCitation = {
     'Bu kayıt hakemli bir akademik makale değil; hütüfe açık veri deposu ve web uygulaması için önerilen yazılım/veri seti kaynak gösterimidir.',
 };
 
-/** @deprecated Use SOFTWARE_DATASET_CITATION.apaPlainText instead. */
-export const HUTUFE_SELF_CITATION_APA = SOFTWARE_DATASET_CITATION.apaPlainText;

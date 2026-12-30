@@ -360,8 +360,6 @@ export const LATEST_WEB_TUFE_FOOD_SUBGROUPS: WebTufeSubgroup[] =
   ).webtufe_food_subgroups_latest ??
   webtufeJson.webtufe_food_subgroups_dec_2026 ??
   [];
-/** @deprecated Use report.latestFoodSubgroups or LATEST_WEB_TUFE_FOOD_SUBGROUPS */
-export const WEB_TUFE_FOOD_SUBGROUPS_DEC_2026 = LATEST_WEB_TUFE_FOOD_SUBGROUPS;
 export const EXCLUDED_TUIK_GROUPS = webtufeJson.tuik_2026_weights.excluded_groups;
 export const COVERED_TUIK_WEIGHT_TOTAL = webtufeJson.tuik_2026_weights.covered_total;
 
@@ -1324,7 +1322,6 @@ function hydrateItem(
 
   let yoyChange: number | null = null;
   let cumulativeChange: number | null = null;
-  let threeYearChange: number | null = null;
   let totalChange: number | null = null;
 
   if ((def.inIndex || Boolean(def.chainFromPeriod)) && internalIndex[LATEST_PERIOD] && internalIndex[PREV_YEAR_PERIOD]) {
@@ -1340,9 +1337,6 @@ function hydrateItem(
     cumulativeChange = Number(
       (((series[series.length - 1].price / series[0].price) - 1) * 100).toFixed(2)
     );
-  }
-  if (def.inIndex && internalIndex[LATEST_PERIOD] && internalIndex['2023-12']) {
-    threeYearChange = ((internalIndex[LATEST_PERIOD] / internalIndex['2023-12']) - 1) * 100;
   }
   if (def.observations.length >= 2) {
     const first = def.observations[0].price;
@@ -1360,7 +1354,6 @@ function hydrateItem(
     internalMonthlyPrice: internalPrice,
     item: {
       ...trackedDef,
-      rawObservations: def.observations,
       displayObservations,
       series,
       monthlyIndex,
@@ -1369,7 +1362,6 @@ function hydrateItem(
       latestDate: latestObs ? latestObs.date : LAST_DATA_UPDATED,
       yoyChange,
       cumulativeChange,
-      threeYearChange,
       totalChange,
     },
   };
@@ -2140,9 +2132,6 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
 
     const latestIndex = Number(fullIdx[LATEST_PERIOD].toFixed(2));
     const cumulativeChange = Number((latestIndex - 100).toFixed(2));
-    const threeYearChange = fullIdx['2023-12']
-      ? ((fullIdx[LATEST_PERIOD] / fullIdx['2023-12']) - 1) * 100
-      : cumulativeChange;
 
     return {
       ...cfg,
@@ -2156,7 +2145,6 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
       cumulativeChange,
       latestMoM: fullMoM[LATEST_PERIOD],
       latestYoY: fullYoY[LATEST_PERIOD],
-      threeYearChange,
     };
   });
 
@@ -2218,7 +2206,6 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
       label: formatPeriodShort(p),
       index: roundedIdx,
       index2025: roundedIdx,
-      index2023: roundedIdx,
       mom: mom !== null ? Number(mom.toFixed(2)) : null,
       yoy: yoy !== null ? Number(yoy.toFixed(2)) : null,
       groupIndices,
@@ -2324,13 +2311,8 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
     totalSubgroupCount: allSubgroups.length,
     allItems,
     headlineSeries,
-    timeline: headlineSeries,
     latestHeadline,
     previousHeadline,
-    webtufeDec2026Annual: latestWebTufeYoY ?? Number.NaN,
-    webtufeDec2026Monthly: latestWebTufeMoM,
-    webtufeFoodDec2026Annual: latestWebTufeFoodYoY,
-    webtufeFoodDec2026Monthly: latestWebTufeFoodMoM,
     totalSeriesCount: allItems.length,
     indexedSeriesCount: allItems.filter((i) => i.inIndex).length,
     pendingBaselineCount: ALL_RECORDS_CACHE.length - VISIBLE_RECORDS_CACHE.length,

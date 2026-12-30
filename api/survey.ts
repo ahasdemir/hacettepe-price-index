@@ -50,6 +50,7 @@ export const HACETTEPE_IP_CIDRS: readonly string[] = [
  * Additional origins may be configured via comma-separated `SURVEY_ALLOWED_ORIGINS`.
  */
 export const DEFAULT_ALLOWED_ORIGINS: readonly string[] = [
+  'https://hutufe.hasdemir.me',
   'https://hacettepe-price-index.vercel.app',
 ] as const;
 

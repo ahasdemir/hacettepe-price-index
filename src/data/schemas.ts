@@ -412,6 +412,7 @@ export function parsePricesDataset(value: unknown): PricesDataset {
 
 export interface SurveyUncertaintyEntry {
   mean: number;
+  raw_mean?: number;
   median: number;
   std_dev?: number;
   sd?: number;
@@ -419,6 +420,8 @@ export interface SurveyUncertaintyEntry {
   ci95_margin?: number;
   ci95_low?: number;
   ci95_high?: number;
+  df?: number;
+  t_critical?: number;
 }
 
 export interface SurveyWeightsDataset {
@@ -428,9 +431,12 @@ export interface SurveyWeightsDataset {
   min_responses: number;
   status: 'collecting' | 'active';
   method?: string;
+  methodology?: Record<string, unknown> | null;
   weights: Record<string, number> | null;
   preliminary_weights?: Record<string, number> | null;
+  plutocratic_weights?: Record<string, number> | null;
   uncertainty?: Record<string, SurveyUncertaintyEntry> | null;
+  anomaly_report?: Record<string, unknown> | null;
 }
 
 function isNumericWeightMap(value: unknown): value is Record<string, number> {
@@ -443,13 +449,16 @@ export function isSurveyUncertaintyEntry(value: unknown): value is SurveyUncerta
   if (!isPlainRecord(value)) return false;
   return (
     isFiniteNumber(value.mean) &&
+    isOptionalFiniteNumber(value.raw_mean) &&
     isFiniteNumber(value.median) &&
     isOptionalFiniteNumber(value.std_dev) &&
     isOptionalFiniteNumber(value.sd) &&
     isOptionalFiniteNumber(value.se) &&
     isOptionalFiniteNumber(value.ci95_margin) &&
     isOptionalFiniteNumber(value.ci95_low) &&
-    isOptionalFiniteNumber(value.ci95_high)
+    isOptionalFiniteNumber(value.ci95_high) &&
+    isOptionalFiniteNumber(value.df) &&
+    isOptionalFiniteNumber(value.t_critical)
   );
 }
 
@@ -467,6 +476,9 @@ export function isSurveyWeightsDataset(value: unknown): value is SurveyWeightsDa
   if (!isFiniteNumber(value.min_responses) || value.min_responses <= 0) return false;
   if (value.status !== 'collecting' && value.status !== 'active') return false;
   if (!isOptionalString(value.method)) return false;
+  if (value.methodology !== undefined && value.methodology !== null && !isPlainRecord(value.methodology)) {
+    return false;
+  }
   if (value.weights !== null && !isNumericWeightMap(value.weights)) return false;
   if (
     value.preliminary_weights !== undefined &&
@@ -475,9 +487,19 @@ export function isSurveyWeightsDataset(value: unknown): value is SurveyWeightsDa
   ) {
     return false;
   }
+  if (
+    value.plutocratic_weights !== undefined &&
+    value.plutocratic_weights !== null &&
+    !isNumericWeightMap(value.plutocratic_weights)
+  ) {
+    return false;
+  }
   if (value.uncertainty !== undefined && value.uncertainty !== null) {
     if (!isPlainRecord(value.uncertainty)) return false;
     if (!Object.values(value.uncertainty).every(isSurveyUncertaintyEntry)) return false;
+  }
+  if (value.anomaly_report !== undefined && value.anomaly_report !== null && !isPlainRecord(value.anomaly_report)) {
+    return false;
   }
   return true;
 }

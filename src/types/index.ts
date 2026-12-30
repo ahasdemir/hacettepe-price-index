@@ -118,8 +118,6 @@ export interface TrackedItem {
   confidence: ConfidenceLevel;
   /** Complete historical observations archive (including pre-2025 tariffs) */
   observations: PriceObservation[];
-  /** @deprecated Zero UI/test consumers; use `observations`. Optional pending Track 2 indexEngine cleanup. */
-  rawObservations?: PriceObservation[];
   /** Observations falling within the 2025+ display window */
   displayObservations: PriceObservation[];
   /** Display-window monthly series (period >= 2025-01, 2025-01 = 100 for indexed items; post-2025 series start at their first observed month) */
@@ -133,8 +131,6 @@ export interface TrackedItem {
   yoyChange: number | null;
   /** Cumulative % change since 2025-01 (2025-01 = 100 base) for indexed items, or across displayed series for supplementary items */
   cumulativeChange: number | null;
-  /** @deprecated Use cumulativeChange (2025-01 = 100 base). Optional pending Track 2 indexEngine cleanup. */
-  threeYearChange?: number | null;
   totalChange: number | null;
 }
 
@@ -165,8 +161,6 @@ export interface ExpenditureGroup {
   cumulativeChange: number;
   latestMoM: number | null;
   latestYoY: number | null;
-  /** @deprecated Use cumulativeChange (2025-01 = 100 base). Optional pending Track 2 indexEngine cleanup. */
-  threeYearChange?: number;
 }
 
 export interface HeadlinePoint {
@@ -176,8 +170,6 @@ export interface HeadlinePoint {
   index: number;
   /** Rebased headline index (2025-01 = 100.0); kept nullable for backward compatibility */
   index2025: number | null;
-  /** @deprecated Rebased to 2025-01 = 100.0; use `index`. Optional pending Track 2 indexEngine cleanup. */
-  index2023?: number;
   mom: number | null;
   yoy: number | null;
   groupIndices: Record<GroupId, number>; // 2025-01 = 100.0
@@ -276,18 +268,8 @@ export interface IndexReport {
   allItems: TrackedItem[];
   /** Headline time series for period >= 2025-01 (2025-01 = 100.0) */
   headlineSeries: HeadlinePoint[];
-  /** @deprecated Zero UI/test consumers; use `headlineSeries`. Optional pending Track 2 indexEngine cleanup. */
-  timeline?: HeadlinePoint[];
   latestHeadline: HeadlinePoint;
   previousHeadline: HeadlinePoint;
-  /** @deprecated Use latestWebTufeYoY (returns NaN when unavailable instead of hardcoded fallback). Optional pending Track 2 indexEngine cleanup. */
-  webtufeDec2026Annual?: number;
-  /** @deprecated Use latestWebTufeMoM. Optional pending Track 2 indexEngine cleanup. */
-  webtufeDec2026Monthly?: number | null;
-  /** @deprecated Use latestWebTufeFoodYoY. Optional pending Track 2 indexEngine cleanup. */
-  webtufeFoodDec2026Annual?: number | null;
-  /** @deprecated Use latestWebTufeFoodMoM. Optional pending Track 2 indexEngine cleanup. */
-  webtufeFoodDec2026Monthly?: number | null;
   totalSeriesCount: number;
   indexedSeriesCount: number;
   pendingBaselineCount: number;

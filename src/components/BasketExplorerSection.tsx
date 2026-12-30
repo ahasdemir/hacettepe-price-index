@@ -23,6 +23,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { isGroupId } from '../data/schemas';
 import type { ExpenditureGroup, ExpenditureSubgroup, GroupId, IndexReport } from '../types';
 import {
   formatAxisNumber,
@@ -47,22 +48,6 @@ type SortDir = 'desc' | 'asc';
 type Selection =
   | { kind: 'group'; group: ExpenditureGroup }
   | { kind: 'subgroup'; subgroup: ExpenditureSubgroup; group: ExpenditureGroup };
-
-const VALID_GROUP_IDS: ReadonlySet<string> = new Set<GroupId>([
-  'gida',
-  'ulastirma',
-  'barinma',
-  'yemekhane_kafe',
-  'giyim',
-  'spor_kultur',
-  'bilgi_iletisim',
-  'alkol_tutun',
-  'egitim_kampus',
-]);
-
-function isGroupId(value: string): value is GroupId {
-  return VALID_GROUP_IDS.has(value);
-}
 
 function groupCssColor(id: GroupId, fallbackColor: string): string {
   return `var(--group-${id}, ${fallbackColor})`;
