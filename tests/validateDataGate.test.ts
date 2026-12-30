@@ -137,7 +137,7 @@ describe('Issue #24 Gate 1: snake_case price_min/price_max & camelCase rejection
       }
     }
     expect(rangeCount).toBeGreaterThanOrEqual(80);
-    expect(() => validatePrices(prices, { now: FIXED_NOW })).not.toThrow();
+    expect(() => validatePrices(prices)).not.toThrow();
   });
 
   it('accepts valid snake_case price_min <= price <= price_max', () => {
