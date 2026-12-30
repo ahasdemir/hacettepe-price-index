@@ -43,6 +43,8 @@ interface InteractiveChartFrameProps {
   pointCount: number;
   heightClass?: string;
   minPointPx?: number;
+  /** Default zoom level on mobile (<640px) viewports (defaults to 1.5x for multi-month series) */
+  defaultMobileZoom?: number;
   legendItems?: ChartLegendItem[];
   enableFullscreen?: boolean;
   compact?: boolean;
@@ -56,6 +58,9 @@ interface InteractiveChartFrameProps {
 const ZOOM_STEPS = [1, 1.5, 2, 3, 4] as const;
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
+const DEFAULT_MOBILE_ZOOM = 1.5;
+const MOBILE_MEDIA_QUERY = '(max-width: 639px)';
+const MIN_POINTS_FOR_MOBILE_ZOOM = 6;
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -77,10 +82,28 @@ function nextZoomStep(current: number, direction: 1 | -1): number {
   return MIN_ZOOM;
 }
 
+function isMobileViewport(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (typeof window.matchMedia === 'function') {
+    return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+  }
+  return window.innerWidth < 640;
+}
+
+export function resolveDefaultChartZoom(
+  defaultMobileZoom: number,
+  pointCount: number,
+  isMobile: boolean
+): number {
+  if (!isMobile || pointCount < MIN_POINTS_FOR_MOBILE_ZOOM) return MIN_ZOOM;
+  return clampZoom(defaultMobileZoom);
+}
+
 function InteractiveCanvas({
   pointCount,
   heightClass,
   minPointPx,
+  defaultMobileZoom,
   isExpanded,
   compact,
   legendItems,
@@ -93,6 +116,7 @@ function InteractiveCanvas({
   pointCount: number;
   heightClass: string;
   minPointPx: number;
+  defaultMobileZoom: number;
   isExpanded: boolean;
   compact: boolean;
   legendItems?: ChartLegendItem[];
@@ -104,7 +128,10 @@ function InteractiveCanvas({
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState(340);
-  const [zoom, setZoom] = useState<number>(1);
+  const [isMobile, setIsMobile] = useState<boolean>(() => isMobileViewport());
+  const [zoom, setZoom] = useState<number>(() =>
+    resolveDefaultChartZoom(defaultMobileZoom, pointCount, isMobileViewport())
+  );
   const [scrollState, setScrollState] = useState({
     ratio: 0,
     thumbPct: 100,
@@ -127,9 +154,35 @@ function InteractiveCanvas({
     startZoom: 1,
   });
 
-  const prevZoomRef = useRef(1);
-  const zoomRef = useRef(1);
+  const hasUserAdjustedZoomRef = useRef(false);
+  const prevZoomRef = useRef(zoom);
+  const pendingAlignRightRef = useRef(zoom > 1.01);
+  const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
+
+  // Track mobile breakpoint changes without flashing desktop on initial render
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(MOBILE_MEDIA_QUERY);
+    const onChange = (e: MediaQueryListEvent) => {
+      setIsMobile(e.matches);
+    };
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Keep default zoom synced across viewport / data-mode switches until user manually zooms
+  useEffect(() => {
+    if (hasUserAdjustedZoomRef.current) return;
+    const target = resolveDefaultChartZoom(defaultMobileZoom, pointCount, isMobile);
+    setZoom((current) => (Math.abs(current - target) < 0.01 ? current : target));
+  }, [defaultMobileZoom, pointCount, isMobile]);
+
+  const applyUserZoom = useCallback((updater: number | ((z: number) => number)) => {
+    hasUserAdjustedZoomRef.current = true;
+    setZoom(updater);
+  }, []);
 
   // Measure visible viewport width
   useEffect(() => {
@@ -175,19 +228,28 @@ function InteractiveCanvas({
     });
   }, []);
 
-  // Adjust scroll position smoothly when zoom changes
+  // Adjust scroll position smoothly when zoom changes (and align right/latest on initial zoomed mount)
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const prevZoom = prevZoomRef.current;
     prevZoomRef.current = zoom;
 
+    if (zoom <= 1.01) {
+      pendingAlignRightRef.current = false;
+    } else if (prevZoom <= 1.01) {
+      pendingAlignRightRef.current = true;
+    }
+
     const raf = requestAnimationFrame(() => {
       const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
       if (zoom <= 1.01) {
         el.scrollLeft = 0;
-      } else if (prevZoom <= 1.01) {
-        el.scrollLeft = maxScroll;
+      } else if (pendingAlignRightRef.current) {
+        if (maxScroll > 0) {
+          el.scrollLeft = maxScroll;
+          pendingAlignRightRef.current = false;
+        }
       } else {
         const centerRatio = (el.scrollLeft + el.clientWidth / 2) / Math.max(1, el.scrollWidth);
         el.scrollLeft = Math.max(
@@ -223,7 +285,7 @@ function InteractiveCanvas({
         e.preventDefault();
         const dist = getTouchDist(e.touches[0], e.touches[1]);
         const scale = dist / pinchRef.current.startDist;
-        setZoom(clampZoom(pinchRef.current.startZoom * scale));
+        applyUserZoom(clampZoom(pinchRef.current.startZoom * scale));
       }
     };
 
@@ -244,7 +306,7 @@ function InteractiveCanvas({
       el.removeEventListener('touchend', onTouchEnd);
       el.removeEventListener('touchcancel', onTouchEnd);
     };
-  }, []);
+  }, [applyUserZoom]);
 
   const handleMouseDown = (e: ReactMouseEvent<HTMLDivElement>) => {
     if (!isScrollable || !scrollRef.current) return;
@@ -279,9 +341,9 @@ function InteractiveCanvas({
     el.scrollBy({ left: direction * step, behavior: 'smooth' });
   };
 
-  const handleZoomOut = () => setZoom((z) => nextZoomStep(z, -1));
-  const handleZoomIn = () => setZoom((z) => nextZoomStep(z, 1));
-  const handleResetZoom = () => setZoom(1);
+  const handleZoomOut = () => applyUserZoom((z) => nextZoomStep(z, -1));
+  const handleZoomIn = () => applyUserZoom((z) => nextZoomStep(z, 1));
+  const handleResetZoom = () => applyUserZoom(1);
 
   const formattedZoom = Number.isInteger(zoom)
     ? `${zoom}x`
@@ -362,9 +424,9 @@ function InteractiveCanvas({
 
             <button
               type="button"
-              onClick={() => setZoom((z) => (z > 1.05 ? 1 : 2))}
-              aria-label={zoom > 1.05 ? 'Yakınlaştırmayı sıfırla' : '2x yakınlaştır'}
-              title={zoom > 1.05 ? 'Sıfırla (1x)' : '2x Yakınlaştır'}
+              onClick={() => applyUserZoom((z) => (z > 1.05 ? 1 : 2))}
+              aria-label={zoom > 1.05 ? '1x görünüme dön (tümünü sığdır)' : '2x yakınlaştır'}
+              title={zoom > 1.05 ? '1x (Tümünü sığdır)' : '2x Yakınlaştır'}
               className={`min-w-[36px] rounded px-1.5 py-0.5 text-center font-data text-[11px] font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] ${
                 zoom > 1.05
                   ? 'bg-white/[0.1] text-[#FDF5F1]'
@@ -390,8 +452,8 @@ function InteractiveCanvas({
             <button
               type="button"
               onClick={handleResetZoom}
-              aria-label="Görünümü sıfırla"
-              title="Sıfırla"
+              aria-label="1x görünüme dön (tümünü sığdır)"
+              title="1x (Tümünü sığdır)"
               className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#352F2C] bg-[#16120F] text-[#A19A96] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -450,7 +512,7 @@ function InteractiveCanvas({
           style={{ touchAction: 'pan-x pan-y' }}
         >
           <div
-            className={isExpanded ? 'h-full' : heightClass}
+            className={`chart-canvas-inner ${isExpanded ? 'h-full' : heightClass}`}
             style={{
               width: zoom > 1.01 ? `${contentWidth}px` : '100%',
               minWidth: '100%',
@@ -511,6 +573,7 @@ export function InteractiveChartFrame({
   pointCount,
   heightClass = 'h-[280px] sm:h-[340px]',
   minPointPx = 28,
+  defaultMobileZoom = DEFAULT_MOBILE_ZOOM,
   legendItems,
   enableFullscreen = true,
   compact = false,
@@ -599,6 +662,7 @@ export function InteractiveChartFrame({
         pointCount={pointCount}
         heightClass={heightClass}
         minPointPx={minPointPx}
+        defaultMobileZoom={defaultMobileZoom}
         isExpanded={false}
         compact={compact}
         legendItems={legendItems}
@@ -649,6 +713,7 @@ export function InteractiveChartFrame({
                 pointCount={pointCount}
                 heightClass="h-full"
                 minPointPx={minPointPx + 6}
+                defaultMobileZoom={defaultMobileZoom}
                 isExpanded={true}
                 compact={false}
                 legendItems={legendItems}

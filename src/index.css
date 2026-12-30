@@ -324,6 +324,10 @@
     overflow: visible !important;
   }
 
+  .chart-canvas-inner {
+    width: 100% !important;
+  }
+
   table {
     border-collapse: collapse !important;
     width: 100% !important;
