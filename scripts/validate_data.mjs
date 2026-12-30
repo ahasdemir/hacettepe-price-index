@@ -1308,12 +1308,16 @@ export function validateSurveyResponse(response, label = 'survey response') {
     isValidIsoTimestamp(response.submitted_at),
     `${label}: geçersiz submitted_at=${JSON.stringify(response.submitted_at)}`
   );
-  assert(
-    isFiniteNumber(response.total_try) &&
-      response.total_try >= SURVEY_MIN_TOTAL_TRY &&
-      response.total_try <= SURVEY_MAX_TOTAL_TRY,
-    `${label}: total_try=${response.total_try} aralık dışında ([${SURVEY_MIN_TOTAL_TRY}, ${SURVEY_MAX_TOTAL_TRY}])`
-  );
+  // total_try is optional on privacy-minimized responses (Issue #4),
+  // while still strictly validated when present on legacy responses.
+  if (response.total_try !== undefined && response.total_try !== null) {
+    assert(
+      isFiniteNumber(response.total_try) &&
+        response.total_try >= SURVEY_MIN_TOTAL_TRY &&
+        response.total_try <= SURVEY_MAX_TOTAL_TRY,
+      `${label}: total_try=${response.total_try} aralık dışında ([${SURVEY_MIN_TOTAL_TRY}, ${SURVEY_MAX_TOTAL_TRY}])`
+    );
+  }
 
   validateWeightMap(response.shares, `${label} (shares)`, {
     allowZero: true,

@@ -1,16 +1,32 @@
 import { EventEmitter } from 'node:events';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import handler, {
+  DEFAULT_ALLOWED_ORIGINS,
+  DEFAULT_COMMIT_AUTHOR_EMAIL,
+  DEFAULT_COMMIT_AUTHOR_NAME,
   extractClientIp,
+  getAllowedOrigins,
   HACETTEPE_IP_CIDRS,
+  hashClientIpForRateLimit,
   isHacettepeIp,
+  isOriginAllowed,
   matchesCidr,
   normalizeIpString,
+  normalizeOrigin,
   parseIpv4,
   parseIpv6,
+  resetRateLimitStore,
+  setRateLimitStore,
+  type RateLimitStore,
   type SurveyRequest,
   type SurveyResponse,
 } from '../api/survey';
+
+const __dirname = resolve(fileURLToPath(new URL('.', import.meta.url)));
+const REPO_ROOT = resolve(__dirname, '..');
 
 function createMockRes() {
   const headers: Record<string, string> = {};
@@ -33,6 +49,7 @@ function createMockRes() {
 }
 
 const CAMPUS_IP = '193.140.225.44';
+const PROD_ORIGIN = 'https://hacettepe-price-index.vercel.app';
 const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function createValidAmounts(
@@ -69,6 +86,9 @@ function createPostReq(
   return {
     method: 'POST',
     headers: {
+      origin: PROD_ORIGIN,
+      'sec-fetch-site': 'same-origin',
+      'content-type': 'application/json',
       'x-vercel-forwarded-for': CAMPUS_IP,
       ...headers,
     },
@@ -81,18 +101,23 @@ function createStreamPostReq(
   options: {
     headers?: Record<string, string | string[] | undefined>;
     error?: Error;
+    onPause?: () => void;
+    onDestroy?: () => void;
   } = {}
 ): SurveyRequest {
   const emitter = new EventEmitter();
   let scheduled = false;
+  let destroyed = false;
 
   const scheduleEmit = () => {
     if (scheduled) return;
     scheduled = true;
     queueMicrotask(() => {
       for (const chunk of chunks) {
+        if (destroyed) return;
         emitter.emit('data', chunk);
       }
+      if (destroyed) return;
       if (options.error) {
         emitter.emit('error', options.error);
       } else {
@@ -104,12 +129,22 @@ function createStreamPostReq(
   return {
     method: 'POST',
     headers: {
+      origin: PROD_ORIGIN,
+      'sec-fetch-site': 'same-origin',
+      'content-type': 'application/json',
       'x-vercel-forwarded-for': CAMPUS_IP,
       ...options.headers,
     },
     on(event: string, listener: (...args: unknown[]) => void) {
       emitter.on(event, listener);
       scheduleEmit();
+    },
+    pause() {
+      options.onPause?.();
+    },
+    destroy() {
+      destroyed = true;
+      options.onDestroy?.();
     },
   };
 }
@@ -122,24 +157,58 @@ function createGitHubSuccessFetchMock() {
   });
 }
 
-function sumSharesInBasisPoints(shares: Record<string, number>): number {
-  return Object.values(shares).reduce((acc, value) => acc + Math.round(value * 100), 0);
+function sumSharesInTenths(shares: Record<string, number>): number {
+  return Object.values(shares).reduce((acc, value) => acc + Math.round(value * 10), 0);
 }
 
-describe('Hacettepe IP range & CIDR matching (api/survey.ts)', () => {
-  const originalAllowAll = process.env.SURVEY_ALLOW_ALL_IPS;
-  const originalExtraCidrs = process.env.SURVEY_EXTRA_ALLOWED_CIDRS;
-  const originalGithubToken = process.env.GITHUB_SURVEY_TOKEN;
+const ENV_KEYS = [
+  'SURVEY_ALLOW_ALL_IPS',
+  'SURVEY_EXTRA_ALLOWED_CIDRS',
+  'SURVEY_ALLOWED_ORIGINS',
+  'SURVEY_DEV_MODE',
+  'SURVEY_RATE_LIMIT_MAX',
+  'SURVEY_RATE_LIMIT_WINDOW_MS',
+  'SURVEY_RATE_LIMIT_SALT',
+  'GITHUB_SURVEY_TOKEN',
+  'GITHUB_REPO',
+  'GITHUB_BRANCH',
+  'GITHUB_COMMIT_AUTHOR_NAME',
+  'GITHUB_COMMIT_AUTHOR_EMAIL',
+  'VERCEL',
+  'VERCEL_ENV',
+  'VERCEL_URL',
+  'VERCEL_BRANCH_URL',
+  'NODE_ENV',
+] as const;
+
+function captureEnv(): Record<string, string | undefined> {
+  const snapshot: Record<string, string | undefined> = {};
+  for (const key of ENV_KEYS) {
+    snapshot[key] = process.env[key];
+  }
+  return snapshot;
+}
+
+function restoreEnv(snapshot: Record<string, string | undefined>): void {
+  for (const key of ENV_KEYS) {
+    const val = snapshot[key];
+    if (val === undefined) delete process.env[key];
+    else process.env[key] = val;
+  }
+}
+
+describe('Hacettepe IP range, CIDR matching & hardened IP extraction (api/survey.ts)', () => {
+  let savedEnv: Record<string, string | undefined>;
+
+  beforeEach(() => {
+    savedEnv = captureEnv();
+    resetRateLimitStore();
+  });
 
   afterEach(() => {
-    if (originalAllowAll === undefined) delete process.env.SURVEY_ALLOW_ALL_IPS;
-    else process.env.SURVEY_ALLOW_ALL_IPS = originalAllowAll;
-
-    if (originalExtraCidrs === undefined) delete process.env.SURVEY_EXTRA_ALLOWED_CIDRS;
-    else process.env.SURVEY_EXTRA_ALLOWED_CIDRS = originalExtraCidrs;
-
-    if (originalGithubToken === undefined) delete process.env.GITHUB_SURVEY_TOKEN;
-    else process.env.GITHUB_SURVEY_TOKEN = originalGithubToken;
+    restoreEnv(savedEnv);
+    resetRateLimitStore();
+    setRateLimitStore(null);
   });
 
   it('includes all official AS24922 IPv4 and IPv6 blocks', () => {
@@ -193,8 +262,11 @@ describe('Hacettepe IP range & CIDR matching (api/survey.ts)', () => {
     expect(isHacettepeIp('::ffff:c18c:e00f')).toBe(true);
   });
 
-  it('parses and normalizes malformed/chain/port IP inputs safely', () => {
-    expect(normalizeIpString('193.140.224.10, 10.0.0.1')).toBe('193.140.224.10');
+  it('parses rightmost IP in comma-separated proxy chains and normalizes ports/IPv6 zones safely', () => {
+    // Rightmost entry prevents client-side left-spoofing of campus IPs
+    expect(normalizeIpString('193.140.224.10, 88.241.10.20')).toBe('88.241.10.20');
+    expect(normalizeIpString('88.241.10.20, 193.140.224.10')).toBe('193.140.224.10');
+    expect(normalizeIpString('193.140.224.10, , ')).toBe('193.140.224.10');
     expect(normalizeIpString('193.140.224.10:54321')).toBe('193.140.224.10');
     expect(normalizeIpString('[2001:a98:70::1]:443')).toBe('2001:a98:70::1');
     expect(normalizeIpString('2001:a98:70::1%eth0')).toBe('2001:a98:70::1');
@@ -208,33 +280,97 @@ describe('Hacettepe IP range & CIDR matching (api/survey.ts)', () => {
     expect(matchesCidr('193.140.224.1', '193.140.224.1')).toBe(true);
   });
 
-  it('prefers trusted Vercel edge headers over client-spoofable x-forwarded-for', () => {
-    const req: SurveyRequest = {
-      headers: {
-        'x-forwarded-for': '193.140.224.10',
-        'x-vercel-forwarded-for': '88.241.10.20',
-      },
-    };
-    expect(extractClientIp(req)).toBe('88.241.10.20');
+  it('prefers trusted Vercel edge header and refuses spoofable fallback headers on Vercel/production', () => {
+    process.env.VERCEL = '1';
+    process.env.VERCEL_ENV = 'production';
+
+    // Trusted x-vercel-forwarded-for always wins over x-forwarded-for
+    expect(
+      extractClientIp({
+        headers: {
+          'x-forwarded-for': '193.140.224.10',
+          'x-vercel-forwarded-for': '88.241.10.20',
+        },
+      })
+    ).toBe('88.241.10.20');
+
+    // Rightmost entry in x-vercel-forwarded-for is used
+    expect(
+      extractClientIp({
+        headers: {
+          'x-vercel-forwarded-for': '193.140.224.10, 88.241.10.20',
+        },
+      })
+    ).toBe('88.241.10.20');
+
+    // On Vercel production, missing x-vercel-forwarded-for MUST NOT fall back to spoofable headers
+    expect(
+      extractClientIp({
+        headers: {
+          'x-forwarded-for': '193.140.224.10',
+          'x-real-ip': '193.140.224.10',
+        },
+        socket: { remoteAddress: '193.140.224.10' },
+      })
+    ).toBeNull();
+
+    // Non-Vercel production (NODE_ENV=production without SURVEY_DEV_MODE) also fails closed
+    delete process.env.VERCEL;
+    delete process.env.VERCEL_ENV;
+    delete process.env.SURVEY_DEV_MODE;
+    process.env.NODE_ENV = 'production';
+    expect(
+      extractClientIp({
+        headers: { 'x-forwarded-for': '193.140.224.10' },
+      })
+    ).toBeNull();
+
+    // Explicit local dev mode allows fallback to x-real-ip / x-forwarded-for / socket
+    process.env.SURVEY_DEV_MODE = 'true';
+    expect(
+      extractClientIp({
+        headers: { 'x-real-ip': '193.140.224.10' },
+      })
+    ).toBe('193.140.224.10');
+    expect(
+      extractClientIp({
+        headers: { 'x-forwarded-for': '88.241.10.20, 193.140.224.11' },
+      })
+    ).toBe('193.140.224.11');
   });
 
-  it('GET /api/survey returns eligible=true for Hacettepe IP and eligible=false otherwise without leaking IP', async () => {
+  it('GET /api/survey returns eligible=true/false for same-origin requests without leaking IP or wildcard CORS', async () => {
     delete process.env.SURVEY_ALLOW_ALL_IPS;
     delete process.env.SURVEY_EXTRA_ALLOWED_CIDRS;
 
     const campusMock = createMockRes();
     await handler(
-      { method: 'GET', headers: { 'x-vercel-forwarded-for': '193.140.225.44' } },
+      {
+        method: 'GET',
+        headers: {
+          'sec-fetch-site': 'same-origin',
+          'x-vercel-forwarded-for': '193.140.225.44',
+        },
+      },
       campusMock.res
     );
     expect(campusMock.res.statusCode).toBe(200);
     expect(campusMock.getJson()).toEqual({ ok: true, eligible: true });
     expect(campusMock.getBody()).not.toContain('193.140.225.44');
     expect(campusMock.headers['cache-control']).toContain('no-store');
+    expect(campusMock.headers['vary']).toBe('Origin');
+    expect(campusMock.headers['cross-origin-resource-policy']).toBe('same-origin');
+    expect(campusMock.headers['access-control-allow-origin']).toBeUndefined();
 
     const offCampusMock = createMockRes();
     await handler(
-      { method: 'GET', headers: { 'x-vercel-forwarded-for': '85.105.12.34' } },
+      {
+        method: 'GET',
+        headers: {
+          'sec-fetch-site': 'same-origin',
+          'x-vercel-forwarded-for': '85.105.12.34',
+        },
+      },
       offCampusMock.res
     );
     expect(offCampusMock.res.statusCode).toBe(200);
@@ -248,11 +384,10 @@ describe('Hacettepe IP range & CIDR matching (api/survey.ts)', () => {
 
     const mock = createMockRes();
     await handler(
-      {
-        method: 'POST',
-        headers: { 'x-vercel-forwarded-for': '85.105.12.34' },
-        body: { consent: true, amounts: {} },
-      },
+      createPostReq(
+        { consent: true, amounts: {} },
+        { 'x-vercel-forwarded-for': '85.105.12.34' }
+      ),
       mock.res
     );
     expect(mock.res.statusCode).toBe(403);
@@ -265,11 +400,10 @@ describe('Hacettepe IP range & CIDR matching (api/survey.ts)', () => {
 
     const mock = createMockRes();
     await handler(
-      {
-        method: 'POST',
-        headers: { 'x-vercel-forwarded-for': '194.27.161.22' },
-        body: { consent: false },
-      },
+      createPostReq(
+        { consent: false },
+        { 'x-vercel-forwarded-for': '194.27.161.22' }
+      ),
       mock.res
     );
     expect(mock.res.statusCode).toBe(400);
@@ -296,48 +430,340 @@ describe('Hacettepe IP range & CIDR matching (api/survey.ts)', () => {
   });
 });
 
-describe('Survey API POST validation, normalization, privacy & GitHub storage (api/survey.ts)', () => {
-  const savedEnv = {
-    SURVEY_ALLOW_ALL_IPS: process.env.SURVEY_ALLOW_ALL_IPS,
-    SURVEY_EXTRA_ALLOWED_CIDRS: process.env.SURVEY_EXTRA_ALLOWED_CIDRS,
-    GITHUB_SURVEY_TOKEN: process.env.GITHUB_SURVEY_TOKEN,
-    GITHUB_REPO: process.env.GITHUB_REPO,
-    GITHUB_BRANCH: process.env.GITHUB_BRANCH,
-  };
+describe('Security hardening: CORS, Origin/CSRF, Campus Oracle, Rate Limiting & vercel.json (Issues #1 & #10)', () => {
+  let savedEnv: Record<string, string | undefined>;
 
   beforeEach(() => {
+    savedEnv = captureEnv();
     delete process.env.SURVEY_ALLOW_ALL_IPS;
     delete process.env.SURVEY_EXTRA_ALLOWED_CIDRS;
+    delete process.env.SURVEY_ALLOWED_ORIGINS;
+    delete process.env.SURVEY_DEV_MODE;
+    delete process.env.VERCEL;
+    delete process.env.VERCEL_ENV;
+    delete process.env.VERCEL_URL;
+    delete process.env.VERCEL_BRANCH_URL;
     process.env.GITHUB_SURVEY_TOKEN = 'test-survey-token-123';
-    delete process.env.GITHUB_REPO;
-    delete process.env.GITHUB_BRANCH;
+    resetRateLimitStore();
+    setRateLimitStore(null);
   });
 
   afterEach(() => {
-    for (const [key, value] of Object.entries(savedEnv)) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
+    restoreEnv(savedEnv);
+    resetRateLimitStore();
+    setRateLimitStore(null);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('normalizes and allowlists strict production origins and gates VERCEL_URL/localhost to non-production modes', () => {
+    expect(DEFAULT_ALLOWED_ORIGINS).toContain(PROD_ORIGIN);
+    expect(normalizeOrigin('https://hacettepe-price-index.vercel.app/')).toBe(PROD_ORIGIN);
+    expect(normalizeOrigin('null')).toBeNull();
+    expect(normalizeOrigin('https://evil.example/path')).toBeNull();
+    expect(normalizeOrigin('javascript:alert(1)')).toBeNull();
+
+    // Production mode: VERCEL_URL and localhost are NOT allowed
+    process.env.VERCEL = '1';
+    process.env.VERCEL_ENV = 'production';
+    process.env.VERCEL_URL = 'hacettepe-price-index-abc123.vercel.app';
+    expect(isOriginAllowed(PROD_ORIGIN)).toBe(true);
+    expect(isOriginAllowed('https://hacettepe-price-index-abc123.vercel.app')).toBe(false);
+    expect(isOriginAllowed('http://localhost:5173')).toBe(false);
+    expect(isOriginAllowed('https://evil.example')).toBe(false);
+
+    // Custom SURVEY_ALLOWED_ORIGINS extends allowlist in production
+    process.env.SURVEY_ALLOWED_ORIGINS = 'https://hutufe.org, https://beta.hutufe.org/';
+    expect(isOriginAllowed('https://hutufe.org')).toBe(true);
+    expect(isOriginAllowed('https://beta.hutufe.org')).toBe(true);
+
+    // Preview mode allows VERCEL_URL but NOT localhost
+    process.env.VERCEL_ENV = 'preview';
+    expect(isOriginAllowed('https://hacettepe-price-index-abc123.vercel.app')).toBe(true);
+    expect(isOriginAllowed('http://localhost:5173')).toBe(false);
+
+    // Explicit local dev mode allows localhost
+    delete process.env.VERCEL;
+    delete process.env.VERCEL_ENV;
+    process.env.SURVEY_DEV_MODE = 'true';
+    expect(isOriginAllowed('http://localhost:5173')).toBe(true);
+    expect(isOriginAllowed('http://127.0.0.1:4173')).toBe(true);
+    expect(getAllowedOrigins().has('http://localhost:5173')).toBe(true);
+  });
+
+  it('blocks cross-origin GET /api/survey campus-presence oracle probes (Issue #10)', async () => {
+    const evilOriginMock = createMockRes();
+    await handler(
+      {
+        method: 'GET',
+        headers: {
+          origin: 'https://evil-tracker.example',
+          'x-vercel-forwarded-for': CAMPUS_IP,
+        },
+      },
+      evilOriginMock.res
+    );
+    expect(evilOriginMock.res.statusCode).toBe(403);
+    expect(evilOriginMock.getJson()?.code).toBe('FORBIDDEN_ORIGIN');
+    expect(evilOriginMock.headers['access-control-allow-origin']).toBeUndefined();
+    expect(evilOriginMock.headers['vary']).toBe('Origin');
+
+    const crossSiteFetchMock = createMockRes();
+    await handler(
+      {
+        method: 'GET',
+        headers: {
+          'sec-fetch-site': 'cross-site',
+          'x-vercel-forwarded-for': CAMPUS_IP,
+        },
+      },
+      crossSiteFetchMock.res
+    );
+    expect(crossSiteFetchMock.res.statusCode).toBe(403);
+    expect(crossSiteFetchMock.getJson()?.code).toBe('FORBIDDEN_ORIGIN');
+    expect(crossSiteFetchMock.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('blocks POST /api/survey with missing/disallowed Origin or non-same-origin Sec-Fetch-Site', async () => {
+    const fetchMock = createGitHubSuccessFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const cases: Array<[string, Record<string, string | undefined>]> = [
+      ['missing Origin header', { origin: undefined }],
+      ['disallowed Origin', { origin: 'https://attacker.example' }],
+      ['sandboxed null Origin', { origin: 'null' }],
+      ['prefix-spoofed Origin', { origin: 'https://hacettepe-price-index.vercel.app.evil.com' }],
+      ['cross-site Sec-Fetch-Site', { 'sec-fetch-site': 'cross-site' }],
+      ['same-site Sec-Fetch-Site', { 'sec-fetch-site': 'same-site' }],
+      ['none Sec-Fetch-Site', { 'sec-fetch-site': 'none' }],
+    ];
+
+    for (const [_label, overrideHeaders] of cases) {
+      const mock = createMockRes();
+      await handler(createPostReq(createValidPayload(), overrideHeaders), mock.res);
+      expect(mock.res.statusCode).toBe(403);
+      expect(mock.getJson()?.code).toBe('FORBIDDEN_ORIGIN');
+      expect(mock.headers['access-control-allow-origin']).not.toBe('*');
     }
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('enforces Content-Type: application/json on POST /api/survey and rejects simple-request CSRF MIME types with 415', async () => {
+    const fetchMock = createGitHubSuccessFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    for (const badContentType of [
+      undefined,
+      'text/plain',
+      'text/plain; charset=utf-8',
+      'application/x-www-form-urlencoded',
+      'multipart/form-data; boundary=---abc',
+    ]) {
+      const mock = createMockRes();
+      await handler(
+        createPostReq(createValidPayload(), { 'content-type': badContentType }),
+        mock.res
+      );
+      expect(mock.res.statusCode).toBe(415);
+      expect(mock.getJson()?.code).toBe('UNSUPPORTED_MEDIA_TYPE');
+    }
+
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Valid application/json with charset parameter is accepted
+    const validMock = createMockRes();
+    await handler(
+      createPostReq(createValidPayload(), {
+        'content-type': 'application/json; charset=utf-8',
+      }),
+      validMock.res
+    );
+    expect(validMock.res.statusCode).toBe(201);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('enforces privacy-preserving HMAC-SHA256 rate limiting without storing raw IPs and supports daily salt rotation', async () => {
+    vi.useFakeTimers();
+    const day1 = new Date('2026-04-15T10:00:00.000Z');
+    const day2 = new Date('2026-04-16T10:00:00.000Z');
+    vi.setSystemTime(day1);
+
+    const hashDay1A = hashClientIpForRateLimit(CAMPUS_IP, day1);
+    const hashDay1B = hashClientIpForRateLimit(CAMPUS_IP, day1);
+    const hashDay2 = hashClientIpForRateLimit(CAMPUS_IP, day2);
+    expect(hashDay1A).toMatch(/^[0-9a-f]{64}$/);
+    expect(hashDay1A).toBe(hashDay1B);
+    expect(hashDay1A).not.toBe(hashDay2);
+    expect(hashDay1A).not.toContain(CAMPUS_IP);
+
+    process.env.SURVEY_RATE_LIMIT_MAX = '2';
+    process.env.SURVEY_RATE_LIMIT_WINDOW_MS = '60000';
+
+    const fetchMock = createGitHubSuccessFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    // 1st and 2nd requests succeed
+    for (let i = 0; i < 2; i += 1) {
+      const mock = createMockRes();
+      await handler(createPostReq(createValidPayload()), mock.res);
+      expect(mock.res.statusCode).toBe(201);
+    }
+
+    // 3rd request from same IP within window is rate-limited with 429 & Retry-After
+    const blockedMock = createMockRes();
+    await handler(createPostReq(createValidPayload()), blockedMock.res);
+    expect(blockedMock.res.statusCode).toBe(429);
+    expect(blockedMock.getJson()?.code).toBe('RATE_LIMITED');
+    expect(Number(blockedMock.headers['retry-after'])).toBeGreaterThanOrEqual(1);
+    expect(blockedMock.getBody()).not.toContain(CAMPUS_IP);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    // Different campus IP is unaffected
+    const otherIpMock = createMockRes();
+    await handler(
+      createPostReq(createValidPayload(), {
+        'x-vercel-forwarded-for': '193.140.225.99',
+      }),
+      otherIpMock.res
+    );
+    expect(otherIpMock.res.statusCode).toBe(201);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+
+    // After window elapses, original IP is allowed again
+    vi.advanceTimersByTime(61_000);
+    const afterWindowMock = createMockRes();
+    await handler(createPostReq(createValidPayload()), afterWindowMock.res);
+    expect(afterWindowMock.res.statusCode).toBe(201);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('supports plugging in an external async RateLimitStore (e.g. Upstash Redis / Vercel KV)', async () => {
+    const observedKeys: string[] = [];
+    const customStore: RateLimitStore = {
+      async consume(hashedKey) {
+        observedKeys.push(hashedKey);
+        return { allowed: false, remaining: 0, retryAfterSeconds: 42 };
+      },
+    };
+    setRateLimitStore(customStore);
+
+    const fetchMock = createGitHubSuccessFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const mock = createMockRes();
+    await handler(createPostReq(createValidPayload()), mock.res);
+
+    expect(mock.res.statusCode).toBe(429);
+    expect(mock.headers['retry-after']).toBe('42');
+    expect(observedKeys).toHaveLength(1);
+    expect(observedKeys[0]).toMatch(/^[0-9a-f]{64}$/);
+    expect(observedKeys[0]).not.toContain(CAMPUS_IP);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('configures comprehensive HTTP security headers in vercel.json (Issue #10)', () => {
+    const raw = readFileSync(resolve(REPO_ROOT, 'vercel.json'), 'utf8');
+    const config = JSON.parse(raw) as {
+      headers?: Array<{
+        source: string;
+        headers: Array<{ key: string; value: string }>;
+      }>;
+    };
+
+    const globalRule = config.headers?.find((r) => r.source === '/(.*)');
+    expect(globalRule).toBeDefined();
+    const headerMap = Object.fromEntries(
+      (globalRule?.headers ?? []).map((h) => [h.key.toLowerCase(), h.value])
+    );
+
+    expect(headerMap['content-security-policy']).toContain("default-src 'self'");
+    expect(headerMap['content-security-policy']).toContain("script-src 'self'");
+    expect(headerMap['content-security-policy']).toContain("style-src 'self' 'unsafe-inline'");
+    expect(headerMap['content-security-policy']).toContain("font-src 'self'");
+    expect(headerMap['content-security-policy']).toContain("connect-src 'self'");
+    expect(headerMap['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(headerMap['content-security-policy']).toContain("object-src 'none'");
+    expect(headerMap['content-security-policy']).not.toContain('googleapis.com');
+    expect(headerMap['strict-transport-security']).toContain('max-age=63072000');
+    expect(headerMap['strict-transport-security']).toContain('includeSubDomains');
+    expect(headerMap['x-content-type-options']).toBe('nosniff');
+    expect(headerMap['x-frame-options']).toBe('DENY');
+    expect(headerMap['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(headerMap['permissions-policy']).toContain('camera=()');
+    expect(headerMap['permissions-policy']).toContain('geolocation=()');
+    expect(headerMap['cross-origin-opener-policy']).toBe('same-origin');
+
+    const surveyRule = config.headers?.find((r) => r.source === '/anket');
+    const surveyHeaders = Object.fromEntries(
+      (surveyRule?.headers ?? []).map((h) => [h.key.toLowerCase(), h.value])
+    );
+    expect(surveyHeaders['referrer-policy']).toBe('no-referrer');
+  });
+});
+
+describe('Survey API POST validation, normalization, privacy & GitHub storage (api/survey.ts)', () => {
+  let savedEnv: Record<string, string | undefined>;
+
+  beforeEach(() => {
+    savedEnv = captureEnv();
+    delete process.env.SURVEY_ALLOW_ALL_IPS;
+    delete process.env.SURVEY_EXTRA_ALLOWED_CIDRS;
+    delete process.env.SURVEY_ALLOWED_ORIGINS;
+    delete process.env.SURVEY_DEV_MODE;
+    delete process.env.SURVEY_RATE_LIMIT_MAX;
+    delete process.env.SURVEY_RATE_LIMIT_WINDOW_MS;
+    delete process.env.GITHUB_REPO;
+    delete process.env.GITHUB_BRANCH;
+    delete process.env.GITHUB_COMMIT_AUTHOR_NAME;
+    delete process.env.GITHUB_COMMIT_AUTHOR_EMAIL;
+    process.env.GITHUB_SURVEY_TOKEN = 'test-survey-token-123';
+    resetRateLimitStore();
+    setRateLimitStore(null);
+  });
+
+  afterEach(() => {
+    restoreEnv(savedEnv);
+    resetRateLimitStore();
+    setRateLimitStore(null);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
   describe('HTTP methods & CORS/Allow contract', () => {
-    it('handles OPTIONS preflight with 204, empty body, and CORS/security headers', async () => {
+    it('handles OPTIONS preflight for allowlisted origin with 204 and strict CORS/security headers (no wildcard)', async () => {
       const mock = createMockRes();
-      await handler({ method: 'OPTIONS' }, mock.res);
+      await handler(
+        { method: 'OPTIONS', headers: { origin: PROD_ORIGIN } },
+        mock.res
+      );
 
       expect(mock.res.statusCode).toBe(204);
       expect(mock.getBody()).toBe('');
-      expect(mock.headers['access-control-allow-origin']).toBe('*');
+      expect(mock.headers['access-control-allow-origin']).toBe(PROD_ORIGIN);
       expect(mock.headers['access-control-allow-methods']).toBe('GET, POST, OPTIONS');
       expect(mock.headers['access-control-allow-headers']).toBe('Content-Type');
+      expect(mock.headers['vary']).toBe('Origin');
       expect(mock.headers['cache-control']).toBe(
         'no-store, no-cache, must-revalidate, private'
       );
       expect(mock.headers['pragma']).toBe('no-cache');
       expect(mock.headers['x-content-type-options']).toBe('nosniff');
+      expect(mock.headers['cross-origin-resource-policy']).toBe('same-origin');
+    });
+
+    it('rejects OPTIONS preflight for non-allowlisted origin with 403 FORBIDDEN_ORIGIN', async () => {
+      const mock = createMockRes();
+      await handler(
+        { method: 'OPTIONS', headers: { origin: 'https://evil.example' } },
+        mock.res
+      );
+
+      expect(mock.res.statusCode).toBe(403);
+      expect(mock.getJson()?.code).toBe('FORBIDDEN_ORIGIN');
+      expect(mock.headers['access-control-allow-origin']).toBeUndefined();
     });
 
     it.each(['PUT', 'DELETE', 'PATCH'])(
@@ -348,14 +774,20 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
 
         const mock = createMockRes();
         await handler(
-          { method, headers: { 'x-vercel-forwarded-for': CAMPUS_IP } },
+          {
+            method,
+            headers: {
+              origin: PROD_ORIGIN,
+              'x-vercel-forwarded-for': CAMPUS_IP,
+            },
+          },
           mock.res
         );
 
         expect(mock.res.statusCode).toBe(405);
         expect(mock.headers['allow']).toBe('GET, POST, OPTIONS');
         expect(mock.headers['content-type']).toBe('application/json; charset=utf-8');
-        expect(mock.headers['access-control-allow-methods']).toBe('GET, POST, OPTIONS');
+        expect(mock.headers['access-control-allow-origin']).toBe(PROD_ORIGIN);
         expect(mock.getJson()).toMatchObject({
           ok: false,
           code: 'METHOD_NOT_ALLOWED',
@@ -365,7 +797,7 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
     );
   });
 
-  describe('Request body parsing & MAX_BODY_BYTES protection (parseRequestBody)', () => {
+  describe('Request body parsing & UTF-8 byte-accurate MAX_BODY_BYTES protection (parseRequestBody)', () => {
     it('reads chunked UTF-8 string streams when req.body is undefined', async () => {
       const fetchMock = createGitHubSuccessFetchMock();
       vi.stubGlobal('fetch', fetchMock);
@@ -386,20 +818,22 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
-    it('decodes chunked Uint8Array streams including multi-byte UTF-8 characters', async () => {
+    it('decodes chunked Uint8Array streams including multi-byte UTF-8 characters split across chunk boundaries', async () => {
       const fetchMock = createGitHubSuccessFetchMock();
       vi.stubGlobal('fetch', fetchMock);
 
       const encoder = new TextEncoder();
       const payloadWithUtf8Note = JSON.stringify(
         createValidPayload({
-          note: 'Hacettepe Beytepe öğrenci harcaması — ğüşıöç',
+          note: 'Hacettepe Beytepe öğrenci harcaması — ğüşiöç',
           demographics: { campus: 'sihhiye', degree: 'lisans' },
         })
       );
-      const splitAt = payloadWithUtf8Note.indexOf('demographics');
-      const chunk1 = encoder.encode(payloadWithUtf8Note.slice(0, splitAt));
-      const chunk2 = encoder.encode(payloadWithUtf8Note.slice(splitAt));
+      const allBytes = encoder.encode(payloadWithUtf8Note);
+      // Split right inside a multi-byte UTF-8 sequence to ensure Buffer.concat decodes cleanly
+      const idx = allBytes.findIndex((b) => b >= 0xc0);
+      const chunk1 = allBytes.subarray(0, idx + 1);
+      const chunk2 = allBytes.subarray(idx + 1);
 
       const mock = createMockRes();
       await handler(createStreamPostReq([chunk1, chunk2]), mock.res);
@@ -408,41 +842,97 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
-    it('rejects stream payloads exceeding 16 KB (MAX_BODY_BYTES) with 400 INVALID_JSON', async () => {
+    it('rejects stream payloads exceeding 16 KB (MAX_BODY_BYTES) with 413 PAYLOAD_TOO_LARGE and destroys stream immediately', async () => {
       const fetchMock = createGitHubSuccessFetchMock();
       vi.stubGlobal('fetch', fetchMock);
 
+      const onPause = vi.fn();
+      const onDestroy = vi.fn();
       const chunkA = 'a'.repeat(10 * 1024);
       const chunkB = 'b'.repeat(6 * 1024 + 1); // total 16,385 bytes > 16,384
-      const chunkC = 'c'.repeat(100); // emitted after settled=true, must be ignored
+      const chunkC = 'c'.repeat(100);
 
       const mock = createMockRes();
-      await handler(createStreamPostReq([chunkA, chunkB, chunkC]), mock.res);
+      await handler(
+        createStreamPostReq([chunkA, chunkB, chunkC], { onPause, onDestroy }),
+        mock.res
+      );
 
-      expect(mock.res.statusCode).toBe(400);
+      expect(mock.res.statusCode).toBe(413);
       expect(mock.getJson()).toMatchObject({
         ok: false,
-        code: 'INVALID_JSON',
+        code: 'PAYLOAD_TOO_LARGE',
       });
-      expect(mock.getJson()?.message).toContain('sınırı');
+      expect(onPause).toHaveBeenCalledTimes(1);
+      expect(onDestroy).toHaveBeenCalledTimes(1);
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it('rejects string req.body exceeding 16 KB (MAX_BODY_BYTES) with 400 INVALID_JSON', async () => {
+    it('measures UTF-8 byte length (not UTF-16 length) and rejects multi-byte payloads > 16 KB with 413 PAYLOAD_TOO_LARGE', async () => {
       const fetchMock = createGitHubSuccessFetchMock();
       vi.stubGlobal('fetch', fetchMock);
 
-      const oversized = JSON.stringify({
+      // 6,000 x '€' (3 bytes each in UTF-8 = 18,000 bytes > 16,384), while UTF-16 .length is ~6,200 < 16,384
+      const multibytePayload = JSON.stringify({
         ...createValidPayload(),
-        padding: 'x'.repeat(16 * 1024),
+        padding: '€'.repeat(6_000),
       });
-      expect(oversized.length).toBeGreaterThan(16 * 1024);
+      expect(multibytePayload.length).toBeLessThan(16 * 1024);
+      expect(Buffer.byteLength(multibytePayload, 'utf8')).toBeGreaterThan(16 * 1024);
+
+      const stringMock = createMockRes();
+      await handler(createPostReq(multibytePayload), stringMock.res);
+      expect(stringMock.res.statusCode).toBe(413);
+      expect(stringMock.getJson()?.code).toBe('PAYLOAD_TOO_LARGE');
+
+      const onDestroy = vi.fn();
+      const streamMock = createMockRes();
+      await handler(
+        createStreamPostReq([multibytePayload], { onDestroy }),
+        streamMock.res
+      );
+      expect(streamMock.res.statusCode).toBe(413);
+      expect(streamMock.getJson()?.code).toBe('PAYLOAD_TOO_LARGE');
+      expect(onDestroy).toHaveBeenCalledTimes(1);
+
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('fast-fails with 413 PAYLOAD_TOO_LARGE when Content-Length header exceeds 16 KB', async () => {
+      const fetchMock = createGitHubSuccessFetchMock();
+      vi.stubGlobal('fetch', fetchMock);
+
+      const onDestroy = vi.fn();
+      const mock = createMockRes();
+      await handler(
+        createStreamPostReq(['{"consent":true}'], {
+          headers: { 'content-length': String(16 * 1024 + 1) },
+          onDestroy,
+        }),
+        mock.res
+      );
+
+      expect(mock.res.statusCode).toBe(413);
+      expect(mock.getJson()?.code).toBe('PAYLOAD_TOO_LARGE');
+      expect(onDestroy).toHaveBeenCalledTimes(1);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects oversized pre-parsed req.body objects with 413 PAYLOAD_TOO_LARGE', async () => {
+      const fetchMock = createGitHubSuccessFetchMock();
+      vi.stubGlobal('fetch', fetchMock);
 
       const mock = createMockRes();
-      await handler(createPostReq(oversized), mock.res);
+      await handler(
+        createPostReq({
+          ...createValidPayload(),
+          padding: '€'.repeat(6_000),
+        }),
+        mock.res
+      );
 
-      expect(mock.res.statusCode).toBe(400);
-      expect(mock.getJson()?.code).toBe('INVALID_JSON');
+      expect(mock.res.statusCode).toBe(413);
+      expect(mock.getJson()?.code).toBe('PAYLOAD_TOO_LARGE');
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -618,7 +1108,7 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it('treats 0.004 as rounded-to-zero and rejects 2 active groups + 0.004 with 400 MIN_GROUPS_REQUIRED', async () => {
+    it('rejects dust 3rd group that rounds to 0.0% share after 1-decimal normalization with 400 MIN_GROUPS_REQUIRED', async () => {
       const fetchMock = createGitHubSuccessFetchMock();
       vi.stubGlobal('fetch', fetchMock);
 
@@ -629,7 +1119,7 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
             amounts: createValidAmounts({
               gida: 500,
               ulastirma: 500,
-              barinma: 0.004,
+              barinma: 0.01,
               yemekhane_kafe: 0,
             }),
           })
@@ -642,7 +1132,7 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it('accepts 0.005 as rounding to 0.01 (3rd active group) when total is within range', async () => {
+    it('accepts 3rd active group that represents at least 0.1% share when total is within range', async () => {
       const fetchMock = createGitHubSuccessFetchMock();
       vi.stubGlobal('fetch', fetchMock);
 
@@ -652,8 +1142,8 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
           createValidPayload({
             amounts: createValidAmounts({
               gida: 500,
-              ulastirma: 500,
-              barinma: 0.005,
+              ulastirma: 499,
+              barinma: 1, // 0.1% share
               yemekhane_kafe: 0,
             }),
           })
@@ -662,7 +1152,36 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
       );
 
       expect(mock.res.statusCode).toBe(201);
+      expect((mock.getJson()?.shares as Record<string, number>).barinma).toBe(0.1);
       expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('validates optional client-supplied total_try in memory against [500, 250_000] without persisting it', async () => {
+      const fetchMock = createGitHubSuccessFetchMock();
+      vi.stubGlobal('fetch', fetchMock);
+
+      const badTotal = createMockRes();
+      await handler(
+        createPostReq(createValidPayload({ total_try: 499 })),
+        badTotal.res
+      );
+      expect(badTotal.res.statusCode).toBe(400);
+      expect(badTotal.getJson()?.code).toBe('TOTAL_OUT_OF_RANGE');
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      const okTotal = createMockRes();
+      await handler(
+        createPostReq(createValidPayload({ total_try: 10_000 })),
+        okTotal.res
+      );
+      expect(okTotal.res.statusCode).toBe(201);
+      const ghBody = JSON.parse(fetchMock.mock.calls[0][1].body as string) as {
+        content: string;
+      };
+      const stored = JSON.parse(
+        Buffer.from(ghBody.content, 'base64').toString('utf8')
+      ) as Record<string, unknown>;
+      expect(stored).not.toHaveProperty('total_try');
     });
 
     it('rejects totalTry below 500 (499.99) and above 250,000 (250,000.01) with 400 TOTAL_OUT_OF_RANGE', async () => {
@@ -744,8 +1263,8 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
     });
   });
 
-  describe('Share normalization (normalizeShares)', () => {
-    it('normalizes 3 equal groups (1000/1000/1000) to exact 100.00 with +0.01 residual on largest group', async () => {
+  describe('Share normalization (1-decimal privacy-minimized shares summing to 100.0)', () => {
+    it('normalizes 3 equal groups (1000/1000/1000) to exact 100.0 with +0.1 residual on largest group', async () => {
       const fetchMock = createGitHubSuccessFetchMock();
       vi.stubGlobal('fetch', fetchMock);
 
@@ -767,9 +1286,9 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
       expect(mock.res.statusCode).toBe(201);
       const shares = mock.getJson()?.shares as Record<string, number>;
       expect(shares).toEqual({
-        gida: 33.34,
-        ulastirma: 33.33,
-        barinma: 33.33,
+        gida: 33.4,
+        ulastirma: 33.3,
+        barinma: 33.3,
         yemekhane_kafe: 0,
         giyim: 0,
         spor_kultur: 0,
@@ -777,15 +1296,13 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
         alkol_tutun: 0,
         egitim: 0,
       });
-      expect(sumSharesInBasisPoints(shares)).toBe(10_000);
+      expect(sumSharesInTenths(shares)).toBe(1_000);
     });
 
-    it('applies +0.01 residual specifically to the largest floating-point group so shares sum to exact 100.00', async () => {
+    it('applies +0.1 residual specifically to the uniquely largest group so shares sum to exact 100.0', async () => {
       const fetchMock = createGitHubSuccessFetchMock();
       vi.stubGlobal('fetch', fetchMock);
 
-      // 333.33 / 1000.01 -> 33.33, 333.33 / 1000.01 -> 33.33, 333.35 / 1000.01 -> 33.33 (sum = 99.99)
-      // barinma is uniquely largest and must receive the +0.01 residual -> 33.34
       const mock = createMockRes();
       await handler(
         createPostReq(
@@ -803,17 +1320,17 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
 
       expect(mock.res.statusCode).toBe(201);
       const shares = mock.getJson()?.shares as Record<string, number>;
-      expect(shares.gida).toBe(33.33);
-      expect(shares.ulastirma).toBe(33.33);
-      expect(shares.barinma).toBe(33.34);
-      expect(sumSharesInBasisPoints(shares)).toBe(10_000);
+      expect(shares.gida).toBe(33.3);
+      expect(shares.ulastirma).toBe(33.3);
+      expect(shares.barinma).toBe(33.4);
+      expect(sumSharesInTenths(shares)).toBe(1_000);
     });
 
-    it('applies negative residual to largest group when rounded shares exceed 100.00', async () => {
+    it('applies negative residual to largest group when rounded 1-decimal shares exceed 100.0', async () => {
       const fetchMock = createGitHubSuccessFetchMock();
       vi.stubGlobal('fetch', fetchMock);
 
-      // 6 equal groups of 1000 => each raw share rounds to 16.67 (sum = 100.02, residual = -0.02)
+      // 6 equal groups of 1000 => each raw share rounds to 16.7 (sum = 100.2, residual = -0.2)
       const mock = createMockRes();
       await handler(
         createPostReq(
@@ -836,9 +1353,9 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
 
       expect(mock.res.statusCode).toBe(201);
       const shares = mock.getJson()?.shares as Record<string, number>;
-      expect(shares.gida).toBe(16.65);
-      expect(shares.ulastirma).toBe(16.67);
-      expect(sumSharesInBasisPoints(shares)).toBe(10_000);
+      expect(shares.gida).toBe(16.5);
+      expect(shares.ulastirma).toBe(16.7);
+      expect(sumSharesInTenths(shares)).toBe(1_000);
     });
   });
 
@@ -965,7 +1482,7 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
     });
   });
 
-  describe('Storage configuration, privacy guarantees & GitHub Contents API', () => {
+  describe('Storage configuration, KVKK privacy minimization & GitHub Contents API (Issue #4)', () => {
     it.each([undefined, '   '])(
       'returns 503 STORAGE_NOT_CONFIGURED when GITHUB_SURVEY_TOKEN is missing or blank (%j)',
       async (token) => {
@@ -1000,7 +1517,7 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
       }
     );
 
-    it('commits anonymized UTC hour-rounded JSON via GitHub Contents API on 201 happy path with zero PII', async () => {
+    it('commits privacy-minimized JSON (no total_try, 1-decimal shares, zero PII) with neutral bot author/committer and hour-rounded date', async () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date('2026-04-15T14:37:52.987Z'));
 
@@ -1044,10 +1561,11 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
       expect(typeof resJson?.id).toBe('string');
       expect(resJson?.id).toMatch(UUID_V4_RE);
       expect(resJson?.submitted_at).toBe('2026-04-15T14:00:00Z');
+      expect(resJson).not.toHaveProperty('total_try');
 
       const id = resJson?.id as string;
       const responseShares = resJson?.shares as Record<string, number>;
-      expect(sumSharesInBasisPoints(responseShares)).toBe(10_000);
+      expect(sumSharesInTenths(responseShares)).toBe(1_000);
 
       expect(fetchMock).toHaveBeenCalledTimes(1);
       const [calledUrl, calledInit] = fetchMock.mock.calls[0] as [
@@ -1071,16 +1589,28 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
         message: string;
         content: string;
         branch: string;
+        author: { name: string; email: string; date: string };
+        committer: { name: string; email: string; date: string };
       };
       expect(commitPayload.branch).toBe('survey-data');
       expect(commitPayload.message).toBe(
         `chore(survey): add anonymous response ${id.slice(0, 8)}`
       );
+      expect(commitPayload.author).toEqual({
+        name: DEFAULT_COMMIT_AUTHOR_NAME,
+        email: DEFAULT_COMMIT_AUTHOR_EMAIL,
+        date: '2026-04-15T14:00:00Z',
+      });
+      expect(commitPayload.committer).toEqual({
+        name: DEFAULT_COMMIT_AUTHOR_NAME,
+        email: DEFAULT_COMMIT_AUTHOR_EMAIL,
+        date: '2026-04-15T14:00:00Z',
+      });
 
       const decodedUtf8 = Buffer.from(commitPayload.content, 'base64').toString('utf8');
       expect(decodedUtf8.endsWith('\n')).toBe(true);
 
-      // Privacy guarantee: zero IP, headers, or PII in stored JSON
+      // Privacy guarantee: zero IP, headers, PII, or raw total_try in stored JSON
       expect(decodedUtf8).not.toContain(CAMPUS_IP);
       expect(decodedUtf8).not.toContain('10.0.0.1');
       expect(decodedUtf8).not.toContain('SecretBrowser');
@@ -1089,6 +1619,7 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
       expect(decodedUtf8).not.toContain('Ali Veli');
       expect(decodedUtf8).not.toContain('ali@hacettepe.edu.tr');
       expect(decodedUtf8).not.toContain('2210356001');
+      expect(decodedUtf8).not.toContain('total_try');
 
       const storedRecord = JSON.parse(decodedUtf8) as Record<string, unknown>;
       expect(Object.keys(storedRecord).sort()).toEqual([
@@ -1097,13 +1628,11 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
         'schema_version',
         'shares',
         'submitted_at',
-        'total_try',
       ]);
       expect(storedRecord).toEqual({
         schema_version: 1,
         id,
         submitted_at: '2026-04-15T14:00:00Z',
-        total_try: 10_000,
         shares: responseShares,
         demographics: {
           campus: 'beytepe',

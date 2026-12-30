@@ -647,12 +647,32 @@ describe('Issue #24 Gate 3: Survey weights, preliminary_weights, uncertainty & r
       )
     ).toThrow(/demographics\.campus/i);
 
-    // total_try out of [500, 250_000]
+    // Privacy-minimized response omitting total_try (Issue #4) with 1-decimal shares is accepted
+    const privacyMinimized = makeValidSurveyResponse({
+      shares: {
+        gida: 25.4,
+        ulastirma: 12.6,
+        barinma: 35.0,
+        yemekhane_kafe: 14.5,
+        giyim: 5.5,
+        spor_kultur: 2.0,
+        iletisim: 2.0,
+        alkol_tutun: 1.0,
+        egitim: 2.0,
+      },
+    });
+    delete (privacyMinimized as Record<string, unknown>).total_try;
+    expect(() => validateSurveyResponse(privacyMinimized)).not.toThrow();
+
+    // total_try out of [500, 250_000] or non-numeric when present on legacy responses
     expect(() =>
       validateSurveyResponse(makeValidSurveyResponse({ total_try: 499 }))
     ).toThrow(/total_try/i);
     expect(() =>
       validateSurveyResponse(makeValidSurveyResponse({ total_try: 250_001 }))
+    ).toThrow(/total_try/i);
+    expect(() =>
+      validateSurveyResponse(makeValidSurveyResponse({ total_try: "15000" }))
     ).toThrow(/total_try/i);
 
     // Share sum out of tolerance (100 ± 0.5)

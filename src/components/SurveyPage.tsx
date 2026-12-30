@@ -2,9 +2,6 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
-  Check,
-  Copy,
-  ExternalLink,
   Loader2,
   Lock,
   RotateCcw,
@@ -64,14 +61,16 @@ interface SubmitSuccessState {
 interface SubmitErrorState {
   code: string;
   message: string;
-  showManualFallback: boolean;
+  retryable: boolean;
 }
 
 const MIN_ACTIVE_GROUPS = 3;
 const MIN_TOTAL_TRY = 500;
 const MAX_TOTAL_TRY = 250_000;
-const GITHUB_CONTRIBUTE_URL =
-  'https://github.com/ahasdemir/hacettepe-price-index/issues/new?title=Anonim+Ogrenci+Harcama+Anketi+Katkisi';
+const PRIVACY_CONTACT_URL =
+  'https://github.com/ahasdemir/hacettepe-price-index/security/advisories/new';
+const PROJECT_REPO_URL =
+  'https://github.com/ahasdemir/hacettepe-price-index';
 
 const SURVEY_GROUPS: SurveyGroupMeta[] = [
   {
@@ -298,17 +297,6 @@ function normalizeClientShares(
   return shares;
 }
 
-function generateLocalUuid(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = Math.floor(Math.random() * 16);
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
-
 export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
   const weightsMeta: SurveyWeightsSummary = {
     response_count:
@@ -339,8 +327,6 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState<SubmitSuccessState | null>(null);
   const [submitError, setSubmitError] = useState<SubmitErrorState | null>(null);
-  const [copiedJson, setCopiedJson] = useState(false);
-  const [copyFeedback, setCopyFeedback] = useState<{ ok: boolean; message: string } | null>(null);
   const successHeadingRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
@@ -414,24 +400,6 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
 
   const canSubmit = parsedStats.isBasketValid && consent && !isSubmitting;
 
-  const manualExportJson = useMemo(() => {
-    const now = new Date();
-    const record = {
-      schema_version: 1,
-      id: generateLocalUuid(),
-      submitted_at: `${now.toISOString().slice(0, 13)}:00:00Z`,
-      total_try: parsedStats.totalTry,
-      shares: parsedStats.shares,
-      demographics: {
-        campus,
-        housing,
-        degree,
-        grade,
-      },
-    };
-    return JSON.stringify(record, null, 2);
-  }, [parsedStats.totalTry, parsedStats.shares, campus, housing, degree, grade]);
-
   const handleInputChange = (key: SurveyGroupKey, value: string) => {
     // Allow Turkish thousands separators (dots/spaces) and optional decimal comma (up to 2 digits)
     if (value !== '' && !/^[\d.\s]*(,\d{0,2})?$/.test(value)) {
@@ -459,27 +427,6 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
     setConsent(false);
     setSubmitError(null);
     setSubmitSuccess(null);
-    setCopiedJson(false);
-    setCopyFeedback(null);
-  };
-
-  const handleCopyJson = async () => {
-    try {
-      if (!navigator.clipboard?.writeText) {
-        throw new Error('Clipboard API unavailable');
-      }
-      await navigator.clipboard.writeText(manualExportJson);
-      setCopiedJson(true);
-      setCopyFeedback({ ok: true, message: 'Anonim JSON çıktısı panoya kopyalandı.' });
-      window.setTimeout(() => setCopiedJson(false), 2500);
-    } catch {
-      setCopiedJson(false);
-      setCopyFeedback({
-        ok: false,
-        message:
-          'Tarayıcı panoya kopyalamaya izin vermedi. Aşağıdaki "Anonim JSON önizlemesini göster" alanından metni manuel olarak seçip kopyalayabilirsiniz.',
-      });
-    }
   };
 
   const focusSurveyField = (elementId: string) => {
@@ -499,7 +446,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
         code: 'INVALID_AMOUNT_VALUE',
         message:
           'Lütfen tüm alanlara negatif olmayan geçerli TL tutarları girin (binlik için nokta, kuruş için virgül kullanabilirsiniz).',
-        showManualFallback: false,
+        retryable: false,
       });
       if (firstInvalid) focusSurveyField(`survey-input-${firstInvalid.key}`);
       return;
@@ -510,7 +457,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
       setSubmitError({
         code: 'MIN_GROUPS_REQUIRED',
         message: `En az ${MIN_ACTIVE_GROUPS} farklı harcama grubunda 0 ₺’den büyük bir tutar girmelisiniz.`,
-        showManualFallback: false,
+        retryable: false,
       });
       if (firstEmpty) focusSurveyField(`survey-input-${firstEmpty.key}`);
       return;
@@ -522,7 +469,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
       setSubmitError({
         code: 'TOTAL_OUT_OF_RANGE',
         message: `Toplam aylık harcama ${formatTRY(MIN_TOTAL_TRY)} ile ${formatTRY(MAX_TOTAL_TRY)} arasında olmalıdır.`,
-        showManualFallback: false,
+        retryable: false,
       });
       focusSurveyField(`survey-input-${firstNonZero.key}`);
       return;
@@ -532,7 +479,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
       setSubmitError({
         code: 'CONSENT_REQUIRED',
         message: 'Devam etmek için anonim veri paylaşımı onay kutusunu işaretlemelisiniz.',
-        showManualFallback: false,
+        retryable: false,
       });
       focusSurveyField('survey-consent-checkbox');
       return;
@@ -584,29 +531,32 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
 
       const errCode =
         typeof data.code === 'string' ? data.code : `HTTP_${res.status}`;
-      const isStorageUnavailable =
+      const isTemporaryFailure =
         res.status === 503 ||
         res.status === 502 ||
+        res.status === 504 ||
+        res.status === 429 ||
         res.status === 404 ||
         errCode === 'STORAGE_NOT_CONFIGURED' ||
-        errCode === 'STORAGE_WRITE_FAILED';
+        errCode === 'STORAGE_WRITE_FAILED' ||
+        errCode === 'RATE_LIMITED';
 
       setSubmitError({
         code: errCode,
         message:
           typeof data.message === 'string' && data.message.trim().length > 0
             ? data.message
-            : isStorageUnavailable
-              ? 'Anket kayıt servisi şu anda aktif değil. Aşağıdan anonim JSON çıktınızı tek tıkla kopyalayarak projeye katkıda bulunabilirsiniz.'
+            : isTemporaryFailure
+              ? 'Anket kayıt servisi şu anda geçici olarak kullanılamıyor. Girdiğiniz tutarlar bu ekranda korunmaktadır; lütfen kısa bir süre sonra tekrar deneyin.'
               : 'Yanıtınız gönderilirken beklenmeyen bir hata oluştu. Lütfen alanları kontrol edip tekrar deneyin.',
-        showManualFallback: isStorageUnavailable,
+        retryable: isTemporaryFailure,
       });
     } catch {
       setSubmitError({
         code: 'NETWORK_ERROR',
         message:
-          'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edebilir veya aşağıdaki anonim JSON çıktısını kopyalayıp GitHub üzerinden paylaşabilirsiniz.',
-        showManualFallback: true,
+          'Sunucuya ulaşılamadı. İnternet ve Hacettepe kampüs ağı bağlantınızı kontrol edip tekrar deneyebilirsiniz.',
+        retryable: true,
       });
     } finally {
       setIsSubmitting(false);
@@ -670,7 +620,8 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 Kaydedilen Sepet Dağılımın vs Mevcut Ağırlıklar
               </h2>
               <span className="font-data text-[12px] text-[#CDC6C1]">
-                Toplam: {formatTRY(submitSuccess.totalTry)}
+                Toplam: {formatTRY(submitSuccess.totalTry)}{' '}
+                <span className="text-[#A19A96]">(yalnızca bu ekranda görünür, kaydedilmez)</span>
               </span>
             </div>
 
@@ -1135,17 +1086,64 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
             />
           </div>
 
-          {/* Privacy Notice, Consent & Submit */}
+          {/* Privacy Notice (KVKK Aydınlatma Metni), Consent & Submit */}
           <section className="zen-card rounded-xl p-5 sm:p-6">
-            <div className="border-l-2 border-[#463F3B] pl-3.5 text-[13px] leading-[1.6] text-[#B5AEA9]">
-              <p className="font-medium text-[#FDF5F1]">
-                Sıfır Kişisel Veri &amp; Açık Bilim İlkesi
+            <div className="space-y-2.5 border-l-2 border-[#463F3B] pl-3.5 text-[12.5px] leading-[1.6] text-[#B5AEA9]">
+              <p className="text-[13px] font-medium text-[#FDF5F1]">
+                KVKK Aydınlatma Metni &amp; Veri Minimizasyonu
               </p>
-              <p className="mt-1">
-                Kişisel veri, ad-soyad, e-posta, öğrenci numarası veya IP adresi toplanmaz ve
-                sunucu günlüklerinde saklanmaz. Yalnızca 9 harcama grubuna normalize edilmiş
-                anonim yüzdelik paylar, saat yuvarlamalı gönderim tarihi ve isteğe bağlı
-                demografik etiketler açık veri reposunda paylaşılır.
+              <p>
+                <strong className="font-medium text-[#EFE9E4]">Veri Sorumlusu ve İletişim:</strong>{' '}
+                Bu anket, bağımsız açık veri projesi{' '}
+                <a
+                  href={PROJECT_REPO_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[#B497FF] underline decoration-[#B497FF]/40 underline-offset-2 hover:text-[#D4C2FF]"
+                >
+                  hütüfe (hacettepe-price-index)
+                </a>{' '}
+                kapsamında yürütülmektedir. Gizlilik ve 6698 sayılı KVKK kapsamındaki başvurularınız
+                için{' '}
+                <a
+                  href={PRIVACY_CONTACT_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[#B497FF] underline decoration-[#B497FF]/40 underline-offset-2 hover:text-[#D4C2FF]"
+                >
+                  proje gizlilik ve güvenlik iletişim kanalını
+                </a>{' '}
+                kullanabilirsiniz.
+              </p>
+              <p>
+                <strong className="font-medium text-[#EFE9E4]">İşlenen ve Saklanan Veriler:</strong>{' '}
+                Ad-soyad, e-posta, öğrenci numarası veya ham IP adresi anket kayıtlarına yazılmaz.
+                Girdiğiniz aylık TL tutarları ve toplam harcama tutarı (
+                <span className="font-data text-[#EFE9E4]">total_try</span>) yalnızca sunucu
+                belleğinde aralık doğrulaması ve 9 COICOP harcama grubunun{' '}
+                <strong className="font-medium text-[#EFE9E4]">1 ondalığa yuvarlanmış yüzdelik paylarına</strong>{' '}
+                dönüştürülmesi amacıyla anlık işlenir, kalıcı olarak saklanmaz. Kalıcı kayıtta
+                yalnızca rastgele anonim kayıt kodu (UUID), UTC saatine yuvarlanmış tarih, 9 gruba
+                ait yuvarlanmış yüzdelik paylar ve isteğe bağlı demografik etiketler tutulur.
+              </p>
+              <p>
+                <strong className="font-medium text-[#EFE9E4]">Kampüs Doğrulaması, Altyapı ve Yurt Dışına Aktarım (KVKK m. 9):</strong>{' '}
+                IP adresiniz yalnızca Hacettepe Üniversitesi kampüs ağı (AS24922) doğrulaması ve
+                günlük dönen geçici tuzlu tek yönlü özet (HMAC-SHA256) ile kısa süreli hız
+                sınırlaması için bellek içinde kontrol edilir. Uygulama ve açık veri deposu
+                yurt dışı (ABD) merkezli <strong className="font-medium text-[#EFE9E4]">Vercel Inc.</strong>{' '}
+                ve <strong className="font-medium text-[#EFE9E4]">GitHub Inc.</strong> altyapıları
+                üzerinde çalıştığından teknik bağlantı verileri (Vercel standart erişim günlükleri
+                dahil) ve anonimleştirilmiş anket kayıtları yurt dışındaki sunucular üzerinden
+                işlenir ve barındırılır.
+              </p>
+              <p>
+                <strong className="font-medium text-[#EFE9E4]">Saklama Süresi ve Haklarınız (KVKK m. 11):</strong>{' '}
+                Anonimleştirilmiş istatistiksel pay kayıtları akademik tekrarlanabilirlik amacıyla
+                açık veri deposunda süresiz tutulur. Kamuya açık Git geçmişi nedeniyle bireysel
+                kayıtların sonradan geri alınması teknik olarak sınırlı olabileceğinden demografik
+                alanlar tamamen isteğe bağlıdır. KVKK m. 11 kapsamındaki bilgi talep etme, düzeltme,
+                silme ve itiraz haklarınız için yukarıdaki iletişim kanalından başvurabilirsiniz.
               </p>
             </div>
 
@@ -1167,16 +1165,17 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-[#544E4B] bg-[#1D1815] accent-[#7C4FE8]"
               />
               <span className="text-[13px] leading-[1.55] text-[#EFE9E4]">
-                Kişisel veri, öğrenci numarası veya IP adresi toplanmadığını anladım;
-                anonim harcama paylarımın akademik ve açık veri kapsamında{' '}
+                Yukarıdaki KVKK aydınlatma metnini okudum; ham TL tutarlarının saklanmadan
+                yalnızca 1 ondalığa yuvarlanmış yüzdelik harcama paylarım ile isteğe bağlı
+                demografik etiketlerimin Vercel/GitHub altyapısı üzerinden{' '}
                 <span className="font-data text-[#B497FF]">
                   hacettepe-price-index
                 </span>{' '}
-                deposunda paylaşılmasına onay veriyorum.
+                açık veri deposunda paylaşılmasına onay veriyorum.
               </span>
             </label>
 
-            {/* Error & Manual JSON Fallback */}
+            {/* Error & Temporary Retry UX */}
             {submitError && (
               <div
                 role="alert"
@@ -1192,58 +1191,16 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                       {submitError.message}
                     </p>
 
-                    {submitError.showManualFallback && parsedStats.isBasketValid && (
-                      <div className="space-y-3 pt-1">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <button
-                            type="button"
-                            onClick={handleCopyJson}
-                            className="zen-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-[12.5px]"
-                          >
-                            {copiedJson ? (
-                              <>
-                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                                Anonim JSON Kopyalandı
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                Anonim JSON Çıktısını Kopyala
-                              </>
-                            )}
-                          </button>
-
-                          <a
-                            href={GITHUB_CONTRIBUTE_URL}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="zen-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-[12.5px]"
-                          >
-                            GitHub ile Paylaş
-                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                          </a>
-                        </div>
-
-                        {copyFeedback && (
-                          <p
-                            role="status"
-                            aria-live="polite"
-                            className={`text-[12px] leading-snug ${
-                              copyFeedback.ok ? 'text-[#5EEAD4]' : 'text-[#F5B971]'
-                            }`}
-                          >
-                            {copyFeedback.message}
-                          </p>
-                        )}
-
-                        <details className="rounded-lg border border-[#352F2C] bg-[#16120F] p-3">
-                          <summary className="cursor-pointer font-data text-[11.5px] text-[#B6AFAB] hover:text-[#FDF5F1]">
-                            Anonim JSON önizlemesini göster
-                          </summary>
-                          <pre className="mt-2.5 max-h-56 overflow-auto font-mono text-[11px] leading-relaxed text-[#CDC6C1]">
-                            {manualExportJson}
-                          </pre>
-                        </details>
+                    {submitError.retryable && (
+                      <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                        <button
+                          type="submit"
+                          disabled={isSubmitting}
+                          className="zen-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-[12.5px] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                          Tekrar Dene
+                        </button>
                       </div>
                     )}
                   </div>
