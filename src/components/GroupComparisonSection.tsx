@@ -40,8 +40,8 @@ const GROUP_DASH_PATTERNS: Partial<Record<GroupId, string>> = {
 };
 
 const INDEX_Y_DOMAIN: [(dataMin: number) => number, (dataMax: number) => number] = [
-  (dataMin) => Math.floor(Math.min(100, dataMin) - 2),
-  (dataMax) => Math.ceil(Math.max(100, dataMax) + 2),
+  (dataMin) => Math.floor(Math.min(100, dataMin) - 6),
+  (dataMax) => Math.ceil(Math.max(100, dataMax) + 4),
 ];
 
 const SHOCK_Y_DOMAIN: [(dataMin: number) => number, (dataMax: number) => number] = [
@@ -208,7 +208,7 @@ export function GroupComparisonSection({
             type="button"
             aria-pressed={metric === 'index'}
             onClick={() => setMetric('index')}
-            className={`whitespace-nowrap rounded-[5px] px-3 py-1.5 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 ${
+            className={`whitespace-nowrap rounded-[5px] px-3 py-2 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 sm:py-1.5 ${
               metric === 'index'
                 ? 'bg-[#FDF5F1] text-[#1A1512]'
                 : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
@@ -220,7 +220,7 @@ export function GroupComparisonSection({
             type="button"
             aria-pressed={metric === 'yoy'}
             onClick={() => setMetric('yoy')}
-            className={`whitespace-nowrap rounded-[5px] px-3 py-1.5 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 ${
+            className={`whitespace-nowrap rounded-[5px] px-3 py-2 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 sm:py-1.5 ${
               metric === 'yoy'
                 ? 'bg-[#FDF5F1] text-[#1A1512]'
                 : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
@@ -248,7 +248,7 @@ export function GroupComparisonSection({
               type="button"
               aria-pressed={isCoreFourActive}
               onClick={() => setSelectedGroups(CORE_FOUR_GROUPS)}
-              className={`rounded-md border px-2.5 py-1 font-data text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:text-[11.5px] ${
+              className={`min-h-[34px] rounded-md border px-2.5 py-1.5 font-data text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:min-h-0 sm:py-1 sm:text-[11.5px] ${
                 isCoreFourActive
                   ? 'border-white/30 bg-white/[0.08] text-[#FDF5F1]'
                   : 'border-[#352F2C] bg-transparent text-[#B6AFAB] hover:border-white/25 hover:text-[#FDF5F1]'
@@ -260,7 +260,7 @@ export function GroupComparisonSection({
               type="button"
               aria-pressed={isAllActive}
               onClick={() => setSelectedGroups(allGroupIds)}
-              className={`rounded-md border px-2.5 py-1 font-data text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:text-[11.5px] ${
+              className={`min-h-[34px] rounded-md border px-2.5 py-1.5 font-data text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:min-h-0 sm:py-1 sm:text-[11.5px] ${
                 isAllActive
                   ? 'border-white/30 bg-white/[0.08] text-[#FDF5F1]'
                   : 'border-[#352F2C] bg-transparent text-[#B6AFAB] hover:border-white/25 hover:text-[#FDF5F1]'
@@ -271,50 +271,56 @@ export function GroupComparisonSection({
           </div>
         </div>
 
-        {/* Interactive Group Filter Controls */}
-        <div
-          role="group"
-          aria-label="Harcama grubu seçimi"
-          className="mb-4 flex flex-wrap gap-1.5 sm:mb-5"
-        >
-          {report.groups.map((g) => {
-            const active = selectedGroups.includes(g.id);
-            const dashPattern = GROUP_DASH_PATTERNS[g.id];
-            const colorVar = groupCssColor(g.id, g.color);
-            return (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => toggleGroup(g.id)}
-                aria-pressed={active}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:gap-2 sm:px-3 sm:py-1.5 sm:text-[12px] ${
-                  active
-                    ? 'border-white/25 bg-white/[0.06] text-[#FDF5F1]'
-                    : 'border-[#352F2C] bg-transparent text-[#A19A96] hover:border-white/20 hover:text-[#E7E0DB]'
-                }`}
-              >
-                {dashPattern ? (
-                  <span
-                    className="inline-block h-0.5 w-3 shrink-0 border-t-2 border-dashed"
-                    style={{ borderColor: active ? colorVar : '#8C8580' }}
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: active ? colorVar : '#8C8580' }}
-                    aria-hidden="true"
-                  />
-                )}
-                <span>{g.shortName}</span>
-                <span className="font-data tabular-nums text-[10.5px] text-[#CDC6C1] sm:text-[11px]">
-                  {metric === 'index'
-                    ? formatPct(g.cumulativeChange, 1, true)
-                    : formatPct(g.latestYoY, 1)}
-                </span>
-              </button>
-            );
-          })}
+        {/* Interactive Group Filter Controls (horizontal scroll rail on mobile, wrapped on sm+) */}
+        <div className="relative mb-3.5 sm:mb-5">
+          <div
+            role="group"
+            aria-label="Harcama grubu seçimi"
+            className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-1 pr-6 sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pr-0"
+          >
+            {report.groups.map((g) => {
+              const active = selectedGroups.includes(g.id);
+              const dashPattern = GROUP_DASH_PATTERNS[g.id];
+              const colorVar = groupCssColor(g.id, g.color);
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => toggleGroup(g.id)}
+                  aria-pressed={active}
+                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-[11.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:min-h-0 sm:gap-2 sm:px-3 sm:py-1.5 sm:text-[12px] ${
+                    active
+                      ? 'border-white/25 bg-white/[0.06] text-[#FDF5F1]'
+                      : 'border-[#352F2C] bg-transparent text-[#A19A96] hover:border-white/20 hover:text-[#E7E0DB]'
+                  }`}
+                >
+                  {dashPattern ? (
+                    <span
+                      className="inline-block h-0.5 w-3 shrink-0 border-t-2 border-dashed"
+                      style={{ borderColor: active ? colorVar : '#8C8580' }}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: active ? colorVar : '#8C8580' }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{g.shortName}</span>
+                  <span className="font-data tabular-nums text-[10.5px] text-[#CDC6C1] sm:text-[11px]">
+                    {metric === 'index'
+                      ? formatPct(g.cumulativeChange, 1, true)
+                      : formatPct(g.latestYoY, 1)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div
+            aria-hidden="true"
+            className="no-print pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#1D1815] to-transparent sm:hidden"
+          />
         </div>
 
         <InteractiveChartFrame
@@ -361,7 +367,7 @@ export function GroupComparisonSection({
                     strokeDasharray="3 3"
                     label={{
                       value: 'Baz = 100',
-                      position: 'insideTopRight',
+                      position: 'insideBottomRight',
                       fill: 'var(--series-ref-label, #A19A96)',
                       fontSize: 10,
                     }}
@@ -372,7 +378,7 @@ export function GroupComparisonSection({
                     stroke="var(--series-ref-line, #544E4B)"
                     label={{
                       value: '%0',
-                      position: 'insideTopRight',
+                      position: 'insideBottomRight',
                       fill: 'var(--series-ref-label, #A19A96)',
                       fontSize: 10,
                     }}
@@ -631,7 +637,7 @@ export function GroupComparisonSection({
                     strokeOpacity={0.8}
                     label={{
                       value: 'Şok eşiği (%4)',
-                      position: 'insideTopRight',
+                      position: 'insideBottomRight',
                       fill: 'var(--series-shock-line, #F56665)',
                       fontSize: 10,
                     }}

@@ -432,10 +432,10 @@ export function ReferencesPage({
           </div>
 
           <div className="chart-scroll overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-[12.5px] sm:text-[13px]">
+            <table className="w-full min-w-[680px] text-left text-[12.5px] sm:min-w-[720px] sm:text-[13px]">
               <thead>
                 <tr className="border-b border-[#2E2824] font-data text-[10px] uppercase tracking-[0.06em] text-[#B5AEA9] sm:text-[10.5px]">
-                  <th className="sticky left-0 z-10 bg-[#1D1815] px-4 py-3 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
+                  <th className="sticky left-0 z-10 w-[124px] max-w-[124px] bg-[#1D1815] px-3 py-3 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:w-auto sm:max-w-none sm:bg-transparent sm:px-5 sm:shadow-none">
                     <span className="normal-case">hütüfe</span> Grubu
                   </th>
                   <th className="px-3 py-3">Cengiz &amp; Saruç (2023) Kalemi</th>
@@ -453,14 +453,16 @@ export function ReferencesPage({
                   const diff = row.normalizedWeight - group.tuik2026NormalizedWeight;
                   return (
                     <tr key={row.groupId} className="hover:bg-white/[0.03]">
-                      <td className="sticky left-0 z-10 bg-[#1D1815] px-4 py-3 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
+                      <td className="sticky left-0 z-10 w-[124px] max-w-[124px] bg-[#1D1815] px-3 py-3 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:w-auto sm:max-w-none sm:bg-transparent sm:px-5 sm:shadow-none">
                         <div className="flex items-center gap-2">
                           <span
                             className="h-2.5 w-2.5 shrink-0 rounded-full"
                             style={{ backgroundColor: group.color }}
                             aria-hidden="true"
                           />
-                          <span className="font-semibold text-[#FDF5F1]">{group.shortName}</span>
+                          <span className="font-semibold leading-snug text-[#FDF5F1]">
+                            {group.shortName}
+                          </span>
                         </div>
                       </td>
                       <td className="max-w-[290px] px-3 py-3 font-sans text-[12px] leading-snug text-[#CDC6C1]">
@@ -493,8 +495,9 @@ export function ReferencesPage({
                   );
                 })}
                 <tr className="bg-white/[0.03] font-semibold text-[#FDF5F1]">
-                  <td className="sticky left-0 z-10 bg-[#231E1A] px-4 py-3.5 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
-                    Kapsanan 9 / 12 Grup Toplamı
+                  <td className="sticky left-0 z-10 w-[124px] max-w-[124px] bg-[#231E1A] px-3 py-3.5 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:w-auto sm:max-w-none sm:bg-transparent sm:px-5 sm:shadow-none">
+                    <span className="sm:hidden">Toplam (9/12)</span>
+                    <span className="hidden sm:inline">Kapsanan 9 / 12 Grup Toplamı</span>
                   </td>
                   <td className="px-3 py-3.5 font-sans text-[12px] font-normal text-[#A19A96]">
                     Hariç tutulan 3 kalem: 246 ₺ (%7,83)
@@ -552,7 +555,7 @@ export function ReferencesPage({
           <div
             role="tablist"
             aria-label="Kaynak kategorisi filtresi"
-            className="zen-seg no-scrollbar inline-flex max-w-full gap-0.5 self-start overflow-x-auto text-[11.5px] sm:text-[12px] lg:self-auto no-print"
+            className="zen-seg grid w-full grid-cols-2 gap-1 text-[11.5px] sm:inline-flex sm:w-auto sm:gap-0.5 sm:text-[12px] lg:self-auto no-print"
           >
             {FILTER_TABS.map((tab) => {
               const active = filter === tab.id;
@@ -563,7 +566,7 @@ export function ReferencesPage({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setFilter(tab.id)}
-                  className={`shrink-0 whitespace-nowrap rounded-[5px] px-3 py-1.5 font-semibold transition-colors sm:px-3.5 ${
+                  className={`min-h-[36px] rounded-[5px] px-2.5 py-1.5 text-center font-semibold transition-colors sm:min-h-0 sm:shrink-0 sm:whitespace-nowrap sm:px-3.5 ${
                     active
                       ? 'bg-[#FDF5F1] text-[#1A1512]'
                       : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
@@ -595,7 +598,7 @@ export function ReferencesPage({
                   key={ref.id}
                   className="px-4 py-4 transition-colors hover:bg-white/[0.02] sm:px-6 sm:py-5"
                 >
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <div className="flex flex-wrap items-center gap-2 font-data text-[11px]">
                       <span className="tabular-nums text-[#A19A96]">
                         {String(idx + 1).padStart(2, '0')}
@@ -616,20 +619,20 @@ export function ReferencesPage({
                       )}
                     </div>
 
-                    <div className="flex items-center gap-4 font-data text-[11px] no-print">
+                    <div className="flex items-center gap-1.5 font-data text-[11.5px] sm:gap-3 sm:text-[11px] no-print">
                       <button
                         type="button"
                         onClick={() => handleCopy(ref.id, ref.apaPlainText)}
-                        className="inline-flex items-center gap-1 text-[#B5AEA9] transition-colors hover:text-[#FDF5F1]"
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-2 py-1 text-[#B5AEA9] transition-colors hover:bg-white/[0.04] hover:text-[#FDF5F1] sm:min-h-0 sm:px-1.5"
                       >
                         {isCopied ? (
                           <>
-                            <Check className="h-3 w-3 text-[#5EEAD4]" aria-hidden="true" />
+                            <Check className="h-3.5 w-3.5 text-[#5EEAD4] sm:h-3 sm:w-3" aria-hidden="true" />
                             <span className="text-[#5EEAD4]">Kopyalandı</span>
                           </>
                         ) : (
                           <>
-                            <Copy className="h-3 w-3" aria-hidden="true" />
+                            <Copy className="h-3.5 w-3.5 sm:h-3 sm:w-3" aria-hidden="true" />
                             <span>Kopyala</span>
                           </>
                         )}
@@ -640,10 +643,10 @@ export function ReferencesPage({
                           href={ref.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-0.5 text-[#B497FF] transition-colors hover:text-[#D4C2FF]"
+                          className="inline-flex min-h-[34px] items-center gap-0.5 rounded-md px-2 py-1 text-[#B497FF] transition-colors hover:bg-white/[0.04] hover:text-[#D4C2FF] sm:min-h-0 sm:px-1.5"
                         >
                           <span>{ref.urlLabel ?? 'Kaynak'}</span>
-                          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                          <ArrowUpRight className="h-3.5 w-3.5 sm:h-3 sm:w-3" aria-hidden="true" />
                         </a>
                       )}
                     </div>

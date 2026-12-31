@@ -103,13 +103,13 @@ export function Footer({
 
           <nav
             aria-label="Alt menü bağlantıları"
-            className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] no-print"
+            className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[12px] no-print"
           >
             <a
               href="/"
               onClick={handleHomeClick}
               aria-current={activePage === 'home' ? 'page' : undefined}
-              className={`font-medium transition-colors ${
+              className={`inline-flex min-h-[36px] items-center py-1 font-medium transition-colors sm:min-h-0 sm:py-0 ${
                 activePage === 'home'
                   ? 'text-[#FDF5F1] underline decoration-[#B497FF] underline-offset-4'
                   : 'text-[#B5AEA9] hover:text-[#FDF5F1]'
@@ -122,7 +122,7 @@ export function Footer({
                 href="/anket"
                 onClick={handleSurveyClick}
                 aria-current={activePage === 'survey' ? 'page' : undefined}
-                className={`font-medium transition-colors ${
+                className={`inline-flex min-h-[36px] items-center py-1 font-medium transition-colors sm:min-h-0 sm:py-0 ${
                   activePage === 'survey'
                     ? 'text-[#FDF5F1] underline decoration-[#B497FF] underline-offset-4'
                     : 'text-[#B5AEA9] hover:text-[#FDF5F1]'
@@ -135,7 +135,7 @@ export function Footer({
               href="/referanslar"
               onClick={handleReferencesClick}
               aria-current={activePage === 'references' ? 'page' : undefined}
-              className={`font-medium transition-colors ${
+              className={`inline-flex min-h-[36px] items-center py-1 font-medium transition-colors sm:min-h-0 sm:py-0 ${
                 activePage === 'references'
                   ? 'text-[#FDF5F1] underline decoration-[#B497FF] underline-offset-4'
                   : 'text-[#B5AEA9] hover:text-[#FDF5F1]'
@@ -156,9 +156,9 @@ export function Footer({
                 rel="noopener noreferrer"
                 aria-label={ariaLabel}
                 title={name}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[#352F2C] bg-[#211C19] text-[#B5AEA9] transition-colors hover:border-[#544E4B] hover:text-[#FDF5F1]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#352F2C] bg-[#211C19] text-[#B5AEA9] transition-colors hover:border-[#544E4B] hover:text-[#FDF5F1] sm:h-8 sm:w-8"
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               </a>
             ))}
           </div>

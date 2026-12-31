@@ -187,6 +187,57 @@ export function MethodologySection({
     );
   };
 
+  const qualityRows = [
+    {
+      label: 'Doğrudan gözlem kapsaması (resmi tarife, basın, katalog · gözlenen aylar)',
+      value: `%${formatNumber(dataQuality.directObservedWeightPct, 1)}`,
+      valueClass: 'font-semibold text-[#5EEAD4]',
+    },
+    {
+      label: 'Enterpolasyonlu ara aylar (seyrek market/kafe serilerinde köprülenen pay)',
+      value: `%${formatNumber(dataQuality.interpolatedWeightPct, 1)}`,
+      valueClass: 'font-semibold text-[#38BDF8]',
+    },
+    {
+      label: 'Web TÜFE / dolaylı endeks zinciri ağırlığı',
+      value: `%${formatNumber(dataQuality.proxyWeightPct, 1)}`,
+      valueClass: 'font-semibold text-[#B497FF]',
+    },
+    {
+      label: 'Topluluk bildirimi / tahmini aralık ağırlığı (güncel gözlem öncelikli)',
+      value: `%${formatNumber(dataQuality.communityWeightPct, 1)}`,
+      valueClass: 'font-semibold text-[#F5B971]',
+    },
+    {
+      label: '2025+ penceresinde ≤ 2 doğrudan gözlemi olan seyrek kalemler',
+      value: `${dataQuality.sparseItemsCount} seri`,
+      valueClass: 'font-semibold text-[#FDF5F1]',
+    },
+    {
+      label: 'Bayat taşıma (carry-forward) uyarısı (piyasa ≥ 2 ay · tarife ≥ 12 ay)',
+      value: `${dataQuality.staleItemsCount} seri (%${formatNumber(dataQuality.staleWeightPct, 1)})`,
+      valueClass: 'font-semibold text-[#F5B971]',
+    },
+    {
+      label: 'Gösterim penceresi & ortak baz',
+      value: `Oca 2025 = 100 (${report.displayMonthCount} ay · Oca 2025 – ${formatPeriodShort(report.latestPeriod)})`,
+      valueClass: 'text-[#CDC6C1]',
+    },
+    {
+      label: 'Yıllık Aralık zincirleme (2027+)',
+      value:
+        report.chainLinkYears.length > 0
+          ? `Aktif (${report.chainLinkYears.join(', ')})`
+          : `${report.stagedChainSeriesCount} ek seri hazır (2027-01)`,
+      valueClass: 'text-[#CDC6C1]',
+    },
+    {
+      label: 'Tarihsel ham tarife arşivi',
+      value: '2023–2024 arşivi repoda korunur (2025 YoY hesabı için)',
+      valueClass: 'text-[#A19A96]',
+    },
+  ];
+
   return (
     <section
       id="metodoloji"
@@ -296,10 +347,10 @@ export function MethodologySection({
         </div>
 
         <div className="chart-scroll overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-[12.5px] sm:text-[13px]">
+          <table className="w-full min-w-[540px] text-left text-[12.5px] sm:min-w-[560px] sm:text-[13px]">
             <thead>
               <tr className="border-b border-[#2E2824] font-data text-[10px] uppercase tracking-[0.06em] text-[#B5AEA9] sm:text-[10.5px]">
-                <th className="sticky left-0 z-10 bg-[#1D1815] px-4 py-3 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
+                <th className="sticky left-0 z-10 w-[128px] max-w-[128px] bg-[#1D1815] px-3 py-3 shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:w-auto sm:max-w-none sm:bg-transparent sm:px-5 sm:shadow-none">
                   Harcama Grubu
                 </th>
                 <th className="px-3 py-3 text-right">
@@ -314,7 +365,7 @@ export function MethodologySection({
             <tbody className="divide-y divide-[#292320] font-data tabular-nums">
               {report.groups.map((g) => (
                 <tr key={g.id} className="hover:bg-white/[0.03]">
-                  <td className="sticky left-0 z-10 bg-[#1D1815] px-4 py-3 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
+                  <td className="sticky left-0 z-10 w-[128px] max-w-[128px] bg-[#1D1815] px-3 py-3 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:w-auto sm:max-w-none sm:bg-transparent sm:px-5 sm:shadow-none">
                     <div className="flex items-center gap-2 sm:gap-2.5">
                       <span
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -364,8 +415,13 @@ export function MethodologySection({
                 </tr>
               ))}
               <tr className="bg-white/[0.03] font-semibold text-[#FDF5F1]">
-                <td className="sticky left-0 z-10 bg-[#231E1A] px-4 py-3.5 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:bg-transparent sm:px-5 sm:shadow-none">
-                  Kapsanan {report.groups.length} / {ACADEMIC_CALIBRATION_META.totalCoicopGroupCount} COICOP-2018 Bölümü Toplamı
+                <td className="sticky left-0 z-10 w-[128px] max-w-[128px] bg-[#231E1A] px-3 py-3.5 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:w-auto sm:max-w-none sm:bg-transparent sm:px-5 sm:shadow-none">
+                  <span className="sm:hidden">
+                    Toplam ({report.groups.length}/{ACADEMIC_CALIBRATION_META.totalCoicopGroupCount})
+                  </span>
+                  <span className="hidden sm:inline">
+                    Kapsanan {report.groups.length} / {ACADEMIC_CALIBRATION_META.totalCoicopGroupCount} COICOP-2018 Bölümü Toplamı
+                  </span>
                 </td>
                 <td
                   className={`whitespace-nowrap px-3 py-3.5 text-right ${
@@ -418,88 +474,28 @@ export function MethodologySection({
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[12.5px] sm:text-[13px]">
-              <thead>
+              <thead className="hidden sm:table-header-group print:table-header-group">
                 <tr className="border-b border-[#2E2824] font-data text-[10px] uppercase tracking-[0.06em] text-[#B5AEA9]">
                   <th className="px-4 py-2.5 sm:px-5">Kalite Göstergesi</th>
                   <th className="px-4 py-2.5 text-right sm:px-5">Değer</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#292320]">
-                <tr>
-                  <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
-                    Doğrudan gözlem kapsaması (resmi tarife, basın, katalog · gözlenen aylar)
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data font-semibold text-[#5EEAD4] sm:px-5">
-                    %{formatNumber(dataQuality.directObservedWeightPct, 1)}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
-                    Enterpolasyonlu ara aylar (seyrek market/kafe serilerinde köprülenen pay)
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data font-semibold text-[#38BDF8] sm:px-5">
-                    %{formatNumber(dataQuality.interpolatedWeightPct, 1)}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
-                    Web TÜFE / dolaylı endeks zinciri ağırlığı
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data font-semibold text-[#B497FF] sm:px-5">
-                    %{formatNumber(dataQuality.proxyWeightPct, 1)}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
-                    Topluluk bildirimi / tahmini aralık ağırlığı (güncel gözlem öncelikli)
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data font-semibold text-[#F5B971] sm:px-5">
-                    %{formatNumber(dataQuality.communityWeightPct, 1)}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
-                    2025+ penceresinde ≤ 2 doğrudan gözlemi olan seyrek kalemler
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data font-semibold text-[#FDF5F1] sm:px-5">
-                    {dataQuality.sparseItemsCount} seri
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
-                    Bayat taşıma (carry-forward) uyarısı (piyasa ≥ 2 ay · tarife ≥ 12 ay)
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data font-semibold text-[#F5B971] sm:px-5">
-                    {dataQuality.staleItemsCount} seri (%{formatNumber(dataQuality.staleWeightPct, 1)})
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
-                    Gösterim penceresi &amp; ortak baz
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data text-[#CDC6C1] sm:px-5">
-                    Oca 2025 = 100 ({report.displayMonthCount} ay · Oca 2025 –{' '}
-                    {formatPeriodShort(report.latestPeriod)})
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
-                    Yıllık Aralık zincirleme (2027+)
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data text-[#CDC6C1] sm:px-5">
-                    {report.chainLinkYears.length > 0
-                      ? `Aktif (${report.chainLinkYears.join(', ')})`
-                      : `${report.stagedChainSeriesCount} ek seri hazır (2027-01)`}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2.5 text-[#E7E0DB] sm:px-5">
-                    Tarihsel ham tarife arşivi
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right font-data text-[#A19A96] sm:px-5">
-                    2023–2024 arşivi repoda korunur (2025 YoY hesabı için)
-                  </td>
-                </tr>
+              <tbody className="block divide-y divide-[#292320] sm:table-row-group print:table-row-group">
+                {qualityRows.map((row) => (
+                  <tr
+                    key={row.label}
+                    className="flex flex-col gap-0.5 px-4 py-2.5 sm:table-row sm:p-0 print:table-row print:p-0"
+                  >
+                    <td className="block p-0 leading-snug text-[#E7E0DB] sm:table-cell sm:px-5 sm:py-2.5 print:table-cell print:px-5 print:py-2.5">
+                      {row.label}
+                    </td>
+                    <td
+                      className={`block p-0 text-left font-data tabular-nums sm:table-cell sm:whitespace-nowrap sm:px-5 sm:py-2.5 sm:text-right print:table-cell print:whitespace-nowrap print:px-5 print:py-2.5 ${row.valueClass}`}
+                    >
+                      {row.value}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

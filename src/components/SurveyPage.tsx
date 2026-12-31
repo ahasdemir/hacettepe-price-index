@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
+  ArrowDown,
   ArrowLeft,
   Loader2,
   Lock,
@@ -448,7 +449,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
           'Lütfen tüm alanlara negatif olmayan geçerli TL tutarları girin (binlik için nokta, kuruş için virgül kullanabilirsiniz).',
         retryable: false,
       });
-      if (firstInvalid) focusSurveyField(`survey-input-${firstInvalid.key}`);
+      if (firstInvalid) focusSurveyField(`survey-group-${firstInvalid.key}`);
       return;
     }
 
@@ -459,7 +460,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
         message: `En az ${MIN_ACTIVE_GROUPS} farklı harcama grubunda 0 ₺’den büyük bir tutar girmelisiniz.`,
         retryable: false,
       });
-      if (firstEmpty) focusSurveyField(`survey-input-${firstEmpty.key}`);
+      if (firstEmpty) focusSurveyField(`survey-group-${firstEmpty.key}`);
       return;
     }
 
@@ -471,7 +472,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
         message: `Toplam aylık harcama ${formatTRY(MIN_TOTAL_TRY)} ile ${formatTRY(MAX_TOTAL_TRY)} arasında olmalıdır.`,
         retryable: false,
       });
-      focusSurveyField(`survey-input-${firstNonZero.key}`);
+      focusSurveyField(`survey-group-${firstNonZero.key}`);
       return;
     }
 
@@ -790,11 +791,11 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
         noValidate
         className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-start lg:gap-8"
       >
-        {/* Left Column: 9 Expenditure Inputs + Demographics + Consent */}
+        {/* Left Column: 9 Expenditure Inputs + Mobile Live Summary + Demographics + Consent */}
         <div className="space-y-6 lg:col-span-7">
           {/* Expenditure Inputs Table/List Card */}
           <section className="zen-card overflow-hidden rounded-xl">
-            <div className="zen-panel-bar flex flex-wrap items-start justify-between gap-3 px-5 py-4 sm:px-6">
+            <div className="zen-panel-bar flex flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-6">
               <div>
                 <h2 className="font-display text-[18px] font-medium tracking-[-0.015em] text-[#FDF5F1] sm:text-[20px]">
                   1. Aylık Harcama Tutarları (₺)
@@ -809,7 +810,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#352F2C] px-2.5 py-1.5 text-[12px] text-[#CDC6C1] transition-colors hover:border-[#544E4B] hover:text-[#FDF5F1]"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[#352F2C] px-2.5 py-1.5 text-[12px] text-[#CDC6C1] transition-colors hover:border-[#544E4B] hover:text-[#FDF5F1] sm:min-h-0"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   Temizle
@@ -827,7 +828,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 return (
                   <div
                     key={group.key}
-                    className={`flex flex-col gap-2.5 px-5 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 ${
+                    className={`flex flex-col gap-2.5 px-4 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 ${
                       isActive ? 'bg-white/[0.025]' : ''
                     }`}
                   >
@@ -875,7 +876,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                           onBlur={() => handleInputBlur(group.key)}
                           aria-describedby={`${inputId}-hint`}
                           aria-invalid={parsedStats.invalidFields[group.key] ? 'true' : undefined}
-                          className={`font-data h-10 w-full rounded-lg border bg-[#16120F] pr-8 pl-3 text-right text-[14px] text-[#FDF5F1] placeholder-[#716A66] transition-colors focus:border-[#B497FF] focus-visible:ring-2 focus-visible:ring-[#B497FF]/50 focus-visible:outline-none ${
+                          className={`font-data h-10 w-full rounded-lg border bg-[#16120F] pr-8 pl-3 text-right text-[16px] text-[#FDF5F1] placeholder-[#716A66] transition-colors focus:border-[#B497FF] focus-visible:ring-2 focus-visible:ring-[#B497FF]/50 focus-visible:outline-none sm:text-[14px] ${
                             parsedStats.invalidFields[group.key]
                               ? 'border-[#F5B971]'
                               : 'border-[#352F2C]'
@@ -895,7 +896,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
             </div>
 
             {/* Inline basket validation footer strip */}
-            <div role="status" aria-live="polite" aria-atomic="true" className="flex flex-wrap items-center justify-between gap-3 border-t border-[#352F2C] bg-[#1A1512] px-5 py-3.5 sm:px-6">
+            <div role="status" aria-live="polite" aria-atomic="true" className="flex flex-wrap items-center justify-between gap-3 border-t border-[#352F2C] bg-[#1A1512] px-4 py-3.5 sm:px-6">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-data text-[11.5px]">
                 <span
                   className={parsedStats.enoughGroups ? 'text-[#5EEAD4]' : 'text-[#A19A96]'}
@@ -925,6 +926,57 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
               </div>
             </div>
           </section>
+
+          {/* Compact Mobile Live Basket Preview (< lg) */}
+          <div className="zen-card rounded-xl p-4 lg:hidden">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+                {parsedStats.totalTry > 0
+                  ? 'Anlık Sepet Dağılımın'
+                  : 'Mevcut Referans Sepet'}
+              </span>
+              <a
+                href="#sepet-kiyaslama"
+                className="inline-flex min-h-[32px] items-center gap-1 font-data text-[11.5px] font-medium text-[#B497FF] hover:text-[#D4C2FF]"
+              >
+                <span>Detaylı kıyaslama</span>
+                <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </div>
+            <div className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-sm bg-[#27221E] ring-1 ring-[#352F2C]">
+              {SURVEY_GROUPS.map((g) => {
+                const pct =
+                  parsedStats.totalTry > 0
+                    ? parsedStats.shares[g.key]
+                    : g.proxyWeight;
+                if (pct <= 0) return null;
+                return (
+                  <div
+                    key={g.key}
+                    style={{
+                      width: `${pct}%`,
+                      backgroundColor: g.color,
+                      opacity: parsedStats.totalTry > 0 ? 1 : 0.45,
+                    }}
+                    className="transition-all duration-200"
+                  />
+                );
+              })}
+            </div>
+            <p className="mt-2.5 text-[12px] leading-relaxed text-[#CDC6C1]">
+              {parsedStats.totalTry > 0 && parsedStats.topDiffGroup ? (
+                <>
+                  En belirgin ayrışma{' '}
+                  <strong className="font-semibold text-[#FDF5F1]">
+                    {parsedStats.topDiffGroup.shortLabel}
+                  </strong>{' '}
+                  kaleminde ({formatPoints(parsedStats.topDiffVal, 1)} fark).
+                </>
+              ) : (
+                'Tutar girdikçe kendi harcama payların Kırklareli proxy ortalamasıyla anlık karşılaştırılır.'
+              )}
+            </p>
+          </div>
 
           {/* Optional Anonymous Demographics Card */}
           <section className="zen-card rounded-xl p-5 sm:p-6">
@@ -958,7 +1010,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                         type="button"
                         aria-pressed={active}
                         onClick={() => setCampus(active ? null : opt.value)}
-                        className={`rounded-md border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+                        className={`min-h-[40px] rounded-md border px-3.5 py-2 text-[13px] font-medium transition-colors sm:min-h-0 sm:py-1.5 ${
                           active
                             ? 'border-[#FDF5F1] bg-[#FDF5F1] text-[#1A1512]'
                             : 'border-[#352F2C] bg-[#16120F] text-[#CDC6C1] hover:border-[#544E4B] hover:text-[#FDF5F1]'
@@ -989,7 +1041,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                         type="button"
                         aria-pressed={active}
                         onClick={() => setHousing(active ? null : opt.value)}
-                        className={`rounded-md border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+                        className={`min-h-[40px] rounded-md border px-3.5 py-2 text-[13px] font-medium transition-colors sm:min-h-0 sm:py-1.5 ${
                           active
                             ? 'border-[#FDF5F1] bg-[#FDF5F1] text-[#1A1512]'
                             : 'border-[#352F2C] bg-[#16120F] text-[#CDC6C1] hover:border-[#544E4B] hover:text-[#FDF5F1]'
@@ -1020,7 +1072,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                         type="button"
                         aria-pressed={active}
                         onClick={() => setDegree(active ? null : opt.value)}
-                        className={`rounded-md border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+                        className={`min-h-[40px] rounded-md border px-3.5 py-2 text-[13px] font-medium transition-colors sm:min-h-0 sm:py-1.5 ${
                           active
                             ? 'border-[#FDF5F1] bg-[#FDF5F1] text-[#1A1512]'
                             : 'border-[#352F2C] bg-[#16120F] text-[#CDC6C1] hover:border-[#544E4B] hover:text-[#FDF5F1]'
@@ -1047,7 +1099,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                         type="button"
                         aria-pressed={active}
                         onClick={() => setGrade(active ? null : opt.value)}
-                        className={`rounded-md border px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                        className={`min-h-[40px] rounded-md border px-3.5 py-2 text-[13px] font-medium transition-colors sm:min-h-0 sm:px-3 sm:py-1.5 ${
                           active
                             ? 'border-[#FDF5F1] bg-[#FDF5F1] text-[#1A1512]'
                             : 'border-[#352F2C] bg-[#16120F] text-[#CDC6C1] hover:border-[#544E4B] hover:text-[#FDF5F1]'
@@ -1239,7 +1291,10 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
         </div>
 
         {/* Right Column: Sticky Live Distribution & Kırklareli Proxy Comparison */}
-        <aside className="space-y-5 lg:sticky lg:top-24 lg:col-span-5">
+        <aside
+          id="sepet-kiyaslama"
+          className="scroll-mt-[76px] space-y-5 lg:sticky lg:top-24 lg:col-span-5"
+        >
           <div className="zen-card rounded-xl p-5 sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>

@@ -58,8 +58,8 @@ function normalizeSearchTr(text: string): string {
 }
 
 const INDEX_Y_DOMAIN: [(dataMin: number) => number, (dataMax: number) => number] = [
-  (dataMin) => Math.floor(Math.min(100, dataMin) - 2),
-  (dataMax) => Math.ceil(Math.max(100, dataMax) + 2),
+  (dataMin) => Math.floor(Math.min(100, dataMin) - 6),
+  (dataMax) => Math.ceil(Math.max(100, dataMax) + 4),
 ];
 
 const FOCUSABLE_SELECTOR =
@@ -91,6 +91,7 @@ export function BasketExplorerSection({
   const sheetDialogRef = useRef<HTMLDivElement | null>(null);
   const sheetCloseBtnRef = useRef<HTMLButtonElement | null>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
+  const sheetTouchStartYRef = useRef<number | null>(null);
 
   const normalizedQuery = normalizeSearchTr(search);
   const isSearching = normalizedQuery.length > 0;
@@ -417,12 +418,12 @@ export function BasketExplorerSection({
         }`}
       >
         {/* Mobile Row Layout (< sm) */}
-        <div className="flex min-h-[52px] items-center justify-between gap-3 px-3.5 py-2.5 sm:hidden">
+        <div className="flex min-h-[54px] items-center justify-between gap-3 px-3.5 py-2.5 sm:hidden">
           <div className={`min-w-0 flex-1 ${showParentBadge ? '' : 'pl-2'}`}>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-start gap-1.5">
               {showParentBadge && (
                 <span
-                  className="h-2 w-2 shrink-0 rounded-full"
+                  className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
                   style={{ backgroundColor: groupColor }}
                   aria-hidden="true"
                 />
@@ -431,7 +432,7 @@ export function BasketExplorerSection({
                 {subgroup.shortName}
               </span>
             </div>
-            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-data text-[10px] text-[#A19A96] tabular-nums">
+            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-data text-[10.5px] text-[#A19A96] tabular-nums">
               <span>{subgroup.code}</span>
               <span>·</span>
               <span>Ağırlık %{formatNumber(subgroup.headlineWeight, 2)}</span>
@@ -445,26 +446,24 @@ export function BasketExplorerSection({
           </div>
 
           <div className="shrink-0 text-right font-data tabular-nums">
-            <div className="flex items-center justify-end gap-2">
-              <span
-                className={`text-[11px] ${
-                  isNegMoM
-                    ? 'text-[#34D399]'
-                    : momVal === 0
-                    ? 'text-[#8C8580]'
-                    : 'text-[#CDC6C1]'
-                }`}
-              >
-                {formatPct(momVal, 1, true)}
-              </span>
-              <span
-                className={`text-[13px] font-semibold ${
-                  isNegYoY ? 'text-[#34D399]' : 'text-[#FDF5F1]'
-                }`}
-              >
-                {formatPct(yoyVal, 1)}
-              </span>
-            </div>
+            <span
+              className={`block text-[13px] font-semibold leading-tight ${
+                isNegYoY ? 'text-[#34D399]' : 'text-[#FDF5F1]'
+              }`}
+            >
+              {formatPct(yoyVal, 1)}
+            </span>
+            <span
+              className={`mt-0.5 block text-[10.5px] leading-tight ${
+                isNegMoM
+                  ? 'text-[#34D399]'
+                  : momVal === 0
+                  ? 'text-[#8C8580]'
+                  : 'text-[#A19A96]'
+              }`}
+            >
+              Aylık {formatPct(momVal, 1, true)}
+            </span>
             {yoyVal !== null && (
               <div className="print-bar-track ml-auto mt-1 h-1 w-20 overflow-hidden rounded-sm bg-[#2E2824]">
                 <div
@@ -606,7 +605,7 @@ export function BasketExplorerSection({
                 type="button"
                 aria-pressed={viewMode === id}
                 onClick={() => setViewMode(id)}
-                className={`shrink-0 whitespace-nowrap rounded-[5px] px-3 py-1.5 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 ${
+                className={`shrink-0 whitespace-nowrap rounded-[5px] px-3 py-2 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 sm:py-1.5 ${
                   viewMode === id
                     ? 'bg-[#FDF5F1] text-[#1A1512]'
                     : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
@@ -626,7 +625,7 @@ export function BasketExplorerSection({
                   ? 'Sıralama yönü: En yüksekten en düşüğe. Artan sıralamaya geçmek için tıklayın.'
                   : 'Sıralama yönü: En düşükten en yükseğe. Azalan sıralamaya geçmek için tıklayın.'
               }
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-[#352F2C] bg-[#16120F] px-2.5 font-data text-[11.5px] font-medium text-[#FDF5F1] transition-colors hover:border-white/30 hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+              className="inline-flex h-[36px] items-center gap-1.5 rounded-lg border border-[#352F2C] bg-[#16120F] px-2.5 font-data text-[11.5px] font-medium text-[#FDF5F1] transition-colors hover:border-white/30 hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:h-[34px]"
             >
               {sortDir === 'desc' ? (
                 <>
@@ -657,14 +656,14 @@ export function BasketExplorerSection({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Yurt, EGO, Yemekhane, İletişim ara..."
               aria-label="Alt grup veya ana grup ara"
-              className="w-full rounded-lg border border-[#352F2C] bg-[#16120F] py-2 pl-9 pr-9 text-[13px] text-[#FDF5F1] placeholder:text-[#8C8580] focus:border-[#B497FF] focus:outline-none"
+              className="w-full rounded-lg border border-[#352F2C] bg-[#16120F] py-2 pl-9 pr-10 text-[16px] text-[#FDF5F1] placeholder:text-[#8C8580] focus:border-[#B497FF] focus:outline-none sm:pr-9 sm:text-[13px]"
             />
             {isSearching && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Aramayı temizle"
-                className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-[#CDC6C1] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+                className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-[#CDC6C1] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:right-2 sm:h-6 sm:w-6"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -685,7 +684,7 @@ export function BasketExplorerSection({
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1 rounded-md border border-[#352F2C] bg-transparent px-2.5 py-1 font-data text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-[#352F2C] bg-transparent px-2.5 py-1 font-data text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:min-h-0"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               Sıfırla
@@ -695,7 +694,7 @@ export function BasketExplorerSection({
             <button
               type="button"
               onClick={toggleAllGroups}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#352F2C] bg-transparent px-2.5 py-1 font-data text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[#352F2C] bg-transparent px-2.5 py-1 font-data text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:min-h-0"
             >
               {allVisibleExpanded ? (
                 <>
@@ -713,11 +712,11 @@ export function BasketExplorerSection({
         </div>
       </div>
 
-      {/* Mobile Quick Inspector Bar (< lg) */}
+      {/* Sticky Mobile Quick Inspector Bar (< lg) */}
       <button
         type="button"
         onClick={openMobileSheet}
-        className="no-print mb-3.5 flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border border-[#352F2C] bg-[#1D1815] px-3.5 py-2.5 text-left transition-colors active:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] lg:hidden"
+        className="no-print sticky top-[62px] z-20 mb-3.5 flex min-h-[50px] w-full items-center justify-between gap-3 rounded-xl border border-[#3D3632] bg-[#1D1815]/95 px-3.5 py-2.5 text-left shadow-lg shadow-black/40 backdrop-blur-sm transition-colors active:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] lg:hidden"
       >
         <div className="flex min-w-0 items-center gap-2.5">
           <span
@@ -725,7 +724,7 @@ export function BasketExplorerSection({
             style={{ backgroundColor: activeSummaryColor }}
           />
           <div className="min-w-0">
-            <span className="block font-data text-[10px] uppercase tracking-wider text-[#A19A96]">
+            <span className="block font-data text-[10.5px] uppercase tracking-wider text-[#A19A96]">
               Seçili {selection.kind === 'group' ? 'Ana Grup' : 'Alt Grup'} · Endeks &amp; Seyir
             </span>
             <span className="block truncate text-[13px] font-semibold text-[#FDF5F1]">
@@ -744,9 +743,9 @@ export function BasketExplorerSection({
         {/* Left: Responsive Hierarchical / Ranked Subgroup Table */}
         <div className="zen-card overflow-hidden rounded-xl lg:col-span-7">
           {/* Mobile Header (< sm) */}
-          <div className="zen-panel-bar flex items-center justify-between px-3.5 py-2.5 font-data text-[10px] font-medium uppercase tracking-[0.06em] text-[#A19A96] sm:hidden">
+          <div className="zen-panel-bar flex items-center justify-between px-3.5 py-2.5 font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96] sm:hidden">
             <span>{viewMode === 'tree' ? 'Ana Grup / Alt Grup' : 'Alt Grup'}</span>
-            <span>Aylık · Yıllık</span>
+            <span>Yıllık / Aylık</span>
           </div>
 
           {/* Desktop / Tablet Header (sm+) */}
@@ -805,10 +804,10 @@ export function BasketExplorerSection({
                           type="button"
                           onClick={() => toggleGroupExpand(group.id)}
                           aria-expanded={isOpen}
-                          className="flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-2 rounded-md py-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:grid sm:grid-cols-12 sm:items-center sm:gap-2"
+                          className="flex min-h-[46px] min-w-0 flex-1 items-center justify-between gap-2 rounded-md py-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:grid sm:grid-cols-12 sm:items-center sm:gap-2"
                         >
-                          <div className="flex min-w-0 items-center gap-2 sm:col-span-5">
-                            <span className="shrink-0 text-[#A19A96]" aria-hidden="true">
+                          <div className="flex min-w-0 items-start gap-2 sm:col-span-5 sm:items-center">
+                            <span className="mt-0.5 shrink-0 text-[#A19A96] sm:mt-0" aria-hidden="true">
                               {isOpen ? (
                                 <ChevronDown className="h-4 w-4" />
                               ) : (
@@ -816,15 +815,15 @@ export function BasketExplorerSection({
                               )}
                             </span>
                             <span
-                              className="h-2.5 w-2.5 shrink-0 rounded-full"
+                              className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full sm:mt-0"
                               style={{ backgroundColor: groupColor }}
                               aria-hidden="true"
                             />
                             <span className="min-w-0">
-                              <span className="block truncate font-semibold text-[#FDF5F1]">
+                              <span className="block font-semibold leading-snug text-[#FDF5F1] sm:truncate">
                                 {group.name}
                               </span>
-                              <span className="block font-data text-[10.5px] font-normal text-[#A19A96] tabular-nums">
+                              <span className="mt-0.5 block font-data text-[10.5px] font-normal text-[#A19A96] tabular-nums sm:mt-0">
                                 <span className="sm:hidden">
                                   %{formatNumber(groupWeight, 1)} · {subgroups.length} alt grup
                                 </span>
@@ -846,7 +845,7 @@ export function BasketExplorerSection({
                               {formatPct(group.latestYoY, 1)}
                             </span>
                             <span
-                              className={`block text-[10px] ${
+                              className={`block text-[10.5px] ${
                                 isNegMoM ? 'text-[#34D399]' : 'text-[#A19A96]'
                               }`}
                             >
@@ -879,7 +878,7 @@ export function BasketExplorerSection({
                           onClick={() => handleSelectEntry(`group:${group.id}`)}
                           aria-label={`${group.name} grubunu incele`}
                           aria-pressed={isSelectedGroup}
-                          className={`inline-flex min-h-[40px] w-[68px] shrink-0 items-center justify-center rounded-md border px-2 text-[11.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:min-h-[32px] sm:w-[74px] ${
+                          className={`inline-flex min-h-[40px] w-[58px] shrink-0 items-center justify-center rounded-md border px-1.5 text-[11.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:min-h-[32px] sm:w-[74px] sm:px-2 ${
                             isSelectedGroup
                               ? 'border-[#B497FF] bg-[#7C4FE8] text-white'
                               : 'border-[#3D3632] bg-transparent text-[#CDC6C1] hover:border-white/30 hover:bg-white/[0.04] hover:text-white'
@@ -945,7 +944,20 @@ export function BasketExplorerSection({
               ref={sheetDialogRef}
               className="flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-t-2xl border-t border-[#3D3632] bg-[#1D1815] shadow-2xl"
             >
-              <div className="flex shrink-0 items-center justify-between border-b border-[#2E2824] px-4 py-3">
+              <div
+                onTouchStart={(e) => {
+                  sheetTouchStartYRef.current = e.touches[0]?.clientY ?? null;
+                }}
+                onTouchEnd={(e) => {
+                  const startY = sheetTouchStartYRef.current;
+                  const endY = e.changedTouches[0]?.clientY ?? null;
+                  sheetTouchStartYRef.current = null;
+                  if (startY !== null && endY !== null && endY - startY > 56) {
+                    closeMobileSheet();
+                  }
+                }}
+                className="flex shrink-0 touch-none items-center justify-between border-b border-[#2E2824] px-4 py-3"
+              >
                 <div className="flex items-center gap-2">
                   <span className="h-1 w-8 rounded-full bg-[#463F3B]" aria-hidden="true" />
                   <span className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
@@ -957,13 +969,13 @@ export function BasketExplorerSection({
                   type="button"
                   onClick={closeMobileSheet}
                   aria-label="Detay panelini kapat"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#352F2C] bg-white/[0.03] text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#352F2C] bg-white/[0.03] text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="overflow-y-auto px-4 pt-4 pb-6">
+              <div className="overflow-y-auto px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
                 {selection.kind === 'group' ? (
                   <GroupInspector
                     group={selection.group}
@@ -1113,7 +1125,7 @@ function GroupInspector({
                   strokeDasharray="3 3"
                   label={{
                     value: 'Baz = 100',
-                    position: 'insideTopRight',
+                    position: 'insideBottomRight',
                     fill: 'var(--series-ref-label, #A19A96)',
                     fontSize: 9.5,
                   }}
@@ -1174,7 +1186,7 @@ function GroupInspector({
               key={sub.id}
               type="button"
               onClick={() => onSelectSubgroup(sub.id)}
-              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[12px] transition-colors hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#B497FF]"
+              className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-[12px] transition-colors hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#B497FF] sm:py-2"
             >
               <div className="min-w-0">
                 <span className="block truncate font-medium text-[#E7E0DB]">{sub.shortName}</span>
@@ -1233,7 +1245,7 @@ function SubgroupInspector({
         <button
           type="button"
           onClick={() => onSelectGroup(group.id)}
-          className="inline-flex items-center gap-1.5 font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96] transition-colors hover:text-[#FDF5F1]"
+          className="inline-flex min-h-[32px] items-center gap-1.5 font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#A19A96] transition-colors hover:text-[#FDF5F1] sm:min-h-0"
         >
           <span
             className="h-2 w-2 rounded-full"
@@ -1350,7 +1362,7 @@ function SubgroupInspector({
                   strokeDasharray="3 3"
                   label={{
                     value: 'Baz = 100',
-                    position: 'insideTopRight',
+                    position: 'insideBottomRight',
                     fill: 'var(--series-ref-label, #A19A96)',
                     fontSize: 9.5,
                   }}
@@ -1461,7 +1473,7 @@ function SubgroupInspector({
           <button
             type="button"
             onClick={() => setShowAllMonths((prev) => !prev)}
-            className="mt-2.5 w-full rounded-md border border-[#352F2C] bg-transparent py-1.5 font-data text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+            className="mt-2.5 min-h-[38px] w-full rounded-md border border-[#352F2C] bg-transparent py-1.5 font-data text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:min-h-0"
           >
             {showAllMonths
               ? 'Son 6 Ayı Göster'

@@ -197,7 +197,7 @@ export function Header({
                 type="button"
                 onClick={() => onChangeWeightProfile('student_budget')}
                 aria-pressed={weightProfile === 'student_budget'}
-                className={`whitespace-nowrap rounded-[5px] px-2.5 py-1 font-semibold transition-colors sm:px-3 ${
+                className={`min-h-[32px] whitespace-nowrap rounded-[5px] px-2.5 py-1.5 font-semibold transition-colors sm:min-h-0 sm:px-3 sm:py-1 ${
                   weightProfile === 'student_budget'
                     ? 'bg-[#FDF5F1] text-[#1A1512]'
                     : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
@@ -209,7 +209,7 @@ export function Header({
                 type="button"
                 onClick={() => onChangeWeightProfile('tuik_2026')}
                 aria-pressed={weightProfile === 'tuik_2026'}
-                className={`whitespace-nowrap rounded-[5px] px-2.5 py-1 font-semibold transition-colors sm:px-3 ${
+                className={`min-h-[32px] whitespace-nowrap rounded-[5px] px-2.5 py-1.5 font-semibold transition-colors sm:min-h-0 sm:px-3 sm:py-1 ${
                   weightProfile === 'tuik_2026'
                     ? 'bg-[#FDF5F1] text-[#1A1512]'
                     : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
@@ -227,7 +227,7 @@ export function Header({
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-menu"
             aria-label={mobileMenuOpen ? 'Gezinti menüsünü kapat' : 'Gezinti menüsünü aç'}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#352F2C] bg-white/[0.02] text-[#FDF5F1] transition-colors hover:border-white/30 hover:bg-white/[0.06] md:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#352F2C] bg-white/[0.02] text-[#FDF5F1] transition-colors hover:border-white/30 hover:bg-white/[0.06] sm:h-9 sm:w-9 md:hidden"
           >
             {mobileMenuOpen ? (
               <X className="h-4 w-4" aria-hidden="true" />
@@ -327,7 +327,7 @@ export function Header({
                     key={item.hash}
                     href={`/${item.hash}`}
                     onClick={(e) => handleHomeLinkClick(e, item.hash)}
-                    className="rounded-md border border-[#352F2C] bg-[#1A1512] px-2.5 py-1.5 text-[12px] font-medium text-[#CDC6C1] hover:border-white/30 hover:text-[#FDF5F1]"
+                    className="inline-flex min-h-[36px] items-center rounded-md border border-[#352F2C] bg-[#1A1512] px-3 py-1.5 text-[12px] font-medium text-[#CDC6C1] hover:border-white/30 hover:text-[#FDF5F1]"
                   >
                     {item.label}
                   </a>
@@ -343,7 +343,7 @@ export function Header({
                 setMobileMenuOpen(false);
                 window.print();
               }}
-              className="zen-btn-secondary inline-flex h-9 flex-1 items-center justify-center gap-1.5 text-[12.5px]"
+              className="zen-btn-secondary inline-flex h-10 flex-1 items-center justify-center gap-1.5 text-[12.5px]"
             >
               <Printer className="h-3.5 w-3.5 text-[#B6AFAB]" aria-hidden="true" />
               PDF Yazdır
@@ -352,7 +352,7 @@ export function Header({
               href="https://github.com/ahasdemir/hacettepe-price-index"
               target="_blank"
               rel="noreferrer"
-              className="zen-btn-secondary inline-flex h-9 flex-1 items-center justify-center gap-1.5 text-[12.5px]"
+              className="zen-btn-secondary inline-flex h-10 flex-1 items-center justify-center gap-1.5 text-[12.5px]"
             >
               <GithubIcon className="h-3.5 w-3.5 text-[#B6AFAB]" />
               GitHub

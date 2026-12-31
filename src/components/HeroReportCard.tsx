@@ -164,7 +164,7 @@ export function HeroReportCard({
               <p className="mt-1.5 text-[11.5px] leading-snug text-[#A19A96]">
                 Web TÜFE ({webTufeYoY !== null ? formatPct(webTufeYoY, 2) : '—'}) ile fark
               </p>
-              <p className="mt-1 font-data text-[10px] leading-snug text-[#A19A96]">
+              <p className="mt-1 font-data text-[11px] leading-snug text-[#A19A96]">
                 Kısmi kapsam: {groups.length}/13 COICOP-2018 (%83,70 TÜİK)
               </p>
             </div>

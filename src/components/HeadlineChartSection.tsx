@@ -29,8 +29,8 @@ type ChartMode = 'benchmark_2025' | 'index' | 'yoy';
 type RangeMode = 'all' | '1y' | '6m';
 
 const INDEX_Y_DOMAIN: [(dataMin: number) => number, (dataMax: number) => number] = [
-  (dataMin) => Math.floor(Math.min(100, dataMin) - 2),
-  (dataMax) => Math.ceil(Math.max(100, dataMax) + 2),
+  (dataMin) => Math.floor(Math.min(100, dataMin) - 6),
+  (dataMax) => Math.ceil(Math.max(100, dataMax) + 4),
 ];
 
 export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
@@ -166,7 +166,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                 type="button"
                 aria-pressed={mode === id}
                 onClick={() => setMode(id)}
-                className={`shrink-0 whitespace-nowrap rounded-[5px] px-3 py-1.5 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 ${
+                className={`shrink-0 whitespace-nowrap rounded-[5px] px-3 py-2 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 sm:py-1.5 ${
                   mode === id
                     ? 'bg-[#FDF5F1] text-[#1A1512]'
                     : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
@@ -196,7 +196,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   type="button"
                   aria-pressed={range === id}
                   onClick={() => setRange(id)}
-                  className={`whitespace-nowrap rounded-[5px] px-2.5 py-1.5 font-data font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3 ${
+                  className={`whitespace-nowrap rounded-[5px] px-2.5 py-2 font-data font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3 sm:py-1.5 ${
                     range === id
                       ? 'bg-[#FDF5F1] text-[#1A1512]'
                       : 'text-[#A19A96] hover:text-[#FDF5F1]'
@@ -227,18 +227,19 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
             {benchmarkSummary.hu && (
               <div className="pr-2 sm:flex sm:items-center sm:justify-between sm:pr-4">
                 <div className="min-w-0">
-                  <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
+                  <p className="truncate text-[12px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
                     hütüfe
                   </p>
-                  <p className="font-data text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
-                    {benchmarkSummary.hu.label} · Oca 25=100
+                  <p className="font-data text-[11px] leading-tight text-[#A19A96]">
+                    {benchmarkSummary.hu.label}
+                    <span className="hidden sm:inline"> · Oca 25=100</span>
                   </p>
                 </div>
                 <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
-                  <p className="text-[14px] font-semibold text-[#B497FF] sm:text-[15px]">
+                  <p className="text-[14.5px] font-semibold text-[#B497FF] sm:text-[15px]">
                     {formatNumber(benchmarkSummary.hu.value, 2)}
                   </p>
-                  <p className="text-[10px] text-[#CDC6C1] sm:text-[10.5px]">
+                  <p className="text-[11px] text-[#CDC6C1]">
                     {formatPct(benchmarkSummary.hu.pct, 1, true)}
                   </p>
                 </div>
@@ -247,18 +248,19 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
             {benchmarkSummary.wt && (
               <div className="px-2 sm:flex sm:items-center sm:justify-between sm:px-4">
                 <div className="min-w-0">
-                  <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
+                  <p className="truncate text-[12px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
                     Web TÜFE
                   </p>
-                  <p className="font-data text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
-                    {benchmarkSummary.wt.label} · Oca 25=100
+                  <p className="font-data text-[11px] leading-tight text-[#A19A96]">
+                    {benchmarkSummary.wt.label}
+                    <span className="hidden sm:inline"> · Oca 25=100</span>
                   </p>
                 </div>
                 <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
-                  <p className="text-[14px] font-semibold text-[#F56665] sm:text-[15px]">
+                  <p className="text-[14.5px] font-semibold text-[#F56665] sm:text-[15px]">
                     {formatNumber(benchmarkSummary.wt.value, 2)}
                   </p>
-                  <p className="text-[10px] text-[#CDC6C1] sm:text-[10.5px]">
+                  <p className="text-[11px] text-[#CDC6C1]">
                     {formatPct(benchmarkSummary.wt.pct, 1, true)}
                   </p>
                 </div>
@@ -267,18 +269,19 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
             {benchmarkSummary.tuik && (
               <div className="pl-2 sm:flex sm:items-center sm:justify-between sm:pl-4">
                 <div className="min-w-0">
-                  <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
+                  <p className="truncate text-[12px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
                     TÜİK Resmi
                   </p>
-                  <p className="font-data text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
-                    {benchmarkSummary.tuik.label} · Oca 25=100
+                  <p className="font-data text-[11px] leading-tight text-[#A19A96]">
+                    {benchmarkSummary.tuik.label}
+                    <span className="hidden sm:inline"> · Oca 25=100</span>
                   </p>
                 </div>
                 <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
-                  <p className="text-[14px] font-semibold text-[#F5B971] sm:text-[15px]">
+                  <p className="text-[14.5px] font-semibold text-[#F5B971] sm:text-[15px]">
                     {formatNumber(benchmarkSummary.tuik.value, 2)}
                   </p>
-                  <p className="text-[10px] text-[#CDC6C1] sm:text-[10.5px]">
+                  <p className="text-[11px] text-[#CDC6C1]">
                     {formatPct(benchmarkSummary.tuik.pct, 1, true)}
                   </p>
                 </div>
@@ -292,18 +295,19 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
           <div className="mb-4 grid grid-cols-3 divide-x divide-[#2E2824] border-b border-[#2E2824] pb-4 sm:mb-5">
             <div className="pr-2 sm:flex sm:items-center sm:justify-between sm:pr-4">
               <div className="min-w-0">
-                <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
+                <p className="truncate text-[12px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
                   hütüfe
                 </p>
-                <p className="font-data text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
-                  {latestPeriodShort} · Yıllık
+                <p className="font-data text-[11px] leading-tight text-[#A19A96]">
+                  {latestPeriodShort}
+                  <span className="hidden sm:inline"> · Yıllık</span>
                 </p>
               </div>
               <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
-                <p className="text-[14px] font-semibold text-[#B497FF] sm:text-[15px]">
+                <p className="text-[14.5px] font-semibold text-[#B497FF] sm:text-[15px]">
                   {formatPct(report.latestHeadline.yoy, 2)}
                 </p>
-                <p className="text-[10px] text-[#CDC6C1] sm:text-[10.5px]">
+                <p className="text-[11px] text-[#CDC6C1]">
                   Ay: {formatPct(report.latestHeadline.mom, 2, true)}
                 </p>
               </div>
@@ -311,18 +315,19 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
 
             <div className="px-2 sm:flex sm:items-center sm:justify-between sm:px-4">
               <div className="min-w-0">
-                <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
+                <p className="truncate text-[12px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
                   Web TÜFE
                 </p>
-                <p className="font-data text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
-                  {latestWtShort} · Yıllık
+                <p className="font-data text-[11px] leading-tight text-[#A19A96]">
+                  {latestWtShort}
+                  <span className="hidden sm:inline"> · Yıllık</span>
                 </p>
               </div>
               <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
-                <p className="text-[14px] font-semibold text-[#F56665] sm:text-[15px]">
+                <p className="text-[14.5px] font-semibold text-[#F56665] sm:text-[15px]">
                   {formatPct(report.latestWebTufeYoY, 2)}
                 </p>
-                <p className="text-[10px] text-[#CDC6C1] sm:text-[10.5px]">
+                <p className="text-[11px] text-[#CDC6C1]">
                   Ay: {formatPct(report.latestWebTufeMoM, 2, true)}
                 </p>
               </div>
@@ -330,18 +335,19 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
 
             <div className="pl-2 sm:flex sm:items-center sm:justify-between sm:pl-4">
               <div className="min-w-0">
-                <p className="truncate text-[11.5px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
+                <p className="truncate text-[12px] font-medium text-[#FDF5F1] sm:text-[12.5px]">
                   TÜİK Resmi
                 </p>
-                <p className="font-data text-[9.5px] leading-tight text-[#A19A96] sm:text-[10.5px]">
-                  {latestTuikYoY?.label ?? latestWtShort} · Yıllık
+                <p className="font-data text-[11px] leading-tight text-[#A19A96]">
+                  {latestTuikYoY?.label ?? latestWtShort}
+                  <span className="hidden sm:inline"> · Yıllık</span>
                 </p>
               </div>
               <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
-                <p className="text-[14px] font-semibold text-[#F5B971] sm:text-[15px]">
+                <p className="text-[14.5px] font-semibold text-[#F5B971] sm:text-[15px]">
                   {formatPct(latestTuikYoY?.yoy, 2)}
                 </p>
-                <p className="text-[10px] text-[#CDC6C1] sm:text-[10.5px]">
+                <p className="text-[11px] text-[#CDC6C1]">
                   Ay: {formatPct(latestTuikYoY?.mom, 2, true)}
                 </p>
               </div>
@@ -387,8 +393,8 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     stroke="var(--series-ref-line, #544E4B)"
                     strokeDasharray="3 3"
                     label={{
-                      value: 'Baz = 100 (Oca 2025)',
-                      position: 'insideTopRight',
+                      value: isCompactViewport ? 'Baz = 100' : 'Baz = 100 (Oca 2025)',
+                      position: 'insideBottomRight',
                       fill: 'var(--series-ref-label, #A19A96)',
                       fontSize: 10,
                     }}
@@ -486,7 +492,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     stroke="var(--series-ref-line, #544E4B)"
                     label={{
                       value: '%0',
-                      position: 'insideTopRight',
+                      position: 'insideBottomRight',
                       fill: 'var(--series-ref-label, #A19A96)',
                       fontSize: 10,
                     }}
@@ -597,8 +603,8 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     stroke="var(--series-ref-line, #544E4B)"
                     strokeDasharray="3 3"
                     label={{
-                      value: 'Baz = 100 (Oca 2025)',
-                      position: 'insideTopRight',
+                      value: isCompactViewport ? 'Baz = 100' : 'Baz = 100 (Oca 2025)',
+                      position: 'insideBottomRight',
                       fill: 'var(--series-ref-label, #A19A96)',
                       fontSize: 10,
                     }}

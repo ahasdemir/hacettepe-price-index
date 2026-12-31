@@ -127,60 +127,62 @@ export function FoodIntegrationSection({
       </div>
 
       {/* Unified 4-up Hairline Summary Strip */}
-      <div className="zen-card mb-5 grid grid-cols-2 divide-y divide-[#2E2824] rounded-xl sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-        <div className="px-4 py-3.5">
-          <p className="font-data text-[10px] uppercase tracking-[0.06em] text-[#A19A96]">
-            Web TÜFE Gıda · Yıllık
-          </p>
-          <p className="font-display mt-1 text-[21px] font-medium tabular-nums text-[#FDF5F1] sm:text-[23px]">
-            {formatPct(report.latestWebTufeFoodYoY, 2)}
-          </p>
-          <p className="mt-0.5 font-data text-[10.5px] text-[#A19A96]">
-            {latestWtShort}
-            {prelimSuffix}
-          </p>
-        </div>
+      <div className="zen-card mb-5 overflow-hidden rounded-xl">
+        <div className="grid grid-cols-2 gap-px bg-[#2E2824] sm:grid-cols-4">
+          <div className="bg-[#1D1815] px-4 py-3.5">
+            <p className="font-data text-[10.5px] uppercase tracking-[0.05em] text-[#A19A96]">
+              Web TÜFE Gıda · Yıllık
+            </p>
+            <p className="font-display mt-1 text-[21px] font-medium tabular-nums text-[#FDF5F1] sm:text-[23px]">
+              {formatPct(report.latestWebTufeFoodYoY, 2)}
+            </p>
+            <p className="mt-0.5 font-data text-[11px] text-[#A19A96]">
+              {latestWtShort}
+              {prelimSuffix}
+            </p>
+          </div>
 
-        <div className="border-l border-[#2E2824] px-4 py-3.5 sm:border-l-0">
-          <p className="font-data text-[10px] uppercase tracking-[0.06em] text-[#A19A96]">
-            Web TÜFE Gıda · Aylık
-          </p>
-          <p className="font-display mt-1 text-[21px] font-medium tabular-nums text-[#FDF5F1] sm:text-[23px]">
-            {formatPct(report.latestWebTufeFoodMoM, 2, true)}
-          </p>
-          <p className="mt-0.5 font-data text-[10.5px] text-[#A19A96]">
-            {foodSeries2025.length} aylık seri
-          </p>
-        </div>
+          <div className="bg-[#1D1815] px-4 py-3.5">
+            <p className="font-data text-[10.5px] uppercase tracking-[0.05em] text-[#A19A96]">
+              Web TÜFE Gıda · Aylık
+            </p>
+            <p className="font-display mt-1 text-[21px] font-medium tabular-nums text-[#FDF5F1] sm:text-[23px]">
+              {formatPct(report.latestWebTufeFoodMoM, 2, true)}
+            </p>
+            <p className="mt-0.5 font-data text-[11px] text-[#A19A96]">
+              {foodSeries2025.length} aylık seri
+            </p>
+          </div>
 
-        <div className="px-4 py-3.5">
-          <p className="font-data text-[10px] uppercase tracking-[0.06em] text-[#A19A96]">
-            HÜ Gıda &amp; Market
-          </p>
-          <p
-            className="font-display mt-1 text-[21px] font-medium tabular-nums sm:text-[23px]"
-            style={{ color: foodColor }}
-          >
-            {formatPct(foodGroup?.latestYoY, 1)}
-          </p>
-          <p className="mt-0.5 font-data text-[10.5px] text-[#A19A96] tabular-nums">
-            Oca 25=100: {formatPct(foodGroup?.cumulativeChange, 1, true)}
-          </p>
-        </div>
+          <div className="bg-[#1D1815] px-4 py-3.5">
+            <p className="font-data text-[10.5px] uppercase tracking-[0.05em] text-[#A19A96]">
+              HÜ Gıda &amp; Market
+            </p>
+            <p
+              className="font-display mt-1 text-[21px] font-medium tabular-nums sm:text-[23px]"
+              style={{ color: foodColor }}
+            >
+              {formatPct(foodGroup?.latestYoY, 1)}
+            </p>
+            <p className="mt-0.5 font-data text-[11px] text-[#A19A96] tabular-nums">
+              Oca 25=100: {formatPct(foodGroup?.cumulativeChange, 1, true)}
+            </p>
+          </div>
 
-        <div className="border-l border-[#2E2824] px-4 py-3.5 sm:border-l-0">
-          <p className="font-data text-[10px] uppercase tracking-[0.06em] text-[#A19A96]">
-            HÜ Yemekhane &amp; Kafe
-          </p>
-          <p
-            className="font-display mt-1 text-[21px] font-medium tabular-nums sm:text-[23px]"
-            style={{ color: diningColor }}
-          >
-            {formatPct(diningGroup?.latestYoY, 1)}
-          </p>
-          <p className="mt-0.5 font-data text-[10.5px] text-[#A19A96] tabular-nums">
-            Oca 25=100: {formatPct(diningGroup?.cumulativeChange, 1, true)}
-          </p>
+          <div className="bg-[#1D1815] px-4 py-3.5">
+            <p className="font-data text-[10.5px] uppercase tracking-[0.05em] text-[#A19A96]">
+              HÜ Yemekhane &amp; Kafe
+            </p>
+            <p
+              className="font-display mt-1 text-[21px] font-medium tabular-nums sm:text-[23px]"
+              style={{ color: diningColor }}
+            >
+              {formatPct(diningGroup?.latestYoY, 1)}
+            </p>
+            <p className="mt-0.5 font-data text-[11px] text-[#A19A96] tabular-nums">
+              Oca 25=100: {formatPct(diningGroup?.cumulativeChange, 1, true)}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -241,7 +243,7 @@ export function FoodIntegrationSection({
                   stroke="var(--series-ref-line, #544E4B)"
                   label={{
                     value: '%0',
-                    position: 'insideTopRight',
+                    position: 'insideBottomRight',
                     fill: 'var(--series-ref-label, #A19A96)',
                     fontSize: 10,
                   }}
@@ -329,7 +331,7 @@ export function FoodIntegrationSection({
               <thead>
                 <tr className="border-b border-[#2E2824] font-data text-[10px] uppercase text-[#A19A96] sm:text-[10.5px]">
                   <th className="px-3.5 py-2.5 sm:px-5">Alt Grup</th>
-                  <th className="px-2 py-2.5 text-right">Ağırlık</th>
+                  <th className="hidden px-2 py-2.5 text-right sm:table-cell">Ağırlık</th>
                   <th className="px-2 py-2.5 text-right">Aylık</th>
                   <th className="px-3.5 py-2.5 text-right sm:px-5">Yıllık</th>
                 </tr>
@@ -360,9 +362,9 @@ export function FoodIntegrationSection({
                             }}
                             className="block w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
                           >
-                            <div className="flex items-center gap-1.5 font-medium leading-snug text-[#E7E0DB] hover:text-[#FDF5F1]">
+                            <div className="flex items-start gap-1.5 font-medium leading-snug text-[#E7E0DB] hover:text-[#FDF5F1] sm:items-center">
                               <span
-                                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full sm:mt-0"
                                 style={{ backgroundColor: parentColor }}
                                 aria-hidden="true"
                               />
@@ -371,15 +373,18 @@ export function FoodIntegrationSection({
                               </span>
                               <span>{subgroup.shortName}</span>
                             </div>
-                            <div className="mt-0.5 pl-3 font-data text-[10px] text-[#A19A96]">
-                              {parentShortName}
+                            <div className="mt-0.5 pl-3 font-data text-[10.5px] text-[#A19A96]">
+                              <span>{parentShortName}</span>
+                              <span className="sm:hidden">
+                                {' '}· Ağırlık %{formatNumber(subgroup.headlineWeight, 1)}
+                              </span>
                             </div>
                           </button>
                         ) : (
                           <>
-                            <div className="flex items-center gap-1.5 font-medium leading-snug text-[#E7E0DB]">
+                            <div className="flex items-start gap-1.5 font-medium leading-snug text-[#E7E0DB] sm:items-center">
                               <span
-                                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full sm:mt-0"
                                 style={{ backgroundColor: parentColor }}
                                 aria-hidden="true"
                               />
@@ -388,13 +393,16 @@ export function FoodIntegrationSection({
                               </span>
                               <span>{subgroup.shortName}</span>
                             </div>
-                            <div className="mt-0.5 pl-3 font-data text-[10px] text-[#A19A96]">
-                              {parentShortName}
+                            <div className="mt-0.5 pl-3 font-data text-[10.5px] text-[#A19A96]">
+                              <span>{parentShortName}</span>
+                              <span className="sm:hidden">
+                                {' '}· Ağırlık %{formatNumber(subgroup.headlineWeight, 1)}
+                              </span>
                             </div>
                           </>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-2 py-2.5 text-right font-data text-[#A19A96]">
+                      <td className="hidden whitespace-nowrap px-2 py-2.5 text-right font-data text-[#A19A96] sm:table-cell">
                         %{formatNumber(subgroup.headlineWeight, 1)}
                       </td>
                       <td
@@ -418,7 +426,7 @@ export function FoodIntegrationSection({
                             <span className="font-semibold text-[#E7E0DB]">
                               {formatPct(subgroup.cumulativeChange, 1, true)}
                             </span>
-                            <span className="text-[9.5px] text-[#A19A96]">Oca 25=100</span>
+                            <span className="text-[10px] text-[#A19A96]">Oca 25=100</span>
                           </span>
                         )}
                       </td>
@@ -432,7 +440,7 @@ export function FoodIntegrationSection({
           <div className="border-t border-[#2E2824] bg-[#1A1512]/60 px-4 py-3 sm:px-5">
             <a
               href="#sepet-gezgini"
-              className="inline-flex items-center gap-1.5 font-data text-[11.5px] font-medium text-[#B497FF] transition-colors hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF]"
+              className="inline-flex min-h-[32px] items-center gap-1.5 font-data text-[11.5px] font-medium text-[#B497FF] transition-colors hover:text-[#FDF5F1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:min-h-0"
             >
               <span>Tüm alt grupları Sepet Gezgini&apos;nde incele</span>
               <span aria-hidden="true">→</span>
@@ -455,7 +463,7 @@ export function FoodIntegrationSection({
               <thead>
                 <tr className="border-b border-[#2E2824] font-data text-[10px] uppercase text-[#A19A96] sm:text-[10.5px]">
                   <th className="px-3.5 py-2.5 sm:px-5">Gıda Alt Grubu</th>
-                  <th className="px-2 py-2.5 text-right">Ağırlık</th>
+                  <th className="hidden px-2 py-2.5 text-right sm:table-cell">Ağırlık</th>
                   <th className="px-2 py-2.5 text-right">Aylık</th>
                   <th className="px-3.5 py-2.5 text-right sm:px-5">Yıllık</th>
                 </tr>
@@ -473,21 +481,24 @@ export function FoodIntegrationSection({
                 ) : (
                   foodSubgroups.map((sub) => (
                     <tr key={sub.name} className="hover:bg-white/[0.03]">
-                      <td className="px-3.5 py-2 font-medium leading-snug text-[#E7E0DB] sm:px-5">
-                        {sub.name}
+                      <td className="px-3.5 py-2.5 font-medium leading-snug text-[#E7E0DB] sm:px-5 sm:py-2">
+                        <span className="block">{sub.name}</span>
+                        <span className="mt-0.5 block font-data text-[10.5px] font-normal text-[#A19A96] sm:hidden">
+                          Ağırlık %{formatNumber(sub.weight, 1)}
+                        </span>
                       </td>
-                      <td className="whitespace-nowrap px-2 py-2 text-right font-data text-[#A19A96]">
+                      <td className="hidden whitespace-nowrap px-2 py-2 text-right font-data text-[#A19A96] sm:table-cell">
                         %{formatNumber(sub.weight, 1)}
                       </td>
                       <td
-                        className={`whitespace-nowrap px-2 py-2 text-right font-data font-medium ${
+                        className={`whitespace-nowrap px-2 py-2.5 text-right font-data font-medium sm:py-2 ${
                           sub.mom < 0 ? 'text-[#34D399]' : 'text-[#CDC6C1]'
                         }`}
                       >
                         {formatPct(sub.mom, 2, true)}
                       </td>
                       <td
-                        className={`whitespace-nowrap px-3.5 py-2 text-right font-data font-semibold sm:px-5 ${
+                        className={`whitespace-nowrap px-3.5 py-2.5 text-right font-data font-semibold sm:px-5 sm:py-2 ${
                           sub.yoy < 0 ? 'text-[#34D399]' : 'text-[#F56665]'
                         }`}
                       >
