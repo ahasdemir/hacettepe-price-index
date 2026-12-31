@@ -1,7 +1,7 @@
 {
   "metadata": {
     "project": "hacettepe-price-index",
-    "generated_at": "2026-12-30",
+    "generated_at": "2026-12-31",
     "currency": "TRY",
     "coverage": "2022-09 to 2026-12",
     "notes": "Resmi tarifeler (Hacettepe SKSDB, GSB/KYK, ABB EGO/UKOME, Ankara Dolmuş Esnafı) kesin yürürlük tarihleriyle derlenmiştir. ŞOK Market için kamuya açık günlük geçmiş fiyat arşivi bulunmadığından doğrulanmış katalog gözlemleri ve Aralık 2026 güncel Cepte Şok fiyatları ayrı işaretlenmiştir."
@@ -362,7 +362,8 @@
             { "date": "2026-01-01", "price": 149, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2026-12-19", "price": 279, "confidence": "verified", "source": "sokmarket.com.tr" },
             { "date": "2026-12-26", "price": 250, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 279 TL -> 250 TL (%-10,39) · Deren Harman Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-harman-cay-1000-g-p-8786" },
-            { "date": "2026-12-30", "price": 279, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 250 TL -> 279 TL (+%11,60) · Deren Harman Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-harman-cay-1000-g-p-8786" }
+            { "date": "2026-12-30", "price": 279, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 250 TL -> 279 TL (+%11,60) · Deren Harman Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-harman-cay-1000-g-p-8786" },
+            { "date": "2026-12-31", "price": 289, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 279 TL -> 289 TL (+%3,58) · Deren Harman Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-harman-cay-1000-g-p-8786" }
           ]
         },
         {
@@ -377,7 +378,8 @@
             { "date": "2026-01-01", "price": 159, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2026-12-19", "price": 289, "confidence": "verified", "source": "sokmarket.com.tr" },
             { "date": "2026-12-26", "price": 260, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 289 TL -> 260 TL (%-10,03) · Deren Rize Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-rize-cay-1000-g-p-5924" },
-            { "date": "2026-12-30", "price": 289, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 260 TL -> 289 TL (+%11,15) · Deren Rize Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-rize-cay-1000-g-p-5924" }
+            { "date": "2026-12-30", "price": 289, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 260 TL -> 289 TL (+%11,15) · Deren Rize Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-rize-cay-1000-g-p-5924" },
+            { "date": "2026-12-31", "price": 299, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 289 TL -> 299 TL (+%3,46) · Deren Rize Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-rize-cay-1000-g-p-5924" }
           ]
         },
         {
