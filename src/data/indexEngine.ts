@@ -78,20 +78,6 @@ function detectLatestPeriod(): string {
       maxPeriod = row.period;
     }
   }
-  const categories = pricesJson.categories as Record<
-    string,
-    { items?: Array<{ observations?: Array<{ date: string }> }> }
-  >;
-  for (const cat of Object.values(categories)) {
-    for (const item of cat.items ?? []) {
-      for (const obs of item.observations ?? []) {
-        const ym = typeof obs.date === 'string' ? obs.date.slice(0, 7) : '';
-        if (/^\d{4}-\d{2}$/.test(ym) && ym > maxPeriod) {
-          maxPeriod = ym;
-        }
-      }
-    }
-  }
   return maxPeriod;
 }
 
