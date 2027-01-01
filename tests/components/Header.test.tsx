@@ -13,6 +13,7 @@ function renderHeader(overrides: Partial<{
   showSurvey: boolean;
   onChangeWeightProfile: (profile: WeightProfileId) => void;
   onNavigateHome: (sectionHash?: string) => void;
+  onNavigateReports: () => void;
   onNavigateSurvey: () => void;
   onNavigateReferences: () => void;
 }> = {}) {
@@ -23,6 +24,7 @@ function renderHeader(overrides: Partial<{
     showSurvey: false,
     onChangeWeightProfile: vi.fn(),
     onNavigateHome: vi.fn(),
+    onNavigateReports: vi.fn(),
     onNavigateSurvey: vi.fn(),
     onNavigateReferences: vi.fn(),
     ...overrides,
@@ -55,8 +57,12 @@ describe('Header', () => {
     const props = renderHeader({ showSurvey: true });
 
     const desktopNav = screen.getByRole('navigation', { name: 'Sayfa gezintisi' });
+    const reportsLink = within(desktopNav).getByRole('link', { name: 'Aylık Raporlar' });
     const surveyLink = within(desktopNav).getByRole('link', { name: 'Harcama Anketi' });
     const refsLink = within(desktopNav).getByRole('link', { name: 'Referanslar' });
+
+    await user.click(reportsLink);
+    expect(props.onNavigateReports).toHaveBeenCalledTimes(1);
 
     await user.click(surveyLink);
     expect(props.onNavigateSurvey).toHaveBeenCalledTimes(1);

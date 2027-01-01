@@ -19,13 +19,17 @@ import { HeroReportCard } from './components/HeroReportCard';
 import { MethodologySection } from './components/MethodologySection';
 import { computeIndexReport } from './data/indexEngine';
 import type { GroupId, WeightProfileId } from './types';
-import { formatPct } from './utils/format';
+import { formatPct, formatPeriodFull } from './utils/format';
 
-export type AppPage = 'home' | 'references' | 'survey' | 'not_found';
+export type AppPage = 'home' | 'reports' | 'references' | 'survey' | 'not_found';
 type SurveyAccessState = 'checking' | 'allowed' | 'denied' | 'error';
 
 const WEIGHT_PROFILE_STORAGE_KEY = 'hutufe_weight_profile';
-const ROUTE_HASHES = new Set(['referanslar', 'anket']);
+const ROUTE_HASHES = new Set(['rapor', 'referanslar', 'anket']);
+
+const ReportsPage = lazy(() =>
+  import('./components/ReportsPage').then((m) => ({ default: m.ReportsPage }))
+);
 
 const HeadlineChartSection = lazy(() =>
   import('./components/HeadlineChartSection').then((m) => ({
@@ -82,26 +86,42 @@ function detectInitialWeightProfile(): WeightProfileId {
   return 'student_budget';
 }
 
+interface RouteState {
+  page: AppPage;
+  reportPeriod: string | null;
+}
+
 function extractSectionHashId(rawHash: string): string | null {
   const cleaned = rawHash.replace(/^#\/?/, '').replace(/\/+$/, '').trim();
-  if (!cleaned || ROUTE_HASHES.has(cleaned)) return null;
+  if (!cleaned || ROUTE_HASHES.has(cleaned) || cleaned.startsWith('rapor/')) return null;
   return cleaned;
 }
 
-function detectInitialPage(): AppPage {
-  if (typeof window === 'undefined') return 'home';
+function detectInitialRoute(): RouteState {
+  if (typeof window === 'undefined') return { page: 'home', reportPeriod: null };
   const rawPath = window.location.pathname.replace(/\/+$/, '') || '/';
   const hash = window.location.hash.replace(/^#\/?/, '').replace(/\/+$/, '');
+  if (rawPath === '/rapor' || (rawPath === '/' && hash === 'rapor')) {
+    return { page: 'reports', reportPeriod: null };
+  }
+  if (rawPath.startsWith('/rapor/')) {
+    const slug = decodeURIComponent(rawPath.slice('/rapor/'.length));
+    return { page: 'reports', reportPeriod: slug || null };
+  }
+  if (rawPath === '/' && hash.startsWith('rapor/')) {
+    const slug = decodeURIComponent(hash.slice('rapor/'.length));
+    return { page: 'reports', reportPeriod: slug || null };
+  }
   if (rawPath === '/referanslar' || (rawPath === '/' && hash === 'referanslar')) {
-    return 'references';
+    return { page: 'references', reportPeriod: null };
   }
   if (rawPath === '/anket' || (rawPath === '/' && hash === 'anket')) {
-    return 'survey';
+    return { page: 'survey', reportPeriod: null };
   }
   if (rawPath === '/' || rawPath === '/index.html') {
-    return 'home';
+    return { page: 'home', reportPeriod: null };
   }
-  return 'not_found';
+  return { page: 'not_found', reportPeriod: null };
 }
 
 interface ErrorBoundaryProps {
@@ -398,11 +418,13 @@ function SurveyCampusOnlyCard({
 function NotFoundCard({
   showSurvey,
   onNavigateHome,
+  onNavigateReports,
   onNavigateSurvey,
   onNavigateReferences,
 }: {
   showSurvey: boolean;
   onNavigateHome: () => void;
+  onNavigateReports: () => void;
   onNavigateSurvey: () => void;
   onNavigateReferences: () => void;
 }) {
@@ -423,8 +445,8 @@ function NotFoundCard({
         </h1>
         <p className="mt-3 text-[14.5px] leading-relaxed text-[#CDC6C1]">
           {showSurvey
-            ? 'Bağlantı değişmiş veya hatalı yazılmış olabilir. Ana rapora, öğrenci harcama anketine ya da akademik kaynakça sayfasına doğrudan geçebilirsiniz.'
-            : 'Bağlantı değişmiş veya hatalı yazılmış olabilir. Ana rapora ya da akademik kaynakça sayfasına doğrudan geçebilirsiniz.'}
+            ? 'Bağlantı değişmiş veya hatalı yazılmış olabilir. Ana rapora, aylık rapor arşivine, öğrenci harcama anketine ya da akademik kaynakça sayfasına doğrudan geçebilirsiniz.'
+            : 'Bağlantı değişmiş veya hatalı yazılmış olabilir. Ana rapora, aylık rapor arşivine ya da akademik kaynakça sayfasına doğrudan geçebilirsiniz.'}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <a
@@ -433,6 +455,13 @@ function NotFoundCard({
             className="zen-btn-primary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
           >
             Ana Rapora Dön
+          </a>
+          <a
+            href="/rapor"
+            onClick={(e) => handleLink(e, onNavigateReports)}
+            className="zen-btn-secondary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
+          >
+            Aylık Raporlar
           </a>
           {showSurvey && (
             <a
@@ -457,7 +486,7 @@ function NotFoundCard({
 }
 
 export default function App() {
-  const [page, setPage] = useState<AppPage>(() => detectInitialPage());
+  const [route, setRoute] = useState<RouteState>(() => detectInitialRoute());
   const [surveyAccess, setSurveyAccess] = useState<SurveyAccessState>('checking');
   const [isRecheckingSurvey, setIsRecheckingSurvey] = useState(false);
   const [surveyRecheckCount, setSurveyRecheckCount] = useState(0);
@@ -472,6 +501,10 @@ export default function App() {
     nonce: number;
   }>({ groupId: null, subgroupId: null, nonce: 0 });
   const [isEditorialPrintActive, setIsEditorialPrintActive] = useState(false);
+  const [editorialPrintPeriod, setEditorialPrintPeriod] = useState<string | null>(null);
+
+  const page = route.page;
+  const reportPeriod = route.reportPeriod;
 
   const mainRef = useRef<HTMLElement | null>(null);
   const hasMountedRef = useRef(false);
@@ -612,7 +645,7 @@ export default function App() {
       // Ignore storage access errors in restricted/private contexts
     }
 
-    if (page === 'home') {
+    if (page === 'home' || page === 'reports') {
       const url = new URL(window.location.href);
       if (weightProfile === 'tuik_2026') {
         url.searchParams.set('agirlik', 'tuik_2026');
@@ -643,7 +676,7 @@ export default function App() {
 
   useEffect(() => {
     const syncFromLocation = () => {
-      setPage(detectInitialPage());
+      setRoute(detectInitialRoute());
       const urlProfile = readWeightProfileFromUrl();
       if (urlProfile) {
         setWeightProfile(urlProfile);
@@ -678,6 +711,11 @@ export default function App() {
       return;
     }
     switch (effectivePage) {
+      case 'reports':
+        document.title = reportPeriod
+          ? `${formatPeriodFull(reportPeriod)} Raporu · hütüfe`
+          : 'Aylık Enflasyon Raporları · hütüfe';
+        break;
       case 'references':
         document.title = 'Referanslar & Akademik Kaynakça · hütüfe';
         break;
@@ -695,7 +733,7 @@ export default function App() {
       default:
         document.title = 'hütüfe · Hacettepe Öğrenci Fiyat Endeksi';
     }
-  }, [effectivePage, page, surveyAccess]);
+  }, [effectivePage, page, reportPeriod, surveyAccess]);
 
   // Move keyboard/screen-reader focus to <main> whenever the active route changes
   useEffect(() => {
@@ -704,13 +742,28 @@ export default function App() {
       return;
     }
     mainRef.current?.focus({ preventScroll: true });
-  }, [effectivePage]);
+  }, [effectivePage, reportPeriod]);
+
+  const navigateToReports = useCallback(
+    (period?: string | null) => {
+      const cleanPeriod = period ?? null;
+      const query = weightProfile === 'tuik_2026' ? '?agirlik=tuik_2026' : '';
+      const targetUrl = `${cleanPeriod ? `/rapor/${cleanPeriod}` : '/rapor'}${query}`;
+      const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (currentUrl !== targetUrl) {
+        window.history.pushState({ page: 'reports', reportPeriod: cleanPeriod }, '', targetUrl);
+      }
+      setRoute({ page: 'reports', reportPeriod: cleanPeriod });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [weightProfile]
+  );
 
   const navigateToReferences = useCallback(() => {
     if (window.location.pathname !== '/referanslar') {
       window.history.pushState({ page: 'references' }, '', '/referanslar');
     }
-    setPage('references');
+    setRoute({ page: 'references', reportPeriod: null });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -719,7 +772,7 @@ export default function App() {
     if (window.location.pathname !== '/anket') {
       window.history.pushState({ page: 'survey' }, '', '/anket');
     }
-    setPage('survey');
+    setRoute({ page: 'survey', reportPeriod: null });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [showSurvey]);
 
@@ -732,7 +785,7 @@ export default function App() {
       if (currentUrl !== targetUrl) {
         window.history.pushState({ page: 'home' }, '', targetUrl);
       }
-      setPage('home');
+      setRoute({ page: 'home', reportPeriod: null });
 
       if (normalizedHash) {
         const id = extractSectionHashId(normalizedHash);
@@ -760,19 +813,27 @@ export default function App() {
     [scrollToSectionById]
   );
 
-  const activateEditorialPrint = useCallback(() => {
-    if (!report) return false;
-    if (savedPrintTitleRef.current === null) {
-      savedPrintTitleRef.current = document.title;
-    }
-    const profileSlug = weightProfile === 'student_budget' ? 'ogrenci' : 'tuik2026';
-    document.title = `hutufe-bulten-${report.latestPeriod}-${profileSlug}`;
-    document.documentElement.dataset.editorialPrint = 'true';
-    flushSync(() => {
-      setIsEditorialPrintActive(true);
-    });
-    return true;
-  }, [report, weightProfile]);
+  const activateEditorialPrint = useCallback(
+    (targetPeriod?: string | null) => {
+      if (!report) return false;
+      const effectivePeriod =
+        targetPeriod && report.periods.includes(targetPeriod)
+          ? targetPeriod
+          : report.latestPeriod;
+      if (savedPrintTitleRef.current === null) {
+        savedPrintTitleRef.current = document.title;
+      }
+      const profileSlug = weightProfile === 'student_budget' ? 'ogrenci' : 'tuik2026';
+      document.title = `hutufe-bulten-${effectivePeriod}-${profileSlug}`;
+      document.documentElement.dataset.editorialPrint = 'true';
+      flushSync(() => {
+        setEditorialPrintPeriod(effectivePeriod);
+        setIsEditorialPrintActive(true);
+      });
+      return true;
+    },
+    [report, weightProfile]
+  );
 
   const deactivateEditorialPrint = useCallback(() => {
     delete document.documentElement.dataset.editorialPrint;
@@ -781,21 +842,37 @@ export default function App() {
       savedPrintTitleRef.current = null;
     }
     setIsEditorialPrintActive(false);
+    setEditorialPrintPeriod(null);
   }, []);
 
-  const handlePrintEditorialReport = useCallback(() => {
-    if (!activateEditorialPrint()) {
+  const handlePrintEditorialReport = useCallback(
+    (targetPeriod?: string | null) => {
+      const requested =
+        targetPeriod !== undefined
+          ? targetPeriod
+          : effectivePage === 'reports' && reportPeriod
+            ? reportPeriod
+            : null;
+      if (!activateEditorialPrint(requested)) {
+        window.print();
+        return;
+      }
       window.print();
-      return;
-    }
-    window.print();
-  }, [activateEditorialPrint]);
+    },
+    [activateEditorialPrint, effectivePage, reportPeriod]
+  );
 
-  // Also intercept native browser Ctrl+P / File -> Print on the home report page
+  // Also intercept native browser Ctrl+P / File -> Print on home and monthly report pages
   useEffect(() => {
     const onBeforePrint = () => {
-      if (effectivePage === 'home' && report && !document.documentElement.dataset.editorialPrint) {
-        activateEditorialPrint();
+      if (
+        (effectivePage === 'home' || effectivePage === 'reports') &&
+        report &&
+        !document.documentElement.dataset.editorialPrint
+      ) {
+        const periodToPrint =
+          effectivePage === 'reports' && reportPeriod ? reportPeriod : null;
+        activateEditorialPrint(periodToPrint);
       }
     };
     const onAfterPrint = () => {
@@ -814,7 +891,7 @@ export default function App() {
         savedPrintTitleRef.current = null;
       }
     };
-  }, [effectivePage, report, activateEditorialPrint, deactivateEditorialPrint]);
+  }, [effectivePage, reportPeriod, report, activateEditorialPrint, deactivateEditorialPrint]);
 
   return (
     <div className="app-root min-h-screen bg-[#1A1512] text-[#FDF5F1]">
@@ -837,9 +914,10 @@ export default function App() {
           showSurvey={showSurvey}
           onChangeWeightProfile={setWeightProfile}
           onNavigateHome={navigateToHome}
+          onNavigateReports={() => navigateToReports(null)}
           onNavigateSurvey={navigateToSurvey}
           onNavigateReferences={navigateToReferences}
-          onPrintReport={handlePrintEditorialReport}
+          onPrintReport={() => handlePrintEditorialReport()}
         />
 
       <main id="main-content" ref={mainRef} tabIndex={-1} className="focus:outline-none">
@@ -873,6 +951,17 @@ export default function App() {
                 </div>
               </div>
             </div>
+          ) : page === 'reports' ? (
+            <Suspense fallback={<RouteFallback />}>
+              <ReportsPage
+                report={report}
+                selectedPeriod={reportPeriod}
+                onSelectPeriod={navigateToReports}
+                onPrintPeriod={(period) => handlePrintEditorialReport(period)}
+                onNavigateHome={navigateToHome}
+                onNavigateReferences={navigateToReferences}
+              />
+            </Suspense>
           ) : page === 'references' ? (
             <Suspense fallback={<RouteFallback />}>
               <ReferencesPage
@@ -903,6 +992,7 @@ export default function App() {
             <NotFoundCard
               showSurvey={showSurvey}
               onNavigateHome={() => navigateToHome()}
+              onNavigateReports={() => navigateToReports(null)}
               onNavigateSurvey={navigateToSurvey}
               onNavigateReferences={navigateToReferences}
             />
@@ -978,13 +1068,18 @@ export default function App() {
         lastDataUpdated={report?.lastDataUpdated ?? ''}
         showSurvey={showSurvey}
         onNavigateHome={navigateToHome}
+        onNavigateReports={() => navigateToReports(null)}
         onNavigateSurvey={navigateToSurvey}
         onNavigateReferences={navigateToReferences}
       />
       </div>
 
       {isEditorialPrintActive && report && (
-        <EditorialPrintReport primaryReport={report} activeProfile={weightProfile} />
+        <EditorialPrintReport
+          primaryReport={report}
+          activeProfile={weightProfile}
+          asOfPeriod={editorialPrintPeriod}
+        />
       )}
     </div>
   );

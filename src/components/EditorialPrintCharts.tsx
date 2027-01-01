@@ -306,13 +306,16 @@ export interface PrintMonthlyBarDatum {
   label: string;
   value: number;
   overlay?: number | null;
+  secondaryOverlay?: number | null;
 }
 
 interface PrintMonthlyBarChartProps {
   data: PrintMonthlyBarDatum[];
   barColor: string;
+  latestBarColor?: string;
   negativeBarColor?: string;
   overlayColor?: string;
+  secondaryOverlayColor?: string;
   width?: number;
   height?: number;
   ariaLabel: string;
@@ -321,8 +324,10 @@ interface PrintMonthlyBarChartProps {
 export function PrintMonthlyBarChart({
   data,
   barColor,
-  negativeBarColor = '#047857',
-  overlayColor = '#B91C1C',
+  latestBarColor = '#7C4FE8',
+  negativeBarColor = '#10B981',
+  overlayColor = '#E55353',
+  secondaryOverlayColor = '#D98A2B',
   width = 680,
   height = 148,
   ariaLabel,
@@ -334,6 +339,13 @@ export function PrintMonthlyBarChart({
     if (Number.isFinite(d.value)) values.push(d.value);
     if (d.overlay !== null && d.overlay !== undefined && Number.isFinite(d.overlay)) {
       values.push(d.overlay);
+    }
+    if (
+      d.secondaryOverlay !== null &&
+      d.secondaryOverlay !== undefined &&
+      Number.isFinite(d.secondaryOverlay)
+    ) {
+      values.push(d.secondaryOverlay);
     }
   }
 
@@ -360,24 +372,31 @@ export function PrintMonthlyBarChart({
   const xTickSet = pickTickIndices(data.length, 10);
   const showValueLabels = data.length <= 28;
 
-  // Build overlay path segments
-  const overlaySegments: string[] = [];
-  const overlayPoints: Array<{ x: number; y: number }> = [];
-  let seg = '';
-  data.forEach((d, idx) => {
-    if (d.overlay === null || d.overlay === undefined || !Number.isFinite(d.overlay)) {
-      if (seg) {
-        overlaySegments.push(seg);
-        seg = '';
+  // Build overlay path segments (primary: Web TÜFE MoM, secondary: Resmi TÜİK MoM)
+  const buildOverlaySeries = (getter: (d: PrintMonthlyBarDatum) => number | null | undefined) => {
+    const segments: string[] = [];
+    const points: Array<{ x: number; y: number }> = [];
+    let seg = '';
+    data.forEach((d, idx) => {
+      const val = getter(d);
+      if (val === null || val === undefined || !Number.isFinite(val)) {
+        if (seg) {
+          segments.push(seg);
+          seg = '';
+        }
+        return;
       }
-      return;
-    }
-    const x = xCenter(idx);
-    const y = yFor(d.overlay);
-    overlayPoints.push({ x, y });
-    seg += seg ? ` L ${x.toFixed(1)} ${y.toFixed(1)}` : `M ${x.toFixed(1)} ${y.toFixed(1)}`;
-  });
-  if (seg) overlaySegments.push(seg);
+      const x = xCenter(idx);
+      const y = yFor(val);
+      points.push({ x, y });
+      seg += seg ? ` L ${x.toFixed(1)} ${y.toFixed(1)}` : `M ${x.toFixed(1)} ${y.toFixed(1)}`;
+    });
+    if (seg) segments.push(seg);
+    return { segments, points };
+  };
+
+  const primaryOverlay = buildOverlaySeries((d) => d.overlay);
+  const secondaryOverlay = buildOverlaySeries((d) => d.secondaryOverlay);
 
   return (
     <svg
@@ -419,9 +438,10 @@ export function PrintMonthlyBarChart({
         const cx = xCenter(idx);
         const yVal = yFor(d.value);
         const isNeg = d.value < 0;
+        const isLatest = idx === data.length - 1;
         const rectY = isNeg ? zeroY : yVal;
         const rectH = Math.max(0.8, Math.abs(yVal - zeroY));
-        const fill = isNeg ? negativeBarColor : barColor;
+        const fill = isNeg ? negativeBarColor : isLatest ? latestBarColor : barColor;
         const labelY = isNeg ? rectY + rectH + 8 : rectY - 3;
 
         return (
@@ -431,9 +451,11 @@ export function PrintMonthlyBarChart({
               y={rectY}
               width={barW}
               height={rectH}
-              rx={1.2}
+              rx={1.5}
               fill={fill}
-              fillOpacity={0.84}
+              fillOpacity={isLatest ? 0.95 : 0.62}
+              stroke={isLatest && !isNeg ? '#5B21B6' : 'none'}
+              strokeWidth={isLatest && !isNeg ? 0.8 : 0}
             />
             {showValueLabels && (
               <text
@@ -464,26 +486,50 @@ export function PrintMonthlyBarChart({
         );
       })}
 
-      {/* Optional overlay line (e.g. Web TÜFE MoM) */}
-      {overlaySegments.map((pathD, i) => (
+      {/* Optional primary overlay line (Web TÜFE MoM — solid coral, matching main page) */}
+      {primaryOverlay.segments.map((pathD, i) => (
         <path
-          key={i}
+          key={`p-${i}`}
           d={pathD}
           fill="none"
           stroke={overlayColor}
+          strokeWidth={1.65}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
+      {primaryOverlay.points.map((pt, i) => (
+        <circle
+          key={`pp-${i}`}
+          cx={pt.x}
+          cy={pt.y}
+          r={1.75}
+          fill={overlayColor}
+          stroke="#FFFFFF"
+          strokeWidth={0.65}
+        />
+      ))}
+
+      {/* Optional secondary overlay line (Resmi TÜİK MoM — dashed amber, matching main page) */}
+      {secondaryOverlay.segments.map((pathD, i) => (
+        <path
+          key={`s-${i}`}
+          d={pathD}
+          fill="none"
+          stroke={secondaryOverlayColor}
           strokeWidth={1.45}
           strokeDasharray="3.5 2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       ))}
-      {overlayPoints.map((pt, i) => (
+      {secondaryOverlay.points.map((pt, i) => (
         <circle
-          key={i}
+          key={`sp-${i}`}
           cx={pt.x}
           cy={pt.y}
-          r={1.7}
-          fill={overlayColor}
+          r={1.55}
+          fill={secondaryOverlayColor}
           stroke="#FFFFFF"
           strokeWidth={0.6}
         />
@@ -575,7 +621,7 @@ export function PrintHorizontalBarChart({
               x2={xFor(referenceValue)}
               y1={marginTop - 2}
               y2={height - marginBottom}
-              stroke="#5B21B6"
+              stroke="#7C4FE8"
               strokeWidth={1}
               strokeDasharray="3 2.5"
             />
@@ -586,7 +632,7 @@ export function PrintHorizontalBarChart({
                 textAnchor="middle"
                 fontSize={7.5}
                 fontWeight={600}
-                fill="#5B21B6"
+                fill="#7C4FE8"
                 className="tabular-nums"
               >
                 {referenceLabel}
@@ -662,7 +708,7 @@ export function PrintHorizontalBarChart({
                   width={w2}
                   height={barH}
                   rx={1.2}
-                  fill={r.secondaryColor ?? '#0F766E'}
+                  fill={r.secondaryColor ?? '#64748B'}
                   fillOpacity={0.72}
                 />
                 <text
@@ -671,7 +717,7 @@ export function PrintHorizontalBarChart({
                   textAnchor="end"
                   fontSize={7.5}
                   fontWeight={500}
-                  fill={r.secondaryColor ?? '#0F766E'}
+                  fill={r.secondaryColor ?? '#64748B'}
                   className="tabular-nums"
                 >
                   {valueFormatter(r.secondaryValue as number)}

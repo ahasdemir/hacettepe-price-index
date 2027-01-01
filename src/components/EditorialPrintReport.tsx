@@ -9,6 +9,7 @@ import {
   EXCLUDED_TUIK_GROUPS,
   computeIndexReport,
 } from '../data/indexEngine';
+import { sliceIndexReportAtPeriod } from '../data/monthlyReport';
 import type { ExpenditureSubgroup, GroupId, IndexReport, WeightProfileId } from '../types';
 import {
   formatAxisNumber,
@@ -30,18 +31,27 @@ import {
 export interface EditorialPrintReportProps {
   primaryReport: IndexReport;
   activeProfile: WeightProfileId;
+  /** Optional YYYY-MM period to render a point-in-time historical editorial bulletin */
+  asOfPeriod?: string | null;
 }
 
+// Aligned with the main page's canonical COICOP & series palette, tuned for crisp white-paper contrast
+const PRINT_HU_PRIMARY = '#7C4FE8';
+const PRINT_HU_BAR = '#9B72FF';
+const PRINT_HU_TUIK_PROFILE = '#64748B';
+const PRINT_WEBTUFE = '#E55353';
+const PRINT_TUIK_OFFICIAL = '#D98A2B';
+
 const PRINT_GROUP_INK: Record<GroupId, string> = {
-  gida: '#5B21B6',
-  ulastirma: '#9A3412',
-  barinma: '#0F766E',
-  yemekhane_kafe: '#B91C1C',
-  giyim: '#0369A1',
-  spor_kultur: '#86198F',
-  bilgi_iletisim: '#047857',
-  alkol_tutun: '#C2410C',
-  egitim_kampus: '#3F3F46',
+  gida: '#7C4FE8',
+  ulastirma: '#D98A2B',
+  barinma: '#0D9488',
+  yemekhane_kafe: '#E55353',
+  giyim: '#0284C7',
+  spor_kultur: '#C026D3',
+  bilgi_iletisim: '#10B981',
+  alkol_tutun: '#EA580C',
+  egitim_kampus: '#78716C',
 };
 
 const GROUP_DASH_PATTERNS: Partial<Record<GroupId, string>> = {
@@ -65,17 +75,23 @@ function formatSignedDelta(val: number | null | undefined, digits = 2): string {
 }
 
 export function EditorialPrintReport({
-  primaryReport,
+  primaryReport: rawPrimaryReport,
   activeProfile,
+  asOfPeriod,
 }: EditorialPrintReportProps) {
-  const { studentReport, tuikReport } = useMemo(() => {
+  const { primaryReport, studentReport, tuikReport } = useMemo(() => {
+    const effectivePeriod = asOfPeriod || rawPrimaryReport.latestPeriod;
+    const slicedPrimary = sliceIndexReportAtPeriod(rawPrimaryReport, effectivePeriod);
     const alternateProfile: WeightProfileId =
       activeProfile === 'student_budget' ? 'tuik_2026' : 'student_budget';
-    const alternate = computeIndexReport(alternateProfile);
+    const alternate = sliceIndexReportAtPeriod(
+      computeIndexReport(alternateProfile),
+      effectivePeriod
+    );
     return activeProfile === 'student_budget'
-      ? { studentReport: primaryReport, tuikReport: alternate }
-      : { studentReport: alternate, tuikReport: primaryReport };
-  }, [primaryReport, activeProfile]);
+      ? { primaryReport: slicedPrimary, studentReport: slicedPrimary, tuikReport: alternate }
+      : { primaryReport: slicedPrimary, studentReport: alternate, tuikReport: slicedPrimary };
+  }, [rawPrimaryReport, activeProfile, asOfPeriod]);
 
   const latestPeriodFull = formatPeriodFull(primaryReport.latestPeriod);
   const latestPeriodShort = formatPeriodShort(primaryReport.latestPeriod);
@@ -144,14 +160,14 @@ export function EditorialPrintReport({
       {
         id: 'hu_student',
         label: 'hütüfe (Öğrenci)',
-        color: '#5B21B6',
+        color: PRINT_HU_PRIMARY,
         strokeWidth: activeProfile === 'student_budget' ? 2.3 : 1.7,
         values: studentReport.headlineSeries.map((pt) => pt.index),
       },
       {
         id: 'hu_tuik',
         label: 'hütüfe (TÜİK 2026)',
-        color: '#0F766E',
+        color: PRINT_HU_TUIK_PROFILE,
         strokeWidth: activeProfile === 'tuik_2026' ? 2.3 : 1.6,
         dashArray: activeProfile === 'tuik_2026' ? undefined : '5 2.5',
         values: studentReport.headlineSeries.map(
@@ -161,22 +177,22 @@ export function EditorialPrintReport({
       {
         id: 'webtufe',
         label: 'Web TÜFE',
-        color: '#B91C1C',
-        strokeWidth: 1.55,
+        color: PRINT_WEBTUFE,
+        strokeWidth: 1.65,
         values: studentReport.headlineSeries.map((pt) => pt.webtufeIndex2025),
       },
       {
         id: 'tuik_official',
         label: 'Resmi TÜİK',
-        color: '#B45309',
-        strokeWidth: 1.4,
-        dashArray: '3 2.5',
+        color: PRINT_TUIK_OFFICIAL,
+        strokeWidth: 1.5,
+        dashArray: '3.5 2.5',
         values: studentReport.headlineSeries.map((pt) => pt.tuikIndex2025),
       },
     ];
   }, [studentReport.headlineSeries, tuikReport.headlineSeries, activeProfile]);
 
-  // Chart 2: Monthly inflation bars (active profile + Web TÜFE MoM overlay)
+  // Chart 2: Monthly inflation bars (active profile + Web TÜFE & TÜİK MoM overlays, matching main page)
   const monthlyBarData = useMemo(
     () =>
       primaryReport.headlineSeries
@@ -185,6 +201,7 @@ export function EditorialPrintReport({
           label: pt.label,
           value: pt.mom as number,
           overlay: pt.webtufeMoM,
+          secondaryOverlay: pt.tuikMoM,
         })),
     [primaryReport.headlineSeries]
   );
@@ -215,9 +232,9 @@ export function EditorialPrintReport({
           id: g.id,
           label: g.shortName,
           value: latestStudent.groupYoYContrib[g.id] ?? 0,
-          color: '#5B21B6',
+          color: PRINT_HU_PRIMARY,
           secondaryValue: latestTuikProfile.groupYoYContrib[g.id] ?? 0,
-          secondaryColor: '#0F766E',
+          secondaryColor: PRINT_HU_TUIK_PROFILE,
         })),
     [studentReport.groups, latestStudent.groupYoYContrib, latestTuikProfile.groupYoYContrib]
   );
@@ -485,7 +502,7 @@ export function EditorialPrintReport({
             <tbody>
               <tr className={activeProfile === 'student_budget' ? 'editorial-row-highlight' : ''}>
                 <td>
-                  <span className="editorial-dot" style={{ backgroundColor: '#5B21B6' }} />
+                  <span className="editorial-dot" style={{ backgroundColor: PRINT_HU_PRIMARY }} />
                   <strong>hütüfe · Öğrenci Sepeti</strong>
                   {activeProfile === 'student_budget' && (
                     <span className="editorial-pill">Aktif</span>
@@ -504,7 +521,10 @@ export function EditorialPrintReport({
               </tr>
               <tr className={activeProfile === 'tuik_2026' ? 'editorial-row-highlight' : ''}>
                 <td>
-                  <span className="editorial-dot" style={{ backgroundColor: '#0F766E' }} />
+                  <span
+                    className="editorial-dot"
+                    style={{ backgroundColor: PRINT_HU_TUIK_PROFILE }}
+                  />
                   <strong>hütüfe · TÜİK 2026 Normalize</strong>
                   {activeProfile === 'tuik_2026' && <span className="editorial-pill">Aktif</span>}
                 </td>
@@ -525,7 +545,7 @@ export function EditorialPrintReport({
               </tr>
               <tr>
                 <td>
-                  <span className="editorial-dot" style={{ backgroundColor: '#B91C1C' }} />
+                  <span className="editorial-dot" style={{ backgroundColor: PRINT_WEBTUFE }} />
                   Web TÜFE (Türkiye Geneli)
                 </td>
                 <td className="num">
@@ -554,7 +574,10 @@ export function EditorialPrintReport({
               </tr>
               <tr>
                 <td>
-                  <span className="editorial-dot" style={{ backgroundColor: '#B45309' }} />
+                  <span
+                    className="editorial-dot"
+                    style={{ backgroundColor: PRINT_TUIK_OFFICIAL }}
+                  />
                   Resmi TÜİK TÜFE (13 Bölüm)
                 </td>
                 <td className="num">{latestOfficialTuikPoint?.label ?? '—'}</td>
@@ -644,32 +667,39 @@ export function EditorialPrintReport({
         <div className="editorial-card editorial-chart-card">
           <div className="editorial-card-head">
             <span className="editorial-card-title">
-              Grafik 2 · Aylık Enflasyon Seyri ({activeProfileLabel} vs. Web TÜFE, %)
+              Grafik 2 · Aylık Enflasyon Seyri ({activeProfileLabel} vs. Web TÜFE &amp; TÜİK, %)
             </span>
             <div className="editorial-legend">
               <span className="editorial-legend-item">
                 <span
                   className="editorial-legend-box"
-                  style={{
-                    backgroundColor:
-                      activeProfile === 'student_budget' ? '#5B21B6' : '#0F766E',
-                  }}
+                  style={{ backgroundColor: PRINT_HU_PRIMARY }}
                 />
                 hütüfe Aylık (%)
               </span>
               <span className="editorial-legend-item">
                 <span
                   className="editorial-legend-swatch"
-                  style={{ borderTopColor: '#B91C1C', borderTopStyle: 'dashed' }}
+                  style={{ borderTopColor: PRINT_WEBTUFE, borderTopStyle: 'solid' }}
                 />
                 Web TÜFE Aylık (%)
+              </span>
+              <span className="editorial-legend-item">
+                <span
+                  className="editorial-legend-swatch"
+                  style={{ borderTopColor: PRINT_TUIK_OFFICIAL, borderTopStyle: 'dashed' }}
+                />
+                Resmi TÜİK (%)
               </span>
             </div>
           </div>
           <div className="editorial-chart-body">
             <PrintMonthlyBarChart
               data={monthlyBarData}
-              barColor={activeProfile === 'student_budget' ? '#5B21B6' : '#0F766E'}
+              barColor={PRINT_HU_BAR}
+              latestBarColor={PRINT_HU_PRIMARY}
+              overlayColor={PRINT_WEBTUFE}
+              secondaryOverlayColor={PRINT_TUIK_OFFICIAL}
               height={128}
               ariaLabel="Aylık manşet enflasyon çubuk grafiği"
             />
@@ -843,11 +873,17 @@ export function EditorialPrintReport({
               </span>
               <div className="editorial-legend">
                 <span className="editorial-legend-item">
-                  <span className="editorial-legend-box" style={{ backgroundColor: '#5B21B6' }} />
+                  <span
+                    className="editorial-legend-box"
+                    style={{ backgroundColor: PRINT_HU_PRIMARY }}
+                  />
                   Öğrenci
                 </span>
                 <span className="editorial-legend-item">
-                  <span className="editorial-legend-box" style={{ backgroundColor: '#0F766E' }} />
+                  <span
+                    className="editorial-legend-box"
+                    style={{ backgroundColor: PRINT_HU_TUIK_PROFILE }}
+                  />
                   TÜİK 26
                 </span>
               </div>
@@ -920,7 +956,7 @@ export function EditorialPrintReport({
         <div className="editorial-three-col">
           <div className="editorial-kpi-card">
             <div className="editorial-kpi-label">Yemekhane &amp; Kafe (COICOP 11)</div>
-            <div className="editorial-kpi-value tabular-nums" style={{ color: '#B91C1C' }}>
+            <div className="editorial-kpi-value tabular-nums" style={{ color: PRINT_WEBTUFE }}>
               {formatPct(diningGroup?.latestYoY, 2)}
             </div>
             <div className="editorial-kpi-sub tabular-nums">
@@ -931,7 +967,7 @@ export function EditorialPrintReport({
 
           <div className="editorial-kpi-card">
             <div className="editorial-kpi-label">Ev İçi Gıda (COICOP 01)</div>
-            <div className="editorial-kpi-value tabular-nums" style={{ color: '#5B21B6' }}>
+            <div className="editorial-kpi-value tabular-nums" style={{ color: PRINT_HU_PRIMARY }}>
               {formatPct(foodGroup?.latestYoY, 2)}
             </div>
             <div className="editorial-kpi-sub tabular-nums">
@@ -944,7 +980,7 @@ export function EditorialPrintReport({
             <div className="editorial-kpi-label">
               Web TÜFE Gıda ({formatPeriodShort(primaryReport.latestWebTufePeriod)})
             </div>
-            <div className="editorial-kpi-value tabular-nums" style={{ color: '#0F766E' }}>
+            <div className="editorial-kpi-value tabular-nums" style={{ color: '#141210' }}>
               {formatPct(primaryReport.latestWebTufeFoodYoY, 2)}
             </div>
             <div className="editorial-kpi-sub tabular-nums">
@@ -967,7 +1003,8 @@ export function EditorialPrintReport({
           <div className="editorial-chart-body">
             <PrintMonthlyBarChart
               data={foodMonthlyData}
-              barColor="#5B21B6"
+              barColor={PRINT_HU_BAR}
+              latestBarColor={PRINT_HU_PRIMARY}
               height={132}
               ariaLabel="Web TÜFE gıda aylık enflasyon çubuk grafiği"
             />

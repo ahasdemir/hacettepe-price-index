@@ -1,0 +1,111 @@
+// @vitest-environment jsdom
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { ReportsPage } from '../../src/components/ReportsPage';
+import { EditorialPrintReport } from '../../src/components/EditorialPrintReport';
+import { computeIndexReport } from '../../src/data/indexEngine';
+import { formatPeriodFull } from '../../src/utils/format';
+
+describe('ReportsPage', () => {
+  const report = computeIndexReport('student_budget');
+
+  it('renders the /rapor archive with current-month print action and past monthly bulletins', async () => {
+    const user = userEvent.setup();
+    const onSelectPeriod = vi.fn();
+    const onPrintPeriod = vi.fn();
+
+    render(
+      <ReportsPage
+        report={report}
+        selectedPeriod={null}
+        onSelectPeriod={onSelectPeriod}
+        onPrintPeriod={onPrintPeriod}
+        onNavigateHome={vi.fn()}
+        onNavigateReferences={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('heading', { name: 'Aylık Enflasyon Raporları' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        name: `${formatPeriodFull(report.latestPeriod)} Öğrenci Enflasyonu Raporu`,
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Kasım 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ekim 2026' })).toBeInTheDocument();
+
+    // Clicking "Bu Ayın Raporunu Yazdır (PDF)" prints the latest period
+    await user.click(screen.getByRole('button', { name: /Bu Ayın Raporunu Yazdır/i }));
+    expect(onPrintPeriod).toHaveBeenCalledWith(report.latestPeriod);
+
+    // Clicking PDF on a past month prints that exact historical period
+    await user.click(
+      screen.getByRole('button', { name: 'Kasım 2026 raporunu PDF olarak yazdır' })
+    );
+    expect(onPrintPeriod).toHaveBeenCalledWith('2026-11');
+
+    // Clicking a past month title navigates to /rapor/2026-11
+    await user.click(screen.getByRole('link', { name: 'Kasım 2026' }));
+    expect(onSelectPeriod).toHaveBeenCalledWith('2026-11');
+  });
+
+  it('renders EditorialPrintReport scoped to a historical asOfPeriod', () => {
+    render(
+      <EditorialPrintReport
+        primaryReport={report}
+        activeProfile="student_budget"
+        asOfPeriod="2026-11"
+      />
+    );
+
+    expect(
+      screen.getByLabelText('hütüfe Editoryal Enflasyon Bülteni — Kasım 2026')
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Kasım 2026 döneminde yıllık/i)).toBeInTheDocument();
+  });
+
+  it('renders a point-in-time historical bulletin at /rapor/2026-11 with group table and print button', async () => {
+    const user = userEvent.setup();
+    const onSelectPeriod = vi.fn();
+    const onPrintPeriod = vi.fn();
+
+    render(
+      <ReportsPage
+        report={report}
+        selectedPeriod="2026-11"
+        onSelectPeriod={onSelectPeriod}
+        onPrintPeriod={onPrintPeriod}
+        onNavigateHome={vi.fn()}
+        onNavigateReferences={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Kasım 2026 Öğrenci Enflasyonu Raporu' })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Kesinleşmiş Bülten/i)).toBeInTheDocument();
+    expect(screen.getByText('hütüfe Genel Endeks')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /PDF İndir \/ Yazdır/i }));
+    expect(onPrintPeriod).toHaveBeenCalledWith('2026-11');
+
+    await user.click(screen.getByRole('link', { name: /Tüm Raporlar/i }));
+    expect(onSelectPeriod).toHaveBeenCalledWith(null);
+  });
+
+  it('shows a graceful empty state for unknown report periods', () => {
+    render(
+      <ReportsPage
+        report={report}
+        selectedPeriod="2099-05"
+        onSelectPeriod={vi.fn()}
+        onPrintPeriod={vi.fn()}
+        onNavigateHome={vi.fn()}
+        onNavigateReferences={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/kayıtlı rapor yok/i)).toBeInTheDocument();
+  });
+});

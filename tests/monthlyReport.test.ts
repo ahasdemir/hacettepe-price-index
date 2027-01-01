@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { computeIndexReport } from '../src/data/indexEngine';
+import {
+  buildMonthlyReport,
+  buildMonthlyReportCsv,
+  FIRST_MONTHLY_REPORT_PERIOD,
+  listMonthlyReports,
+  sliceIndexReportAtPeriod,
+} from '../src/data/monthlyReport';
+import type { WeightProfileId } from '../src/types';
+
+describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
+  'monthlyReport (%s)',
+  (profile) => {
+    const report = computeIndexReport(profile);
+    const list = listMonthlyReports(report);
+
+    it('lists monthly reports in reverse-chronological order starting from 2026-10', () => {
+      expect(FIRST_MONTHLY_REPORT_PERIOD).toBe('2026-10');
+      expect(list.length).toBeGreaterThanOrEqual(3);
+      expect(list[0].period).toBe(report.latestPeriod);
+      expect(list[0].isLatest).toBe(true);
+      expect(list[list.length - 1].period).toBe('2026-10');
+
+      for (let i = 1; i < list.length; i++) {
+        expect(list[i - 1].period > list[i].period).toBe(true);
+        expect(list[i].isLatest).toBe(false);
+      }
+    });
+
+    it('classifies TÜİK-confirmed months as finalized and pending months as preliminary', () => {
+      const nov2026 = list.find((r) => r.period === '2026-11');
+      expect(nov2026).toBeDefined();
+      expect(nov2026?.status).toBe('finalized');
+      expect(nov2026?.tuikMoM).not.toBeNull();
+
+      for (const item of list) {
+        if (item.status === 'finalized') {
+          expect(item.tuikMoM).not.toBeNull();
+        }
+      }
+    });
+
+    it('builds a point-in-time historical bulletin with additive Laspeyres MoM and YoY contributions', () => {
+      const detail = buildMonthlyReport(report, '2026-11');
+      expect(detail).not.toBeNull();
+      if (!detail) return;
+
+      expect(detail.period).toBe('2026-11');
+      expect(detail.prevPeriod).toBe('2026-10');
+      expect(detail.prevYearPeriod).toBe('2025-11');
+      expect(detail.status).toBe('finalized');
+      expect(detail.groups).toHaveLength(9);
+
+      // Trailing chart must end strictly at the requested historical period (no future leakage)
+      expect(detail.trailingSeries.length).toBeGreaterThan(0);
+      expect(detail.trailingSeries.length).toBeLessThanOrEqual(12);
+      expect(detail.trailingSeries[detail.trailingSeries.length - 1].period).toBe('2026-11');
+
+      // Navigation links
+      expect(detail.prevReportPeriod).toBe('2026-10');
+      expect(detail.nextReportPeriod).toBe('2026-12');
+
+      // Exact Laspeyres MoM contribution additivity (±0.05 tolerance for 2-decimal rounding)
+      expect(detail.mom).not.toBeNull();
+      const momContribSum = detail.groups.reduce((acc, g) => acc + (g.momContrib ?? 0), 0);
+      expect(Math.abs(momContribSum - (detail.mom as number))).toBeLessThanOrEqual(0.05);
+
+      // Exact Laspeyres YoY contribution additivity (±0.05 tolerance)
+      expect(detail.yoy).not.toBeNull();
+      const yoyContribSum = detail.groups.reduce((acc, g) => acc + (g.yoyContrib ?? 0), 0);
+      expect(Math.abs(yoyContribSum - (detail.yoy as number))).toBeLessThanOrEqual(0.05);
+
+      // Executive summary is non-empty and references Kasım 2026
+      expect(detail.executiveSummary).toContain('Kasım 2026');
+    });
+
+    it('returns null for invalid or out-of-window periods', () => {
+      expect(buildMonthlyReport(report, '2024-12')).toBeNull();
+      expect(buildMonthlyReport(report, '2025-01')).toBeNull();
+      expect(buildMonthlyReport(report, '2026-09')).toBeNull();
+      expect(buildMonthlyReport(report, '2099-01')).toBeNull();
+      expect(buildMonthlyReport(report, 'not-a-period')).toBeNull();
+    });
+
+    it('exports a valid UTF-8 BOM CSV with header, headline, 9 groups, and subgroups', () => {
+      const detail = buildMonthlyReport(report, '2026-11')!;
+      const csv = buildMonthlyReportCsv(detail, report);
+      expect(csv.startsWith('\uFEFF')).toBe(true);
+      const lines = csv.trim().split('\r\n');
+      // Header + headline + Web TÜFE + TÜİK + 9 groups + subgroups
+      expect(lines.length).toBeGreaterThanOrEqual(1 + 3 + 9 + 20);
+      expect(lines[0]).toContain('Aylık Katkı (p)');
+      expect(csv).toContain('hütüfe Genel Endeks');
+      expect(csv).toContain('TÜİK Resmi');
+    });
+
+    it('slices an IndexReport strictly at a historical period without future leakage', () => {
+      const sliced = sliceIndexReportAtPeriod(report, '2026-10');
+      expect(sliced.latestPeriod).toBe('2026-10');
+      expect(sliced.previousYearPeriod).toBe('2025-10');
+      expect(sliced.periods[sliced.periods.length - 1]).toBe('2026-10');
+      expect(sliced.headlineSeries[sliced.headlineSeries.length - 1].period).toBe('2026-10');
+      expect(sliced.displayMonthCount).toBe(sliced.headlineSeries.length);
+      expect(sliced.dataQuality.isPreliminary).toBe(false);
+      expect(sliced.latestFoodSubgroups).toEqual([]);
+
+      for (const g of sliced.groups) {
+        expect(g.series[g.series.length - 1].period).toBe('2026-10');
+        for (const sg of g.subgroups) {
+          expect(sg.series[sg.series.length - 1].period <= '2026-10').toBe(true);
+        }
+      }
+
+      // Same-period slice returns identical object reference
+      expect(sliceIndexReportAtPeriod(report, report.latestPeriod)).toBe(report);
+    });
+  }
+);

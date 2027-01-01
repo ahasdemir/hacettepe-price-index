@@ -29,6 +29,7 @@ interface HeaderProps {
   showSurvey: boolean;
   onChangeWeightProfile: (profile: WeightProfileId) => void;
   onNavigateHome: (sectionHash?: string) => void;
+  onNavigateReports: () => void;
   onNavigateSurvey: () => void;
   onNavigateReferences: () => void;
   onPrintReport?: () => void;
@@ -50,6 +51,7 @@ export function Header({
   showSurvey,
   onChangeWeightProfile,
   onNavigateHome,
+  onNavigateReports,
   onNavigateSurvey,
   onNavigateReferences,
   onPrintReport,
@@ -99,6 +101,13 @@ export function Header({
     }
   };
 
+  const handleReportsClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    setMobileMenuOpen(false);
+    onNavigateReports();
+  };
+
   const handleSurveyClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
@@ -146,6 +155,18 @@ export function Header({
             }`}
           >
             Genel Rapor
+          </a>
+          <a
+            href="/rapor"
+            onClick={handleReportsClick}
+            aria-current={activePage === 'reports' ? 'page' : undefined}
+            className={`whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
+              activePage === 'reports'
+                ? 'bg-white/[0.08] text-[#FDF5F1]'
+                : 'text-[#CDC6C1] hover:bg-white/[0.04] hover:text-[#FDF5F1]'
+            }`}
+          >
+            Aylık Raporlar
           </a>
           {showSurvey && (
             <a
@@ -198,7 +219,7 @@ export function Header({
             PDF Rapor
           </button>
 
-          {activePage === 'home' && (
+          {(activePage === 'home' || activePage === 'reports') && (
             <div className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden="true"
@@ -311,6 +332,18 @@ export function Header({
             >
               <span>Genel Rapor</span>
               <span className="font-data text-[11px] text-[#A19A96]">{periodBadge}</span>
+            </a>
+            <a
+              href="/rapor"
+              onClick={handleReportsClick}
+              aria-current={activePage === 'reports' ? 'page' : undefined}
+              className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors ${
+                activePage === 'reports'
+                  ? 'bg-white/[0.08] text-[#FDF5F1]'
+                  : 'text-[#CDC6C1] hover:bg-white/[0.04] hover:text-[#FDF5F1]'
+              }`}
+            >
+              <span>Aylık Raporlar</span>
             </a>
             {showSurvey && (
               <a

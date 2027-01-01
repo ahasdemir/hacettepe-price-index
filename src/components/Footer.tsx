@@ -53,6 +53,7 @@ interface FooterProps {
   lastDataUpdated: string;
   showSurvey: boolean;
   onNavigateHome: (sectionHash?: string) => void;
+  onNavigateReports: () => void;
   onNavigateSurvey: () => void;
   onNavigateReferences: () => void;
 }
@@ -63,6 +64,7 @@ export function Footer({
   lastDataUpdated,
   showSurvey,
   onNavigateHome,
+  onNavigateReports,
   onNavigateSurvey,
   onNavigateReferences,
 }: FooterProps) {
@@ -70,6 +72,12 @@ export function Footer({
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     onNavigateHome();
+  };
+
+  const handleReportsClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    onNavigateReports();
   };
 
   const handleSurveyClick = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -116,6 +124,18 @@ export function Footer({
               }`}
             >
               Genel Rapor
+            </a>
+            <a
+              href="/rapor"
+              onClick={handleReportsClick}
+              aria-current={activePage === 'reports' ? 'page' : undefined}
+              className={`inline-flex min-h-[36px] items-center py-1 font-medium transition-colors sm:min-h-0 sm:py-0 ${
+                activePage === 'reports'
+                  ? 'text-[#FDF5F1] underline decoration-[#B497FF] underline-offset-4'
+                  : 'text-[#B5AEA9] hover:text-[#FDF5F1]'
+              }`}
+            >
+              Aylık Raporlar
             </a>
             {showSurvey && (
               <a
