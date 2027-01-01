@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { IndexReport } from '../types';
+import type { PublicIndexReport } from '../types';
 import {
   formatAxisNumber,
   formatAxisPct,
@@ -26,7 +26,7 @@ import {
 import { InteractiveChartFrame, type ChartLegendItem } from './InteractiveChartFrame';
 
 interface HeadlineChartSectionProps {
-  report: IndexReport;
+  report: PublicIndexReport;
 }
 
 type ChartMode = 'benchmark_2025' | 'index' | 'yoy';

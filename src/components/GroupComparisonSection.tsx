@@ -14,7 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 import { GROUP_DASH_PATTERNS, groupCssColor } from '../../shared/groups';
-import type { GroupId, IndexReport } from '../types';
+import type { GroupId, PublicIndexReport } from '../types';
 import {
   formatAxisNumber,
   formatAxisPct,
@@ -26,7 +26,7 @@ import {
 import { InteractiveChartFrame, type ChartLegendItem } from './InteractiveChartFrame';
 
 interface GroupComparisonSectionProps {
-  report: IndexReport;
+  report: PublicIndexReport;
   onSelectGroupInExplorer: (groupId: GroupId) => void;
 }
 

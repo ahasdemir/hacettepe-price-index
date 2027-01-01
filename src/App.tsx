@@ -4,21 +4,30 @@ import {
   lazy,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
+  type ComponentType,
   type ErrorInfo,
   type MouseEvent,
   type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { EditorialPrintReport } from './components/EditorialPrintReport';
+import type { EditorialPrintReportProps } from './components/EditorialPrintReport';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
-import { HeroReportCard } from './components/HeroReportCard';
-import { MethodologySection } from './components/MethodologySection';
-import { computeIndexReport } from './data/indexEngine';
-import type { GroupId, WeightProfileId } from './types';
+import {
+  getCachedPublicReport,
+  getCachedReportMeta,
+  loadPublicReport,
+  loadReportMeta,
+  prefetchPublicReport,
+} from './data/reportClient';
+import type {
+  GroupId,
+  PublicIndexReport,
+  ReportMeta,
+  WeightProfileId,
+} from './types';
 import { formatPct, formatPeriodFull } from './utils/format';
 
 export type AppPage = 'home' | 'reports' | 'references' | 'survey' | 'not_found';
@@ -27,32 +36,12 @@ type SurveyAccessState = 'checking' | 'allowed' | 'denied' | 'error';
 const WEIGHT_PROFILE_STORAGE_KEY = 'hutufe_weight_profile';
 const ROUTE_HASHES = new Set(['rapor', 'referanslar', 'anket']);
 
+const HomePage = lazy(() =>
+  import('./components/HomePage').then((m) => ({ default: m.HomePage }))
+);
+
 const ReportsPage = lazy(() =>
   import('./components/ReportsPage').then((m) => ({ default: m.ReportsPage }))
-);
-
-const HeadlineChartSection = lazy(() =>
-  import('./components/HeadlineChartSection').then((m) => ({
-    default: m.HeadlineChartSection,
-  }))
-);
-
-const GroupComparisonSection = lazy(() =>
-  import('./components/GroupComparisonSection').then((m) => ({
-    default: m.GroupComparisonSection,
-  }))
-);
-
-const BasketExplorerSection = lazy(() =>
-  import('./components/BasketExplorerSection').then((m) => ({
-    default: m.BasketExplorerSection,
-  }))
-);
-
-const FoodIntegrationSection = lazy(() =>
-  import('./components/FoodIntegrationSection').then((m) => ({
-    default: m.FoodIntegrationSection,
-  }))
 );
 
 const ReferencesPage = lazy(() =>
@@ -62,6 +51,30 @@ const ReferencesPage = lazy(() =>
 const SurveyPage = lazy(() =>
   import('./components/SurveyPage').then((m) => ({ default: m.SurveyPage }))
 );
+
+let cachedEditorialPrintComponent: ComponentType<EditorialPrintReportProps> | null = null;
+let editorialPrintComponentPromise: Promise<ComponentType<EditorialPrintReportProps>> | null = null;
+
+function loadEditorialPrintComponent(): Promise<ComponentType<EditorialPrintReportProps>> {
+  if (cachedEditorialPrintComponent) {
+    return Promise.resolve(cachedEditorialPrintComponent);
+  }
+  if (!editorialPrintComponentPromise) {
+    editorialPrintComponentPromise = import('./components/EditorialPrintReport')
+      .then((m) => {
+        cachedEditorialPrintComponent = m.EditorialPrintReport;
+        return m.EditorialPrintReport;
+      })
+      .finally(() => {
+        editorialPrintComponentPromise = null;
+      });
+  }
+  return editorialPrintComponentPromise;
+}
+
+function getAlternateWeightProfile(profile: WeightProfileId): WeightProfileId {
+  return profile === 'student_budget' ? 'tuik_2026' : 'student_budget';
+}
 
 function isValidWeightProfile(val: string | null): val is WeightProfileId {
   return val === 'student_budget' || val === 'tuik_2026';
@@ -213,28 +226,36 @@ function RouteFallback() {
   );
 }
 
-function SectionFallback({
-  sectionId,
-  label,
-}: {
-  sectionId: string;
-  label: string;
-}) {
+function DataValidationErrorCard({ errorMessage }: { errorMessage: string }) {
   return (
-    <section
-      id={sectionId}
-      data-lazy-fallback="true"
-      className="scroll-mt-[76px] border-t border-[#352F2C] pt-11 sm:pt-14 lg:scroll-mt-[116px]"
-      role="status"
-      aria-live="polite"
-    >
-      <div className="zen-card rounded-xl p-6 sm:p-8">
-        <div className="h-3 w-40 animate-pulse rounded bg-white/10" />
-        <div className="mt-4 h-7 w-2/3 animate-pulse rounded bg-white/10" />
-        <div className="mt-5 h-[220px] w-full animate-pulse rounded-lg bg-white/[0.04]" />
-        <p className="mt-4 font-data text-[12px] text-[#A19A96]">{label} yükleniyor…</p>
+    <div className="mx-auto max-w-[680px] px-4 py-16 sm:py-24">
+      <div className="zen-card rounded-xl p-6 sm:p-8" role="alert">
+        <p className="font-data text-[11px] font-medium uppercase tracking-[0.08em] text-[#F56665]">
+          VERİ DOĞRULAMA HATASI
+        </p>
+        <h1 className="font-display mt-2 text-[24px] font-medium text-[#FDF5F1] sm:text-[30px]">
+          Rapor verisi doğrulanamadı.
+        </h1>
+        <p className="mt-2.5 text-[14px] leading-relaxed text-[#CDC6C1]">
+          Veri dosyaları beklenen şemayla uyuşmuyor veya eksik görünüyor. Lütfen sayfayı
+          yenileyin; sorun sürerse veri güncelleme hattının son çalışmasını kontrol edin.
+        </p>
+        {errorMessage && (
+          <p className="mt-3 rounded-lg border border-[#352F2C] bg-[#1A1512] px-3 py-2 font-data text-[11.5px] break-words text-[#A19A96]">
+            {errorMessage}
+          </p>
+        )}
+        <div className="mt-6">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="zen-btn-primary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
+          >
+            Sayfayı Yenile
+          </button>
+        </div>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -485,6 +506,22 @@ function NotFoundCard({
   );
 }
 
+interface EditorialPrintState {
+  active: boolean;
+  period: string | null;
+  primaryReport: PublicIndexReport | null;
+  alternateReport: PublicIndexReport | null;
+  Component: ComponentType<EditorialPrintReportProps> | null;
+}
+
+const INACTIVE_PRINT_STATE: EditorialPrintState = {
+  active: false,
+  period: null,
+  primaryReport: null,
+  alternateReport: null,
+  Component: null,
+};
+
 export default function App() {
   const [route, setRoute] = useState<RouteState>(() => detectInitialRoute());
   const [surveyAccess, setSurveyAccess] = useState<SurveyAccessState>('checking');
@@ -500,11 +537,19 @@ export default function App() {
     subgroupId: string | null;
     nonce: number;
   }>({ groupId: null, subgroupId: null, nonce: 0 });
-  const [isEditorialPrintActive, setIsEditorialPrintActive] = useState(false);
-  const [editorialPrintPeriod, setEditorialPrintPeriod] = useState<string | null>(null);
+
+  const [report, setReport] = useState<PublicIndexReport | null>(() =>
+    getCachedPublicReport(detectInitialWeightProfile())
+  );
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reportMeta, setReportMeta] = useState<ReportMeta | null>(() => getCachedReportMeta());
+  const [metaError, setMetaError] = useState<string | null>(null);
+  const [printState, setPrintState] = useState<EditorialPrintState>(INACTIVE_PRINT_STATE);
 
   const page = route.page;
   const reportPeriod = route.reportPeriod;
+  const needsFullReport = page === 'home' || page === 'reports';
+  const needsMetaOnly = page === 'references';
 
   const mainRef = useRef<HTMLElement | null>(null);
   const hasMountedRef = useRef(false);
@@ -516,21 +561,83 @@ export default function App() {
   const showSurvey = surveyAccess === 'allowed';
   const effectivePage: AppPage = page;
 
-  const reportResult = useMemo(() => {
-    try {
-      return { report: computeIndexReport(weightProfile), errorMessage: null as string | null };
-    } catch (error) {
-      return {
-        report: null,
-        errorMessage:
+  // Load precomputed report ONLY on routes that render report data (`/` and `/rapor`).
+  useEffect(() => {
+    if (!needsFullReport) return;
+
+    const cached = getCachedPublicReport(weightProfile);
+    if (cached) {
+      setReport(cached);
+      setReportError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setReportError(null);
+
+    loadPublicReport(weightProfile)
+      .then((loaded) => {
+        if (cancelled) return;
+        setReport(loaded);
+        setReportMeta(getCachedReportMeta());
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setReport(null);
+        setReportError(
           error instanceof Error && error.message
             ? error.message
-            : 'Veri seti doğrulanırken beklenmeyen bir hata oluştu.',
-      };
+            : 'Veri seti doğrulanırken beklenmeyen bir hata oluştu.'
+        );
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [needsFullReport, weightProfile]);
+
+  // Warm up alternate profile + editorial print module only on report routes once primary data is ready
+  // so profile switching is instant and native Ctrl+P `beforeprint` can mount synchronously.
+  useEffect(() => {
+    if (!needsFullReport || !report || report.weightProfile !== weightProfile) return;
+
+    const altProfile = getAlternateWeightProfile(weightProfile);
+    prefetchPublicReport(altProfile);
+    void loadEditorialPrintComponent().catch(() => {});
+  }, [needsFullReport, report, weightProfile]);
+
+  // Load lightweight calibration metadata ONLY on `/referanslar`.
+  useEffect(() => {
+    if (!needsMetaOnly) return;
+
+    const cached = getCachedReportMeta();
+    if (cached) {
+      setReportMeta(cached);
+      setMetaError(null);
+      return;
     }
-  }, [weightProfile]);
-  const report = reportResult.report;
-  const reportError = reportResult.errorMessage;
+
+    let cancelled = false;
+    setMetaError(null);
+
+    loadReportMeta()
+      .then((loaded) => {
+        if (cancelled) return;
+        setReportMeta(loaded);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setMetaError(
+          error instanceof Error && error.message
+            ? error.message
+            : 'Referans meta verisi doğrulanırken beklenmeyen bir hata oluştu.'
+        );
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [needsMetaOnly]);
 
   const scrollToSectionById = useCallback((targetId: string) => {
     scrollObserverRef.current?.disconnect();
@@ -662,7 +769,8 @@ export default function App() {
 
   // Announce updated annual inflation politely when user switches weight profile
   useEffect(() => {
-    if (!report || prevWeightProfileRef.current === weightProfile) return;
+    if (!report || report.weightProfile !== weightProfile) return;
+    if (prevWeightProfileRef.current === weightProfile) return;
     prevWeightProfileRef.current = weightProfile;
     const profileLabel =
       weightProfile === 'student_budget' ? 'Öğrenci Sepeti' : 'TÜİK 2026';
@@ -813,13 +921,17 @@ export default function App() {
     [scrollToSectionById]
   );
 
-  const activateEditorialPrint = useCallback(
-    (targetPeriod?: string | null) => {
-      if (!report) return false;
+  const mountEditorialPrintSync = useCallback(
+    (
+      primaryReport: PublicIndexReport,
+      alternateReport: PublicIndexReport,
+      PrintComponent: ComponentType<EditorialPrintReportProps>,
+      targetPeriod?: string | null
+    ) => {
       const effectivePeriod =
-        targetPeriod && report.periods.includes(targetPeriod)
+        targetPeriod && primaryReport.periods.includes(targetPeriod)
           ? targetPeriod
-          : report.latestPeriod;
+          : primaryReport.latestPeriod;
       if (savedPrintTitleRef.current === null) {
         savedPrintTitleRef.current = document.title;
       }
@@ -827,12 +939,16 @@ export default function App() {
       document.title = `hutufe-bulten-${effectivePeriod}-${profileSlug}`;
       document.documentElement.dataset.editorialPrint = 'true';
       flushSync(() => {
-        setEditorialPrintPeriod(effectivePeriod);
-        setIsEditorialPrintActive(true);
+        setPrintState({
+          active: true,
+          period: effectivePeriod,
+          primaryReport,
+          alternateReport,
+          Component: PrintComponent,
+        });
       });
-      return true;
     },
-    [report, weightProfile]
+    [weightProfile]
   );
 
   const deactivateEditorialPrint = useCallback(() => {
@@ -841,8 +957,7 @@ export default function App() {
       document.title = savedPrintTitleRef.current;
       savedPrintTitleRef.current = null;
     }
-    setIsEditorialPrintActive(false);
-    setEditorialPrintPeriod(null);
+    setPrintState(INACTIVE_PRINT_STATE);
   }, []);
 
   const handlePrintEditorialReport = useCallback(
@@ -853,13 +968,35 @@ export default function App() {
           : effectivePage === 'reports' && reportPeriod
             ? reportPeriod
             : null;
-      if (!activateEditorialPrint(requested)) {
+      const altProfile = getAlternateWeightProfile(weightProfile);
+      const cachedPrimary = getCachedPublicReport(weightProfile);
+      const cachedAlternate = getCachedPublicReport(altProfile);
+
+      if (cachedPrimary && cachedAlternate && cachedEditorialPrintComponent) {
+        mountEditorialPrintSync(
+          cachedPrimary,
+          cachedAlternate,
+          cachedEditorialPrintComponent,
+          requested
+        );
         window.print();
         return;
       }
-      window.print();
+
+      void Promise.all([
+        loadPublicReport(weightProfile),
+        loadPublicReport(altProfile),
+        loadEditorialPrintComponent(),
+      ])
+        .then(([primaryLoaded, alternateLoaded, PrintComponent]) => {
+          mountEditorialPrintSync(primaryLoaded, alternateLoaded, PrintComponent, requested);
+          window.print();
+        })
+        .catch(() => {
+          window.print();
+        });
     },
-    [activateEditorialPrint, effectivePage, reportPeriod]
+    [effectivePage, mountEditorialPrintSync, reportPeriod, weightProfile]
   );
 
   // Also intercept native browser Ctrl+P / File -> Print on home and monthly report pages
@@ -867,12 +1004,21 @@ export default function App() {
     const onBeforePrint = () => {
       if (
         (effectivePage === 'home' || effectivePage === 'reports') &&
-        report &&
         !document.documentElement.dataset.editorialPrint
       ) {
-        const periodToPrint =
-          effectivePage === 'reports' && reportPeriod ? reportPeriod : null;
-        activateEditorialPrint(periodToPrint);
+        const altProfile = getAlternateWeightProfile(weightProfile);
+        const cachedPrimary = getCachedPublicReport(weightProfile);
+        const cachedAlternate = getCachedPublicReport(altProfile);
+        if (cachedPrimary && cachedAlternate && cachedEditorialPrintComponent) {
+          const periodToPrint =
+            effectivePage === 'reports' && reportPeriod ? reportPeriod : null;
+          mountEditorialPrintSync(
+            cachedPrimary,
+            cachedAlternate,
+            cachedEditorialPrintComponent,
+            periodToPrint
+          );
+        }
       }
     };
     const onAfterPrint = () => {
@@ -891,7 +1037,17 @@ export default function App() {
         savedPrintTitleRef.current = null;
       }
     };
-  }, [effectivePage, reportPeriod, report, activateEditorialPrint, deactivateEditorialPrint]);
+  }, [
+    effectivePage,
+    reportPeriod,
+    weightProfile,
+    mountEditorialPrintSync,
+    deactivateEditorialPrint,
+  ]);
+
+  const shellLatestPeriod = report?.latestPeriod ?? reportMeta?.latestPeriod ?? '—';
+  const shellLastDataUpdated = report?.lastDataUpdated ?? reportMeta?.lastDataUpdated ?? '';
+  const EditorialPrintComponent = printState.Component;
 
   return (
     <div className="app-root min-h-screen bg-[#1A1512] text-[#FDF5F1]">
@@ -909,7 +1065,7 @@ export default function App() {
 
         <Header
           activePage={effectivePage}
-          latestPeriod={report?.latestPeriod ?? '—'}
+          latestPeriod={shellLatestPeriod}
           weightProfile={weightProfile}
           showSurvey={showSurvey}
           onChangeWeightProfile={setWeightProfile}
@@ -920,167 +1076,102 @@ export default function App() {
           onPrintReport={() => handlePrintEditorialReport()}
         />
 
-      <main id="main-content" ref={mainRef} tabIndex={-1} className="focus:outline-none">
-        <ErrorBoundary onResetHome={() => navigateToHome()}>
-          {reportError || !report ? (
-            <div className="mx-auto max-w-[680px] px-4 py-16 sm:py-24">
-              <div className="zen-card rounded-xl p-6 sm:p-8" role="alert">
-                <p className="font-data text-[11px] font-medium uppercase tracking-[0.08em] text-[#F56665]">
-                  VERİ DOĞRULAMA HATASI
-                </p>
-                <h1 className="font-display mt-2 text-[24px] font-medium text-[#FDF5F1] sm:text-[30px]">
-                  Rapor verisi doğrulanamadı.
-                </h1>
-                <p className="mt-2.5 text-[14px] leading-relaxed text-[#CDC6C1]">
-                  Veri dosyaları beklenen şemayla uyuşmuyor veya eksik görünüyor. Lütfen sayfayı
-                  yenileyin; sorun sürerse veri güncelleme hattının son çalışmasını kontrol edin.
-                </p>
-                {reportError && (
-                  <p className="mt-3 rounded-lg border border-[#352F2C] bg-[#1A1512] px-3 py-2 font-data text-[11.5px] break-words text-[#A19A96]">
-                    {reportError}
-                  </p>
-                )}
-                <div className="mt-6">
-                  <button
-                    type="button"
-                    onClick={() => window.location.reload()}
-                    className="zen-btn-primary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
-                  >
-                    Sayfayı Yenile
-                  </button>
-                </div>
-              </div>
-            </div>
-          ) : page === 'reports' ? (
-            <Suspense fallback={<RouteFallback />}>
-              <ReportsPage
-                report={report}
-                selectedPeriod={reportPeriod}
-                onSelectPeriod={navigateToReports}
-                onPrintPeriod={(period) => handlePrintEditorialReport(period)}
-                onNavigateHome={navigateToHome}
+        <main id="main-content" ref={mainRef} tabIndex={-1} className="focus:outline-none">
+          <ErrorBoundary onResetHome={() => navigateToHome()}>
+            {page === 'survey' ? (
+              surveyAccess === 'checking' ? (
+                <RouteFallback />
+              ) : surveyAccess === 'allowed' ? (
+                <Suspense fallback={<RouteFallback />}>
+                  <SurveyPage onNavigateHome={() => navigateToHome()} />
+                </Suspense>
+              ) : (
+                <SurveyCampusOnlyCard
+                  accessState={surveyAccess}
+                  isRechecking={isRecheckingSurvey}
+                  recheckCount={surveyRecheckCount}
+                  onRecheckAccess={handleRecheckSurveyAccess}
+                  onNavigateHome={() => navigateToHome()}
+                  onNavigateReferences={navigateToReferences}
+                />
+              )
+            ) : page === 'not_found' ? (
+              <NotFoundCard
+                showSurvey={showSurvey}
+                onNavigateHome={() => navigateToHome()}
+                onNavigateReports={() => navigateToReports(null)}
+                onNavigateSurvey={navigateToSurvey}
                 onNavigateReferences={navigateToReferences}
               />
-            </Suspense>
-          ) : page === 'references' ? (
-            <Suspense fallback={<RouteFallback />}>
-              <ReferencesPage
-                report={report}
-                showSurvey={showSurvey}
-                onNavigateHome={navigateToHome}
-                onNavigateSurvey={navigateToSurvey}
-              />
-            </Suspense>
-          ) : page === 'survey' ? (
-            surveyAccess === 'checking' ? (
+            ) : page === 'references' ? (
+              metaError ? (
+                <DataValidationErrorCard errorMessage={metaError} />
+              ) : !reportMeta ? (
+                <RouteFallback />
+              ) : (
+                <Suspense fallback={<RouteFallback />}>
+                  <ReferencesPage
+                    meta={reportMeta}
+                    showSurvey={showSurvey}
+                    onNavigateHome={navigateToHome}
+                    onNavigateSurvey={navigateToSurvey}
+                  />
+                </Suspense>
+              )
+            ) : reportError ? (
+              <DataValidationErrorCard errorMessage={reportError} />
+            ) : !report ? (
               <RouteFallback />
-            ) : surveyAccess === 'allowed' ? (
+            ) : page === 'reports' ? (
               <Suspense fallback={<RouteFallback />}>
-                <SurveyPage onNavigateHome={() => navigateToHome()} />
+                <ReportsPage
+                  report={report}
+                  selectedPeriod={reportPeriod}
+                  onSelectPeriod={navigateToReports}
+                  onPrintPeriod={(period) => handlePrintEditorialReport(period)}
+                  onNavigateHome={navigateToHome}
+                  onNavigateReferences={navigateToReferences}
+                />
               </Suspense>
             ) : (
-              <SurveyCampusOnlyCard
-                accessState={surveyAccess}
-                isRechecking={isRecheckingSurvey}
-                recheckCount={surveyRecheckCount}
-                onRecheckAccess={handleRecheckSurveyAccess}
-                onNavigateHome={() => navigateToHome()}
-                onNavigateReferences={navigateToReferences}
-              />
-            )
-          ) : page === 'not_found' ? (
-            <NotFoundCard
-              showSurvey={showSurvey}
-              onNavigateHome={() => navigateToHome()}
-              onNavigateReports={() => navigateToReports(null)}
-              onNavigateSurvey={navigateToSurvey}
-              onNavigateReferences={navigateToReferences}
-            />
-          ) : (
-            <div className="mx-auto max-w-[1220px] space-y-12 px-3.5 pb-14 sm:space-y-16 sm:px-6 sm:pb-16">
-              <HeroReportCard
-                report={report}
-                showSurvey={showSurvey}
-                onSelectGroupInExplorer={handleSelectGroupInExplorer}
-                onNavigateSurvey={navigateToSurvey}
-                onNavigateReferences={navigateToReferences}
-              />
-              <Suspense
-                fallback={
-                  <SectionFallback sectionId="ozet" label="Manşet enflasyon grafikleri" />
-                }
-              >
-                <HeadlineChartSection report={report} />
-              </Suspense>
-              <Suspense
-                fallback={
-                  <SectionFallback
-                    sectionId="harcama-gruplari"
-                    label="Harcama grupları karşılaştırması"
-                  />
-                }
-              >
-                <GroupComparisonSection
+              <Suspense fallback={<RouteFallback />}>
+                <HomePage
                   report={report}
+                  showSurvey={showSurvey}
+                  focusedGroup={focusedGroup}
                   onSelectGroupInExplorer={handleSelectGroupInExplorer}
+                  onChangeWeightProfile={setWeightProfile}
+                  onNavigateSurvey={navigateToSurvey}
+                  onNavigateReferences={navigateToReferences}
                 />
               </Suspense>
-              <Suspense
-                fallback={
-                  <SectionFallback sectionId="sepet-gezgini" label="Sepet gezgini" />
-                }
-              >
-                <BasketExplorerSection
-                  report={report}
-                  focusedGroupId={focusedGroup.groupId}
-                  focusedSubgroupId={focusedGroup.subgroupId}
-                  focusNonce={focusedGroup.nonce}
-                />
-              </Suspense>
-              <Suspense
-                fallback={
-                  <SectionFallback
-                    sectionId="gida-webtufe"
-                    label="Gıda ve Web TÜFE bölümü"
-                  />
-                }
-              >
-                <FoodIntegrationSection
-                  report={report}
-                  onSelectSubgroupInExplorer={handleSelectGroupInExplorer}
-                />
-              </Suspense>
-              <MethodologySection
-                report={report}
-                showSurvey={showSurvey}
-                onChangeWeightProfile={setWeightProfile}
-                onNavigateSurvey={navigateToSurvey}
-                onNavigateReferences={navigateToReferences}
-              />
-            </div>
-          )}
-        </ErrorBoundary>
-      </main>
+            )}
+          </ErrorBoundary>
+        </main>
 
-      <Footer
-        activePage={effectivePage}
-        latestPeriod={report?.latestPeriod ?? '—'}
-        lastDataUpdated={report?.lastDataUpdated ?? ''}
-        showSurvey={showSurvey}
-        onNavigateHome={navigateToHome}
-        onNavigateReports={() => navigateToReports(null)}
-        onNavigateSurvey={navigateToSurvey}
-        onNavigateReferences={navigateToReferences}
-      />
+        <Footer
+          activePage={effectivePage}
+          latestPeriod={shellLatestPeriod}
+          lastDataUpdated={shellLastDataUpdated}
+          showSurvey={showSurvey}
+          onNavigateHome={navigateToHome}
+          onNavigateReports={() => navigateToReports(null)}
+          onNavigateSurvey={navigateToSurvey}
+          onNavigateReferences={navigateToReferences}
+        />
       </div>
 
-      {isEditorialPrintActive && report && (
-        <EditorialPrintReport
-          primaryReport={report}
-          activeProfile={weightProfile}
-          asOfPeriod={editorialPrintPeriod}
-        />
-      )}
+      {printState.active &&
+        printState.primaryReport &&
+        printState.alternateReport &&
+        EditorialPrintComponent && (
+          <EditorialPrintComponent
+            primaryReport={printState.primaryReport}
+            alternateReport={printState.alternateReport}
+            activeProfile={weightProfile}
+            asOfPeriod={printState.period}
+          />
+        )}
     </div>
   );
 }

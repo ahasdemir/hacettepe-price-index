@@ -30,7 +30,10 @@ import {
   CALIBRATION_WEIGHT_BY_GROUP,
   resolveAcademicCalibrationWeights,
 } from './academicCalibration';
-import { resolveDailyHighlights } from './editorialCommentary';
+import {
+  getEditorialMonthlySummariesForProfile,
+  resolveDailyHighlights,
+} from './editorialCommentary';
 import {
   buildAllItemDefinitions,
   type InterpolationMode,
@@ -2710,5 +2713,15 @@ export function computeIndexReport(
     indexedSeriesCount: allItems.filter((i) => i.inIndex).length,
     pendingBaselineCount: allRecords.length - visibleRecords.length,
     totalObservationCount,
+    coveredTuikWeightTotal: webtufeDataset.tuik_2026_weights.covered_total,
+    excludedTuikGroups: webtufeDataset.tuik_2026_weights.excluded_groups.map((ex) => ({
+      name: ex.name,
+      weight: ex.weight,
+    })),
+    ...(hasOverrides
+      ? {}
+      : {
+          editorialMonthlySummaries: getEditorialMonthlySummariesForProfile(weightProfile),
+        }),
   };
 }

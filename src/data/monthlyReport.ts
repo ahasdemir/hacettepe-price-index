@@ -1,15 +1,15 @@
 import type {
-  ExpenditureGroup,
   ExpenditureSubgroup,
   GroupId,
   HeadlineHighlight,
   HeadlinePoint,
-  IndexReport,
+  PublicExpenditureGroup,
+  PublicIndexReport,
 } from '../types';
 import {
-  resolveMonthlyExecutiveSummary,
-  resolveMonthlyHighlights,
-} from './editorialCommentary';
+  resolveMonthlyExecutiveSummaryFromDataset,
+  resolveMonthlyHighlightsFromDataset,
+} from './editorialCommentaryResolvers';
 import {
   formatNumber,
   formatPct,
@@ -93,7 +93,7 @@ export interface MonthlyReportDetail extends MonthlyReportSummary {
  */
 export const FIRST_MONTHLY_REPORT_PERIOD = '2026-09';
 
-function getActiveGroupWeight(report: IndexReport, group: ExpenditureGroup): number {
+function getActiveGroupWeight(report: PublicIndexReport, group: PublicExpenditureGroup): number {
   return report.weightProfile === 'tuik_2026'
     ? group.tuik2026NormalizedWeight
     : group.studentBudgetWeight;
@@ -106,7 +106,7 @@ function getPreviousYearPeriod(period: string): string {
   return `${y - 1}-${mStr}`;
 }
 
-function resolveReportStatus(report: IndexReport, pt: HeadlinePoint): MonthlyReportStatus {
+function resolveReportStatus(report: PublicIndexReport, pt: HeadlinePoint): MonthlyReportStatus {
   const isPrelimWebTufe =
     pt.period === report.latestWebTufePeriod && report.latestWebTufeIsPrelim;
   if (pt.tuikMoM !== null && !isPrelimWebTufe) {
@@ -116,7 +116,7 @@ function resolveReportStatus(report: IndexReport, pt: HeadlinePoint): MonthlyRep
 }
 
 function findTopMonthlyGroup(
-  report: IndexReport,
+  report: PublicIndexReport,
   pt: HeadlinePoint
 ): { id: GroupId; shortName: string; color: string; mom: number } | null {
   let best: { id: GroupId; shortName: string; color: string; mom: number } | null = null;
@@ -135,7 +135,7 @@ function findTopMonthlyGroup(
   return best;
 }
 
-function getEligibleHeadlinePoints(report: IndexReport): HeadlinePoint[] {
+function getEligibleHeadlinePoints(report: PublicIndexReport): HeadlinePoint[] {
   const eligible = report.headlineSeries.filter(
     (pt) => pt.period >= FIRST_MONTHLY_REPORT_PERIOD
   );
@@ -145,7 +145,7 @@ function getEligibleHeadlinePoints(report: IndexReport): HeadlinePoint[] {
 /**
  * Lists all available monthly inflation reports in reverse-chronological order (newest first).
  */
-export function listMonthlyReports(report: IndexReport): MonthlyReportSummary[] {
+export function listMonthlyReports(report: PublicIndexReport): MonthlyReportSummary[] {
   const eligible = getEligibleHeadlinePoints(report);
   const latestPeriod = eligible[eligible.length - 1]?.period ?? report.latestPeriod;
 
@@ -168,7 +168,7 @@ export function listMonthlyReports(report: IndexReport): MonthlyReportSummary[] 
 }
 
 function buildExecutiveSummary(
-  report: IndexReport,
+  report: PublicIndexReport,
   summary: MonthlyReportSummary,
   groups: MonthlyGroupSnapshot[]
 ): string {
@@ -233,7 +233,7 @@ function buildExecutiveSummary(
  * Returns `null` if the requested period is outside the available monthly report window.
  */
 export function buildMonthlyReport(
-  report: IndexReport,
+  report: PublicIndexReport,
   period: string
 ): MonthlyReportDetail | null {
   const eligible = getEligibleHeadlinePoints(report);
@@ -397,11 +397,14 @@ export function buildMonthlyReport(
     topRisingSubgroups,
     topFallingSubgroups,
     trailingSeries,
-    executiveSummary: resolveMonthlyExecutiveSummary(
+    executiveSummary: resolveMonthlyExecutiveSummaryFromDataset(
       period,
       report.weightProfile,
       summary.status,
-      buildExecutiveSummary(report, summary, groups)
+      buildExecutiveSummary(report, summary, groups),
+      report.editorialMonthlySummaries
+        ? { monthly_summaries: report.editorialMonthlySummaries }
+        : undefined
     ),
     highlights: slicedForHighlights.headlineHighlights,
     prevReportPeriod: eligibleIdx > 0 ? eligible[eligibleIdx - 1].period : null,
@@ -424,7 +427,7 @@ function escapeCsvCell(val: string | number | null | undefined): string {
  */
 export function buildMonthlyReportCsv(
   detail: MonthlyReportDetail,
-  report: IndexReport
+  report: PublicIndexReport
 ): string {
   const rows: Array<Array<string | number | null>> = [];
   const profileLabel =
@@ -530,7 +533,7 @@ export function formatReportPeriodTransition(period: string, prevPeriod: string 
 }
 
 function buildPeriodDeterministicHighlights(
-  groups: ExpenditureGroup[],
+  groups: PublicExpenditureGroup[],
   allSubgroups: ExpenditureSubgroup[],
   period: string
 ): HeadlineHighlight[] {
@@ -598,9 +601,9 @@ function buildPeriodDeterministicHighlights(
  * historical time series) reflect only data available up to `targetPeriod` with zero future leakage.
  */
 export function sliceIndexReportAtPeriod(
-  report: IndexReport,
+  report: PublicIndexReport,
   targetPeriod: string
-): IndexReport {
+): PublicIndexReport {
   if (!targetPeriod) {
     return report;
   }
@@ -610,16 +613,21 @@ export function sliceIndexReportAtPeriod(
     return report;
   }
 
+  const commentaryDataset = report.editorialMonthlySummaries
+    ? { monthly_summaries: report.editorialMonthlySummaries }
+    : undefined;
+
   // Even when targetPeriod === report.latestPeriod, prefer the monthly report's own highlights
   // if stored (falling back cleanly to report.headlineHighlights).
   if (targetPeriod === report.latestPeriod) {
     const status = resolveReportStatus(report, report.latestHeadline);
-    const monthlyHighlights = resolveMonthlyHighlights(
+    const monthlyHighlights = resolveMonthlyHighlightsFromDataset(
       targetPeriod,
       status,
       report.groups,
       report.allSubgroups,
-      report.headlineHighlights
+      report.headlineHighlights,
+      commentaryDataset
     );
     return monthlyHighlights === report.headlineHighlights
       ? report
@@ -642,7 +650,7 @@ export function sliceIndexReportAtPeriod(
     (targetPeriod === report.latestWebTufePeriod && report.latestWebTufeIsPrelim);
 
   const targetYear = Number.parseInt(targetPeriod.slice(0, 4), 10);
-  const slicedGroups: ExpenditureGroup[] = report.groups.map((g) => {
+  const slicedGroups: PublicExpenditureGroup[] = report.groups.map((g) => {
     const gSeries = g.series.filter((pt) => pt.period <= targetPeriod);
     const gLatest = gSeries[gSeries.length - 1];
     const gLatestIndex = gLatest?.index ?? g.latestIndex;
@@ -710,12 +718,13 @@ export function sliceIndexReportAtPeriod(
     allSubgroups,
     targetPeriod
   );
-  const periodHeadlineHighlights = resolveMonthlyHighlights(
+  const periodHeadlineHighlights = resolveMonthlyHighlightsFromDataset(
     targetPeriod,
     periodStatus,
     slicedGroups,
     allSubgroups,
-    fallbackPeriodHighlights
+    fallbackPeriodHighlights,
+    commentaryDataset
   );
 
   return {

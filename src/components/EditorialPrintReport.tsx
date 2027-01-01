@@ -8,13 +8,13 @@ import {
   ACADEMIC_REFERENCES,
   SOFTWARE_DATASET_CITATION,
 } from '../data/academicCalibration';
-import {
-  COVERED_TUIK_WEIGHT_TOTAL,
-  EXCLUDED_TUIK_GROUPS,
-  computeIndexReport,
-} from '../data/indexEngine';
 import { sliceIndexReportAtPeriod } from '../data/monthlyReport';
-import type { ExpenditureSubgroup, GroupId, IndexReport, WeightProfileId } from '../types';
+import type {
+  ExpenditureSubgroup,
+  GroupId,
+  PublicIndexReport,
+  WeightProfileId,
+} from '../types';
 import {
   formatAxisNumber,
   formatDateTR,
@@ -33,7 +33,8 @@ import {
 } from './EditorialPrintCharts';
 
 export interface EditorialPrintReportProps {
-  primaryReport: IndexReport;
+  primaryReport: PublicIndexReport;
+  alternateReport: PublicIndexReport;
   activeProfile: WeightProfileId;
   /** Optional YYYY-MM period to render a point-in-time historical editorial bulletin */
   asOfPeriod?: string | null;
@@ -63,22 +64,18 @@ function formatSignedDelta(val: number | null | undefined, digits = 2): string {
 
 export function EditorialPrintReport({
   primaryReport: rawPrimaryReport,
+  alternateReport: rawAlternateReport,
   activeProfile,
   asOfPeriod,
 }: EditorialPrintReportProps) {
   const { primaryReport, studentReport, tuikReport } = useMemo(() => {
     const effectivePeriod = asOfPeriod || rawPrimaryReport.latestPeriod;
     const slicedPrimary = sliceIndexReportAtPeriod(rawPrimaryReport, effectivePeriod);
-    const alternateProfile: WeightProfileId =
-      activeProfile === 'student_budget' ? 'tuik_2026' : 'student_budget';
-    const alternate = sliceIndexReportAtPeriod(
-      computeIndexReport(alternateProfile),
-      effectivePeriod
-    );
+    const slicedAlternate = sliceIndexReportAtPeriod(rawAlternateReport, effectivePeriod);
     return activeProfile === 'student_budget'
-      ? { primaryReport: slicedPrimary, studentReport: slicedPrimary, tuikReport: alternate }
-      : { primaryReport: slicedPrimary, studentReport: alternate, tuikReport: slicedPrimary };
-  }, [rawPrimaryReport, activeProfile, asOfPeriod]);
+      ? { primaryReport: slicedPrimary, studentReport: slicedPrimary, tuikReport: slicedAlternate }
+      : { primaryReport: slicedPrimary, studentReport: slicedAlternate, tuikReport: slicedPrimary };
+  }, [rawPrimaryReport, rawAlternateReport, activeProfile, asOfPeriod]);
 
   const latestPeriodFull = formatPeriodFull(primaryReport.latestPeriod);
   const latestPeriodShort = formatPeriodShort(primaryReport.latestPeriod);
@@ -351,7 +348,7 @@ export function EditorialPrintReport({
                 Ortak Baz: Oca 2025 = 100 ({primaryReport.displayMonthCount} ay) · Kapsam:{' '}
                 {primaryReport.groups.length}/{ACADEMIC_CALIBRATION_META.totalCoicopGroupCount}{' '}
                 COICOP-2018 Bölümü (%
-                {formatNumber(COVERED_TUIK_WEIGHT_TOTAL, 2)} TÜİK ·{' '}
+                {formatNumber(primaryReport.coveredTuikWeightTotal, 2)} TÜİK ·{' '}
                 {primaryReport.totalSubgroupCount} alt grup) · Aktif Profil: {activeProfileLabel}
               </p>
             </div>
@@ -809,7 +806,7 @@ export function EditorialPrintReport({
                   <strong>%100,00</strong>
                 </td>
                 <td className="num">
-                  <strong>%{formatNumber(COVERED_TUIK_WEIGHT_TOTAL, 2)}</strong>
+                  <strong>%{formatNumber(primaryReport.coveredTuikWeightTotal, 2)}</strong>
                 </td>
                 <td className="num">
                   <strong>{formatNumber(primaryReport.latestIndex, 1)}</strong>
@@ -1440,16 +1437,16 @@ export function EditorialPrintReport({
                 <strong>
                   Kapsam Dışı{' '}
                   {ACADEMIC_CALIBRATION_META.totalCoicopGroupCount - primaryReport.groups.length}{' '}
-                  COICOP-2018 Bölümü (TÜİK %{formatNumber(100 - COVERED_TUIK_WEIGHT_TOTAL, 2)}):
+                  COICOP-2018 Bölümü (TÜİK %{formatNumber(100 - primaryReport.coveredTuikWeightTotal, 2)}):
                 </strong>{' '}
                 Kampüse özgü doğrudan fiyat serisi bulunmayan aşağıdaki bölümler kapsam dışında
                 bırakılmış; kalan {primaryReport.groups.length} bölüm (%
-                {formatNumber(COVERED_TUIK_WEIGHT_TOTAL, 2)} TÜİK / %
+                {formatNumber(primaryReport.coveredTuikWeightTotal, 2)} TÜİK / %
                 {formatNumber(ACADEMIC_CALIBRATION_META.coveredSharePct, 2)} öğrenci sepeti) ayrı
                 ayrı %100,00’e normalize edilmiştir:
               </p>
               <ul className="editorial-excluded-list">
-                {EXCLUDED_TUIK_GROUPS.map((ex) => (
+                {primaryReport.excludedTuikGroups.map((ex) => (
                   <li key={ex.name}>
                     <span>{ex.name}</span>
                     <strong className="tabular-nums">%{formatNumber(ex.weight, 2)}</strong>

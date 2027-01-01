@@ -10,11 +10,11 @@ import {
   STRUCTURAL_DIVERGENCE_HIGHLIGHTS,
   type AcademicReference,
 } from '../data/academicCalibration';
-import type { IndexReport } from '../types';
+import type { ReportMeta } from '../types';
 import { formatNumber, formatPoints } from '../utils/format';
 
 interface ReferencesPageProps {
-  report: IndexReport;
+  meta: ReportMeta;
   showSurvey: boolean;
   onNavigateHome: (sectionHash?: string) => void;
   onNavigateSurvey: () => void;
@@ -90,7 +90,7 @@ function renderApaCitation(ref: AcademicReference) {
 }
 
 export function ReferencesPage({
-  report,
+  meta,
   showSurvey,
   onNavigateHome,
   onNavigateSurvey,
@@ -98,7 +98,7 @@ export function ReferencesPage({
   const [filter, setFilter] = useState<RefFilter>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const { weightSource } = report;
+  const { weightSource } = meta;
   const coveredCoicopCount = ACADEMIC_CALIBRATION_META.coveredGroupCount;
   const totalCoicopCount = ACADEMIC_CALIBRATION_META.totalCoicopGroupCount;
 
@@ -135,8 +135,8 @@ export function ReferencesPage({
   );
 
   const groupMap = useMemo(
-    () => new Map(report.groups.map((g) => [g.id, g])),
-    [report.groups]
+    () => new Map(meta.groups.map((g) => [g.id, g])),
+    [meta.groups]
   );
 
   const maxWeight = useMemo(

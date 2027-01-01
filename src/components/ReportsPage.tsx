@@ -31,7 +31,7 @@ import {
   type MonthlyReportDetail,
   type MonthlyReportSummary,
 } from '../data/monthlyReport';
-import type { GroupId, IndexReport } from '../types';
+import type { GroupId, PublicIndexReport } from '../types';
 import {
   formatAxisPct,
   formatDateTR,
@@ -44,7 +44,7 @@ import {
 } from '../utils/format';
 
 interface ReportsPageProps {
-  report: IndexReport;
+  report: PublicIndexReport;
   selectedPeriod: string | null;
   onSelectPeriod: (period: string | null) => void;
   onPrintPeriod: (period: string) => void;
@@ -61,7 +61,7 @@ function groupCssColor(id: GroupId, fallbackColor: string): string {
   return `var(--group-${id}, ${fallbackColor})`;
 }
 
-function triggerCsvDownload(detail: MonthlyReportDetail, report: IndexReport): void {
+function triggerCsvDownload(detail: MonthlyReportDetail, report: PublicIndexReport): void {
   const csv = buildMonthlyReportCsv(detail, report);
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -157,7 +157,7 @@ function MonthlyReportsArchiveView({
   onPrintPeriod,
   onNavigateHome,
 }: {
-  report: IndexReport;
+  report: PublicIndexReport;
   allReports: MonthlyReportSummary[];
   onSelectPeriod: (period: string | null) => void;
   onPrintPeriod: (period: string) => void;
@@ -605,7 +605,7 @@ function MonthlyBulletinView({
   onPrintPeriod,
   onNavigateReferences,
 }: {
-  report: IndexReport;
+  report: PublicIndexReport;
   detail: MonthlyReportDetail;
   onSelectPeriod: (period: string | null) => void;
   onPrintPeriod: (period: string) => void;

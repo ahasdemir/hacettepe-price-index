@@ -25,7 +25,12 @@ import {
 } from 'recharts';
 import { groupCssColor } from '../../shared/groups';
 import { isGroupId } from '../data/schemas';
-import type { ExpenditureGroup, ExpenditureSubgroup, GroupId, IndexReport } from '../types';
+import type {
+  ExpenditureSubgroup,
+  GroupId,
+  PublicExpenditureGroup,
+  PublicIndexReport,
+} from '../types';
 import {
   formatAxisNumber,
   formatNumber,
@@ -37,7 +42,7 @@ import {
 import { InteractiveChartFrame } from './InteractiveChartFrame';
 
 interface BasketExplorerSectionProps {
-  report: IndexReport;
+  report: PublicIndexReport;
   focusedGroupId?: GroupId | null;
   focusedSubgroupId?: string | null;
   focusNonce?: number;
@@ -47,8 +52,8 @@ type ViewMode = 'tree' | 'yoy' | 'mom' | 'weight';
 type SortDir = 'desc' | 'asc';
 
 type Selection =
-  | { kind: 'group'; group: ExpenditureGroup }
-  | { kind: 'subgroup'; subgroup: ExpenditureSubgroup; group: ExpenditureGroup };
+  | { kind: 'group'; group: PublicExpenditureGroup }
+  | { kind: 'subgroup'; subgroup: ExpenditureSubgroup; group: PublicExpenditureGroup };
 
 function normalizeSearchTr(text: string): string {
   return text.trim().toLocaleLowerCase('tr-TR');
@@ -99,7 +104,7 @@ export function BasketExplorerSection({
   }, [normalizedQuery]);
 
   const groupById = useMemo(
-    () => new Map<GroupId, ExpenditureGroup>(report.groups.map((g) => [g.id, g])),
+    () => new Map<GroupId, PublicExpenditureGroup>(report.groups.map((g) => [g.id, g])),
     [report.groups]
   );
 
@@ -382,7 +387,7 @@ export function BasketExplorerSection({
 
   const renderSubgroupRow = (
     subgroup: ExpenditureSubgroup,
-    group: ExpenditureGroup,
+    group: PublicExpenditureGroup,
     showParentBadge: boolean
   ) => {
     const isSelectedSub =
@@ -1012,8 +1017,8 @@ function GroupInspector({
   chartData,
   onSelectSubgroup,
 }: {
-  group: ExpenditureGroup;
-  report: IndexReport;
+  group: PublicExpenditureGroup;
+  report: PublicIndexReport;
   chartData: InspectorChartPoint[];
   onSelectSubgroup: (subgroupId: string) => void;
 }) {
@@ -1229,7 +1234,7 @@ function SubgroupInspector({
   onSelectGroup,
 }: {
   subgroup: ExpenditureSubgroup;
-  group: ExpenditureGroup;
+  group: PublicExpenditureGroup;
   latestPeriod: string;
   chartData: InspectorChartPoint[];
   onSelectGroup: (groupId: GroupId) => void;

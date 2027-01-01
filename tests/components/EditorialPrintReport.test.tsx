@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../src/App';
@@ -10,14 +10,50 @@ import {
 } from '../../src/components/EditorialPrintCharts';
 import { EditorialPrintReport } from '../../src/components/EditorialPrintReport';
 import { computeIndexReport } from '../../src/data/indexEngine';
+import { resetReportClientCache } from '../../src/data/reportClient';
+import {
+  buildReportMeta,
+  serializePublicIndexReport,
+} from '../../src/data/reportPayload';
+
+const STUDENT_REPORT = computeIndexReport('student_budget');
+const TUIK_REPORT = computeIndexReport('tuik_2026');
+const STUDENT_REPORT_JSON = serializePublicIndexReport(STUDENT_REPORT);
+const TUIK_REPORT_JSON = serializePublicIndexReport(TUIK_REPORT);
+const REPORT_META_JSON = buildReportMeta(STUDENT_REPORT);
+
+function stubReportFetch() {
+  return vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input.toString();
+    if (url.endsWith('/api/survey')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, eligible: false }),
+      };
+    }
+    if (url.endsWith('/data/report-student_budget.json')) {
+      return { ok: true, status: 200, json: async () => STUDENT_REPORT_JSON };
+    }
+    if (url.endsWith('/data/report-tuik_2026.json')) {
+      return { ok: true, status: 200, json: async () => TUIK_REPORT_JSON };
+    }
+    if (url.endsWith('/data/report-meta.json')) {
+      return { ok: true, status: 200, json: async () => REPORT_META_JSON };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  });
+}
 
 beforeEach(() => {
+  resetReportClientCache();
   window.history.replaceState({}, '', '/');
   document.title = '';
   delete document.documentElement.dataset.editorialPrint;
 });
 
 afterEach(() => {
+  resetReportClientCache();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   delete document.documentElement.dataset.editorialPrint;
@@ -26,9 +62,12 @@ afterEach(() => {
 
 describe('EditorialPrintReport', () => {
   it('renders a complete independent editorial bulletin with side-by-side Student and TÜİK 2026 profiles', () => {
-    const studentReport = computeIndexReport('student_budget');
     const { container } = render(
-      <EditorialPrintReport primaryReport={studentReport} activeProfile="student_budget" />
+      <EditorialPrintReport
+        primaryReport={STUDENT_REPORT}
+        alternateReport={TUIK_REPORT}
+        activeProfile="student_budget"
+      />
     );
 
     const article = screen.getByRole('article', { name: /Editoryal Enflasyon Bülteni/i });
@@ -50,10 +89,10 @@ describe('EditorialPrintReport', () => {
 
     // Every single COICOP group and every subgroup is rendered expanded (no hidden/collapsed groups)
     const fullText = article.textContent ?? '';
-    for (const group of studentReport.groups) {
+    for (const group of STUDENT_REPORT.groups) {
       expect(fullText).toContain(group.shortName);
     }
-    for (const sg of studentReport.allSubgroups) {
+    for (const sg of STUDENT_REPORT.allSubgroups) {
       expect(fullText).toContain(sg.code);
       expect(fullText).toContain(sg.name);
     }
@@ -71,8 +110,13 @@ describe('EditorialPrintReport', () => {
   });
 
   it('supports TÜİK 2026 as the active primary profile while still displaying Öğrenci Sepeti alongside it', () => {
-    const tuikReport = computeIndexReport('tuik_2026');
-    render(<EditorialPrintReport primaryReport={tuikReport} activeProfile="tuik_2026" />);
+    render(
+      <EditorialPrintReport
+        primaryReport={TUIK_REPORT}
+        alternateReport={STUDENT_REPORT}
+        activeProfile="tuik_2026"
+      />
+    );
 
     const article = screen.getByRole('article', { name: /Editoryal Enflasyon Bülteni/i });
     expect(within(article).getByText(/Aktif Profil: TÜİK 2026 Normalize/i)).toBeInTheDocument();
@@ -131,17 +175,13 @@ describe('EditorialPrintCharts edge cases', () => {
 describe('App editorial print lifecycle', () => {
   it('mounts independent EditorialPrintReport on PDF click, triggers window.print(), and cleans up on afterprint', async () => {
     const user = userEvent.setup();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({ ok: true, eligible: false }),
-      })
-    );
+    vi.stubGlobal('fetch', stubReportFetch());
     const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
 
     render(<App />);
+
+    // Wait for home page to finish loading precomputed report
+    await screen.findByRole('heading', { level: 1, name: /Hacettepe’de öğrenci enflasyonu/i });
 
     // Not mounted on initial screen load
     expect(document.getElementById('editorial-print-report')).toBeNull();
@@ -150,7 +190,9 @@ describe('App editorial print lifecycle', () => {
     const pdfButton = screen.getByRole('button', { name: /Editoryal PDF Raporu Yazdır/i });
     await user.click(pdfButton);
 
-    expect(printSpy).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(printSpy).toHaveBeenCalledTimes(1);
+    });
     expect(document.documentElement.dataset.editorialPrint).toBe('true');
     expect(document.getElementById('editorial-print-report')).not.toBeNull();
     expect(document.title).toMatch(/^hutufe-bulten-\d{4}-\d{2}-ogrenci$/);
@@ -162,17 +204,19 @@ describe('App editorial print lifecycle', () => {
     expect(document.title).toBe('hütüfe · Hacettepe Öğrenci Fiyat Endeksi');
   });
 
-  it('activates EditorialPrintReport automatically on native beforeprint (Ctrl+P) on home page', () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({ ok: true, eligible: false }),
-      })
-    );
+  it('activates EditorialPrintReport automatically on native beforeprint (Ctrl+P) on home page', async () => {
+    const fetchMock = stubReportFetch();
+    vi.stubGlobal('fetch', fetchMock);
 
     render(<App />);
+
+    await screen.findByRole('heading', { level: 1, name: /Hacettepe’de öğrenci enflasyonu/i });
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/data/report-tuik_2026.json',
+        expect.objectContaining({ method: 'GET' })
+      );
+    });
 
     expect(document.getElementById('editorial-print-report')).toBeNull();
     fireEvent(window, new Event('beforeprint'));
