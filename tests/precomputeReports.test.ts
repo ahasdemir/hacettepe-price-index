@@ -90,6 +90,10 @@ describe('reportPayload serialization & hydration', () => {
       expect(hydrated.previousHeadline).toEqual(full.previousHeadline);
       expect(hydrated.allSubgroups).toHaveLength(full.allSubgroups.length);
       expect(hydrated.totalSubgroupCount).toBe(full.totalSubgroupCount);
+      expect(hydrated.chainLinkYears).toEqual(full.chainLinkYears);
+      expect(hydrated.groups.map((g) => g.chainLinkYears)).toEqual(
+        full.groups.map((g) => g.chainLinkYears)
+      );
       expect(hydrated.coveredTuikWeightTotal).toBe(full.coveredTuikWeightTotal);
       expect(hydrated.excludedTuikGroups).toEqual(full.excludedTuikGroups);
 
@@ -122,6 +126,14 @@ describe('reportPayload serialization & hydration', () => {
     ).toThrow(/headlineSeries/i);
     expect(() =>
       parseAndHydratePublicReport({ ...valid, groups: [] })
+    ).toThrow(/groups/i);
+    expect(() =>
+      parseAndHydratePublicReport({
+        ...valid,
+        groups: valid.groups.map((g, idx) =>
+          idx === 0 ? { ...g, chainLinkYears: undefined } : g
+        ),
+      })
     ).toThrow(/groups/i);
     expect(() =>
       parseAndHydratePublicReport({ ...valid, coveredTuikWeightTotal: 'bad' })

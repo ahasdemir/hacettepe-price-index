@@ -1,4 +1,7 @@
-import webtufeJson from '../../data/webtufe_and_weights.json';
+import {
+  academic_student_weights as DEFAULT_ACADEMIC_WEIGHTS_BLOCK,
+  tuik_2026_weights as DEFAULT_TUIK_2026_WEIGHTS,
+} from '../../data/webtufe_and_weights.json';
 import {
   GROUP_IDS,
   readRequiredWebTufeGroupWeights,
@@ -62,8 +65,6 @@ export interface SoftwareDatasetCitation {
  * the same 9 groups represent 83.70% of the TÜİK 2026 headline CPI basket).
  * Proportional normalization of the 9 covered groups yields exact sum = 100.00%.
  */
-const DEFAULT_ACADEMIC_WEIGHTS_BLOCK = webtufeJson.academic_student_weights;
-
 /**
  * Resolves the canonical 9-group academic proxy student weights directly from a
  * `webtufe_and_weights.json`-shaped dataset's `academic_student_weights.normalized_weights`,
@@ -93,7 +94,7 @@ export function resolveAcademicCalibrationWeights(
 }
 
 export const CALIBRATION_WEIGHT_BY_GROUP: Record<GroupId, number> = Object.freeze(
-  resolveAcademicCalibrationWeights(webtufeJson)
+  resolveAcademicCalibrationWeights()
 );
 
 const ACADEMIC_DOI = DEFAULT_ACADEMIC_WEIGHTS_BLOCK.doi;
@@ -116,7 +117,7 @@ export const ACADEMIC_CALIBRATION_META = {
   excludedSharePct: round2(100 - ACADEMIC_COVERED_SHARE_PCT),
   coveredGroupCount: GROUP_IDS.length,
   totalCoicopGroupCount: 13,
-  tuikCoveredSharePct: webtufeJson.tuik_2026_weights.covered_total,
+  tuikCoveredSharePct: DEFAULT_TUIK_2026_WEIGHTS.covered_total,
   isTemporaryProxy: true,
   minHacettepeSurveyResponses: MIN_SURVEY_RESPONSES,
   proxyNote:

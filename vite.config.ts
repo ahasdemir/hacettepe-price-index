@@ -60,6 +60,10 @@ function devPrecomputeReportsPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), devPrecomputeReportsPlugin()],
+  json: {
+    namedExports: true,
+    stringify: false,
+  },
   build: {
     rolldownOptions: {
       output: {

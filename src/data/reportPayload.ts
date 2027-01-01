@@ -76,6 +76,8 @@ function isPublicGroup(value: unknown): value is PublicExpenditureGroup {
     isFiniteNumber(value.tuik2026NormalizedWeight) &&
     isFiniteNumber(value.studentBudgetWeight) &&
     Array.isArray(value.subgroups) &&
+    Array.isArray(value.chainLinkYears) &&
+    value.chainLinkYears.every(isFiniteNumber) &&
     Array.isArray(value.series) &&
     value.series.length > 0 &&
     isPlainRecord(value.monthlyIndex) &&
@@ -160,6 +162,7 @@ export function serializePublicIndexReport(
       headlineYoYContrib: sg.headlineYoYContrib,
       underlyingSeriesCount: sg.underlyingSeriesCount,
     })),
+    chainLinkYears: [...g.chainLinkYears],
     series: g.series,
     monthlyIndex: g.monthlyIndex,
     latestIndex: g.latestIndex,
