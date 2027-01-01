@@ -1,11 +1,11 @@
 ---
-name: monthly-price-refresh
-description: Run the monthly or seasonal browser- and web-assisted refresh of non-automated price series in data/prices.json and annual TÜİK weights in data/webtufe_and_weights.json for Hacettepe Price Index (HÜ-TÜFE). Use whenever asked to perform a monthly price update tour, refresh Endeksa/BETAM rent indices, update Ankara utility/transport/cafe/telecom/alcohol-tobacco tariffs, check seasonal January/February/September student tariffs, or audit stale manual items.
+name: weekly-price-refresh
+description: Run the weekly browser- and web-assisted refresh of non-automated price series in data/prices.json and annual TÜİK weights in data/webtufe_and_weights.json for Hacettepe Price Index (HÜ-TÜFE). Use whenever asked to perform a weekly price update tour, refresh volatile manual series, check due monthly rent/utility updates, update Ankara utility/transport/cafe/telecom/alcohol-tobacco tariffs, check seasonal January/February/September student tariffs, or audit stale manual items.
 ---
 
-# Monthly Price Refresh (HÜ-TÜFE / Hacettepe Price Index)
+# Weekly Price Refresh (HÜ-TÜFE / Hacettepe Price Index)
 
-Use this skill to refresh the **non-automated** price series in `data/prices.json` (and annual TÜİK weights in `data/webtufe_and_weights.json`) using browser automation (`preview_*`) and web search (`search_web` / `read_url_content`).
+Use this skill at least once per week to refresh the **non-automated** price series in `data/prices.json` (and annual TÜİK weights in `data/webtufe_and_weights.json`) using browser automation (`preview_*`) and web search (`search_web` / `read_url_content`). Every weekly run audits all manual items, refreshes the weekly checklist, and checks monthly/seasonal items only when they are due.
 
 ## 1. Boundary: What Is Already Automated (Do NOT Manually Scrape)
 
@@ -21,7 +21,7 @@ GitHub Actions (`.github/workflows/update-prices.yml`) runs `scripts/collect_pri
 
 ## 2. Step 0 — Audit Stale Manual Items Before Opening Any Tabs
 
-Always start by running this read-only audit to see exact latest dates, prices, and units for every non-automated item:
+Always start each weekly run with this read-only audit to see exact latest dates, prices, and units for every non-automated item:
 
 ```bash
 node --input-type=module -e "
@@ -43,10 +43,39 @@ for (const [catKey, cat] of Object.entries(prices.categories)) {
 
 Inspect the last observation's `note` and `unit` before editing any item so you preserve the **exact same unit and tax basis** (e.g., KDV dahil vs KDV hariç).
 
-## 3. Tier 1 — Monthly Checklist (Run on Days 3–7 of Each Month)
+Cadence overview for the weekly run:
 
-### A. Housing & Rent (`ankara_ogrenci_kira_bolgeleri` — 17 items)
-Endeksa pages are client-side SPAs that return an empty shell over raw HTTP `fetch`; use the collaborative browser (`preview_open` -> `preview_navigate` -> `preview_snapshot`) or verified Endeksa/BETAM monthly reports.
+- **Every week:** campus cafes/dining, intercity transport, alcohol/tobacco, telecom/home internet, and any automated tariff alert.
+- **First weekly run of each month (days 1–7) — or when last observation is >31 days old:** BETAM/Endeksa rent indices, ASKİ, Başkentgaz.
+- **Quarterly / on alert:** EPDK electricity tariff table.
+- **Seasonal windows:** Tier 2 calendar items only during their relevant month.
+
+## 3. Tier 1 — Weekly & Due-Monthly Checklist
+
+### A. Campus Cafes & Dining (`kampus_kafe_zincir` & `kampus_yeme_icme` — 6 items) — Weekly
+- `kampus_kafe_zincir`: `coffy_filtre_kahve`, `coffeelab_filtre_kahve`, `coffeelab_latte`, `mackbear_filtre_latte`
+- `kampus_yeme_icme`: `pilavita_tavuklu_pilav`, `queens_burger_classic_menu`
+- **Method:** Prefer direct campus QR menus (`qrdos.tr`, FineDine, brand app) when accessible via browser. If checking via Yemeksepeti/GetirYemek in the collaborative browser, explicitly verify whether the item matches the prior observation's channel and note any online platform surcharge in `note` (do not silently mix counter prices with 20%-marked-up delivery prices without noting it).
+
+### B. Intercity Transport (`sehirlerarasi_ulasim` — 2 items) — Weekly
+- `tcdd_yht_ankara_istanbul` (`TRY/bilet`): Open `https://ebilet.tcddtasimacilik.gov.tr/` in browser and check Ankara Gar -> İstanbul (Söğütlüçeşme/Halkalı) **Ekonomi Standart** adult tariff (young %15 discount ratio stays constant).
+- `asti_ankara_istanbul_otobus` (`TRY/bilet`): Open `https://www.obilet.com/` in browser for Ankara (AŞTİ) -> İstanbul (Esenler/Alibeyköy) ~7 days ahead; take the median of major operators (Metro, Pamukkale, Kamil Koç, Ulusoy).
+
+### C. Alcohol & Tobacco (`alkol_ve_tutun` — 3 items) — Weekly
+Especially important in **January** and **July** after ÖTV revisions, or whenever distributor price lists change:
+- `sigara_orta_segment` (`TRY/paket`): Mid-segment cigarette pack across Philip Morris / JTI / BAT official Turkish price lists (`confidence: "press_reported"`).
+- `bira_50cl_efes_tuborg` (`TRY/50cl`): Recommended retail price of 50 cl Efes Pilsen / Tuborg Gold can/bottle.
+- `raki_70cl_yeni_raki` (`TRY/70cl`): Recommended retail price of 70 cl Yeni Rakı (Klasik / 1937).
+
+### D. Telecom & Home Internet (`bilgi_iletisim_ogrenci` — 4 items) — Weekly
+Check via browser (many operator pages block headless/raw fetches):
+- `turkcell_gnc_20gb` (`https://www.turkcell.com.tr/kampanyalar/gnc`) — 12-month contract 20 GB student plan
+- `vodafone_freezone_genclik` (`https://www.vodafone.com.tr/freezone`) — 12-month contract 10–20 GB youth plan
+- `tt_selfy_genclik` (`https://www.selfy.com.tr/`) — 12-month contract 20–30 GB youth plan
+- `turknet_ozgur_iletisim` (`https://turk.net/`) — single-price home fiber/VDSL monthly fee
+
+### E. Housing & Rent (`ankara_ogrenci_kira_bolgeleri` — 17 items) — First weekly run of each month
+Run on the first weekly pass of the month (days 1–7) or if the latest observation is older than 31 days. Skip if the current month's observation is already present. Endeksa pages are client-side SPAs that return an empty shell over raw HTTP `fetch`; use the collaborative browser (`preview_open` -> `preview_navigate` -> `preview_snapshot`) or verified Endeksa/BETAM monthly reports.
 
 1. **BETAM Sahibindex Ankara (`betam_ankara_kira_m2`, `TRY/m²`):**
    - Source: `https://betam.bau.edu.tr/` (monthly "sahibindex Kiralık Konut Piyasası Görünümü" report/PDF — Ankara kiralık m² cari fiyat).
@@ -71,32 +100,10 @@ Endeksa pages are client-side SPAs that return an empty shell over raw HTTP `fet
    - `kira_kucukesat_m2` (`/cankaya/kucukesat/...`)
    - `kira_esatoglu_m2` (`/cankaya/esatoglu/...`)
 
-### B. Ankara Utilities (`ankara_enerji_faturalar` — 3 items)
-- `aski_ankara_su_mesken_k1` (`TRY/m³`): Check `https://www.aski.gov.tr/` (Ücret Tarifesi -> Mesken 1. Kademe 0–15 m³ **Su + Atıksu toplamı, KDV hariç**). Updates monthly via TÜFE indexation.
-- `baskentgaz_ankara_dogalgaz_m3` (`TRY/m³`): Check `https://www.baskentdogalgaz.com.tr/` (Fiyat Tarifeleri -> Kademe-1 Konut **ÖTV + KDV dahil** birim fiyat). Check on the 1st of each month.
-- `epdk_elektrik_mesken_dusuk` (`TRY/kWh`): Check `https://www.epdk.gov.tr/Detay/Icerik/3-1327/elektrik-faturalarina-esas-tarife-tablolari` (Mesken Alçak Gerilim Tek Zamanlı Düşük Kademe **vergiler ve fonlar dahil**). Changes quarterly/occasionally; check weekly alert output first.
-
-### C. Campus Cafes & Dining (`kampus_kafe_zincir` & `kampus_yeme_icme` — 6 items)
-- `kampus_kafe_zincir`: `coffy_filtre_kahve`, `coffeelab_filtre_kahve`, `coffeelab_latte`, `mackbear_filtre_latte`
-- `kampus_yeme_icme`: `pilavita_tavuklu_pilav`, `queens_burger_classic_menu`
-- **Method:** Prefer direct campus QR menus (`qrdos.tr`, FineDine, brand app) when accessible via browser. If checking via Yemeksepeti/GetirYemek in the collaborative browser, explicitly verify whether the item matches the prior observation's channel and note any online platform surcharge in `note` (do not silently mix counter prices with 20%-marked-up delivery prices without noting it).
-
-### D. Intercity Transport (`sehirlerarasi_ulasim` — 2 items)
-- `tcdd_yht_ankara_istanbul` (`TRY/bilet`): Open `https://ebilet.tcddtasimacilik.gov.tr/` in browser and check Ankara Gar -> İstanbul (Söğütlüçeşme/Halkalı) **Ekonomi Standart** adult tariff (young %15 discount ratio stays constant).
-- `asti_ankara_istanbul_otobus` (`TRY/bilet`): Open `https://www.obilet.com/` in browser for Ankara (AŞTİ) -> İstanbul (Esenler/Alibeyköy) ~7 days ahead; take the median of major operators (Metro, Pamukkale, Kamil Koç, Ulusoy).
-
-### E. Alcohol & Tobacco (`alkol_ve_tutun` — 3 items)
-Especially important in **January** and **July** after ÖTV revisions, or whenever distributor price lists change:
-- `sigara_orta_segment` (`TRY/paket`): Mid-segment cigarette pack across Philip Morris / JTI / BAT official Turkish price lists (`confidence: "press_reported"`).
-- `bira_50cl_efes_tuborg` (`TRY/50cl`): Recommended retail price of 50 cl Efes Pilsen / Tuborg Gold can/bottle.
-- `raki_70cl_yeni_raki` (`TRY/70cl`): Recommended retail price of 70 cl Yeni Rakı (Klasik / 1937).
-
-### F. Telecom & Home Internet (`bilgi_iletisim_ogrenci` — 4 items)
-Check via browser (many operator pages block headless/raw fetches):
-- `turkcell_gnc_20gb` (`https://www.turkcell.com.tr/kampanyalar/gnc`) — 12-month contract 20 GB student plan
-- `vodafone_freezone_genclik` (`https://www.vodafone.com.tr/freezone`) — 12-month contract 10–20 GB youth plan
-- `tt_selfy_genclik` (`https://www.selfy.com.tr/`) — 12-month contract 20–30 GB youth plan
-- `turknet_ozgur_iletisim` (`https://turk.net/`) — single-price home fiber/VDSL monthly fee
+### F. Ankara Utilities (`ankara_enerji_faturalar` — 3 items) — Monthly/Quarterly
+- `aski_ankara_su_mesken_k1` (`TRY/m³`): Check `https://www.aski.gov.tr/` (Ücret Tarifesi -> Mesken 1. Kademe 0–15 m³ **Su + Atıksu toplamı, KDV hariç**). Updates monthly via TÜFE indexation — check on the first weekly run of each month.
+- `baskentgaz_ankara_dogalgaz_m3` (`TRY/m³`): Check `https://www.baskentdogalgaz.com.tr/` (Fiyat Tarifeleri -> Kademe-1 Konut **ÖTV + KDV dahil** birim fiyat). Check on the 1st of each month (or first weekly run after the 1st).
+- `epdk_elektrik_mesken_dusuk` (`TRY/kWh`): Check `https://www.epdk.gov.tr/Detay/Icerik/3-1327/elektrik-faturalarina-esas-tarife-tablolari` (Mesken Alçak Gerilim Tek Zamanlı Düşük Kademe **vergiler ve fonlar dahil**). Changes quarterly/occasionally; check weekly alert output first, and open the table if an alert fires or the latest observation is >90 days old.
 
 ## 4. Tier 2 — Calendar & Event-Triggered Checklist
 
