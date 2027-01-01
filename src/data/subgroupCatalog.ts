@@ -337,11 +337,12 @@ export const SUBGROUP_SPECS: SubgroupSpec[] = [
     id: 'kultur_tiyatro',
     groupId: 'spor_kultur',
     code: '06.3',
-    name: 'Tiyatro ve Sahne Sanatları',
-    shortName: 'Tiyatro & Sahne',
-    description: 'Devlet Tiyatroları Ankara öğrenci bilet tarifeleri.',
+    name: 'Tiyatro, Sahne Sanatları ve Müze',
+    shortName: 'Tiyatro, Sahne & Müze',
+    description:
+      'Devlet Tiyatroları Ankara öğrenci bilet tarifesi ve DÖSİMM MüzeKart İndirimli yıllık öğrenci ücreti.',
     dataOrigin: 'ankara_resmi',
-    itemIds: ['dt_ankara_ogrenci_bilet'],
+    itemIds: ['dt_ankara_ogrenci_bilet', 'muzekart_indirimli_ogrenci'],
   },
   {
     id: 'kultur_sinema',
@@ -352,16 +353,6 @@ export const SUBGROUP_SPECS: SubgroupSpec[] = [
     description: 'Ankara öğrenci sinema ve film festivali bilet tarifeleri.',
     dataOrigin: 'ankara_resmi',
     itemIds: ['sinema_ankara_aff_ogrenci'],
-  },
-  {
-    id: 'kultur_muze',
-    groupId: 'spor_kultur',
-    code: '06.5',
-    name: 'Müze ve Ören Yeri Girişleri',
-    shortName: 'Müze & Ören Yerleri',
-    description: 'DÖSİMM MüzeKart İndirimli / Akademi yıllık öğrenci tarifesi.',
-    dataOrigin: 'ankara_resmi',
-    itemIds: ['muzekart_indirimli_ogrenci'],
   },
 
   // =========================================================================

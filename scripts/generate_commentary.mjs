@@ -151,7 +151,7 @@ function parseSseContent(sseText) {
 async function callEvrenJson({ apiKey, baseUrl, model, systemPrompt, userPrompt }) {
   const url = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 240_000);
+  const timeout = setTimeout(() => controller.abort(), 360_000);
 
   try {
     const res = await fetch(url, {
@@ -269,7 +269,7 @@ function buildDailyAgendaPrompts(facts, previousErrors = null) {
     'Kurallar:',
     '1. SADECE geçerli JSON döndür: { "highlights": [ { "id", "groupId", "subgroupId", "metricKind", "kicker", "title" } ] }',
     '2. Tam 4 kart üret ve en az 3 farklı harcama grubunu (`groupId`) kapsa.',
-    '3. Seçim dengesi: En çok yükselen 1-2 kalem/grup, o ayın enflasyonunu sürükleyen ana etken ve (varsa) gerileyen veya ayrışan dikkat çekici bir kalemi seç.',
+    '3. Seçim dengesi: En çok yükselen 1-2 kalem/grup, o ayın enflasyonunu sürükleyen ana etken ve (varsa) gerileyen veya ayrışan dikkat çekici bir kalemi seç. Sadece ham yüzdesi büyük ama bütçe ağırlığı (`headlineWeight`) çok küçük sembolik alt gruplar yerine öğrenci bütçesinde gerçek ağırlığı ve katkısı olan kalemlere öncelik ver.',
     '4. `groupId` ve `subgroupId` YALNIZCA verilen JSON içindeki gerçek ID değerlerinden seçilebilir. `metricKind` şunlardan biri olmalı: "subgroup_mom", "subgroup_yoy", "group_mom", "group_yoy", "group_cumulative". Eğer `subgroup_*` seçersen o `subgroupId` için ilgili değer null olmamalı.',
     '5. `kicker`: 3-36 karakter arası kısa editoryal etiket (ör. "Ayın En Çok Artanı", "Ulaşım Baskısı", "Aylık Gerileme", "Gıda Sürükleyicisi").',
     '6. `title`: 24-150 karakter arası, tek cümlelik net Türkçe ekonomi başlığı. SADECE verilen verideki gerçek yüzdeleri/puanları kullan; ASLA sayı uydurma, ASLA "₺" veya "TL" yazma, ASLA markdown (** / # / `) kullanma.',
@@ -320,6 +320,7 @@ function buildMonthlyBundlePrompts(studentDetail, tuikDetail, previousErrors = n
         id: s.id,
         groupId: s.groupId,
         name: s.shortName,
+        headlineWeight: s.headlineWeight,
         mom: s.mom,
         yoy: s.yoy,
       })),
@@ -327,6 +328,7 @@ function buildMonthlyBundlePrompts(studentDetail, tuikDetail, previousErrors = n
         id: s.id,
         groupId: s.groupId,
         name: s.shortName,
+        headlineWeight: s.headlineWeight,
         mom: s.mom,
         yoy: s.yoy,
       })),
@@ -362,7 +364,7 @@ function buildMonthlyBundlePrompts(studentDetail, tuikDetail, previousErrors = n
     'Kurallar:',
     '1. SADECE geçerli JSON döndür: { "student_budget": "...", "tuik_2026": "...", "highlights": [ { "id", "groupId", "subgroupId", "metricKind", "kicker", "title" } ] }',
     '2. `student_budget` ve `tuik_2026`: Her biri 2-3 cümlelik (160-440 karakter) net, analitik Türkçe özet. O ayın aylık/yıllık değişimini, en çok etkileyen grupları, gerileyen önemli kalem varsa onu ve Web TÜFE / TÜİK kıyasını vurgula. `status` === "preliminary" ise TÜİK resmi verisinin henüz açıklanmadığını ve bültenin öncü olduğunu belirt.',
-    '3. `highlights`: Tam 4 kart üret ve en az 3 farklı `groupId` kapsa. O aya özel en çok artan 1-2 kalem/grup, ayı sürükleyen ana etken ve (varsa) gerileyen veya ayrışan kalemi seç.',
+    '3. `highlights`: Tam 4 kart üret ve en az 3 farklı `groupId` kapsa. O aya özel en çok artan 1-2 kalem/grup, ayı sürükleyen ana etken ve (varsa) gerileyen veya ayrışan kalemi seç. Bütçe ağırlığı (`headlineWeight`) çok küçük sembolik alt gruplar yerine öğrenci bütçesine anlamlı katkı yapan kalemlere öncelik ver.',
     '4. `groupId` ve `subgroupId` YALNIZCA verilen JSON içindeki gerçek ID değerlerinden seçilebilir. `metricKind` şunlardan biri olmalı: "subgroup_mom", "subgroup_yoy", "group_mom", "group_yoy", "group_cumulative". `subgroup_*` seçersen ilgili `subgroupId` için o değer null olmamalı.',
     '5. `kicker`: 3-36 karakter kısa etiket; `title`: 24-150 karakter tek cümlelik net başlık.',
     '6. SADECE verilen JSON içindeki gerçek sayıları kullan. ASLA sayı uydurma, ASLA "₺" veya "TL" yazma, ASLA markdown (** / # / `) kullanma. Türkçe sayı formatı kullan (%2,45 veya -%1,10).',
@@ -422,7 +424,7 @@ async function main() {
 
   const viteServer = await createServer({
     root: ROOT_DIR,
-    server: { middlewareMode: true },
+    server: { middlewareMode: true, hmr: false },
     appType: 'custom',
     logLevel: 'error',
   });
@@ -459,6 +461,7 @@ async function main() {
 
     let didChange = false;
     const nowUtc = new Date().toISOString();
+    const tasks = [];
 
     // 1. Daily "Kampüs Fiyat Gündemi" (1-day cache + data fingerprint invalidation)
     if (!args.period) {
@@ -483,59 +486,61 @@ async function main() {
           `[generate_commentary] daily_agenda önbellekten geçerli (${args.date}, fp=${dailyFingerprint}).`
         );
       } else {
-        console.log(
-          `[generate_commentary] daily_agenda üretiliyor (${model}, tarih=${args.date}, dönem=${studentReport.latestPeriod})...`
-        );
-        const subgroupToGroup = new Map(studentReport.allSubgroups.map((sg) => [sg.id, sg.groupId]));
-        const subgroupMetrics = new Map(
-          studentReport.allSubgroups.map((sg) => [
-            sg.id,
-            { mom: sg.latestMoM, yoy: sg.latestYoY },
-          ])
-        );
-        const allowedDailyNumbers = collectAllowedNumbers(dailyFacts);
+        tasks.push(async () => {
+          console.log(
+            `[generate_commentary] daily_agenda üretiliyor (${model}, tarih=${args.date}, dönem=${studentReport.latestPeriod})...`
+          );
+          const subgroupToGroup = new Map(studentReport.allSubgroups.map((sg) => [sg.id, sg.groupId]));
+          const subgroupMetrics = new Map(
+            studentReport.allSubgroups.map((sg) => [
+              sg.id,
+              { mom: sg.latestMoM, yoy: sg.latestYoY },
+            ])
+          );
+          const allowedDailyNumbers = collectAllowedNumbers(dailyFacts);
 
-        try {
-          const res = await generateWithRetry({
-            label: 'daily_agenda',
-            callFn: (prompts) =>
-              callEvrenJson({ apiKey, baseUrl, model, ...prompts }),
-            buildPromptsFn: (errs) => buildDailyAgendaPrompts(dailyFacts, errs),
-            validateFn: (raw) =>
-              validateDailyHighlights(raw?.highlights, {
-                subgroupToGroup,
-                subgroupMetrics,
-                allowedNumbers: allowedDailyNumbers,
-              }),
-          });
+          try {
+            const res = await generateWithRetry({
+              label: 'daily_agenda',
+              callFn: (prompts) =>
+                callEvrenJson({ apiKey, baseUrl, model, ...prompts }),
+              buildPromptsFn: (errs) => buildDailyAgendaPrompts(dailyFacts, errs),
+              validateFn: (raw) =>
+                validateDailyHighlights(raw?.highlights, {
+                  subgroupToGroup,
+                  subgroupMetrics,
+                  allowedNumbers: allowedDailyNumbers,
+                }),
+            });
 
-          if (res.ok) {
-            nextStore.daily_agenda = {
-              date: args.date,
-              period: studentReport.latestPeriod,
-              data_fingerprint: dailyFingerprint,
-              generated_at_utc: nowUtc,
-              highlights: res.highlights,
-            };
-            didChange = true;
-            if (!args.dryRun) {
-              atomicWriteJson(args.outPath, nextStore);
+            if (res.ok) {
+              nextStore.daily_agenda = {
+                date: args.date,
+                period: studentReport.latestPeriod,
+                data_fingerprint: dailyFingerprint,
+                generated_at_utc: nowUtc,
+                highlights: res.highlights,
+              };
+              didChange = true;
+              if (!args.dryRun) {
+                atomicWriteJson(args.outPath, nextStore);
+              }
+              console.log(
+                `[generate_commentary] daily_agenda güncellendi (${res.highlights.length} başlık).`
+              );
+            } else {
+              console.warn(
+                `[generate_commentary] daily_agenda doğrulamadan geçemedi; önceki kayıt/fallback korunuyor.`
+              );
             }
-            console.log(
-              `[generate_commentary] daily_agenda güncellendi (${res.highlights.length} başlık).`
-            );
-          } else {
+          } catch (err) {
             console.warn(
-              `[generate_commentary] daily_agenda doğrulamadan geçemedi; önceki kayıt/fallback korunuyor.`
+              `[generate_commentary] daily_agenda üretilirken hata (atlandı): ${
+                err instanceof Error ? err.message : String(err)
+              }`
             );
           }
-        } catch (err) {
-          console.warn(
-            `[generate_commentary] daily_agenda üretilirken hata (atlandı): ${
-              err instanceof Error ? err.message : String(err)
-            }`
-          );
-        }
+        });
       }
     }
 
@@ -587,81 +592,87 @@ async function main() {
         continue;
       }
 
-      console.log(
-        `[generate_commentary] monthly_summaries[${period}] üretiliyor (${model}, durum=${studentDetail.status})...`
-      );
-      const { facts } = buildMonthlyBundlePrompts(studentDetail, tuikDetail, null);
-      const allowedMonthNumbers = collectAllowedNumbers(facts);
-      const periodSubgroupToGroup = new Map(
-        studentDetail.subgroups.map((sg) => [sg.id, sg.groupId])
-      );
-      const periodSubgroupMetrics = new Map(
-        studentDetail.subgroups.map((sg) => [sg.id, { mom: sg.mom, yoy: sg.yoy }])
-      );
+      tasks.push(async () => {
+        console.log(
+          `[generate_commentary] monthly_summaries[${period}] üretiliyor (${model}, durum=${studentDetail.status})...`
+        );
+        const { facts } = buildMonthlyBundlePrompts(studentDetail, tuikDetail, null);
+        const allowedMonthNumbers = collectAllowedNumbers(facts);
+        const periodSubgroupToGroup = new Map(
+          studentDetail.subgroups.map((sg) => [sg.id, sg.groupId])
+        );
+        const periodSubgroupMetrics = new Map(
+          studentDetail.subgroups.map((sg) => [sg.id, { mom: sg.mom, yoy: sg.yoy }])
+        );
 
-      try {
-        const res = await generateWithRetry({
-          label: `monthly_${period}`,
-          callFn: (prompts) =>
-            callEvrenJson({ apiKey, baseUrl, model, ...prompts }),
-          buildPromptsFn: (errs) => {
-            const built = buildMonthlyBundlePrompts(studentDetail, tuikDetail, errs);
-            return { systemPrompt: built.systemPrompt, userPrompt: built.userPrompt };
-          },
-          validateFn: (raw) => {
-            const pairCheck = validateMonthlySummaryPair(raw, allowedMonthNumbers);
-            const hlCheck = validateDailyHighlights(raw?.highlights, {
-              subgroupToGroup: periodSubgroupToGroup,
-              subgroupMetrics: periodSubgroupMetrics,
-              allowedNumbers: allowedMonthNumbers,
-            });
-            if (pairCheck.ok && hlCheck.ok) {
+        try {
+          const res = await generateWithRetry({
+            label: `monthly_${period}`,
+            callFn: (prompts) =>
+              callEvrenJson({ apiKey, baseUrl, model, ...prompts }),
+            buildPromptsFn: (errs) => {
+              const built = buildMonthlyBundlePrompts(studentDetail, tuikDetail, errs);
+              return { systemPrompt: built.systemPrompt, userPrompt: built.userPrompt };
+            },
+            validateFn: (raw) => {
+              const pairCheck = validateMonthlySummaryPair(raw, allowedMonthNumbers);
+              const hlCheck = validateDailyHighlights(raw?.highlights, {
+                subgroupToGroup: periodSubgroupToGroup,
+                subgroupMetrics: periodSubgroupMetrics,
+                allowedNumbers: allowedMonthNumbers,
+              });
+              if (pairCheck.ok && hlCheck.ok) {
+                return {
+                  ok: true,
+                  summaries: pairCheck.summaries,
+                  highlights: hlCheck.highlights,
+                };
+              }
               return {
-                ok: true,
-                summaries: pairCheck.summaries,
-                highlights: hlCheck.highlights,
+                ok: false,
+                errors: [
+                  ...(pairCheck.ok ? [] : pairCheck.errors),
+                  ...(hlCheck.ok ? [] : hlCheck.errors),
+                ],
               };
-            }
-            return {
-              ok: false,
-              errors: [
-                ...(pairCheck.ok ? [] : pairCheck.errors),
-                ...(hlCheck.ok ? [] : hlCheck.errors),
-              ],
-            };
-          },
-        });
+            },
+          });
 
-        if (res.ok) {
-          nextStore.monthly_summaries[period] = {
-            period,
-            status: studentDetail.status,
-            date: args.date,
-            data_fingerprint: periodFingerprint,
-            generated_at_utc: nowUtc,
-            student_budget: res.summaries.student_budget,
-            tuik_2026: res.summaries.tuik_2026,
-            highlights: res.highlights,
-          };
-          didChange = true;
-          if (!args.dryRun) {
-            atomicWriteJson(args.outPath, nextStore);
+          if (res.ok) {
+            nextStore.monthly_summaries[period] = {
+              period,
+              status: studentDetail.status,
+              date: args.date,
+              data_fingerprint: periodFingerprint,
+              generated_at_utc: nowUtc,
+              student_budget: res.summaries.student_budget,
+              tuik_2026: res.summaries.tuik_2026,
+              highlights: res.highlights,
+            };
+            didChange = true;
+            if (!args.dryRun) {
+              atomicWriteJson(args.outPath, nextStore);
+            }
+            console.log(
+              `[generate_commentary] monthly_summaries[${period}] güncellendi (özet + ${res.highlights.length} başlık).`
+            );
+          } else {
+            console.warn(
+              `[generate_commentary] monthly_summaries[${period}] doğrulamadan geçemedi; fallback korunuyor.`
+            );
           }
-          console.log(
-            `[generate_commentary] monthly_summaries[${period}] güncellendi (özet + ${res.highlights.length} başlık).`
-          );
-        } else {
+        } catch (err) {
           console.warn(
-            `[generate_commentary] monthly_summaries[${period}] doğrulamadan geçemedi; fallback korunuyor.`
+            `[generate_commentary] monthly_summaries[${period}] üretilirken hata (atlandı): ${
+              err instanceof Error ? err.message : String(err)
+            }`
           );
         }
-      } catch (err) {
-        console.warn(
-          `[generate_commentary] monthly_summaries[${period}] üretilirken hata (atlandı): ${
-            err instanceof Error ? err.message : String(err)
-          }`
-        );
-      }
+      });
+    }
+
+    if (tasks.length > 0) {
+      await Promise.all(tasks.map((fn) => fn()));
     }
 
     if (didChange) {
