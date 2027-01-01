@@ -479,7 +479,21 @@ export default function App() {
   const showSurvey = surveyAccess === 'allowed';
   const effectivePage: AppPage = page;
 
-  const report = useMemo(() => computeIndexReport(weightProfile), [weightProfile]);
+  const reportResult = useMemo(() => {
+    try {
+      return { report: computeIndexReport(weightProfile), errorMessage: null as string | null };
+    } catch (error) {
+      return {
+        report: null,
+        errorMessage:
+          error instanceof Error && error.message
+            ? error.message
+            : 'Veri seti doğrulanırken beklenmeyen bir hata oluştu.',
+      };
+    }
+  }, [weightProfile]);
+  const report = reportResult.report;
+  const reportError = reportResult.errorMessage;
 
   const scrollToSectionById = useCallback((targetId: string) => {
     scrollObserverRef.current?.disconnect();
@@ -611,7 +625,7 @@ export default function App() {
 
   // Announce updated annual inflation politely when user switches weight profile
   useEffect(() => {
-    if (prevWeightProfileRef.current === weightProfile) return;
+    if (!report || prevWeightProfileRef.current === weightProfile) return;
     prevWeightProfileRef.current = weightProfile;
     const profileLabel =
       weightProfile === 'student_budget' ? 'Öğrenci Sepeti' : 'TÜİK 2026';
@@ -621,7 +635,7 @@ export default function App() {
         2
       )}.`
     );
-  }, [weightProfile, report.latestHeadline.yoy]);
+  }, [weightProfile, report]);
 
   useEffect(() => {
     const syncFromLocation = () => {
@@ -757,7 +771,7 @@ export default function App() {
 
       <Header
         activePage={effectivePage}
-        latestPeriod={report.latestPeriod}
+        latestPeriod={report?.latestPeriod ?? '—'}
         weightProfile={weightProfile}
         showSurvey={showSurvey}
         onChangeWeightProfile={setWeightProfile}
@@ -768,7 +782,36 @@ export default function App() {
 
       <main id="main-content" ref={mainRef} tabIndex={-1} className="focus:outline-none">
         <ErrorBoundary onResetHome={() => navigateToHome()}>
-          {page === 'references' ? (
+          {reportError || !report ? (
+            <div className="mx-auto max-w-[680px] px-4 py-16 sm:py-24">
+              <div className="zen-card rounded-xl p-6 sm:p-8" role="alert">
+                <p className="font-data text-[11px] font-medium uppercase tracking-[0.08em] text-[#F56665]">
+                  VERİ DOĞRULAMA HATASI
+                </p>
+                <h1 className="font-display mt-2 text-[24px] font-medium text-[#FDF5F1] sm:text-[30px]">
+                  Rapor verisi doğrulanamadı.
+                </h1>
+                <p className="mt-2.5 text-[14px] leading-relaxed text-[#CDC6C1]">
+                  Veri dosyaları beklenen şemayla uyuşmuyor veya eksik görünüyor. Lütfen sayfayı
+                  yenileyin; sorun sürerse veri güncelleme hattının son çalışmasını kontrol edin.
+                </p>
+                {reportError && (
+                  <p className="mt-3 rounded-lg border border-[#352F2C] bg-[#1A1512] px-3 py-2 font-data text-[11.5px] break-words text-[#A19A96]">
+                    {reportError}
+                  </p>
+                )}
+                <div className="mt-6">
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="zen-btn-primary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
+                  >
+                    Sayfayı Yenile
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : page === 'references' ? (
             <Suspense fallback={<RouteFallback />}>
               <ReferencesPage
                 report={report}
@@ -869,8 +912,8 @@ export default function App() {
 
       <Footer
         activePage={effectivePage}
-        latestPeriod={report.latestPeriod}
-        lastDataUpdated={report.lastDataUpdated}
+        latestPeriod={report?.latestPeriod ?? '—'}
+        lastDataUpdated={report?.lastDataUpdated ?? ''}
         showSurvey={showSurvey}
         onNavigateHome={navigateToHome}
         onNavigateSurvey={navigateToSurvey}

@@ -5,24 +5,29 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return undefined;
-          if (/[/\\]node_modules[/\\](react|react-dom|scheduler)[/\\]/.test(id)) {
-            return 'vendor-react';
-          }
-          if (
-            /[/\\]node_modules[/\\](recharts|d3-[^/\\]+|victory-vendor|lodash|internmap|decimal\.js-light)[/\\]/.test(
-              id
-            )
-          ) {
-            return 'vendor-charts';
-          }
-          if (/[/\\]node_modules[/\\]lucide-react[/\\]/.test(id)) {
-            return 'vendor-icons';
-          }
-          return undefined;
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /[/\\]node_modules[/\\](react|react-dom|scheduler)[/\\]/,
+              priority: 30,
+              includeDependenciesRecursively: false,
+            },
+            {
+              name: 'vendor-charts',
+              test: /[/\\]node_modules[/\\](recharts|d3-[^/\\]+|victory-vendor|lodash|internmap|decimal\.js-light)[/\\]/,
+              priority: 20,
+              includeDependenciesRecursively: false,
+            },
+            {
+              name: 'vendor-icons',
+              test: /[/\\]node_modules[/\\]lucide-react[/\\]/,
+              priority: 10,
+              includeDependenciesRecursively: false,
+            },
+          ],
         },
       },
     },

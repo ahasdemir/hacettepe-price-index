@@ -34,9 +34,9 @@ describe('App routing, access control & shell', () => {
     expect(skipLink).toHaveAttribute('href', '#main-content');
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
 
-    // Home sections render
+    // Home sections render (lazy-loaded)
     expect(
-      screen.getByRole('heading', { level: 2, name: /Sepet Gezgini/i })
+      await screen.findByRole('heading', { level: 2, name: /Sepet Gezgini/i }, { timeout: 5000 })
     ).toBeInTheDocument();
 
     await waitFor(() => {
@@ -86,16 +86,19 @@ describe('App routing, access control & shell', () => {
     render(<App />);
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: /Üzgünüm, böyle bir sayfa yok/i })
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /Bu anket yalnızca Hacettepe kampüs ağından doldurulabilir/i,
+      })
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'eduroam' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Hacettepe VPN' })).toBeInTheDocument();
-    expect(document.title).toContain('Sayfa Bulunamadı');
+    expect(document.title).toContain('Kampüs Erişimi Gerekli');
 
     // First recheck stays denied and displays status feedback
     await user.click(screen.getByRole('button', { name: 'Tekrar Kontrol Et' }));
     expect(
-      await screen.findByText(/Hâlâ Hacettepe ağı dışında görünüyorsun/i)
+      await screen.findByText(/Bağlantınız hâlâ Hacettepe kampüs ağı dışında görünmektedir/i)
     ).toBeInTheDocument();
 
     // Second recheck succeeds -> lazy loads SurveyPage
@@ -127,7 +130,7 @@ describe('App routing, access control & shell', () => {
     await user.click(within(desktopNav).getByRole('link', { name: 'Genel Rapor' }));
     expect(window.location.pathname).toBe('/');
     expect(
-      screen.getByRole('heading', { level: 2, name: /Sepet Gezgini/i })
+      await screen.findByRole('heading', { level: 2, name: /Sepet Gezgini/i }, { timeout: 5000 })
     ).toBeInTheDocument();
   });
 
@@ -145,7 +148,7 @@ describe('App routing, access control & shell', () => {
     await user.click(screen.getByRole('link', { name: 'Ana Rapora Dön' }));
     expect(window.location.pathname).toBe('/');
     expect(
-      screen.getByRole('heading', { level: 2, name: /Sepet Gezgini/i })
+      await screen.findByRole('heading', { level: 2, name: /Sepet Gezgini/i }, { timeout: 5000 })
     ).toBeInTheDocument();
   });
 });

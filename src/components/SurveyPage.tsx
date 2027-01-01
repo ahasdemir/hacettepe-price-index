@@ -9,6 +9,7 @@ import {
   Send,
 } from 'lucide-react';
 import surveyWeightsRaw from '../../data/survey/weights.json';
+import surveyRules from '../../shared/survey_rules.json';
 import {
   ACADEMIC_CALIBRATION_META,
   CALIBRATION_WEIGHT_BY_GROUP,
@@ -65,9 +66,10 @@ interface SubmitErrorState {
   retryable: boolean;
 }
 
-const MIN_ACTIVE_GROUPS = 3;
-const MIN_TOTAL_TRY = 500;
-const MAX_TOTAL_TRY = 250_000;
+// Business rules come from the single shared source used by the API and scripts.
+const MIN_ACTIVE_GROUPS = surveyRules.MIN_ACTIVE_GROUPS;
+const MIN_TOTAL_TRY = surveyRules.MIN_TOTAL_TRY;
+const MAX_TOTAL_TRY = surveyRules.MAX_TOTAL_TRY;
 const PRIVACY_CONTACT_URL =
   'https://github.com/ahasdemir/hacettepe-price-index/security/advisories/new';
 const PROJECT_REPO_URL =

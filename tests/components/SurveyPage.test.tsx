@@ -72,8 +72,8 @@ describe('SurveyPage form validation & submission', () => {
 
     await user.click(screen.getByRole('button', { name: /Anonim Yanıtı Gönder/i }));
 
-    const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent(/geçerli TL tutarları girin/i);
+    const alerts = screen.getAllByRole('alert');
+    expect(alerts.some((el) => /geçerli TL tutarları girin/i.test(el.textContent ?? ''))).toBe(true);
   });
 
   it('requires at least 3 active groups, valid total range, and KVKK consent before POSTing', async () => {
@@ -92,12 +92,14 @@ describe('SurveyPage form validation & submission', () => {
     await user.type(barinma, '100');
     await user.type(gida, '100');
     await user.click(submitBtn);
-    expect(screen.getByRole('alert')).toHaveTextContent(/En az 3 farklı harcama grubunda/i);
+    expect(document.getElementById('survey-basket-error')).toHaveTextContent(
+      /En az 3 farklı harcama grubunda/i
+    );
 
     // 3 groups but total < 500 -> TOTAL_OUT_OF_RANGE
     await user.type(ulastirma, '100');
     await user.click(submitBtn);
-    expect(screen.getByRole('alert')).toHaveTextContent(/500/i);
+    expect(document.getElementById('survey-basket-error')).toHaveTextContent(/500/i);
 
     // Valid amounts across 3 groups, but missing consent -> CONSENT_REQUIRED
     await user.clear(barinma);
@@ -111,7 +113,9 @@ describe('SurveyPage form validation & submission', () => {
     await user.type(ulastirma, '1200');
 
     await user.click(submitBtn);
-    expect(screen.getByRole('alert')).toHaveTextContent(/onay kutusunu işaretlemelisiniz/i);
+    expect(document.getElementById('survey-consent-error')).toHaveTextContent(
+      /onay kutusunu işaretlemelisiniz/i
+    );
     expect(screen.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'true');
     expect(fetchMock).not.toHaveBeenCalled();
   });

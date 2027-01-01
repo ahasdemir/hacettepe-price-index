@@ -54,9 +54,12 @@ hacettepe-price-index/
 │   ├── favicon.svg                         # Yeni hütüfe `ht` marka logosu
 │   ├── og-image.png                        # OpenGraph / Twitter sosyal paylaşım görseli (1200×630)
 │   ├── robots.txt                          # Arama motoru tarama kuralları
-│   └── sitemap.xml                         # Site haritası (/, /referanslar, /anket)
+│   └── sitemap.xml                         # Site haritası (/, /referanslar)
+├── shared/
+│   └── survey_rules.json                   # Tek kaynak anket iş kuralları (gruplar, limitler, demografik seçenekler)
 ├── scripts/
 │   ├── lib/
+│   │   ├── io_utils.mjs                    # Paylaşılan atomik JSON/metin yazma ve sayı yuvarlama yardımcıları
 │   │   └── tracked_specs.mjs               # Paylaşılan ŞOK Market ürün regex & izleme tanımları
 │   ├── collect_prices.mjs                  # Bağımlılıksız Node.js canlı web fiyat & Web TÜFE toplayıcısı (sağlık raporu + aylık arşiv)
 │   ├── sync_snapshots_to_prices.mjs        # prices.json + webtufe senkronizer, anomali karantinası & PDF/tarife uyarıcısı
@@ -97,7 +100,7 @@ hacettepe-price-index/
 │   └── App.tsx                             # Ana uygulama yönlendiricisi ve sayfa düzeni
 ├── tests/
 │   ├── setup.ts                            # Vitest / jsdom test ortamı ve @testing-library/jest-dom matcher kurulumu
-│   ├── components/                         # React bileşen testleri (App, Header, BasketExplorerSection, SurveyPage)
+│   ├── components/                         # React bileşen testleri (App, AppDataError, Header, BasketExplorerSection, SurveyPage)
 │   ├── indexEngine.test.ts                 # Laspeyres değişmezleri, Oca 2025 = 100 baz ve grup tutarlılığı testleri
 │   ├── methodology.test.ts                 # Jevons, geriye doldurma yasağı, kafe enterpolasyonu, Student's t, anomali ve export testleri
 │   ├── chaining2027.test.ts                # 2027+ yıllık Aralık zincirleme ve alt grup tutarlılığı testleri
@@ -162,7 +165,7 @@ Uygulama varsayılan olarak `http://localhost:5173` adresinde açılır.
 ```bash
 npm run validate-data     # Veri şeması, ağırlık toplamı, aylık süreklilik, sağlık/tazelik ve PII kontrolü
 npm run typecheck         # Tüm TypeScript hedeflerini (src, api, tests, configs) `tsc -b` ile denetler
-npm test                  # Vitest birim, entegrasyon ve bileşen testlerini çalıştırır (15 dosya, 324 test)
+npm test                  # Vitest birim, entegrasyon ve bileşen testlerini çalıştırır (16 dosya, 357 test)
 npm run test:coverage     # v8 kapsam raporu + klasör bazlı minimum coverage eşik kontrolü
 npm run test:watch        # Vitest izleme (watch) modu
 npm run collect           # Canlı kaynaklardan fiyat ve Web TÜFE anlık görüntüsü toplar
@@ -195,7 +198,7 @@ Her gün **07:00 UTC (10:00 TRT)**'de (veya manuel `workflow_dispatch` ile) uçt
 ### 3. Anonim Öğrenci Harcama Anketi (`.github/workflows/survey-weights.yml` & `api/survey.ts`)
 
 1. Hacettepe kampüs ağındaki (AS24922) öğrenciler `/anket` sayfası üzerinden aylık harcama paylarını gönderir (`GET/POST /api/survey` → `api/survey.ts`).
-2. API sıkı Origin / `Sec-Fetch-Site` / `Content-Type: application/json` kontrolü, UTF-8 bayt-doğru 16 KiB sınır ve günlük dönen geçici tuzlu `HMAC-SHA256` hız sınırlaması uygular; `total_try` değerini yalnızca bellekte doğrulayıp kalıcı kayıttan çıkarır, payları 1 ondalığa yuvarlayarak nötr bot kimliğiyle `data/survey/responses/YYYY-MM/<uuid>.json` dosyasına commit eder.
+2. API sıkı Origin / `Sec-Fetch-Site` / `Content-Type: application/json` kontrolü, UTF-8 bayt-doğru 16 KiB sınır ve günlük dönen geçici tuzlu `HMAC-SHA256` hız sınırlaması uygular; `total_try` değerini yalnızca bellekte doğrulayıp kalıcı kayıttan çıkarır, payları 1 ondalığa yuvarlayarak nötr bot kimliğiyle `data/survey/responses/YYYY-MM/<uuid>.json` dosyasına commit eder. GitHub Contents API çağrıları 10 sn zaman aşımı, sınırlı üstel geri çekilme (*retry/backoff*) ve opsiyonel `request_id` UUID'siyle idempotent yeniden deneme koruması altındadır.
 3. `survey-weights.yml` tetiklenir; `scripts/aggregate_survey_weights.mjs` geçerli yanıtları tekilleştirip demokratik %10 kırpılmış ortalama (`n ≥ 10`), kesin Student's *t* %95 güven aralığı, Hamilton yuvarlama ve manipülasyon/patlama anomali kilidiyle `data/survey/weights.json` dosyasını günceller (`n ≥ 50` ve anomali kilidi yokken `status: "active"`). Ayrıntılı kurulum ve ortam değişkenleri için [`docs/SURVEY_SETUP.md`](docs/SURVEY_SETUP.md) dosyasına bakın.
 
 ---
