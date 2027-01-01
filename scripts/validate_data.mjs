@@ -410,10 +410,23 @@ export function validateSnapshots(
       else break;
     }
 
-    // Track SKUs missing across N consecutive trailing runs
+    // Track SKUs missing across N consecutive trailing runs (including verified out-of-stock
+    // SKUs so permanently discontinued items are still surfaced even when status='ok').
     const latestMissing = Array.isArray(latestSrc?.data?.missing_tracked_ids)
       ? latestSrc.data.missing_tracked_ids.filter((id) => typeof id === 'string')
       : [];
+    const latestOutOfStock = Array.isArray(latestSrc?.data?.out_of_stock_tracked_ids)
+      ? latestSrc.data.out_of_stock_tracked_ids.filter((id) => typeof id === 'string')
+      : [];
+    const latestOutOfStockSet = new Set(latestOutOfStock);
+    const latestUnexplainedMissing = Array.isArray(latestSrc?.data?.unexplained_missing_tracked_ids)
+      ? latestSrc.data.unexplained_missing_tracked_ids.filter((id) => typeof id === 'string')
+      : latestMissing.filter((id) => !latestOutOfStockSet.has(id));
+    const latestTrackedMatched =
+      typeof latestSrc?.data?.tracked_matched === 'number' ? latestSrc.data.tracked_matched : null;
+    const latestTrackedTotal =
+      typeof latestSrc?.data?.tracked_total === 'number' ? latestSrc.data.tracked_total : null;
+
     const persistentMissingSkus = [];
     for (const sku of latestMissing) {
       let streak = 0;
@@ -440,6 +453,10 @@ export function validateSnapshots(
       consecutiveFailures,
       consecutiveDegraded,
       persistentMissingSkus,
+      latestTrackedMatched,
+      latestTrackedTotal,
+      latestOutOfStockIds: latestOutOfStock,
+      latestUnexplainedMissingIds: latestUnexplainedMissing,
     };
 
     if (consecutiveFailures >= CONSECUTIVE_FAILURE_ALERT_DAYS) {
@@ -467,7 +484,11 @@ export function validateSnapshots(
           consecutiveDegraded,
           latestStatus: latestSrc?.status,
           isCriticalSource: CRITICAL_SNAPSHOT_SOURCES.includes(srcKey),
+          trackedMatched: latestTrackedMatched,
+          trackedTotal: latestTrackedTotal,
           missingTrackedIds: latestMissing,
+          outOfStockTrackedIds: latestOutOfStock,
+          unexplainedMissingTrackedIds: latestUnexplainedMissing,
         },
       });
     }
@@ -481,7 +502,12 @@ export function validateSnapshots(
         kind: 'persistent_missing_sku',
         source: srcKey,
         message: msg,
-        details: { persistentMissingSkus },
+        details: {
+          persistentMissingSkus,
+          outOfStockSkus: persistentMissingSkus
+            .map((s) => s.sku)
+            .filter((sku) => latestOutOfStockSet.has(sku)),
+        },
       });
     }
 

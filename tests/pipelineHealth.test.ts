@@ -467,4 +467,106 @@ describe('Issue #15: validateSnapshots — total failure rejection, stale maskin
       })
     ).toThrow(/weight_effective_from/);
   });
+
+  it('distinguishes rotating verified stockouts (ok) from persistent single-SKU stockouts and genuine partial degradation (Issue #49)', () => {
+    // 1) 10 consecutive runs with rotating 1-SKU verified store stockouts (collector status='ok'):
+    //    must NOT fire consecutive_degraded or persistent_missing_sku
+    const rotatingSkus = [
+      'sok_anadolu_kirmizi_mercimek_1kg',
+      'sok_mis_beyaz_peynir_500g',
+      'sok_domates_kg',
+      'sok_patates_kg',
+    ];
+    const rotatingRuns = Array.from({ length: 10 }, (_, idx) => {
+      const day = String(10 + idx).padStart(2, '0');
+      const sku = rotatingSkus[idx % rotatingSkus.length];
+      return {
+        date: `2026-12-${day}`,
+        sources: makeHealthySources({
+          sok_market: {
+            status: 'ok',
+            data: {
+              tracked_matched: 23,
+              tracked_total: 24,
+              missing_tracked_ids: [sku],
+              out_of_stock_tracked_ids: [sku],
+              unexplained_missing_tracked_ids: [],
+            },
+          },
+        }),
+      };
+    });
+    const rotatingRes = validateSnapshots(
+      { schema_version: 1, runs: rotatingRuns },
+      { now: new Date('2026-12-20T12:00:00Z') }
+    );
+    expect(rotatingRes.sourceHealth.sok_market.consecutiveDegraded).toBe(0);
+    expect(rotatingRes.sourceHealth.sok_market.latestOutOfStockIds).toHaveLength(1);
+    expect(rotatingRes.sourceHealth.sok_market.latestUnexplainedMissingIds).toEqual([]);
+    expect(rotatingRes.alerts.filter((a) => a.source === 'sok_market')).toEqual([]);
+
+    // 2) Same SKU verified out-of-stock across PERSISTENT_MISSING_SKU_DAYS (7) 'ok' runs:
+    //    still triggers persistent_missing_sku warning so discontinued items are never hidden
+    const persistentOosRuns = Array.from({ length: PERSISTENT_MISSING_SKU_DAYS }, (_, idx) => {
+      const day = String(10 + idx).padStart(2, '0');
+      return {
+        date: `2026-12-${day}`,
+        sources: makeHealthySources({
+          sok_market: {
+            status: 'ok',
+            data: {
+              tracked_matched: 23,
+              tracked_total: 24,
+              missing_tracked_ids: ['sok_pilic_bonfile_kg'],
+              out_of_stock_tracked_ids: ['sok_pilic_bonfile_kg'],
+              unexplained_missing_tracked_ids: [],
+            },
+          },
+        }),
+      };
+    });
+    const persistentOosRes = validateSnapshots(
+      { schema_version: 1, runs: persistentOosRuns },
+      { now: new Date('2026-12-17T12:00:00Z') }
+    );
+    expect(persistentOosRes.sourceHealth.sok_market.consecutiveDegraded).toBe(0);
+    const persistAlert = persistentOosRes.alerts.find(
+      (a) => a.kind === 'persistent_missing_sku' && a.source === 'sok_market'
+    );
+    expect(persistAlert).toBeDefined();
+    expect(persistAlert?.severity).toBe('warning');
+    expect(persistAlert?.details?.outOfStockSkus).toEqual(['sok_pilic_bonfile_kg']);
+
+    // 3) Genuine partial degradation (unexplained missing SKU) across 3 runs still alerts with breakdown
+    const degradedRuns = Array.from({ length: CONSECUTIVE_DEGRADED_ALERT_DAYS }, (_, idx) => {
+      const day = String(20 + idx).padStart(2, '0');
+      return {
+        date: `2026-12-${day}`,
+        sources: makeHealthySources({
+          sok_market: {
+            status: 'partial',
+            data: {
+              tracked_matched: 23,
+              tracked_total: 24,
+              missing_tracked_ids: ['sok_pilic_bonfile_kg'],
+              out_of_stock_tracked_ids: [],
+              unexplained_missing_tracked_ids: ['sok_pilic_bonfile_kg'],
+            },
+          },
+        }),
+      };
+    });
+    const degradedRes = validateSnapshots(
+      { schema_version: 1, runs: degradedRuns },
+      { now: new Date('2026-12-23T12:00:00Z') }
+    );
+    const degAlert = degradedRes.alerts.find(
+      (a) => a.kind === 'consecutive_degraded' && a.source === 'sok_market'
+    );
+    expect(degAlert).toBeDefined();
+    expect(degAlert?.details?.trackedMatched).toBe(23);
+    expect(degAlert?.details?.trackedTotal).toBe(24);
+    expect(degAlert?.details?.unexplainedMissingTrackedIds).toEqual(['sok_pilic_bonfile_kg']);
+    expect(degAlert?.details?.outOfStockTrackedIds).toEqual([]);
+  });
 });

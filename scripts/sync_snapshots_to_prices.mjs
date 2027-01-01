@@ -261,7 +261,7 @@ function findOfisgrossProductPrice(ofisSource, itemId, fallbackMatcher, excludeR
   return null;
 }
 
-function findSokProductPrice(sokSource, itemId, fallbackMatcher, excludeRe = null) {
+function findSokProductPrice(sokSource, itemId, fallbackMatcher, excludeRe = null, productId = null) {
   if (!sokSource || (sokSource.status !== 'ok' && sokSource.status !== 'partial')) return null;
 
   const direct = sokSource.data?.tracked_items?.[itemId];
@@ -275,6 +275,20 @@ function findSokProductPrice(sokSource, itemId, fallbackMatcher, excludeRe = nul
 
   const products = sokSource.data?.sampled_products;
   if (!Array.isArray(products) || products.length === 0) return null;
+
+  if (productId) {
+    const targetId = String(productId);
+    for (const product of products) {
+      if (product?.in_stock === false) continue;
+      if (product?.id && String(product.id) === targetId && isValidNumber(product?.price_try)) {
+        return {
+          price: product.price_try,
+          detail: product.name || itemId,
+          sourceUrl: product.url || 'sokmarket.com.tr',
+        };
+      }
+    }
+  }
 
   for (const product of products) {
     if (product?.in_stock === false) continue;
@@ -428,7 +442,7 @@ export const SNAPSHOT_MAPPINGS = [
   // -------------------------------------------------------------------------
   // ŞOK Market (sokmarket.com.tr — shared SSOT specs from scripts/lib/tracked_specs.mjs)
   // -------------------------------------------------------------------------
-  ...SOK_TRACKED_SPECS.map(({ itemId, categoryKey = 'sok_market', re, excludeRe, minPrice, maxPrice }) => ({
+  ...SOK_TRACKED_SPECS.map(({ itemId, categoryKey = 'sok_market', productId = null, re, excludeRe, minPrice, maxPrice }) => ({
     sourceKey: 'sok_market',
     sourceLabel: 'ŞOK Market (sokmarket.com.tr)',
     categoryKey,
@@ -436,7 +450,7 @@ export const SNAPSHOT_MAPPINGS = [
     minPrice,
     maxPrice,
     extract(run) {
-      return findSokProductPrice(run.sources?.sok_market, itemId, re, excludeRe);
+      return findSokProductPrice(run.sources?.sok_market, itemId, re, excludeRe, productId);
     },
   })),
 
