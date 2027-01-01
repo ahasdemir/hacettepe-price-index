@@ -1,6 +1,6 @@
 # Hacettepe Fiyat Endeksi — Geçmiş Veri Seti (2022–2026)
 
-> Derleme tarihi: **31 Aralık 2026** (136 seri · 558 gözlem · 9 COICOP-2018 grubu + 10. grup hazırlık serileri)
+> Derleme tarihi: **1 Ocak 2027** (136 seri · 562 gözlem · 9 COICOP-2018 grubu + 10. grup hazırlık serileri)
 > Makine tarafından okunabilir tam veri: [prices.json](./prices.json)
 
 ---
