@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent, type SVGProps } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type SVGProps } from 'react';
 import { Menu, Printer, X } from 'lucide-react';
 import type { AppPage } from '../App';
 import type { WeightProfileId } from '../types';
@@ -53,6 +53,7 @@ export function Header({
   onNavigateReferences,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -61,7 +62,12 @@ export function Header({
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+        window.requestAnimationFrame(() => {
+          mobileMenuButtonRef.current?.focus();
+        });
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -189,40 +195,53 @@ export function Header({
           </button>
 
           {activePage === 'home' && (
-            <div
-              role="group"
-              aria-label="Ağırlık profili seçimi"
-              className="zen-seg inline-flex items-center gap-0.5 text-[11px] sm:text-[12px]"
-            >
-              <button
-                type="button"
-                onClick={() => onChangeWeightProfile('student_budget')}
-                aria-pressed={weightProfile === 'student_budget'}
-                className={`min-h-[32px] whitespace-nowrap rounded-[5px] px-2.5 py-1.5 font-semibold transition-colors sm:min-h-0 sm:px-3 sm:py-1 ${
-                  weightProfile === 'student_budget'
-                    ? 'bg-[#FDF5F1] text-[#1A1512]'
-                    : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
-                }`}
+            <div className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="hidden font-data text-[11px] text-[#A19A96] sm:inline"
               >
-                Öğrenci
-              </button>
-              <button
-                type="button"
-                onClick={() => onChangeWeightProfile('tuik_2026')}
-                aria-pressed={weightProfile === 'tuik_2026'}
-                className={`min-h-[32px] whitespace-nowrap rounded-[5px] px-2.5 py-1.5 font-semibold transition-colors sm:min-h-0 sm:px-3 sm:py-1 ${
-                  weightProfile === 'tuik_2026'
-                    ? 'bg-[#FDF5F1] text-[#1A1512]'
-                    : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
-                }`}
+                Ağırlık:
+              </span>
+              <span id="header-weight-profile-desc" className="sr-only">
+                Ağırlık: Sepet ağırlık profilini Öğrenci Sepeti veya TÜİK 2026 arasında değiştirir.
+              </span>
+              <div
+                role="group"
+                aria-label="Ağırlık profili seçimi"
+                aria-describedby="header-weight-profile-desc"
+                className="zen-seg inline-flex items-center gap-0.5 text-[11px] sm:text-[12px]"
               >
-                TÜİK 2026
-              </button>
+                <button
+                  type="button"
+                  onClick={() => onChangeWeightProfile('student_budget')}
+                  aria-pressed={weightProfile === 'student_budget'}
+                  className={`min-h-[32px] whitespace-nowrap rounded-[5px] px-2.5 py-1.5 font-semibold transition-colors sm:min-h-0 sm:px-3 sm:py-1 ${
+                    weightProfile === 'student_budget'
+                      ? 'bg-[#FDF5F1] text-[#1A1512]'
+                      : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
+                  }`}
+                >
+                  Öğrenci
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChangeWeightProfile('tuik_2026')}
+                  aria-pressed={weightProfile === 'tuik_2026'}
+                  className={`min-h-[32px] whitespace-nowrap rounded-[5px] px-2.5 py-1.5 font-semibold transition-colors sm:min-h-0 sm:px-3 sm:py-1 ${
+                    weightProfile === 'tuik_2026'
+                      ? 'bg-[#FDF5F1] text-[#1A1512]'
+                      : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
+                  }`}
+                >
+                  TÜİK 2026
+                </button>
+              </div>
             </div>
           )}
 
           {/* Mobile collapsible menu toggle */}
           <button
+            ref={mobileMenuButtonRef}
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}

@@ -165,7 +165,7 @@ export function FoodIntegrationSection({
               {formatPct(foodGroup?.latestYoY, 1)}
             </p>
             <p className="mt-0.5 font-data text-[11px] text-[#A19A96] tabular-nums">
-              Oca 25=100: {formatPct(foodGroup?.cumulativeChange, 1, true)}
+              Oca 2025 = 100: {formatPct(foodGroup?.cumulativeChange, 1, true)}
             </p>
           </div>
 
@@ -180,7 +180,7 @@ export function FoodIntegrationSection({
               {formatPct(diningGroup?.latestYoY, 1)}
             </p>
             <p className="mt-0.5 font-data text-[11px] text-[#A19A96] tabular-nums">
-              Oca 25=100: {formatPct(diningGroup?.cumulativeChange, 1, true)}
+              Oca 2025 = 100: {formatPct(diningGroup?.cumulativeChange, 1, true)}
             </p>
           </div>
         </div>
@@ -426,7 +426,7 @@ export function FoodIntegrationSection({
                             <span className="font-semibold text-[#E7E0DB]">
                               {formatPct(subgroup.cumulativeChange, 1, true)}
                             </span>
-                            <span className="text-[10px] text-[#A19A96]">Oca 25=100</span>
+                            <span className="text-[10px] text-[#A19A96]">Oca 2025 = 100</span>
                           </span>
                         )}
                       </td>

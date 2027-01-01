@@ -99,6 +99,8 @@ export function ReferencesPage({
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const { weightSource } = report;
+  const coveredCoicopCount = ACADEMIC_CALIBRATION_META.coveredGroupCount;
+  const totalCoicopCount = ACADEMIC_CALIBRATION_META.totalCoicopGroupCount;
 
   const handleCopy = async (id: string, text: string) => {
     try {
@@ -190,7 +192,9 @@ export function ReferencesPage({
               </strong>{' '}
               Kırklareli 2021–22 verisiyle geçici proxy olarak kalibre edilir; fiyat serileri{' '}
               <strong className="font-semibold text-[#FDF5F1]">Web TÜFE</strong> ve{' '}
-              <strong className="font-semibold text-[#FDF5F1]">TÜİK COICOP-2018 (9/12 grup)</strong>{' '}
+              <strong className="font-semibold text-[#FDF5F1]">
+                TÜİK COICOP-2018 ({coveredCoicopCount}/{totalCoicopCount} bölüm)
+              </strong>{' '}
               çerçevesiyle birleştirilir.
             </p>
 
@@ -238,7 +242,7 @@ export function ReferencesPage({
               </div>
               <div className="min-w-0">
                 <p className="font-display whitespace-nowrap tabular-nums text-[24px] font-medium tracking-[-0.026em] text-[#FDF5F1] sm:text-[30px]">
-                  9 / 12 grup
+                  {coveredCoicopCount} / {totalCoicopCount} bölüm
                 </p>
                 <p className="mt-1 text-[11.5px] leading-snug text-[#A19A96]">
                   %{formatNumber(ACADEMIC_CALIBRATION_META.coveredSharePct, 2)} öğrenci · %
@@ -260,9 +264,9 @@ export function ReferencesPage({
           <div className="lg:col-span-5">
             <div className="zen-card overflow-hidden rounded-xl">
               <div className="zen-panel-bar flex items-center justify-between gap-2 px-4 py-3">
-                <span className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#CDC6C1]">
+                <h2 className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#CDC6C1]">
                   Yapısal Sepet Ayrışması
-                </span>
+                </h2>
                 <span className="text-[11px] text-[#A19A96]">Öğrenci vs. TÜİK 2026</span>
               </div>
 
@@ -283,9 +287,9 @@ export function ReferencesPage({
                         {item.delta}
                       </span>
                     </div>
-                    <h2 className="mt-1 text-[13.5px] font-semibold leading-[1.42] tracking-[-0.01em] text-[#FDF5F1] group-hover:text-white">
+                    <h3 className="mt-1 text-[13.5px] font-semibold leading-[1.42] tracking-[-0.01em] text-[#FDF5F1] group-hover:text-white">
                       {item.title}
-                    </h2>
+                    </h3>
                     <p className="mt-1.5 text-[12px] leading-relaxed text-[#B5AEA9]">
                       {item.summary}
                     </p>
@@ -333,8 +337,8 @@ export function ReferencesPage({
                 Şekil R1 · Sepet Ağırlığı Karşılaştırması: Öğrenci Proxy vs. TÜİK 2026 (%)
               </h3>
               <p className="mt-0.5 text-[12px] text-[#A19A96]">
-                Kapsanan 9/12 COICOP-2018 grubunun %100&apos;e normalize edilmiş payları ve puan
-                farkları.
+                Kapsanan {coveredCoicopCount}/{totalCoicopCount} COICOP-2018 bölümünün
+                %100&apos;e normalize edilmiş payları ve puan farkları.
               </p>
             </div>
             <div className="flex items-center gap-4 font-data text-[11px] text-[#B5AEA9]">
@@ -377,7 +381,7 @@ export function ReferencesPage({
                         %{formatNumber(group.tuik2026NormalizedWeight, 2)}
                       </span>
                       <span
-                        className={`min-w-[62px] text-right font-semibold ${
+                        className={`min-w-[82px] text-right font-semibold ${
                           diff > 0.5
                             ? 'text-[#5EEAD4]'
                             : diff < -0.5
@@ -385,7 +389,7 @@ export function ReferencesPage({
                             : 'text-[#A19A96]'
                         }`}
                       >
-                        {formatPoints(diff, 2).replace(' puan', ' p')}
+                        {formatPoints(diff, 2)}
                       </span>
                     </div>
                   </div>
@@ -414,7 +418,8 @@ export function ReferencesPage({
           <div className="zen-panel-bar px-4 py-3.5 sm:px-5 sm:py-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
-                Tablo R1 · 9/12 COICOP-2018 Harcama Grubunun Proxy Kalibrasyonu (n = 393)
+                Tablo R1 · {coveredCoicopCount}/{totalCoicopCount} COICOP-2018 Harcama Grubunun
+                Proxy Kalibrasyonu (n = {ACADEMIC_CALIBRATION_META.sampleSize})
               </h3>
               <span className="inline-flex items-center gap-1 font-data text-[10.5px] text-[#B5AEA9] sm:hidden">
                 <MoveHorizontal className="h-3 w-3" aria-hidden="true" />
@@ -489,15 +494,19 @@ export function ReferencesPage({
                             : 'text-[#A19A96]'
                         }`}
                       >
-                        {formatPoints(diff, 2).replace(' puan', ' p')}
+                        {formatPoints(diff, 2)}
                       </td>
                     </tr>
                   );
                 })}
                 <tr className="bg-white/[0.03] font-semibold text-[#FDF5F1]">
                   <td className="sticky left-0 z-10 w-[124px] max-w-[124px] bg-[#231E1A] px-3 py-3.5 font-sans shadow-[4px_0_8px_-4px_rgba(0,0,0,0.6)] sm:static sm:w-auto sm:max-w-none sm:bg-transparent sm:px-5 sm:shadow-none">
-                    <span className="sm:hidden">Toplam (9/12)</span>
-                    <span className="hidden sm:inline">Kapsanan 9 / 12 Grup Toplamı</span>
+                    <span className="sm:hidden">
+                      Toplam ({coveredCoicopCount}/{totalCoicopCount})
+                    </span>
+                    <span className="hidden sm:inline">
+                      Kapsanan {coveredCoicopCount} / {totalCoicopCount} Bölüm Toplamı
+                    </span>
                   </td>
                   <td className="px-3 py-3.5 font-sans text-[12px] font-normal text-[#A19A96]">
                     Hariç tutulan 3 kalem: 246 ₺ (%7,83)
@@ -513,7 +522,7 @@ export function ReferencesPage({
                   </td>
                   <td className="whitespace-nowrap px-3 py-3.5 text-right">%100,00</td>
                   <td className="whitespace-nowrap px-4 py-3.5 text-right text-[#A19A96] sm:px-5">
-                    0,00 p
+                    0,00 puan
                   </td>
                 </tr>
               </tbody>
@@ -527,8 +536,9 @@ export function ReferencesPage({
             ).join(' · ')}
             . Bu üç kalem, hütüfe&apos;de doğrudan kampüs fiyat serisi izlenmeyen Sağlık ve Çeşitli
             Mal/Hizmetler gruplarına karşılık geldiğinden kapsam dışında bırakılmıştır (TÜİK 2026
-            profilinde ise Ev Eşyası dahil 3 grup %16,30 payla hariç tutulur; iki kaynak farklı
-            kapsam içerdiğinden her biri kendi içinde %100&apos;e normalize edilir).
+            profilinde ise Ev Eşyası, Sağlık, Sigorta ve Finansal Hizmetler ile Kişisel Bakım ve
+            Çeşitli Mal/Hizmetler olmak üzere 4 bölüm toplam %16,30 payla hariç tutulur; iki kaynak
+            farklı kapsam içerdiğinden her biri kendi içinde %100&apos;e normalize edilir).
           </div>
         </div>
       </section>
@@ -553,7 +563,7 @@ export function ReferencesPage({
           </div>
 
           <div
-            role="tablist"
+            role="group"
             aria-label="Kaynak kategorisi filtresi"
             className="zen-seg grid w-full grid-cols-2 gap-1 text-[11.5px] sm:inline-flex sm:w-auto sm:gap-0.5 sm:text-[12px] lg:self-auto no-print"
           >
@@ -563,8 +573,7 @@ export function ReferencesPage({
                 <button
                   key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={active}
+                  aria-pressed={active}
                   onClick={() => setFilter(tab.id)}
                   className={`min-h-[36px] rounded-[5px] px-2.5 py-1.5 text-center font-semibold transition-colors sm:min-h-0 sm:shrink-0 sm:whitespace-nowrap sm:px-3.5 ${
                     active

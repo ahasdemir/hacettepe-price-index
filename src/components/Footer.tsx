@@ -147,7 +147,7 @@ export function Footer({
         </div>
 
         <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-          <div className="flex items-center gap-2 no-print" aria-label="Sosyal bağlantılar">
+          <nav className="flex items-center gap-2 no-print" aria-label="Sosyal bağlantılar">
             {SOCIAL_LINKS.map(({ name, href, ariaLabel, Icon }) => (
               <a
                 key={name}
@@ -161,7 +161,7 @@ export function Footer({
                 <Icon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               </a>
             ))}
-          </div>
+          </nav>
 
           <div className="font-data text-[11px] leading-relaxed text-left sm:text-right">
             <p className="text-[#CDC6C1]">

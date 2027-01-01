@@ -227,7 +227,7 @@ export function GroupComparisonSection({
             }`}
           >
             <span className="sm:hidden">Endeks</span>
-            <span className="hidden sm:inline">Endeks (Oca 2025=100)</span>
+            <span className="hidden sm:inline">Endeks (Oca 2025 = 100)</span>
           </button>
           <button
             type="button"

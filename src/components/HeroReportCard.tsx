@@ -83,57 +83,105 @@ export function HeroReportCard({
             )}
           </div>
 
-          <h1 className="font-display mt-2.5 text-[30px] font-medium leading-[1.08] tracking-[-0.028em] text-[#FDF5F1] sm:mt-3 sm:text-[44px] lg:text-[50px]">
-            Hacettepe’de öğrenci enflasyonu.
+          <h1 className="font-display mt-2.5 text-[28px] font-medium leading-[1.1] tracking-[-0.028em] text-[#FDF5F1] sm:mt-3 sm:text-[40px] lg:text-[46px]">
+            {yoy !== null ? (
+              <>
+                Hacettepe’de öğrenci enflasyonu yıllık{' '}
+                <span className="tabular-nums text-[#B497FF]">{formatPct(yoy, 2)}</span>.
+              </>
+            ) : (
+              'Hacettepe’de öğrenci enflasyonu.'
+            )}
           </h1>
 
-          <p className="mt-2.5 max-w-[540px] text-[14.5px] leading-[1.58] text-[#CDC6C1] sm:mt-3.5 sm:text-[15.5px]">
+          <p className="mt-2.5 max-w-[560px] text-[14.5px] leading-[1.58] text-[#CDC6C1] sm:mt-3.5 sm:text-[15.5px]">
             SKSDB yurt ve yemekhane tarifeleri, EGO/dolmuş, Beytepe ŞOK Market ve Web TÜFE
             verileriyle <strong className="font-semibold text-[#FDF5F1]">Oca 2025 = 100</strong>{' '}
-            bazlı açık fiyat endeksi.
+            bazlı açık fiyat endeksi
+            {spreadVsWebTufe !== null ? (
+              <>
+                {' '}— yıllık Web TÜFE’nin{' '}
+                <strong className="font-data font-semibold text-[#FDF5F1] tabular-nums">
+                  {formatNumber(Math.abs(spreadVsWebTufe), 2)} puan
+                </strong>{' '}
+                {spreadVsWebTufe >= 0 ? 'üzerinde' : 'altında'}.
+              </>
+            ) : (
+              '.'
+            )}
           </p>
 
-          {/* Compact Editorial Provenance Line */}
-          <p className="mt-3.5 font-data text-[11.5px] leading-relaxed text-[#B5AEA9]">
-            {weightProfile === 'student_budget' && weightSource.isProxy ? (
-              <>
-                Ağırlık:{' '}
-                {showSurvey ? (
-                  <a
-                    href="/anket"
-                    onClick={handleSurveyLink}
-                    className="text-[#D4C2FF] underline decoration-[#B497FF]/40 underline-offset-4 transition-colors hover:text-[#FDF5F1]"
-                  >
-                    Öğrenci Sepeti (anket {weightSource.responseCount}/
-                    {weightSource.minResponses})
-                  </a>
-                ) : (
-                  <span className="text-[#E7E0DB]">
-                    Öğrenci Sepeti (anket {weightSource.responseCount}/
-                    {weightSource.minResponses})
-                  </span>
-                )}
-              </>
-            ) : weightProfile === 'student_budget' ? (
-              <span className="text-[#5EEAD4]">
-                Ağırlık: {weightSource.shortLabel} (n={weightSource.responseCount})
-              </span>
-            ) : (
-              <span className="text-[#E7E0DB]">
-                Ağırlık: TÜİK 2026 Normalize ({groups.length}/13 COICOP-2018 grubu)
-              </span>
-            )}
-            <span className="mx-2 text-[#544E4B]" aria-hidden="true">
-              ·
-            </span>
-            <span>
-              Doğrudan %{formatNumber(dataQuality.directObservedWeightPct, 1)} · Enterpolasyon %{
-                formatNumber(dataQuality.interpolatedWeightPct, 1)
-              } · Zincir %{formatNumber(dataQuality.proxyWeightPct, 1)} · Topluluk %{
-                formatNumber(dataQuality.communityWeightPct, 1)
-              }
-            </span>
-          </p>
+          {/* Compact Editorial Provenance & Collapsible Data Quality Breakdown */}
+          <div className="mt-3.5 space-y-2 font-data text-[11.5px] leading-relaxed text-[#B5AEA9]">
+            <p>
+              {weightProfile === 'student_budget' && weightSource.isProxy ? (
+                <>
+                  Ağırlık:{' '}
+                  {showSurvey ? (
+                    <a
+                      href="/anket"
+                      onClick={handleSurveyLink}
+                      className="text-[#D4C2FF] underline decoration-[#B497FF]/40 underline-offset-4 transition-colors hover:text-[#FDF5F1]"
+                    >
+                      Öğrenci Sepeti (anket {weightSource.responseCount}/
+                      {weightSource.minResponses})
+                    </a>
+                  ) : (
+                    <span className="text-[#E7E0DB]">
+                      Öğrenci Sepeti (anket {weightSource.responseCount}/
+                      {weightSource.minResponses})
+                    </span>
+                  )}
+                </>
+              ) : weightProfile === 'student_budget' ? (
+                <span className="text-[#5EEAD4]">
+                  Ağırlık: {weightSource.shortLabel} (n={weightSource.responseCount})
+                </span>
+              ) : (
+                <span className="text-[#E7E0DB]">
+                  Ağırlık: TÜİK 2026 Normalize ({groups.length}/13 COICOP-2018 grubu)
+                </span>
+              )}
+            </p>
+
+            <details className="group">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-[#A19A96] transition-colors hover:text-[#FDF5F1] [&::-webkit-details-marker]:hidden">
+                <span>
+                  Veri kapsamı: Doğrudan gözlem %
+                  {formatNumber(dataQuality.directObservedWeightPct, 1)}
+                </span>
+                <span className="text-[#B497FF] underline decoration-[#B497FF]/40 underline-offset-4">
+                  ayrıntılar
+                </span>
+              </summary>
+              <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg border border-[#2E2824] bg-[#16120F] px-3 py-2.5 text-[11px] sm:grid-cols-4">
+                <div>
+                  <dt className="text-[#A19A96]">Doğrudan gözlem</dt>
+                  <dd className="mt-0.5 font-semibold text-[#5EEAD4] tabular-nums">
+                    %{formatNumber(dataQuality.directObservedWeightPct, 1)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[#A19A96]">Ara ay enterpolasyonu</dt>
+                  <dd className="mt-0.5 font-semibold text-[#38BDF8] tabular-nums">
+                    %{formatNumber(dataQuality.interpolatedWeightPct, 1)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[#A19A96]">Web TÜFE zinciri</dt>
+                  <dd className="mt-0.5 font-semibold text-[#B497FF] tabular-nums">
+                    %{formatNumber(dataQuality.proxyWeightPct, 1)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[#A19A96]">Topluluk bildirimi</dt>
+                  <dd className="mt-0.5 font-semibold text-[#F5B971] tabular-nums">
+                    %{formatNumber(dataQuality.communityWeightPct, 1)}
+                  </dd>
+                </div>
+              </dl>
+            </details>
+          </div>
 
           {/* Unified 2x2 Hairline KPI Strip */}
           <div className="zen-card mt-5 overflow-hidden rounded-xl sm:mt-6">
@@ -196,13 +244,13 @@ export function HeroReportCard({
                 </p>
                 <p className="font-display mt-1.5 whitespace-nowrap tabular-nums text-[25px] font-medium leading-none tracking-[-0.026em] text-[#B497FF] sm:text-[31px]">
                   {spreadVsWebTufe !== null
-                    ? formatPoints(spreadVsWebTufe, 2, true)
+                    ? formatPoints(spreadVsWebTufe, 2)
                     : '—'}
                 </p>
                 <p className="mt-1.5 text-[11.5px] leading-snug text-[#A19A96]">
                   Yıllık fark
                   {monthlySpreadVsWebTufe !== null
-                    ? ` · Aylık ${formatPoints(monthlySpreadVsWebTufe, 2, true)}`
+                    ? ` · Aylık ${formatPoints(monthlySpreadVsWebTufe, 2)}`
                     : ''}
                 </p>
                 <p className="mt-1 font-data text-[11px] leading-snug text-[#A19A96]">

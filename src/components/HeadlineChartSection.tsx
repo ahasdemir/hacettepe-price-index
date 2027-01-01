@@ -228,7 +228,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
             {(
               [
                 ['benchmark_2025', `${periodSpanShort} Kıyas`, `${periodSpanShort} Kıyas`],
-                ['index', 'Endeks', 'Endeks (Oca 2025=100)'],
+                ['index', 'Endeks', 'Endeks (Oca 2025 = 100)'],
                 ['yoy', 'Yıllık (%)', 'Yıllık Enflasyon (%)'],
               ] as const
             ).map(([id, mobileLabel, desktopLabel]) => (
@@ -303,7 +303,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   </p>
                   <p className="font-data text-[11px] leading-tight text-[#A19A96]">
                     {benchmarkSummary.hu.label}
-                    <span className="hidden sm:inline"> · Oca 25=100</span>
+                    <span className="hidden sm:inline"> · Oca 2025 = 100</span>
                   </p>
                 </div>
                 <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
@@ -324,7 +324,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   </p>
                   <p className="font-data text-[11px] leading-tight text-[#A19A96]">
                     {benchmarkSummary.wt.label}
-                    <span className="hidden sm:inline"> · Oca 25=100</span>
+                    <span className="hidden sm:inline"> · Oca 2025 = 100</span>
                   </p>
                 </div>
                 <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
@@ -345,7 +345,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                   </p>
                   <p className="font-data text-[11px] leading-tight text-[#A19A96]">
                     {benchmarkSummary.tuik.label}
-                    <span className="hidden sm:inline"> · Oca 25=100</span>
+                    <span className="hidden sm:inline"> · Oca 2025 = 100</span>
                   </p>
                 </div>
                 <div className="mt-1 font-data tabular-nums sm:mt-0 sm:text-right">
@@ -489,7 +489,7 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                             </p>
                             <p className="flex items-center justify-between gap-3 sm:gap-4">
                               <span className="font-sans text-[#CDC6C1]">
-                                Kümülatif (Oca 25=100):
+                                Kümülatif (Oca 2025 = 100):
                               </span>
                               <span className="text-[#FDF5F1]">
                                 {formatPct(pt.index - 100, 2, true)}

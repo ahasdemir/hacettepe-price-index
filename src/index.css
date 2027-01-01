@@ -44,10 +44,12 @@
     --group-bilgi_iletisim: #34D399;
     --group-alkol_tutun: #FB923C;
     --group-egitim_kampus: #A19A96;
+
+    --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   }
 
   html {
-    font-family: 'Plus Jakarta Sans', 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-family: var(--font-sans);
     scroll-behavior: smooth;
     color-scheme: dark;
     overflow-x: clip;
@@ -68,11 +70,11 @@
 }
 
 .font-display {
-  font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-sans);
 }
 
 .font-data {
-  font-family: 'IBM Plex Sans', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
 }
@@ -165,11 +167,18 @@
   border-radius: 4px;
 }
 
-/* Prevent Recharts focus box outline flashing on touch tap */
-.recharts-wrapper,
-.recharts-surface,
-.recharts-wrapper *:focus {
+/* Suppress pointer/touch focus ring on Recharts SVG while preserving keyboard :focus-visible (WCAG 2.4.7) */
+.recharts-wrapper:focus:not(:focus-visible),
+.recharts-surface:focus:not(:focus-visible),
+.recharts-wrapper *:focus:not(:focus-visible) {
   outline: none;
+}
+
+.recharts-wrapper:focus-visible,
+.recharts-surface:focus-visible,
+.recharts-wrapper *:focus-visible {
+  outline: 2px solid #B497FF;
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -360,7 +360,7 @@ function InteractiveCanvas({
       className={isExpanded ? 'flex min-h-0 flex-1 flex-col' : ''}
       style={surfaceVarStyle}
     >
-      {srSummary && !isExpanded && <p className="sr-only">{srSummary}</p>}
+      {srSummary && <p className="sr-only">{srSummary}</p>}
 
       {/* Top Toolbar: Custom Legend + Zoom & Detail Controls */}
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 sm:mb-3">
@@ -723,6 +723,7 @@ export function InteractiveChartFrame({
                 compact={false}
                 legendItems={legendItems}
                 surfaceBg="#1A1512"
+                srSummary={srSummary}
               >
                 {children}
               </InteractiveCanvas>

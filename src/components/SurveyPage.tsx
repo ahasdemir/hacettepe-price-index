@@ -212,6 +212,17 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+function createRequestId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+    const r = Math.floor(Math.random() * 16);
+    const v = ch === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 /**
  * Parses Turkish and plain numeric TRY monthly amounts safely:
  * - "6.500" / "12.500" / "6 500" -> 6500 (Turkish thousands separator)
@@ -329,6 +340,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
   const [submitSuccess, setSubmitSuccess] = useState<SubmitSuccessState | null>(null);
   const [submitError, setSubmitError] = useState<SubmitErrorState | null>(null);
   const successHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const pendingRequestIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (submitSuccess) {
@@ -406,6 +418,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
     if (value !== '' && !/^[\d.\s]*(,\d{0,2})?$/.test(value)) {
       return;
     }
+    pendingRequestIdRef.current = null;
     setInputs((prev) => ({ ...prev, [key]: value }));
     if (submitError) setSubmitError(null);
   };
@@ -420,6 +433,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
   };
 
   const handleReset = () => {
+    pendingRequestIdRef.current = null;
     setInputs(INITIAL_INPUTS);
     setCampus(null);
     setHousing(null);
@@ -486,6 +500,9 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
       return;
     }
 
+    const requestId = pendingRequestIdRef.current ?? createRequestId();
+    pendingRequestIdRef.current = requestId;
+
     setIsSubmitting(true);
     try {
       const res = await fetch('/api/survey', {
@@ -494,6 +511,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
+          request_id: requestId,
           amounts: parsedStats.amounts,
           demographics: {
             campus,
@@ -514,6 +532,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
       }
 
       if (res.ok && data.ok === true) {
+        pendingRequestIdRef.current = null;
         const returnedShares =
           data.shares && typeof data.shares === 'object'
             ? (data.shares as Record<SurveyGroupKey, number>)
@@ -593,8 +612,8 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 Katkın için teşekkürler.
               </h1>
               <p className="max-w-[540px] text-[14.5px] leading-[1.6] text-[#CDC6C1]">
-                Aylık harcama tutarların yalnızca yüzdelik sepet paylarına dönüştürülerek
-                kişisel veri içermeden açık veri deposuna kaydedildi. Örneklem{' '}
+                Aylık harcama tutarların yalnızca yüzdelik sepet paylarına dönüştürülerek,
+                IP veya kimlik bilgisi saklanmadan açık veri deposuna kaydedildi. Örneklem{' '}
                 <strong className="font-semibold text-[#FDF5F1]">
                   {weightsMeta.min_responses} yanıta
                 </strong>{' '}
@@ -672,7 +691,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                               : 'text-[#A19A96]'
                         }`}
                       >
-                        {formatPoints(diff, 1).replace(' puan', 'p')}
+                        {formatPoints(diff, 1)}
                       </span>
                     </div>
                   </div>
@@ -824,6 +843,17 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 const share = parsedStats.shares[group.key];
                 const amountVal = parsedStats.amounts[group.key];
                 const isActive = amountVal > 0;
+                const isFieldInvalid = parsedStats.invalidFields[group.key];
+                const hasBasketError =
+                  submitError?.code === 'MIN_GROUPS_REQUIRED' ||
+                  submitError?.code === 'TOTAL_OUT_OF_RANGE';
+                const describedBy = [
+                  `${inputId}-hint`,
+                  isFieldInvalid ? `${inputId}-error` : null,
+                  hasBasketError ? 'survey-basket-error' : null,
+                ]
+                  .filter(Boolean)
+                  .join(' ');
 
                 return (
                   <div
@@ -850,6 +880,15 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                       >
                         {group.hint}
                       </p>
+                      {isFieldInvalid && (
+                        <p
+                          id={`${inputId}-error`}
+                          role="alert"
+                          className="mt-1 pl-4 text-[11.5px] leading-snug text-[#F5B971]"
+                        >
+                          Geçerli, negatif olmayan bir TL tutarı girin (ör. 4.000 veya 150,50).
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex shrink-0 items-center justify-between gap-3 pl-4 sm:justify-end sm:pl-0">
@@ -874,10 +913,10 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                           value={inputs[group.key]}
                           onChange={(e) => handleInputChange(group.key, e.target.value)}
                           onBlur={() => handleInputBlur(group.key)}
-                          aria-describedby={`${inputId}-hint`}
-                          aria-invalid={parsedStats.invalidFields[group.key] ? 'true' : undefined}
+                          aria-describedby={describedBy}
+                          aria-invalid={isFieldInvalid ? 'true' : undefined}
                           className={`font-data h-10 w-full rounded-lg border bg-[#16120F] pr-8 pl-3 text-right text-[16px] text-[#FDF5F1] placeholder-[#716A66] transition-colors focus:border-[#B497FF] focus-visible:ring-2 focus-visible:ring-[#B497FF]/50 focus-visible:outline-none sm:text-[14px] ${
-                            parsedStats.invalidFields[group.key]
+                            isFieldInvalid
                               ? 'border-[#F5B971]'
                               : 'border-[#352F2C]'
                           }`}
@@ -894,6 +933,17 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 );
               })}
             </div>
+
+            {(submitError?.code === 'MIN_GROUPS_REQUIRED' ||
+              submitError?.code === 'TOTAL_OUT_OF_RANGE') && (
+              <p
+                id="survey-basket-error"
+                role="alert"
+                className="border-t border-[#F5B971]/30 bg-[#F5B971]/[0.06] px-4 py-2.5 text-[12px] leading-relaxed text-[#F5B971] sm:px-6"
+              >
+                {submitError.message}
+              </p>
+            )}
 
             {/* Inline basket validation footer strip */}
             <div role="status" aria-live="polite" aria-atomic="true" className="flex flex-wrap items-center justify-between gap-3 border-t border-[#352F2C] bg-[#1A1512] px-4 py-3.5 sm:px-6">
@@ -1009,7 +1059,10 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                         key={opt.value}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => setCampus(active ? null : opt.value)}
+                        onClick={() => {
+                          pendingRequestIdRef.current = null;
+                          setCampus(active ? null : opt.value);
+                        }}
                         className={`min-h-[40px] rounded-md border px-3.5 py-2 text-[13px] font-medium transition-colors sm:min-h-0 sm:py-1.5 ${
                           active
                             ? 'border-[#FDF5F1] bg-[#FDF5F1] text-[#1A1512]'
@@ -1040,7 +1093,10 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                         key={opt.value}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => setHousing(active ? null : opt.value)}
+                        onClick={() => {
+                          pendingRequestIdRef.current = null;
+                          setHousing(active ? null : opt.value);
+                        }}
                         className={`min-h-[40px] rounded-md border px-3.5 py-2 text-[13px] font-medium transition-colors sm:min-h-0 sm:py-1.5 ${
                           active
                             ? 'border-[#FDF5F1] bg-[#FDF5F1] text-[#1A1512]'
@@ -1071,7 +1127,10 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                         key={opt.value}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => setDegree(active ? null : opt.value)}
+                        onClick={() => {
+                          pendingRequestIdRef.current = null;
+                          setDegree(active ? null : opt.value);
+                        }}
                         className={`min-h-[40px] rounded-md border px-3.5 py-2 text-[13px] font-medium transition-colors sm:min-h-0 sm:py-1.5 ${
                           active
                             ? 'border-[#FDF5F1] bg-[#FDF5F1] text-[#1A1512]'
@@ -1098,7 +1157,10 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                         key={opt.value}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => setGrade(active ? null : opt.value)}
+                        onClick={() => {
+                          pendingRequestIdRef.current = null;
+                          setGrade(active ? null : opt.value);
+                        }}
                         className={`min-h-[40px] rounded-md border px-3.5 py-2 text-[13px] font-medium transition-colors sm:min-h-0 sm:px-3 sm:py-1.5 ${
                           active
                             ? 'border-[#FDF5F1] bg-[#FDF5F1] text-[#1A1512]'
@@ -1201,7 +1263,11 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
 
             <label
               htmlFor="survey-consent-checkbox"
-              className="mt-4 flex cursor-pointer items-start gap-3 rounded-lg border border-[#352F2C] bg-[#16120F] p-4 transition-colors hover:border-[#544E4B]"
+              className={`mt-4 flex cursor-pointer items-start gap-3 rounded-lg border bg-[#16120F] p-4 transition-colors hover:border-[#544E4B] ${
+                submitError?.code === 'CONSENT_REQUIRED'
+                  ? 'border-[#F5B971]'
+                  : 'border-[#352F2C]'
+              }`}
             >
               <input
                 id="survey-consent-checkbox"
@@ -1209,6 +1275,11 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 required
                 aria-required="true"
                 aria-invalid={submitError?.code === 'CONSENT_REQUIRED' ? 'true' : undefined}
+                aria-describedby={
+                  submitError?.code === 'CONSENT_REQUIRED'
+                    ? 'survey-consent-error'
+                    : undefined
+                }
                 checked={consent}
                 onChange={(e) => {
                   setConsent(e.target.checked);
@@ -1226,6 +1297,16 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                 açık veri deposunda paylaşılmasına onay veriyorum.
               </span>
             </label>
+
+            {submitError?.code === 'CONSENT_REQUIRED' && (
+              <p
+                id="survey-consent-error"
+                role="alert"
+                className="mt-2 text-[12px] leading-relaxed text-[#F5B971]"
+              >
+                Devam etmek için anonim veri paylaşımı onay kutusunu işaretlemelisiniz.
+              </p>
+            )}
 
             {/* Error & Temporary Retry UX */}
             {submitError && (
@@ -1406,7 +1487,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                         </span>
                         {hasUserData && (
                           <span
-                            className={`w-[58px] text-right text-[11px] ${
+                            className={`min-w-[68px] text-right text-[11px] ${
                               diff > 1
                                 ? 'text-[#B497FF]'
                                 : diff < -1
@@ -1414,12 +1495,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
                                   : 'text-[#A19A96]'
                             }`}
                           >
-                            {diff > 0 ? '+' : ''}
-                            {diff.toLocaleString('tr-TR', {
-                              minimumFractionDigits: 1,
-                              maximumFractionDigits: 1,
-                            })}
-                            p
+                            {formatPoints(diff, 1)}
                           </span>
                         )}
                       </div>

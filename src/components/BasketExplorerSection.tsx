@@ -402,8 +402,8 @@ export function BasketExplorerSection({
     const barColor = isNegYoY ? 'var(--series-neg, #34D399)' : groupColor;
     const baseTag =
       subgroup.basePeriod === report.displayStartPeriod
-        ? 'Oca 25=100'
-        : `${formatPeriodShort(subgroup.basePeriod)}=100`;
+        ? 'Oca 2025 = 100'
+        : `${formatPeriodShort(subgroup.basePeriod)} = 100`;
 
     return (
       <button
@@ -828,7 +828,7 @@ export function BasketExplorerSection({
                                   %{formatNumber(groupWeight, 1)} · {subgroups.length} alt grup
                                 </span>
                                 <span className="hidden sm:inline">
-                                  {subgroups.length} alt grup · Oca 25=100:{' '}
+                                  {subgroups.length} alt grup · Oca 2025 = 100:{' '}
                                   {formatPct(group.cumulativeChange, 1, true)}
                                 </span>
                               </span>
@@ -1314,7 +1314,7 @@ function SubgroupInspector({
           <span className="mt-0.5 block font-data text-[10px] text-[#A19A96] tabular-nums">
             Grup içi %{formatNumber(subgroup.intraGroupWeight, 1)}
             {subgroup.headlineYoYContrib !== null
-              ? ` · ${formatPoints(subgroup.headlineYoYContrib, 2, true)}`
+              ? ` · ${formatPoints(subgroup.headlineYoYContrib, 2)}`
               : ''}
           </span>
         </div>

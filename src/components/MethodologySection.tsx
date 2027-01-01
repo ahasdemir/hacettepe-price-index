@@ -547,15 +547,15 @@ export function MethodologySection({
               </p>
               <p className="mt-1 text-[12px] leading-relaxed text-[#B5AEA9]">
                 {weightSource.isProxy
-                  ? `Hacettepe’ye özgü ağırlıkların devreye girmesi için ${weightSource.minResponses} anonim yanıt hedefleniyor (güncel: ${weightSource.responseCount}/${weightSource.minResponses}).`
-                  : `Anket aktif (${weightSource.responseCount} yanıt). Yeni anonim katkılar ağırlıkları düzenli olarak günceller.`}
+                  ? `Hacettepe’ye özgü ağırlıkların devreye girmesi için ${weightSource.minResponses} anonim yanıt hedefleniyor (güncel: ${weightSource.responseCount}/${weightSource.minResponses}). Yalnızca kampüs ağı doğrulaması için minimal teknik veri (IP adresi) anlık işlenir; IP dışında kişisel veri toplanmaz.`
+                  : `Anket aktif (${weightSource.responseCount} yanıt). Yeni anonim katkılar ağırlıkları düzenli olarak günceller; yalnızca minimal teknik veri (IP adresi) anlık işlenir, IP dışında kişisel veri toplanmaz.`}
               </p>
               <a
                 href="/anket"
                 onClick={handleSurveyLink}
                 className="mt-2.5 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#B497FF] underline decoration-[#B497FF]/45 underline-offset-4 transition-colors hover:text-[#D4C2FF]"
               >
-                Ankete katıl (2 dk, sıfır kişisel veri)
+                Ankete katıl (2 dk, IP dışında kişisel veri toplanmaz)
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>

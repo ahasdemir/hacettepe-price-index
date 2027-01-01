@@ -11,19 +11,43 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { BasketExplorerSection } from './components/BasketExplorerSection';
-import { FoodIntegrationSection } from './components/FoodIntegrationSection';
 import { Footer } from './components/Footer';
-import { GroupComparisonSection } from './components/GroupComparisonSection';
 import { Header } from './components/Header';
-import { HeadlineChartSection } from './components/HeadlineChartSection';
 import { HeroReportCard } from './components/HeroReportCard';
 import { MethodologySection } from './components/MethodologySection';
 import { computeIndexReport } from './data/indexEngine';
 import type { GroupId, WeightProfileId } from './types';
+import { formatPct } from './utils/format';
 
 export type AppPage = 'home' | 'references' | 'survey' | 'not_found';
-type SurveyAccessState = 'checking' | 'allowed' | 'denied';
+type SurveyAccessState = 'checking' | 'allowed' | 'denied' | 'error';
+
+const WEIGHT_PROFILE_STORAGE_KEY = 'hutufe_weight_profile';
+const ROUTE_HASHES = new Set(['referanslar', 'anket']);
+
+const HeadlineChartSection = lazy(() =>
+  import('./components/HeadlineChartSection').then((m) => ({
+    default: m.HeadlineChartSection,
+  }))
+);
+
+const GroupComparisonSection = lazy(() =>
+  import('./components/GroupComparisonSection').then((m) => ({
+    default: m.GroupComparisonSection,
+  }))
+);
+
+const BasketExplorerSection = lazy(() =>
+  import('./components/BasketExplorerSection').then((m) => ({
+    default: m.BasketExplorerSection,
+  }))
+);
+
+const FoodIntegrationSection = lazy(() =>
+  import('./components/FoodIntegrationSection').then((m) => ({
+    default: m.FoodIntegrationSection,
+  }))
+);
 
 const ReferencesPage = lazy(() =>
   import('./components/ReferencesPage').then((m) => ({ default: m.ReferencesPage }))
@@ -32,6 +56,35 @@ const ReferencesPage = lazy(() =>
 const SurveyPage = lazy(() =>
   import('./components/SurveyPage').then((m) => ({ default: m.SurveyPage }))
 );
+
+function isValidWeightProfile(val: string | null): val is WeightProfileId {
+  return val === 'student_budget' || val === 'tuik_2026';
+}
+
+function readWeightProfileFromUrl(): WeightProfileId | null {
+  if (typeof window === 'undefined') return null;
+  const param = new URLSearchParams(window.location.search).get('agirlik');
+  return isValidWeightProfile(param) ? param : null;
+}
+
+function detectInitialWeightProfile(): WeightProfileId {
+  if (typeof window === 'undefined') return 'student_budget';
+  const fromUrl = readWeightProfileFromUrl();
+  if (fromUrl) return fromUrl;
+  try {
+    const stored = window.localStorage.getItem(WEIGHT_PROFILE_STORAGE_KEY);
+    if (isValidWeightProfile(stored)) return stored;
+  } catch {
+    // Ignore storage access errors in restricted/private contexts
+  }
+  return 'student_budget';
+}
+
+function extractSectionHashId(rawHash: string): string | null {
+  const cleaned = rawHash.replace(/^#\/?/, '').replace(/\/+$/, '').trim();
+  if (!cleaned || ROUTE_HASHES.has(cleaned)) return null;
+  return cleaned;
+}
 
 function detectInitialPage(): AppPage {
   if (typeof window === 'undefined') return 'home';
@@ -138,16 +191,43 @@ function RouteFallback() {
   );
 }
 
+function SectionFallback({
+  sectionId,
+  label,
+}: {
+  sectionId: string;
+  label: string;
+}) {
+  return (
+    <section
+      id={sectionId}
+      data-lazy-fallback="true"
+      className="scroll-mt-[76px] border-t border-[#352F2C] pt-11 sm:pt-14 lg:scroll-mt-[116px]"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="zen-card rounded-xl p-6 sm:p-8">
+        <div className="h-3 w-40 animate-pulse rounded bg-white/10" />
+        <div className="mt-4 h-7 w-2/3 animate-pulse rounded bg-white/10" />
+        <div className="mt-5 h-[220px] w-full animate-pulse rounded-lg bg-white/[0.04]" />
+        <p className="mt-4 font-data text-[12px] text-[#A19A96]">{label} yükleniyor…</p>
+      </div>
+    </section>
+  );
+}
+
 const INLINE_EXTERNAL_LINK_CLASS =
   'font-medium text-[#B497FF] underline decoration-[#B497FF]/45 underline-offset-4 transition-colors hover:text-[#D4C2FF]';
 
 function SurveyCampusOnlyCard({
+  accessState,
   isRechecking,
   recheckCount,
   onRecheckAccess,
   onNavigateHome,
   onNavigateReferences,
 }: {
+  accessState: 'denied' | 'error';
   isRechecking: boolean;
   recheckCount: number;
   onRecheckAccess: () => void;
@@ -160,18 +240,73 @@ function SurveyCampusOnlyCard({
     fn();
   };
 
+  if (accessState === 'error') {
+    return (
+      <div className="mx-auto max-w-[680px] px-4 py-16 sm:py-24">
+        <section className="zen-card rounded-xl p-6 sm:p-8" role="alert">
+          <p className="font-data text-[11px] font-medium uppercase tracking-[0.08em] text-[#F5B971]">
+            GEÇİCİ BAĞLANTI HATASI
+          </p>
+          <h1 className="font-display mt-2 text-[28px] font-medium leading-[1.12] tracking-[-0.024em] text-[#FDF5F1] sm:text-[34px]">
+            Kampüs doğrulaması şu an yapılamıyor.
+          </h1>
+          <p className="mt-3.5 text-[14.5px] leading-[1.68] text-[#CDC6C1]">
+            Kampüs ağı doğrulama servisine geçici olarak ulaşılamadığı için erişim durumunuz
+            kontrol edilemedi. Hacettepe kampüs ağında veya VPN üzerindeyseniz lütfen bağlantınızı
+            kontrol edip tekrar deneyiniz.
+          </p>
+
+          {recheckCount > 0 && !isRechecking && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-3.5 font-data text-[11.5px] text-[#F5B971]"
+            >
+              Kampüs doğrulaması hâlâ tamamlanamıyor — lütfen kısa bir süre sonra tekrar deneyiniz.
+            </p>
+          )}
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={onRecheckAccess}
+              disabled={isRechecking}
+              className="zen-btn-primary inline-flex h-10 items-center justify-center px-5 text-[13.5px] disabled:opacity-60"
+            >
+              {isRechecking ? 'Kontrol ediliyor…' : 'Tekrar Dene'}
+            </button>
+            <a
+              href="/"
+              onClick={(e) => handleLink(e, onNavigateHome)}
+              className="zen-btn-secondary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
+            >
+              Ana Rapora Dön
+            </a>
+            <a
+              href="/referanslar"
+              onClick={(e) => handleLink(e, onNavigateReferences)}
+              className="zen-btn-secondary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
+            >
+              Referanslar
+            </a>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-[680px] px-4 py-16 sm:py-24">
       <section className="zen-card rounded-xl p-6 sm:p-8">
         <p className="font-data text-[11px] font-medium uppercase tracking-[0.08em] text-[#B497FF]">
-          404 · SAYFA BULUNAMADI (ŞİMDİLİK)
+          KAMPÜS AĞI GEREKLİ · ERİŞİM KISITLI
         </p>
-        <h1 className="font-display mt-2 text-[28px] font-medium leading-[1.12] tracking-[-0.024em] text-[#FDF5F1] sm:text-[36px]">
-          Üzgünüm, böyle bir sayfa yok.
+        <h1 className="font-display mt-2 text-[28px] font-medium leading-[1.12] tracking-[-0.024em] text-[#FDF5F1] sm:text-[34px]">
+          Bu anket yalnızca Hacettepe kampüs ağından doldurulabilir.
         </h1>
         <p className="mt-3.5 text-[14.5px] leading-[1.68] text-[#CDC6C1]">
-          En azından şu an bağlandığın yerden bakınca yok gibi görünüyor. Ama Hacettepe
-          öğrencisiysen ve kampüsteki{' '}
+          Anket verilerinin yalnızca Hacettepe Üniversitesi öğrencilerine ait olmasını doğrulamak
+          amacıyla erişim kampüs ağıyla sınırlandırılmıştır. Kampüste bulunuyorsanız{' '}
           <a
             href="https://eduroam.hacettepe.edu.tr/"
             target="_blank"
@@ -189,13 +324,12 @@ function SurveyCampusOnlyCard({
           >
             HACETTEPE
           </a>{' '}
-          kablosuz ağlarından birine bağlanıp tekrar bakarsan, bu sayfa bir anda gerçekten var
-          olabilir.
+          kablosuz ağlarından birine bağlanarak tekrar deneyebilirsiniz.
         </p>
 
         <div className="mt-4 rounded-lg border border-[#2E2824] bg-[#16120F] p-4 text-[13.5px] leading-[1.65] text-[#B5AEA9]">
           <p>
-            <strong className="font-medium text-[#FDF5F1]">Kampüs dışındaysan da bir yolu var:</strong>{' '}
+            <strong className="font-medium text-[#FDF5F1]">Kampüs dışındaysanız:</strong>{' '}
             <a
               href="https://bidb.hacettepe.edu.tr/tr/VPN"
               target="_blank"
@@ -204,8 +338,8 @@ function SurveyCampusOnlyCard({
             >
               Hacettepe VPN
             </a>{' '}
-            üzerinden kampüs ağına bağlanıp bu sayfayı yenileyebilirsin. Kütüphane erişiminden
-            aşina olduğun{' '}
+            üzerinden kampüs ağına bağlanıp bu sayfayı yenileyebilir veya erişimi yeniden kontrol
+            edebilirsiniz. Kütüphane erişiminde kullanılan{' '}
             <a
               href="https://bidb.hacettepe.edu.tr/tr/proxy"
               target="_blank"
@@ -214,8 +348,8 @@ function SurveyCampusOnlyCard({
             >
               Hacettepe Proxy
             </a>{' '}
-            rehberi de burada; ancak tüm trafiği kampüs IP’sine taşıyan VPN bu sayfa için en kesin
-            yöntem.
+            rehberi de mevcuttur; ancak tüm trafiği kampüs IP’sine yönlendiren VPN bu sayfa için en
+            güvenilir yöntemdir.
           </p>
         </div>
 
@@ -225,8 +359,8 @@ function SurveyCampusOnlyCard({
             aria-live="polite"
             className="mt-3.5 font-data text-[11.5px] text-[#F5B971]"
           >
-            Hâlâ Hacettepe ağı dışında görünüyorsun — Wi-Fi veya VPN bağlandıktan sonra tekrar
-            deneyebilirsin.
+            Bağlantınız hâlâ Hacettepe kampüs ağı dışında görünmektedir — Wi-Fi veya VPN
+            bağlantınızı doğruladıktan sonra tekrar deneyebilirsiniz.
           </p>
         )}
 
@@ -325,7 +459,11 @@ export default function App() {
   const [surveyAccess, setSurveyAccess] = useState<SurveyAccessState>('checking');
   const [isRecheckingSurvey, setIsRecheckingSurvey] = useState(false);
   const [surveyRecheckCount, setSurveyRecheckCount] = useState(0);
-  const [weightProfile, setWeightProfile] = useState<WeightProfileId>('student_budget');
+  const [weightProfile, setWeightProfile] = useState<WeightProfileId>(() =>
+    detectInitialWeightProfile()
+  );
+  const [weightAnnouncement, setWeightAnnouncement] = useState('');
+  const [hashScrollNonce, setHashScrollNonce] = useState(0);
   const [focusedGroup, setFocusedGroup] = useState<{
     groupId: GroupId | null;
     subgroupId: string | null;
@@ -334,42 +472,101 @@ export default function App() {
 
   const mainRef = useRef<HTMLElement | null>(null);
   const hasMountedRef = useRef(false);
+  const prevWeightProfileRef = useRef<WeightProfileId>(weightProfile);
   const recheckAbortRef = useRef<AbortController | null>(null);
+  const scrollObserverRef = useRef<{ disconnect: () => void } | null>(null);
 
   const showSurvey = surveyAccess === 'allowed';
-  const effectivePage: AppPage =
-    page === 'survey' && surveyAccess === 'denied' ? 'not_found' : page;
+  const effectivePage: AppPage = page;
 
   const report = useMemo(() => computeIndexReport(weightProfile), [weightProfile]);
 
-  const checkSurveyAccess = useCallback(async (signal?: AbortSignal): Promise<boolean> => {
-    try {
-      const res = await fetch('/api/survey', {
-        method: 'GET',
-        cache: 'no-store',
-        headers: { Accept: 'application/json' },
-        signal,
+  const scrollToSectionById = useCallback((targetId: string) => {
+    scrollObserverRef.current?.disconnect();
+    scrollObserverRef.current = null;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = prefersReducedMotion ? 'auto' : 'smooth';
+
+    const tryScroll = (): boolean => {
+      const el = document.getElementById(targetId);
+      if (!el || el.dataset.lazyFallback === 'true') return false;
+      el.scrollIntoView({ behavior, block: 'start' });
+      return true;
+    };
+
+    if (tryScroll()) return;
+
+    const root = mainRef.current ?? document.body;
+    let settled = false;
+    let timerId = 0;
+
+    const cleanup = () => {
+      if (settled) return;
+      settled = true;
+      observer.disconnect();
+      window.clearTimeout(timerId);
+      if (scrollObserverRef.current?.disconnect === cleanup) {
+        scrollObserverRef.current = null;
+      }
+    };
+
+    const observer = new MutationObserver(() => {
+      window.requestAnimationFrame(() => {
+        if (!settled && tryScroll()) {
+          cleanup();
+        }
       });
-      if (!res.ok) return false;
-      const data = (await res.json()) as { ok?: unknown; eligible?: unknown };
-      return data.ok === true && data.eligible === true;
-    } catch {
-      return false;
-    }
+    });
+
+    observer.observe(root, { childList: true, subtree: true });
+    timerId = window.setTimeout(() => {
+      if (!settled) {
+        const fallbackEl = document.getElementById(targetId);
+        fallbackEl?.scrollIntoView({ behavior, block: 'start' });
+        cleanup();
+      }
+    }, 4000);
+
+    scrollObserverRef.current = { disconnect: cleanup };
   }, []);
+
+  const checkSurveyAccess = useCallback(
+    async (signal?: AbortSignal): Promise<'allowed' | 'denied' | 'error'> => {
+      try {
+        const res = await fetch('/api/survey', {
+          method: 'GET',
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+          signal,
+        });
+        if (!res.ok) return 'error';
+        const data = (await res.json()) as { ok?: unknown; eligible?: unknown };
+        if (data.ok !== true || typeof data.eligible !== 'boolean') return 'error';
+        return data.eligible ? 'allowed' : 'denied';
+      } catch {
+        return 'error';
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     const controller = new AbortController();
 
-    checkSurveyAccess(controller.signal).then((eligible) => {
+    checkSurveyAccess(controller.signal).then((access) => {
       if (!controller.signal.aborted) {
-        setSurveyAccess(eligible ? 'allowed' : 'denied');
+        setSurveyAccess(access);
       }
     });
 
     return () => {
       controller.abort();
       recheckAbortRef.current?.abort();
+      scrollObserverRef.current?.disconnect();
     };
   }, [checkSurveyAccess]);
 
@@ -379,19 +576,63 @@ export default function App() {
     recheckAbortRef.current = controller;
     setIsRecheckingSurvey(true);
 
-    checkSurveyAccess(controller.signal).then((eligible) => {
+    checkSurveyAccess(controller.signal).then((access) => {
       if (controller.signal.aborted) return;
-      setSurveyAccess(eligible ? 'allowed' : 'denied');
+      setSurveyAccess(access);
       setIsRecheckingSurvey(false);
-      if (!eligible) {
+      if (access !== 'allowed') {
         setSurveyRecheckCount((c) => c + 1);
       }
     });
   }, [checkSurveyAccess]);
 
+  // Persist weight profile to localStorage and URL (?agirlik=...) using replaceState
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(WEIGHT_PROFILE_STORAGE_KEY, weightProfile);
+    } catch {
+      // Ignore storage access errors in restricted/private contexts
+    }
+
+    if (page === 'home') {
+      const url = new URL(window.location.href);
+      if (weightProfile === 'tuik_2026') {
+        url.searchParams.set('agirlik', 'tuik_2026');
+      } else {
+        url.searchParams.delete('agirlik');
+      }
+      const nextRelative = `${url.pathname}${url.search}${url.hash}`;
+      const currentRelative = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (nextRelative !== currentRelative) {
+        window.history.replaceState(window.history.state, '', nextRelative);
+      }
+    }
+  }, [weightProfile, page]);
+
+  // Announce updated annual inflation politely when user switches weight profile
+  useEffect(() => {
+    if (prevWeightProfileRef.current === weightProfile) return;
+    prevWeightProfileRef.current = weightProfile;
+    const profileLabel =
+      weightProfile === 'student_budget' ? 'Öğrenci Sepeti' : 'TÜİK 2026';
+    setWeightAnnouncement(
+      `Ağırlık profili ${profileLabel} olarak güncellendi. Yıllık enflasyon ${formatPct(
+        report.latestHeadline.yoy,
+        2
+      )}.`
+    );
+  }, [weightProfile, report.latestHeadline.yoy]);
+
   useEffect(() => {
     const syncFromLocation = () => {
       setPage(detectInitialPage());
+      const urlProfile = readWeightProfileFromUrl();
+      if (urlProfile) {
+        setWeightProfile(urlProfile);
+      }
+      if (extractSectionHashId(window.location.hash)) {
+        setHashScrollNonce((n) => n + 1);
+      }
     };
     window.addEventListener('popstate', syncFromLocation);
     window.addEventListener('hashchange', syncFromLocation);
@@ -400,6 +641,18 @@ export default function App() {
       window.removeEventListener('hashchange', syncFromLocation);
     };
   }, []);
+
+  // Scroll to deep-linked hash targets (e.g. #sepet-gezgini) on mount, reload, and popstate
+  useEffect(() => {
+    const sectionId = extractSectionHashId(window.location.hash);
+    if (!sectionId) return;
+    const raf = window.requestAnimationFrame(() => {
+      scrollToSectionById(sectionId);
+    });
+    return () => {
+      window.cancelAnimationFrame(raf);
+    };
+  }, [page, hashScrollNonce, scrollToSectionById]);
 
   useEffect(() => {
     if (page === 'survey' && surveyAccess === 'checking') {
@@ -411,7 +664,12 @@ export default function App() {
         document.title = 'Referanslar & Akademik Kaynakça · hütüfe';
         break;
       case 'survey':
-        document.title = 'Harcama Anketi · hütüfe';
+        document.title =
+          surveyAccess === 'allowed'
+            ? 'Harcama Anketi · hütüfe'
+            : surveyAccess === 'error'
+              ? 'Kampüs Doğrulaması Yapılamıyor · hütüfe'
+              : 'Kampüs Erişimi Gerekli · hütüfe';
         break;
       case 'not_found':
         document.title = 'Sayfa Bulunamadı · hütüfe';
@@ -447,29 +705,30 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [showSurvey]);
 
-  const navigateToHome = useCallback((sectionHash?: string) => {
-    const targetUrl = sectionHash ? `/${sectionHash}` : '/';
-    if (window.location.pathname !== '/' || window.location.hash !== (sectionHash ?? '')) {
-      window.history.pushState({ page: 'home' }, '', targetUrl);
-    }
-    setPage('home');
+  const navigateToHome = useCallback(
+    (sectionHash?: string) => {
+      const query = weightProfile === 'tuik_2026' ? '?agirlik=tuik_2026' : '';
+      const normalizedHash = sectionHash ?? '';
+      const targetUrl = `/${query}${normalizedHash}`;
+      const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (currentUrl !== targetUrl) {
+        window.history.pushState({ page: 'home' }, '', targetUrl);
+      }
+      setPage('home');
 
-    if (sectionHash) {
-      const id = sectionHash.replace(/^#/, '');
-      window.requestAnimationFrame(() => {
-        window.setTimeout(() => {
-          const el = document.getElementById(id);
-          if (el) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          } else {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }
-        }, 30);
-      });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, []);
+      if (normalizedHash) {
+        const id = extractSectionHashId(normalizedHash);
+        if (id) {
+          window.requestAnimationFrame(() => {
+            scrollToSectionById(id);
+          });
+        }
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [weightProfile, scrollToSectionById]
+  );
 
   const handleSelectGroupInExplorer = useCallback(
     (groupId: GroupId, subgroupId?: string | null) => {
@@ -478,14 +737,17 @@ export default function App() {
         subgroupId: subgroupId ?? null,
         nonce: prev.nonce + 1,
       }));
-      const el = document.getElementById('sepet-gezgini');
-      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToSectionById('sepet-gezgini');
     },
-    []
+    [scrollToSectionById]
   );
 
   return (
     <div className="min-h-screen bg-[#1A1512] text-[#FDF5F1]">
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {weightAnnouncement}
+      </div>
+
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[#7C4FE8] focus:px-4 focus:py-2 focus:text-[13px] focus:font-semibold focus:text-white focus:shadow-lg no-print"
@@ -524,6 +786,7 @@ export default function App() {
               </Suspense>
             ) : (
               <SurveyCampusOnlyCard
+                accessState={surveyAccess}
                 isRechecking={isRecheckingSurvey}
                 recheckCount={surveyRecheckCount}
                 onRecheckAccess={handleRecheckSurveyAccess}
@@ -547,21 +810,51 @@ export default function App() {
                 onNavigateSurvey={navigateToSurvey}
                 onNavigateReferences={navigateToReferences}
               />
-              <HeadlineChartSection report={report} />
-              <GroupComparisonSection
-                report={report}
-                onSelectGroupInExplorer={handleSelectGroupInExplorer}
-              />
-              <BasketExplorerSection
-                report={report}
-                focusedGroupId={focusedGroup.groupId}
-                focusedSubgroupId={focusedGroup.subgroupId}
-                focusNonce={focusedGroup.nonce}
-              />
-              <FoodIntegrationSection
-                report={report}
-                onSelectSubgroupInExplorer={handleSelectGroupInExplorer}
-              />
+              <Suspense
+                fallback={
+                  <SectionFallback sectionId="ozet" label="Manşet enflasyon grafikleri" />
+                }
+              >
+                <HeadlineChartSection report={report} />
+              </Suspense>
+              <Suspense
+                fallback={
+                  <SectionFallback
+                    sectionId="harcama-gruplari"
+                    label="Harcama grupları karşılaştırması"
+                  />
+                }
+              >
+                <GroupComparisonSection
+                  report={report}
+                  onSelectGroupInExplorer={handleSelectGroupInExplorer}
+                />
+              </Suspense>
+              <Suspense
+                fallback={
+                  <SectionFallback sectionId="sepet-gezgini" label="Sepet gezgini" />
+                }
+              >
+                <BasketExplorerSection
+                  report={report}
+                  focusedGroupId={focusedGroup.groupId}
+                  focusedSubgroupId={focusedGroup.subgroupId}
+                  focusNonce={focusedGroup.nonce}
+                />
+              </Suspense>
+              <Suspense
+                fallback={
+                  <SectionFallback
+                    sectionId="gida-webtufe"
+                    label="Gıda ve Web TÜFE bölümü"
+                  />
+                }
+              >
+                <FoodIntegrationSection
+                  report={report}
+                  onSelectSubgroupInExplorer={handleSelectGroupInExplorer}
+                />
+              </Suspense>
               <MethodologySection
                 report={report}
                 showSurvey={showSurvey}
