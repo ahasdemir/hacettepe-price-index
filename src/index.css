@@ -195,9 +195,50 @@
   }
 }
 
+/* Independent editorial print report stays invisible on screen */
+.editorial-report {
+  display: none;
+}
+
 @media print {
   @page {
-    margin: 14mm;
+    size: A4 portrait;
+    margin: 13mm 12mm 14mm 12mm;
+    @top-left {
+      content: "hütüfe · Hacettepe Öğrenci Fiyat Endeksi Bülteni";
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 7.5pt;
+      color: #57534E;
+    }
+    @top-right {
+      content: "Oca 2025 = 100 · COICOP-2018 (9/13)";
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 7.5pt;
+      color: #57534E;
+    }
+    @bottom-left {
+      content: "Bağımsız Açık Veri · github.com/ahasdemir/hacettepe-price-index";
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 7.5pt;
+      color: #78716C;
+    }
+    @bottom-right {
+      content: "Sayfa " counter(page) " / " counter(pages);
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 7.5pt;
+      font-weight: 600;
+      color: #44403C;
+    }
+  }
+
+  @page :first {
+    margin-top: 10mm;
+    @top-left {
+      content: none;
+    }
+    @top-right {
+      content: none;
+    }
   }
 
   :root {
@@ -238,7 +279,7 @@
   body {
     color-scheme: light !important;
     background: #ffffff !important;
-    color: #111111 !important;
+    color: #141210 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -247,53 +288,659 @@
     display: none !important;
   }
 
-  /* Reset dark canvas containers and text to crisp black-on-white */
-  body,
-  main,
-  section,
-  footer,
-  article,
-  div,
-  p,
-  span,
-  li,
-  dt,
-  dd,
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6,
-  th,
-  td,
-  strong,
-  em,
-  label {
+  /* =========================================================================
+     INDEPENDENT EDITORIAL PDF REPORT MODE (html[data-editorial-print="true"])
+     ========================================================================= */
+  html[data-editorial-print="true"] .app-root {
+    background: #ffffff !important;
+    color: #141210 !important;
+    min-height: 0 !important;
+  }
+
+  html[data-editorial-print="true"] .app-screen-shell {
+    display: none !important;
+  }
+
+  html[data-editorial-print="true"] #editorial-print-report {
+    display: block !important;
+    background: #ffffff !important;
+    color: #141210 !important;
+    font-family: var(--font-sans);
+    font-size: 8.4pt;
+    line-height: 1.42;
+  }
+
+  .editorial-section {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .editorial-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  /* Masthead (Page 1) */
+  .editorial-masthead {
+    border-top: 3px solid #5B21B6;
+    border-bottom: 1.25px solid #1C1917;
+    padding: 8px 0 7px 0;
+  }
+
+  .editorial-masthead-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .editorial-brand-row {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+  }
+
+  .editorial-brand {
+    font-size: 19pt;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: #141210;
+  }
+
+  .editorial-brand-accent {
+    color: #5B21B6;
+  }
+
+  .editorial-masthead-tag {
+    font-size: 7.5pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #44403C;
+  }
+
+  .editorial-masthead-meta {
+    margin-top: 4px;
+    font-size: 7.4pt;
+    color: #57534E;
+  }
+
+  .editorial-issue-box {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .editorial-issue-period {
+    display: inline-block;
+    background: #F3F0FF;
+    border: 1px solid #C4B5FD;
+    color: #4C1D95;
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    padding: 2.5px 8px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  .editorial-issue-sub {
+    margin-top: 3px;
+    font-size: 7.2pt;
+    color: #57534E;
+    white-space: nowrap;
+  }
+
+  /* Headline & section headers */
+  .editorial-lead-block {
+    margin-top: 1px;
+  }
+
+  .editorial-h1 {
+    font-size: 15.5pt;
+    font-weight: 700;
+    line-height: 1.16;
+    letter-spacing: -0.025em;
+    color: #141210;
+  }
+
+  .editorial-lead {
+    margin-top: 4px;
+    font-size: 8.4pt;
+    line-height: 1.46;
+    color: #292524;
+  }
+
+  .editorial-sec-head {
+    border-bottom: 1.25px solid #1C1917;
+    padding-bottom: 5px;
+  }
+
+  .editorial-sec-kicker {
+    font-size: 7.2pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #5B21B6;
+  }
+
+  .editorial-h2 {
+    margin-top: 2px;
+    font-size: 12.2pt;
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    color: #141210;
+  }
+
+  .editorial-sec-desc {
+    margin-top: 3px;
+    font-size: 7.8pt;
+    line-height: 1.4;
+    color: #44403C;
+  }
+
+  /* KPI Strips */
+  .editorial-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .editorial-three-col {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .editorial-kpi-card {
+    border: 0.9px solid #D6D3D1;
+    border-top: 2px solid #57534E;
+    border-radius: 3px;
+    padding: 6px 8px;
+    background: #FAF9F7;
+  }
+
+  .editorial-kpi-primary {
+    border-top-color: #5B21B6;
+    background: #F5F3FF;
+  }
+
+  .editorial-kpi-label {
+    font-size: 6.8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #57534E;
+  }
+
+  .editorial-kpi-value {
+    margin-top: 3px;
+    font-size: 15pt;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: #141210;
+  }
+
+  .editorial-kpi-sub {
+    margin-top: 3px;
+    font-size: 6.9pt;
+    line-height: 1.3;
+    color: #57534E;
+  }
+
+  /* Cards, Grids, Highlights */
+  .editorial-card {
+    border: 0.85px solid #D6D3D1;
+    border-radius: 3px;
+    background: #FFFFFF;
+    overflow: hidden;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .editorial-table-flow {
+    break-inside: auto;
+    page-break-inside: auto;
+    overflow: visible;
+  }
+
+  .editorial-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4.5px 8px;
+    background: #F5F3F0;
+    border-bottom: 0.8px solid #D6D3D1;
+  }
+
+  .editorial-card-title {
+    font-size: 7.7pt;
+    font-weight: 700;
+    color: #1C1917;
+  }
+
+  .editorial-card-note {
+    font-size: 7pt;
+    color: #57534E;
+    white-space: nowrap;
+  }
+
+  .editorial-chart-body {
+    padding: 5px 7px 4px 7px;
+  }
+
+  .editorial-two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-items: start;
+  }
+
+  .editorial-two-col-tight {
+    gap: 0;
+  }
+
+  .editorial-two-col-tight > table:first-child {
+    border-right: 0.8px solid #E7E5E4;
+  }
+
+  .editorial-highlights-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .editorial-highlight-card {
+    border: 0.8px solid #D6D3D1;
+    border-radius: 3px;
+    padding: 5.5px 8px;
+    background: #FFFFFF;
+  }
+
+  .editorial-highlight-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .editorial-highlight-kicker {
+    display: inline-flex;
+    align-items: center;
+    font-size: 6.7pt;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #57534E;
+  }
+
+  .editorial-highlight-metric {
+    font-size: 7.8pt;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .editorial-highlight-title {
+    margin-top: 2px;
+    font-size: 7.9pt;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #141210;
+  }
+
+  .editorial-highlight-detail {
+    margin-top: 1.5px;
+    font-size: 7pt;
+    line-height: 1.3;
+    color: #57534E;
+  }
+
+  /* Legends & Swatches */
+  .editorial-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .editorial-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 6.9pt;
+    font-weight: 500;
+    color: #44403C;
+    white-space: nowrap;
+  }
+
+  .editorial-legend-swatch {
+    display: inline-block;
+    width: 12px;
+    border-top-width: 2px;
+    vertical-align: middle;
+  }
+
+  .editorial-legend-box {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 1.5px;
+  }
+
+  .editorial-group-legend-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px 10px;
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 0.6px solid #E7E5E4;
+  }
+
+  .editorial-group-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 7pt;
+    color: #292524;
+  }
+
+  .editorial-group-legend-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .editorial-group-legend-val {
+    font-weight: 700;
+    color: #141210;
+  }
+
+  /* Tables */
+  .editorial-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.4pt;
+    line-height: 1.32;
+  }
+
+  .editorial-table-compact {
+    font-size: 7.1pt;
+  }
+
+  .editorial-table-dense {
+    font-size: 6.8pt;
+    line-height: 1.26;
+  }
+
+  .editorial-table thead {
+    display: table-header-group;
+  }
+
+  .editorial-table th {
+    padding: 4px 5.5px;
+    text-align: left;
+    font-size: 6.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #44403C;
+    background: #FAF9F7;
+    border-bottom: 1px solid #C7C2BC;
+    white-space: nowrap;
+  }
+
+  .editorial-table td {
+    padding: 3.4px 5.5px;
+    color: #1C1917;
+    border-bottom: 0.55px solid #E7E5E4;
+    vertical-align: middle;
+  }
+
+  .editorial-table-dense th {
+    padding: 3.2px 4px;
+    font-size: 6.2pt;
+  }
+
+  .editorial-table-dense td {
+    padding: 2.5px 4px;
+  }
+
+  .editorial-table th.num,
+  .editorial-table td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .editorial-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .editorial-group-tbody {
+    break-inside: auto;
+  }
+
+  .editorial-group-header-row td {
+    background: #F5F3F0 !important;
+    border-top: 0.9px solid #C7C2BC;
+    border-bottom: 0.8px solid #D6D3D1;
+    padding-top: 3.4px;
+    padding-bottom: 3.4px;
+  }
+
+  .editorial-subgroup-name {
+    padding-left: 11px !important;
+  }
+
+  .editorial-code {
+    font-weight: 600;
+    color: #57534E;
+    margin-right: 3px;
+  }
+
+  .editorial-group-cell {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  .editorial-cell-sub {
+    font-size: 6.4pt;
+    color: #57534E;
+    line-height: 1.2;
+  }
+
+  .editorial-row-highlight td {
+    background: #F5F3FF !important;
+  }
+
+  .editorial-row-total td {
+    background: #EFECE8 !important;
+    border-top: 1.1px solid #44403C;
+    border-bottom: none;
+  }
+
+  .editorial-col-active {
+    background: #F5F3FF;
+    font-weight: 600;
+    color: #4C1D95 !important;
+  }
+
+  .editorial-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    margin-right: 5px;
+    flex-shrink: 0;
+    vertical-align: middle;
+    margin-top: -1px;
+  }
+
+  .editorial-pill {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 0.5px 4.5px;
+    font-size: 6pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #4C1D95;
+    background: #EDE9FE;
+    border: 0.6px solid #C4B5FD;
+    border-radius: 2px;
+  }
+
+  .editorial-ink-accent {
+    color: #5B21B6 !important;
+  }
+
+  .editorial-ink-neg {
+    color: #047857 !important;
+  }
+
+  .editorial-ink-alert {
+    color: #B91C1C !important;
+  }
+
+  .editorial-muted {
+    color: #57534E !important;
+  }
+
+  /* Methodology & Colophon */
+  .editorial-method-body {
+    padding: 6px 8px;
+    font-size: 7.2pt;
+    line-height: 1.42;
+    color: #292524;
+  }
+
+  .editorial-method-body p + p {
+    margin-top: 5px;
+  }
+
+  .editorial-excluded-list {
+    margin-top: 5px;
+    padding-left: 0;
+    list-style: none;
+  }
+
+  .editorial-excluded-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2.5px 0;
+    border-bottom: 0.5px solid #E7E5E4;
+  }
+
+  .editorial-excluded-list li:last-child {
+    border-bottom: none;
+  }
+
+  .editorial-colophon {
+    margin-top: 2px;
+    border-top: 1.25px solid #1C1917;
+    padding-top: 6px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .editorial-colophon-title {
+    font-size: 7.4pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #44403C;
+  }
+
+  .editorial-citation {
+    margin-top: 3px;
+    font-size: 7.2pt;
+    line-height: 1.38;
+    color: #141210;
+  }
+
+  .editorial-ref-list {
+    margin-top: 3px;
+    padding-left: 13px;
+    font-size: 6.7pt;
+    line-height: 1.35;
+    color: #44403C;
+  }
+
+  .editorial-ref-list li + li {
+    margin-top: 2px;
+  }
+
+  .editorial-colophon-bar {
+    margin-top: 6px;
+    padding-top: 4px;
+    border-top: 0.6px solid #D6D3D1;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 6.8pt;
+    color: #57534E;
+  }
+
+  /* =========================================================================
+     FALLBACK SCREEN-TO-PRINT RULES (e.g. Ctrl+P on /referanslar or /anket)
+     ========================================================================= */
+  html:not([data-editorial-print="true"]) body,
+  html:not([data-editorial-print="true"]) main,
+  html:not([data-editorial-print="true"]) section,
+  html:not([data-editorial-print="true"]) footer,
+  html:not([data-editorial-print="true"]) article,
+  html:not([data-editorial-print="true"]) div,
+  html:not([data-editorial-print="true"]) p,
+  html:not([data-editorial-print="true"]) span,
+  html:not([data-editorial-print="true"]) li,
+  html:not([data-editorial-print="true"]) dt,
+  html:not([data-editorial-print="true"]) dd,
+  html:not([data-editorial-print="true"]) h1,
+  html:not([data-editorial-print="true"]) h2,
+  html:not([data-editorial-print="true"]) h3,
+  html:not([data-editorial-print="true"]) h4,
+  html:not([data-editorial-print="true"]) h5,
+  html:not([data-editorial-print="true"]) h6,
+  html:not([data-editorial-print="true"]) th,
+  html:not([data-editorial-print="true"]) td,
+  html:not([data-editorial-print="true"]) strong,
+  html:not([data-editorial-print="true"]) em,
+  html:not([data-editorial-print="true"]) label {
     color: #111111 !important;
     text-shadow: none !important;
   }
 
-  div[class*="bg-[#1A1512]"],
-  div[class*="bg-[#1D1815]"],
-  div[class*="bg-[#231"],
-  div[class*="bg-[#27221E]"],
-  footer[class*="bg-[#1A1512]"],
-  td[class*="bg-[#1D1815]"],
-  th[class*="bg-[#1D1815]"],
-  td[class*="bg-[#231E1A]"] {
+  html:not([data-editorial-print="true"]) div[class*="bg-[#1A1512]"],
+  html:not([data-editorial-print="true"]) div[class*="bg-[#1D1815]"],
+  html:not([data-editorial-print="true"]) div[class*="bg-[#231"],
+  html:not([data-editorial-print="true"]) div[class*="bg-[#27221E]"],
+  html:not([data-editorial-print="true"]) footer[class*="bg-[#1A1512]"],
+  html:not([data-editorial-print="true"]) td[class*="bg-[#1D1815]"],
+  html:not([data-editorial-print="true"]) th[class*="bg-[#1D1815]"],
+  html:not([data-editorial-print="true"]) td[class*="bg-[#231E1A]"] {
     background-color: #ffffff !important;
   }
 
-  /* Reset sticky & viewport-clipped side panels so full content prints cleanly */
-  aside {
+  html:not([data-editorial-print="true"]) aside {
     position: static !important;
     max-height: none !important;
     overflow: visible !important;
   }
 
-  /* Clean light bordered cards */
-  .zen-card {
+  html:not([data-editorial-print="true"]) .zen-card {
     background-color: #ffffff !important;
     border: 1px solid #d4d4d8 !important;
     box-shadow: none !important;
@@ -301,7 +948,7 @@
     page-break-inside: avoid;
   }
 
-  .zen-panel-bar {
+  html:not([data-editorial-print="true"]) .zen-panel-bar {
     background-color: #f4f4f5 !important;
     border-bottom: 1px solid #d4d4d8 !important;
   }
@@ -314,21 +961,19 @@
     background-color: #52525b !important;
   }
 
-  a {
+  html:not([data-editorial-print="true"]) a {
     color: #3b1f8e !important;
     text-decoration: underline !important;
   }
 
-  /* Buttons and segmented controls on paper */
-  .zen-btn-primary,
-  .zen-btn-secondary,
-  .zen-seg {
+  html:not([data-editorial-print="true"]) .zen-btn-primary,
+  html:not([data-editorial-print="true"]) .zen-btn-secondary,
+  html:not([data-editorial-print="true"]) .zen-seg {
     background-color: #f4f4f5 !important;
     color: #111111 !important;
     border: 1px solid #a1a1aa !important;
   }
 
-  /* Tables and rows: avoid page splits mid-row & remove sticky overlays */
   .chart-scroll {
     overflow: visible !important;
   }
@@ -337,28 +982,28 @@
     width: 100% !important;
   }
 
-  table {
+  html:not([data-editorial-print="true"]) table {
     border-collapse: collapse !important;
     width: 100% !important;
     min-width: 0 !important;
   }
 
-  th,
-  td {
+  html:not([data-editorial-print="true"]) th,
+  html:not([data-editorial-print="true"]) td {
     position: static !important;
     box-shadow: none !important;
     border-color: #d4d4d8 !important;
   }
 
-  tr,
-  li,
+  html:not([data-editorial-print="true"]) tr,
+  html:not([data-editorial-print="true"]) li,
   .print-avoid-break {
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
-  /* Ensure chart SVG text, axes, and reference lines remain crisp on white paper */
-  svg text,
+  /* Ensure Recharts SVG text, axes, and reference lines remain crisp on white paper */
+  html:not([data-editorial-print="true"]) svg text,
   .recharts-text {
     fill: #27272a !important;
   }

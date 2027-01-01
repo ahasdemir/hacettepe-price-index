@@ -31,6 +31,7 @@ interface HeaderProps {
   onNavigateHome: (sectionHash?: string) => void;
   onNavigateSurvey: () => void;
   onNavigateReferences: () => void;
+  onPrintReport?: () => void;
 }
 
 const HOME_SECTION_LINKS = [
@@ -51,6 +52,7 @@ export function Header({
   onNavigateHome,
   onNavigateSurvey,
   onNavigateReferences,
+  onPrintReport,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -187,11 +189,13 @@ export function Header({
 
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => (onPrintReport ? onPrintReport() : window.print())}
+            aria-label="Editoryal PDF Raporu Yazdır"
+            title="Bağımsız editoryal bülten formatında PDF yazdır"
             className="zen-btn-secondary hidden h-8 items-center gap-1.5 whitespace-nowrap px-3 text-[12px] lg:inline-flex"
           >
             <Printer className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
-            PDF
+            PDF Rapor
           </button>
 
           {activePage === 'home' && (
@@ -361,7 +365,11 @@ export function Header({
               type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
-                window.print();
+                if (onPrintReport) {
+                  onPrintReport();
+                } else {
+                  window.print();
+                }
               }}
               className="zen-btn-secondary inline-flex h-10 flex-1 items-center justify-center gap-1.5 text-[12.5px]"
             >

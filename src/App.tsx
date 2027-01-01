@@ -11,6 +11,8 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
+import { flushSync } from 'react-dom';
+import { EditorialPrintReport } from './components/EditorialPrintReport';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HeroReportCard } from './components/HeroReportCard';
@@ -469,12 +471,14 @@ export default function App() {
     subgroupId: string | null;
     nonce: number;
   }>({ groupId: null, subgroupId: null, nonce: 0 });
+  const [isEditorialPrintActive, setIsEditorialPrintActive] = useState(false);
 
   const mainRef = useRef<HTMLElement | null>(null);
   const hasMountedRef = useRef(false);
   const prevWeightProfileRef = useRef<WeightProfileId>(weightProfile);
   const recheckAbortRef = useRef<AbortController | null>(null);
   const scrollObserverRef = useRef<{ disconnect: () => void } | null>(null);
+  const savedPrintTitleRef = useRef<string | null>(null);
 
   const showSurvey = surveyAccess === 'allowed';
   const effectivePage: AppPage = page;
@@ -756,29 +760,87 @@ export default function App() {
     [scrollToSectionById]
   );
 
+  const activateEditorialPrint = useCallback(() => {
+    if (!report) return false;
+    if (savedPrintTitleRef.current === null) {
+      savedPrintTitleRef.current = document.title;
+    }
+    const profileSlug = weightProfile === 'student_budget' ? 'ogrenci' : 'tuik2026';
+    document.title = `hutufe-bulten-${report.latestPeriod}-${profileSlug}`;
+    document.documentElement.dataset.editorialPrint = 'true';
+    flushSync(() => {
+      setIsEditorialPrintActive(true);
+    });
+    return true;
+  }, [report, weightProfile]);
+
+  const deactivateEditorialPrint = useCallback(() => {
+    delete document.documentElement.dataset.editorialPrint;
+    if (savedPrintTitleRef.current !== null) {
+      document.title = savedPrintTitleRef.current;
+      savedPrintTitleRef.current = null;
+    }
+    setIsEditorialPrintActive(false);
+  }, []);
+
+  const handlePrintEditorialReport = useCallback(() => {
+    if (!activateEditorialPrint()) {
+      window.print();
+      return;
+    }
+    window.print();
+  }, [activateEditorialPrint]);
+
+  // Also intercept native browser Ctrl+P / File -> Print on the home report page
+  useEffect(() => {
+    const onBeforePrint = () => {
+      if (effectivePage === 'home' && report && !document.documentElement.dataset.editorialPrint) {
+        activateEditorialPrint();
+      }
+    };
+    const onAfterPrint = () => {
+      if (document.documentElement.dataset.editorialPrint === 'true') {
+        deactivateEditorialPrint();
+      }
+    };
+    window.addEventListener('beforeprint', onBeforePrint);
+    window.addEventListener('afterprint', onAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', onBeforePrint);
+      window.removeEventListener('afterprint', onAfterPrint);
+      delete document.documentElement.dataset.editorialPrint;
+      if (savedPrintTitleRef.current !== null) {
+        document.title = savedPrintTitleRef.current;
+        savedPrintTitleRef.current = null;
+      }
+    };
+  }, [effectivePage, report, activateEditorialPrint, deactivateEditorialPrint]);
+
   return (
-    <div className="min-h-screen bg-[#1A1512] text-[#FDF5F1]">
-      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
-        {weightAnnouncement}
-      </div>
+    <div className="app-root min-h-screen bg-[#1A1512] text-[#FDF5F1]">
+      <div className="app-screen-shell">
+        <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+          {weightAnnouncement}
+        </div>
 
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[#7C4FE8] focus:px-4 focus:py-2 focus:text-[13px] focus:font-semibold focus:text-white focus:shadow-lg no-print"
-      >
-        Ana içeriğe atla
-      </a>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[#7C4FE8] focus:px-4 focus:py-2 focus:text-[13px] focus:font-semibold focus:text-white focus:shadow-lg no-print"
+        >
+          Ana içeriğe atla
+        </a>
 
-      <Header
-        activePage={effectivePage}
-        latestPeriod={report?.latestPeriod ?? '—'}
-        weightProfile={weightProfile}
-        showSurvey={showSurvey}
-        onChangeWeightProfile={setWeightProfile}
-        onNavigateHome={navigateToHome}
-        onNavigateSurvey={navigateToSurvey}
-        onNavigateReferences={navigateToReferences}
-      />
+        <Header
+          activePage={effectivePage}
+          latestPeriod={report?.latestPeriod ?? '—'}
+          weightProfile={weightProfile}
+          showSurvey={showSurvey}
+          onChangeWeightProfile={setWeightProfile}
+          onNavigateHome={navigateToHome}
+          onNavigateSurvey={navigateToSurvey}
+          onNavigateReferences={navigateToReferences}
+          onPrintReport={handlePrintEditorialReport}
+        />
 
       <main id="main-content" ref={mainRef} tabIndex={-1} className="focus:outline-none">
         <ErrorBoundary onResetHome={() => navigateToHome()}>
@@ -919,6 +981,11 @@ export default function App() {
         onNavigateSurvey={navigateToSurvey}
         onNavigateReferences={navigateToReferences}
       />
+      </div>
+
+      {isEditorialPrintActive && report && (
+        <EditorialPrintReport primaryReport={report} activeProfile={weightProfile} />
+      )}
     </div>
   );
 }
