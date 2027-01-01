@@ -1469,3 +1469,64 @@ describe('Group-level weight vintage & non-retrospective annual December chain-l
     }
   });
 });
+
+describe('Headline benchmark YoY & MoM coverage from 2025-01', () => {
+  const report = computeIndexReport('student_budget');
+
+  it('exposes continuous official TÜİK YoY and MoM from 2025-01 through 2026-11 without gaps', () => {
+    const jan2025 = report.headlineSeries.find((pt) => pt.period === '2025-01');
+    expect(jan2025).toBeDefined();
+    expect(jan2025?.index).toBe(100);
+    expect(jan2025?.tuikIndex2025).toBe(100);
+    expect(jan2025?.webtufeIndex2025).toBe(100);
+    expect(jan2025?.tuikYoY).toBe(42.12);
+    expect(jan2025?.tuikMoM).toBe(5.03);
+
+    const officialTuikSpan = report.headlineSeries.filter(
+      (pt) => pt.period >= '2025-01' && pt.period <= '2026-11'
+    );
+    expect(officialTuikSpan).toHaveLength(23);
+    for (const pt of officialTuikSpan) {
+      expect(pt.tuikYoY).not.toBeNull();
+      expect(Number.isFinite(pt.tuikYoY as number)).toBe(true);
+      expect(pt.tuikMoM).not.toBeNull();
+      expect(Number.isFinite(pt.tuikMoM as number)).toBe(true);
+    }
+
+    // Spot-check key official 2025 TÜİK annual rates
+    const byPeriod = new Map(report.headlineSeries.map((pt) => [pt.period, pt]));
+    expect(byPeriod.get('2025-02')?.tuikYoY).toBe(39.05);
+    expect(byPeriod.get('2025-06')?.tuikYoY).toBe(35.05);
+    expect(byPeriod.get('2025-09')?.tuikYoY).toBe(33.29);
+    expect(byPeriod.get('2025-11')?.tuikYoY).toBe(31.07);
+    expect(byPeriod.get('2025-12')?.tuikYoY).toBe(30.89);
+  });
+
+  it('keeps Web TÜFE YoY null before its first 12-month window (2025-12) and contiguous from 2025-12 onward', () => {
+    const preLaunchWindow = report.headlineSeries.filter((pt) => pt.period < '2025-12');
+    expect(preLaunchWindow).toHaveLength(11);
+    for (const pt of preLaunchWindow) {
+      expect(pt.webtufeYoY).toBeNull();
+    }
+
+    const wtYoYSpan = report.headlineSeries.filter((pt) => pt.period >= '2025-12');
+    expect(wtYoYSpan.length).toBeGreaterThanOrEqual(13);
+    expect(wtYoYSpan[0].period).toBe('2025-12');
+    expect(wtYoYSpan[0].webtufeYoY).toBe(33.2);
+    for (const pt of wtYoYSpan) {
+      expect(pt.webtufeYoY).not.toBeNull();
+      expect(Number.isFinite(pt.webtufeYoY as number)).toBe(true);
+    }
+  });
+
+  it('does not pollute Web TÜFE chain item observations with undefined MoM notes from 2025-01 anchor row', () => {
+    const wtItems = report.allItems.filter((item) => item.seriesMode.startsWith('webtufe_'));
+    expect(wtItems.length).toBeGreaterThanOrEqual(4);
+    for (const item of wtItems) {
+      for (const obs of item.observations) {
+        expect(obs.note ?? '').not.toContain('undefined');
+      }
+      expect(item.observations[0]?.date.slice(0, 7)).toBe('2025-02');
+    }
+  });
+});

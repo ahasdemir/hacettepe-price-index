@@ -49,7 +49,8 @@ Uygulamada ve dışa aktarılan açık veri raporlarında kamuya açık gösteri
 `data/prices.json` içinde 2022–2024 dönemine ait doğrulanmış resmi tarife gözlemleri (SKSDB yurt, yemekhane, EGO, dolmuş, KYK, ÖSYM) silinmez ve iki amaçla repoda saklanır:
 
 1. **Kesintisiz 2025 yıllık enflasyonu (YoY):** Endeks motoru (`src/data/indexEngine.ts`) iç hesaplama ufkunu (`INTERNAL_PERIODS`) `2023-01` ayından başlatır. Bu sayede `2025-01` ve sonrasındaki her ay için 12 ay öncesine ($t - 12$) göre gerçek yıllık enflasyon (YoY) ve grup puan katkısı hesaplanır; ardından yalnızca $t \ge \text{2025-01}$ dönemi kamuya açık rapora aktarılır.
-2. **Tarihsel tarife arşivi ve tekrarlanabilirlik:** Akademik inceleme, geçmiş zam şoklarının analizi ve açık veri denetimi için tüm tarihsel gözlemler `rawObservations` ve `data/prices.json` içinde bozulmadan korunur.
+2. **Kıyaslama serileri başlangıç sınırları (TÜİK Resmi & Web TÜFE):** `data/webtufe_and_weights.json` içindeki resmi TÜİK manşet aylık ve yıllık enflasyon serileri (`tuik_mom`, `tuik_yoy`) `2025-01`'den itibaren (Ocak 2025: aylık `%5,03`, yıllık `%42,12`) kesintisiz olarak yer alır. Web TÜFE ise çevrim içi fiyat toplamaya **31 Aralık 2024** tarihinde başladığından (`webtufe.com` aylık değerlendirme raporları `2025-02`'den başlar), gerçek 12 aylık Web TÜFE yıllık enflasyon (`wt_yoy`) serisi yalnızca ilk 12 aylık gözlem dönemi olan **`2025-12`** (`%33,20`) ve sonrası için yayımlanır; öncesindeki `2025-01..2025-11` ayları geriye dönük tahmin veya yapay doldurma yapılmaksızın `null` tutulur.
+3. **Tarihsel tarife arşivi ve tekrarlanabilirlik:** Akademik inceleme, geçmiş zam şoklarının analizi ve açık veri denetimi için tüm tarihsel gözlemler `rawObservations` ve `data/prices.json` içinde bozulmadan korunur.
 
 ---
 

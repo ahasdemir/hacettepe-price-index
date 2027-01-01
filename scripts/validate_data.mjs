@@ -1065,10 +1065,23 @@ export function validateWebTufeAndWeights(webtufe) {
     }
     prevPeriod = row.period;
 
-    assert(
-      isFiniteNumber(row.wt_mom) && row.wt_mom >= -25 && row.wt_mom <= 50,
-      `webtufe_and_weights.json: ${row.period} için geçersiz wt_mom=${row.wt_mom} (beklenen [-25, 50])`
-    );
+    if (row.period >= '2025-02') {
+      assert(
+        isFiniteNumber(row.wt_mom) && row.wt_mom >= -25 && row.wt_mom <= 50,
+        `webtufe_and_weights.json: ${row.period} için geçersiz wt_mom=${row.wt_mom} (beklenen [-25, 50])`
+      );
+    } else {
+      assert(
+        row.wt_mom === null ||
+          row.wt_mom === undefined ||
+          (isFiniteNumber(row.wt_mom) && row.wt_mom >= -25 && row.wt_mom <= 50),
+        `webtufe_and_weights.json: ${row.period} için geçersiz wt_mom=${row.wt_mom} (beklenen null veya [-25, 50])`
+      );
+      assert(
+        isFiniteNumber(row.wt_mom) || isFiniteNumber(row.tuik_mom) || isFiniteNumber(row.tuik_yoy),
+        `webtufe_and_weights.json: ${row.period} satırında en az bir geçerli manşet metriği olmalı`
+      );
+    }
 
     for (const [field, val] of Object.entries(row)) {
       if (field === 'period' || field === 'prelim') continue;
