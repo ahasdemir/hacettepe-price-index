@@ -33,6 +33,8 @@ export interface EditorialPrintReportProps {
   activeProfile: WeightProfileId;
   /** Optional YYYY-MM period to render a point-in-time historical editorial bulletin */
   asOfPeriod?: string | null;
+  /** When true, renders visibly on screen inside the standalone /rapor/:period/pdf viewer */
+  standalone?: boolean;
 }
 
 // Aligned with the main page's canonical COICOP & series palette, tuned for crisp white-paper contrast
@@ -78,6 +80,7 @@ export function EditorialPrintReport({
   primaryReport: rawPrimaryReport,
   activeProfile,
   asOfPeriod,
+  standalone = false,
 }: EditorialPrintReportProps) {
   const { primaryReport, studentReport, tuikReport } = useMemo(() => {
     const effectivePeriod = asOfPeriod || rawPrimaryReport.latestPeriod;
@@ -341,8 +344,9 @@ export function EditorialPrintReport({
   return (
     <article
       id="editorial-print-report"
+      data-editorial-standalone={standalone ? 'true' : undefined}
       aria-label={`hütüfe Editoryal Enflasyon Bülteni — ${latestPeriodFull}`}
-      className="editorial-report"
+      className={standalone ? 'editorial-report editorial-report-standalone' : 'editorial-report'}
     >
       {/* ================================================================
           SECTION 1 (PAGE 1): MASTHEAD, EXECUTIVE SUMMARY & HEADLINE CHARTS
@@ -351,7 +355,7 @@ export function EditorialPrintReport({
         {/* Top Institutional Masthead */}
         <header className="editorial-masthead">
           <div className="editorial-masthead-top">
-            <div>
+            <div className="editorial-masthead-identity">
               <div className="editorial-brand-row">
                 <span className="editorial-brand">
                   hü<span className="editorial-brand-accent">tüfe</span>
@@ -370,11 +374,24 @@ export function EditorialPrintReport({
             </div>
             <div className="editorial-issue-box">
               <div className="editorial-issue-period">
-                {latestPeriodFull.toLocaleUpperCase('tr-TR')}
+                <span className="editorial-issue-kicker">BÜLTEN DÖNEMİ</span>
+                <span className="editorial-issue-month">
+                  {latestPeriodFull.toLocaleUpperCase('tr-TR')}
+                </span>
               </div>
-              <div className="editorial-issue-sub">
-                Güncelleme: {formatDateTR(primaryReport.lastDataUpdated)}
-                {primaryReport.dataQuality.isPreliminary ? ' · Öncü Veri' : ''}
+              <div className="editorial-issue-meta">
+                <span className="editorial-issue-updated">
+                  Güncelleme: {formatDateTR(primaryReport.lastDataUpdated)}
+                </span>
+                {primaryReport.dataQuality.isPreliminary ? (
+                  <span className="editorial-issue-status editorial-issue-status-prelim">
+                    Öncü Veri
+                  </span>
+                ) : (
+                  <span className="editorial-issue-status editorial-issue-status-final">
+                    Kesinleşmiş
+                  </span>
+                )}
               </div>
             </div>
           </div>

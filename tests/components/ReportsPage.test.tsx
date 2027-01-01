@@ -10,17 +10,17 @@ import { formatPeriodFull } from '../../src/utils/format';
 describe('ReportsPage', () => {
   const report = computeIndexReport('student_budget');
 
-  it('renders the /rapor archive with current-month print action and past monthly bulletins', async () => {
+  it('renders the /rapor archive with current-month PDF link and past monthly bulletins', async () => {
     const user = userEvent.setup();
     const onSelectPeriod = vi.fn();
-    const onPrintPeriod = vi.fn();
+    const onOpenPdfPeriod = vi.fn();
 
     render(
       <ReportsPage
         report={report}
         selectedPeriod={null}
         onSelectPeriod={onSelectPeriod}
-        onPrintPeriod={onPrintPeriod}
+        onOpenPdfPeriod={onOpenPdfPeriod}
         onNavigateHome={vi.fn()}
         onNavigateReferences={vi.fn()}
       />
@@ -36,15 +36,17 @@ describe('ReportsPage', () => {
     expect(screen.getByRole('link', { name: 'Ekim 2026' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Eylül 2026' })).toBeInTheDocument();
 
-    // Clicking "Bu Ayın Raporunu Yazdır (PDF)" prints the latest period
-    await user.click(screen.getByRole('button', { name: /Bu Ayın Raporunu Yazdır/i }));
-    expect(onPrintPeriod).toHaveBeenCalledWith(report.latestPeriod);
+    // Clicking "Bu Ayın PDF Bülteni" opens the dedicated PDF route for the latest period
+    const latestPdfLink = screen.getByRole('link', { name: /Bu Ayın PDF Bülteni/i });
+    expect(latestPdfLink).toHaveAttribute('href', `/rapor/${report.latestPeriod}/pdf`);
+    await user.click(latestPdfLink);
+    expect(onOpenPdfPeriod).toHaveBeenCalledWith(report.latestPeriod);
 
-    // Clicking PDF on a past month prints that exact historical period
-    await user.click(
-      screen.getByRole('button', { name: 'Kasım 2026 raporunu PDF olarak yazdır' })
-    );
-    expect(onPrintPeriod).toHaveBeenCalledWith('2026-11');
+    // Clicking PDF on a past month opens that exact historical period's PDF page
+    const novPdfLink = screen.getByRole('link', { name: 'Kasım 2026 PDF bültenini aç' });
+    expect(novPdfLink).toHaveAttribute('href', '/rapor/2026-11/pdf');
+    await user.click(novPdfLink);
+    expect(onOpenPdfPeriod).toHaveBeenCalledWith('2026-11');
 
     // Clicking a past month title navigates to /rapor/2026-11
     await user.click(screen.getByRole('link', { name: 'Kasım 2026' }));
@@ -66,17 +68,18 @@ describe('ReportsPage', () => {
     expect(screen.getByText(/Kasım 2026 döneminde yıllık/i)).toBeInTheDocument();
   });
 
-  it('renders a point-in-time historical bulletin at /rapor/2026-11 with group table and print button', async () => {
+  it('renders a point-in-time historical bulletin at /rapor/2026-11 with group table and PDF link preserving weight profile', async () => {
     const user = userEvent.setup();
     const onSelectPeriod = vi.fn();
-    const onPrintPeriod = vi.fn();
+    const onOpenPdfPeriod = vi.fn();
+    const tuikReport = computeIndexReport('tuik_2026');
 
     render(
       <ReportsPage
-        report={report}
+        report={tuikReport}
         selectedPeriod="2026-11"
         onSelectPeriod={onSelectPeriod}
-        onPrintPeriod={onPrintPeriod}
+        onOpenPdfPeriod={onOpenPdfPeriod}
         onNavigateHome={vi.fn()}
         onNavigateReferences={vi.fn()}
       />
@@ -88,8 +91,10 @@ describe('ReportsPage', () => {
     expect(screen.getByText(/Kesinleşmiş Bülten/i)).toBeInTheDocument();
     expect(screen.getByText('hütüfe Genel Endeks')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /PDF İndir \/ Yazdır/i }));
-    expect(onPrintPeriod).toHaveBeenCalledWith('2026-11');
+    const pdfLink = screen.getByRole('link', { name: /PDF Bültenini Aç/i });
+    expect(pdfLink).toHaveAttribute('href', '/rapor/2026-11/pdf?agirlik=tuik_2026');
+    await user.click(pdfLink);
+    expect(onOpenPdfPeriod).toHaveBeenCalledWith('2026-11');
 
     await user.click(screen.getByRole('link', { name: /Tüm Raporlar/i }));
     expect(onSelectPeriod).toHaveBeenCalledWith(null);
@@ -101,7 +106,7 @@ describe('ReportsPage', () => {
         report={report}
         selectedPeriod="2099-05"
         onSelectPeriod={vi.fn()}
-        onPrintPeriod={vi.fn()}
+        onOpenPdfPeriod={vi.fn()}
         onNavigateHome={vi.fn()}
         onNavigateReferences={vi.fn()}
       />

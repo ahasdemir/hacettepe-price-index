@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type MouseEvent, type SVGProps } from 'react';
-import { Menu, Printer, X } from 'lucide-react';
+import { FileText, Menu, X } from 'lucide-react';
 import type { AppPage } from '../App';
 import type { WeightProfileId } from '../types';
 import { formatPeriodShort } from '../utils/format';
+import { buildEditorialPdfPath } from '../utils/pdfRoute';
 
 function GithubIcon(props: SVGProps<SVGSVGElement>) {
   return (
@@ -32,7 +33,8 @@ interface HeaderProps {
   onNavigateReports: () => void;
   onNavigateSurvey: () => void;
   onNavigateReferences: () => void;
-  onPrintReport?: () => void;
+  pdfPeriod?: string | null;
+  onOpenPdfReport?: () => void;
 }
 
 const HOME_SECTION_LINKS = [
@@ -54,7 +56,8 @@ export function Header({
   onNavigateReports,
   onNavigateSurvey,
   onNavigateReferences,
-  onPrintReport,
+  pdfPeriod,
+  onOpenPdfReport,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -120,6 +123,20 @@ export function Header({
     e.preventDefault();
     setMobileMenuOpen(false);
     onNavigateReferences();
+  };
+
+  const resolvedPdfHref = buildEditorialPdfPath(
+    pdfPeriod ?? (latestPeriod !== '—' ? latestPeriod : null),
+    weightProfile
+  );
+
+  const handlePdfReportClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    setMobileMenuOpen(false);
+    if (onOpenPdfReport) {
+      e.preventDefault();
+      onOpenPdfReport();
+    }
   };
 
   const periodBadge = formatPeriodShort(latestPeriod);
@@ -208,16 +225,16 @@ export function Header({
             <GithubIcon className="h-4 w-4" />
           </a>
 
-          <button
-            type="button"
-            onClick={() => (onPrintReport ? onPrintReport() : window.print())}
-            aria-label="Editoryal PDF Raporu Yazdır"
-            title="Bağımsız editoryal bülten formatında PDF yazdır"
+          <a
+            href={resolvedPdfHref}
+            onClick={handlePdfReportClick}
+            aria-label="Editoryal PDF Bültenini Aç"
+            title="Bağımsız A4 editoryal PDF bülten sayfasını aç"
             className="zen-btn-secondary hidden h-8 items-center gap-1.5 whitespace-nowrap px-3 text-[12px] lg:inline-flex"
           >
-            <Printer className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
+            <FileText className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
             PDF Rapor
-          </button>
+          </a>
 
           {(activePage === 'home' || activePage === 'reports') && (
             <div className="inline-flex items-center gap-1.5">
@@ -394,21 +411,14 @@ export function Header({
           )}
 
           <div className="mt-3 flex items-center gap-2 border-t border-[#2E2824] pt-3">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                if (onPrintReport) {
-                  onPrintReport();
-                } else {
-                  window.print();
-                }
-              }}
+            <a
+              href={resolvedPdfHref}
+              onClick={handlePdfReportClick}
               className="zen-btn-secondary inline-flex h-10 flex-1 items-center justify-center gap-1.5 text-[12.5px]"
             >
-              <Printer className="h-3.5 w-3.5 text-[#B6AFAB]" aria-hidden="true" />
-              PDF Yazdır
-            </button>
+              <FileText className="h-3.5 w-3.5 text-[#B6AFAB]" aria-hidden="true" />
+              PDF Rapor
+            </a>
             <a
               href="https://github.com/ahasdemir/hacettepe-price-index"
               target="_blank"
