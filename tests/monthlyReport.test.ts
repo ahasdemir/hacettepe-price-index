@@ -15,12 +15,12 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
     const report = computeIndexReport(profile);
     const list = listMonthlyReports(report);
 
-    it('lists monthly reports in reverse-chronological order starting from 2026-10', () => {
-      expect(FIRST_MONTHLY_REPORT_PERIOD).toBe('2026-10');
-      expect(list.length).toBeGreaterThanOrEqual(3);
+    it('lists monthly reports in reverse-chronological order starting from 2026-09', () => {
+      expect(FIRST_MONTHLY_REPORT_PERIOD).toBe('2026-09');
+      expect(list.length).toBeGreaterThanOrEqual(4);
       expect(list[0].period).toBe(report.latestPeriod);
       expect(list[0].isLatest).toBe(true);
-      expect(list[list.length - 1].period).toBe('2026-10');
+      expect(list[list.length - 1].period).toBe('2026-09');
 
       for (let i = 1; i < list.length; i++) {
         expect(list[i - 1].period > list[i].period).toBe(true);
@@ -80,9 +80,26 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
     it('returns null for invalid or out-of-window periods', () => {
       expect(buildMonthlyReport(report, '2024-12')).toBeNull();
       expect(buildMonthlyReport(report, '2025-01')).toBeNull();
-      expect(buildMonthlyReport(report, '2026-09')).toBeNull();
+      expect(buildMonthlyReport(report, '2026-08')).toBeNull();
       expect(buildMonthlyReport(report, '2099-01')).toBeNull();
       expect(buildMonthlyReport(report, 'not-a-period')).toBeNull();
+    });
+
+    it('builds the finalized September 2026 report with period-scoped highlights and navigation', () => {
+      const sep = buildMonthlyReport(report, '2026-09');
+      expect(sep).not.toBeNull();
+      if (!sep) return;
+
+      expect(sep.period).toBe('2026-09');
+      expect(sep.prevPeriod).toBe('2026-08');
+      expect(sep.prevYearPeriod).toBe('2025-09');
+      expect(sep.status).toBe('finalized');
+      expect(sep.prevReportPeriod).toBeNull();
+      expect(sep.nextReportPeriod).toBe('2026-10');
+      expect(sep.highlights).toHaveLength(4);
+      expect(sep.executiveSummary.length).toBeGreaterThanOrEqual(80);
+      expect(sep.executiveSummary).toContain('%');
+      expect(sep.executiveSummary).not.toContain('₺');
     });
 
     it('exports a valid UTF-8 BOM CSV with header, headline, 9 groups, and subgroups', () => {

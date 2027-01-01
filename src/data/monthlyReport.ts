@@ -87,11 +87,11 @@ export interface MonthlyReportDetail extends MonthlyReportSummary {
 }
 
 /**
- * Archive start period for public monthly bulletins (launch archive starts at 2026-10:
- * October, November, and December 2026 initially, accumulating each subsequent month
- * automatically as new periods arrive).
+ * Archive start period for public monthly bulletins (launch archive starts at 2026-09:
+ * September, October, November, and December 2026 initially, accumulating each subsequent
+ * month automatically as new periods arrive).
  */
-export const FIRST_MONTHLY_REPORT_PERIOD = '2026-10';
+export const FIRST_MONTHLY_REPORT_PERIOD = '2026-09';
 
 function getActiveGroupWeight(report: IndexReport, group: ExpenditureGroup): number {
   return report.weightProfile === 'tuik_2026'

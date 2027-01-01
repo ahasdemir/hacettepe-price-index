@@ -34,6 +34,7 @@ describe('ReportsPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Kasım 2026' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ekim 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Eylül 2026' })).toBeInTheDocument();
 
     // Clicking "Bu Ayın Raporunu Yazdır (PDF)" prints the latest period
     await user.click(screen.getByRole('button', { name: /Bu Ayın Raporunu Yazdır/i }));

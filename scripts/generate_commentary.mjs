@@ -64,6 +64,7 @@ function parseCliArgs(argv) {
   const args = {
     force: false,
     dryRun: false,
+    period: null,
     date: new Date().toISOString().slice(0, 10),
     outPath: OUTPUT_PATH,
   };
@@ -71,6 +72,7 @@ function parseCliArgs(argv) {
     const tok = argv[i];
     if (tok === '--force') args.force = true;
     else if (tok === '--dry-run') args.dryRun = true;
+    else if (tok === '--period' && argv[i + 1]) args.period = argv[++i];
     else if (tok === '--date' && argv[i + 1]) args.date = argv[++i];
     else if (tok === '--out' && argv[i + 1]) args.outPath = path.resolve(argv[++i]);
   }
@@ -149,7 +151,7 @@ function parseSseContent(sseText) {
 async function callEvrenJson({ apiKey, baseUrl, model, systemPrompt, userPrompt }) {
   const url = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 120_000);
+  const timeout = setTimeout(() => controller.abort(), 240_000);
 
   try {
     const res = await fetch(url, {
@@ -334,6 +336,10 @@ function buildMonthlyBundlePrompts(studentDetail, tuikDetail, previousErrors = n
       cumulativeChange: tuikDetail.cumulativeChange,
       mom: tuikDetail.mom,
       yoy: tuikDetail.yoy,
+      spreadVsWebTufeMoM: tuikDetail.spreadVsWebTufeMoM,
+      spreadVsWebTufeYoY: tuikDetail.spreadVsWebTufeYoY,
+      spreadVsTuikMoM: tuikDetail.spreadVsTuikMoM,
+      spreadVsTuikYoY: tuikDetail.spreadVsTuikYoY,
       groups: tuikDetail.groups.map((g) => ({
         id: g.id,
         name: g.name,
@@ -455,74 +461,88 @@ async function main() {
     const nowUtc = new Date().toISOString();
 
     // 1. Daily "Kampüs Fiyat Gündemi" (1-day cache + data fingerprint invalidation)
-    const dailyFacts = buildDailyFactsPayload(studentReport, tuikReport, args.date);
-    const dailyFingerprint = sha256Short({
-      period: dailyFacts.latestPeriod,
-      headline: dailyFacts.headline,
-      groups: dailyFacts.groups,
-      topMoM: dailyFacts.topRisingSubgroupsMoM,
-      botMoM: dailyFacts.topFallingSubgroupsMoM,
-    });
-
-    const dailyCacheHit =
-      !args.force &&
-      nextStore.daily_agenda?.date === args.date &&
-      nextStore.daily_agenda?.data_fingerprint === dailyFingerprint &&
-      Array.isArray(nextStore.daily_agenda?.highlights) &&
-      nextStore.daily_agenda.highlights.length === 4;
-
-    if (dailyCacheHit) {
-      console.log(
-        `[generate_commentary] daily_agenda önbellekten geçerli (${args.date}, fp=${dailyFingerprint}).`
-      );
-    } else {
-      console.log(
-        `[generate_commentary] daily_agenda üretiliyor (${model}, tarih=${args.date}, dönem=${studentReport.latestPeriod})...`
-      );
-      const subgroupToGroup = new Map(studentReport.allSubgroups.map((sg) => [sg.id, sg.groupId]));
-      const subgroupMetrics = new Map(
-        studentReport.allSubgroups.map((sg) => [
-          sg.id,
-          { mom: sg.latestMoM, yoy: sg.latestYoY },
-        ])
-      );
-      const allowedDailyNumbers = collectAllowedNumbers(dailyFacts);
-
-      const res = await generateWithRetry({
-        label: 'daily_agenda',
-        callFn: (prompts) =>
-          callEvrenJson({ apiKey, baseUrl, model, ...prompts }),
-        buildPromptsFn: (errs) => buildDailyAgendaPrompts(dailyFacts, errs),
-        validateFn: (raw) =>
-          validateDailyHighlights(raw?.highlights, {
-            subgroupToGroup,
-            subgroupMetrics,
-            allowedNumbers: allowedDailyNumbers,
-          }),
+    if (!args.period) {
+      const dailyFacts = buildDailyFactsPayload(studentReport, tuikReport, args.date);
+      const dailyFingerprint = sha256Short({
+        period: dailyFacts.latestPeriod,
+        headline: dailyFacts.headline,
+        groups: dailyFacts.groups,
+        topMoM: dailyFacts.topRisingSubgroupsMoM,
+        botMoM: dailyFacts.topFallingSubgroupsMoM,
       });
 
-      if (res.ok) {
-        nextStore.daily_agenda = {
-          date: args.date,
-          period: studentReport.latestPeriod,
-          data_fingerprint: dailyFingerprint,
-          generated_at_utc: nowUtc,
-          highlights: res.highlights,
-        };
-        didChange = true;
+      const dailyCacheHit =
+        !args.force &&
+        nextStore.daily_agenda?.date === args.date &&
+        nextStore.daily_agenda?.data_fingerprint === dailyFingerprint &&
+        Array.isArray(nextStore.daily_agenda?.highlights) &&
+        nextStore.daily_agenda.highlights.length === 4;
+
+      if (dailyCacheHit) {
         console.log(
-          `[generate_commentary] daily_agenda güncellendi (${res.highlights.length} başlık).`
+          `[generate_commentary] daily_agenda önbellekten geçerli (${args.date}, fp=${dailyFingerprint}).`
         );
       } else {
-        console.warn(
-          `[generate_commentary] daily_agenda doğrulamadan geçemedi; önceki kayıt/fallback korunuyor.`
+        console.log(
+          `[generate_commentary] daily_agenda üretiliyor (${model}, tarih=${args.date}, dönem=${studentReport.latestPeriod})...`
         );
+        const subgroupToGroup = new Map(studentReport.allSubgroups.map((sg) => [sg.id, sg.groupId]));
+        const subgroupMetrics = new Map(
+          studentReport.allSubgroups.map((sg) => [
+            sg.id,
+            { mom: sg.latestMoM, yoy: sg.latestYoY },
+          ])
+        );
+        const allowedDailyNumbers = collectAllowedNumbers(dailyFacts);
+
+        try {
+          const res = await generateWithRetry({
+            label: 'daily_agenda',
+            callFn: (prompts) =>
+              callEvrenJson({ apiKey, baseUrl, model, ...prompts }),
+            buildPromptsFn: (errs) => buildDailyAgendaPrompts(dailyFacts, errs),
+            validateFn: (raw) =>
+              validateDailyHighlights(raw?.highlights, {
+                subgroupToGroup,
+                subgroupMetrics,
+                allowedNumbers: allowedDailyNumbers,
+              }),
+          });
+
+          if (res.ok) {
+            nextStore.daily_agenda = {
+              date: args.date,
+              period: studentReport.latestPeriod,
+              data_fingerprint: dailyFingerprint,
+              generated_at_utc: nowUtc,
+              highlights: res.highlights,
+            };
+            didChange = true;
+            if (!args.dryRun) {
+              atomicWriteJson(args.outPath, nextStore);
+            }
+            console.log(
+              `[generate_commentary] daily_agenda güncellendi (${res.highlights.length} başlık).`
+            );
+          } else {
+            console.warn(
+              `[generate_commentary] daily_agenda doğrulamadan geçemedi; önceki kayıt/fallback korunuyor.`
+            );
+          }
+        } catch (err) {
+          console.warn(
+            `[generate_commentary] daily_agenda üretilirken hata (atlandı): ${
+              err instanceof Error ? err.message : String(err)
+            }`
+          );
+        }
       }
     }
 
     // 2. Monthly bulletin summaries (finalized months locked permanently; preliminary refreshes daily)
     for (const item of monthlyList) {
       const period = item.period;
+      if (args.period && period !== args.period) continue;
       const studentDetail = monthlyMod.buildMonthlyReport(studentReport, period);
       const tuikDetail = monthlyMod.buildMonthlyReport(tuikReport, period);
       if (!studentDetail || !tuikDetail) continue;
@@ -579,56 +599,67 @@ async function main() {
         studentDetail.subgroups.map((sg) => [sg.id, { mom: sg.mom, yoy: sg.yoy }])
       );
 
-      const res = await generateWithRetry({
-        label: `monthly_${period}`,
-        callFn: (prompts) =>
-          callEvrenJson({ apiKey, baseUrl, model, ...prompts }),
-        buildPromptsFn: (errs) => {
-          const built = buildMonthlyBundlePrompts(studentDetail, tuikDetail, errs);
-          return { systemPrompt: built.systemPrompt, userPrompt: built.userPrompt };
-        },
-        validateFn: (raw) => {
-          const pairCheck = validateMonthlySummaryPair(raw, allowedMonthNumbers);
-          const hlCheck = validateDailyHighlights(raw?.highlights, {
-            subgroupToGroup: periodSubgroupToGroup,
-            subgroupMetrics: periodSubgroupMetrics,
-            allowedNumbers: allowedMonthNumbers,
-          });
-          if (pairCheck.ok && hlCheck.ok) {
+      try {
+        const res = await generateWithRetry({
+          label: `monthly_${period}`,
+          callFn: (prompts) =>
+            callEvrenJson({ apiKey, baseUrl, model, ...prompts }),
+          buildPromptsFn: (errs) => {
+            const built = buildMonthlyBundlePrompts(studentDetail, tuikDetail, errs);
+            return { systemPrompt: built.systemPrompt, userPrompt: built.userPrompt };
+          },
+          validateFn: (raw) => {
+            const pairCheck = validateMonthlySummaryPair(raw, allowedMonthNumbers);
+            const hlCheck = validateDailyHighlights(raw?.highlights, {
+              subgroupToGroup: periodSubgroupToGroup,
+              subgroupMetrics: periodSubgroupMetrics,
+              allowedNumbers: allowedMonthNumbers,
+            });
+            if (pairCheck.ok && hlCheck.ok) {
+              return {
+                ok: true,
+                summaries: pairCheck.summaries,
+                highlights: hlCheck.highlights,
+              };
+            }
             return {
-              ok: true,
-              summaries: pairCheck.summaries,
-              highlights: hlCheck.highlights,
+              ok: false,
+              errors: [
+                ...(pairCheck.ok ? [] : pairCheck.errors),
+                ...(hlCheck.ok ? [] : hlCheck.errors),
+              ],
             };
-          }
-          return {
-            ok: false,
-            errors: [
-              ...(pairCheck.ok ? [] : pairCheck.errors),
-              ...(hlCheck.ok ? [] : hlCheck.errors),
-            ],
-          };
-        },
-      });
+          },
+        });
 
-      if (res.ok) {
-        nextStore.monthly_summaries[period] = {
-          period,
-          status: studentDetail.status,
-          date: args.date,
-          data_fingerprint: periodFingerprint,
-          generated_at_utc: nowUtc,
-          student_budget: res.summaries.student_budget,
-          tuik_2026: res.summaries.tuik_2026,
-          highlights: res.highlights,
-        };
-        didChange = true;
-        console.log(
-          `[generate_commentary] monthly_summaries[${period}] güncellendi (özet + ${res.highlights.length} başlık).`
-        );
-      } else {
+        if (res.ok) {
+          nextStore.monthly_summaries[period] = {
+            period,
+            status: studentDetail.status,
+            date: args.date,
+            data_fingerprint: periodFingerprint,
+            generated_at_utc: nowUtc,
+            student_budget: res.summaries.student_budget,
+            tuik_2026: res.summaries.tuik_2026,
+            highlights: res.highlights,
+          };
+          didChange = true;
+          if (!args.dryRun) {
+            atomicWriteJson(args.outPath, nextStore);
+          }
+          console.log(
+            `[generate_commentary] monthly_summaries[${period}] güncellendi (özet + ${res.highlights.length} başlık).`
+          );
+        } else {
+          console.warn(
+            `[generate_commentary] monthly_summaries[${period}] doğrulamadan geçemedi; fallback korunuyor.`
+          );
+        }
+      } catch (err) {
         console.warn(
-          `[generate_commentary] monthly_summaries[${period}] doğrulamadan geçemedi; fallback korunuyor.`
+          `[generate_commentary] monthly_summaries[${period}] üretilirken hata (atlandı): ${
+            err instanceof Error ? err.message : String(err)
+          }`
         );
       }
     }

@@ -166,6 +166,47 @@
           "title": "Mobil GSM paketleri aylık %7,87, yıllık %21,68 artışla bilgi ve iletişim grubunu yukarı taşıdı."
         }
       ]
+    },
+    "2026-09": {
+      "period": "2026-09",
+      "status": "finalized",
+      "date": "2027-01-01",
+      "data_fingerprint": "19e63cd11a573c0d",
+      "generated_at_utc": "2027-01-01T16:19:01.918Z",
+      "student_budget": "Öğrenci Fiyat Endeksi Eylül 2026'da aylık %8,03, yıllık %34,18 arttı; kümülatif değişim %69,76 oldu. Aylık artışa en büyük katkı 3,96 puanla Konut ve Barınma, 2,42 puanla Yemekhane, Lokanta ve Kafe grubundan geldi. Kiralık konut ilanları aylık %1,77 gerilerken endeks Web TÜFE'nin aylık %2,29'luk artışının 5,74 puan, TÜİK'in %1,84'lük artışının 6,19 puan üzerinde seyretti.",
+      "tuik_2026": "TÜİK 2026 profili Eylül'de aylık %5,52, yıllık %38,03 artışla kümülatif %69,93'e ulaştı. Aylık artışta Yemekhane, Lokanta ve Kafe 1,97 puan, Konut ve Barınma 1,79 puan, Gıda ve Alkolsüz İçecekler 0,78 puan katkı verdi. Endeks Web TÜFE'nin aylık artışını 3,23 puan, TÜİK'in aylık artışını 3,68 puan aşarken yıllıkta TÜİK'in %29,73'lük artışının 8,30 puan üzerinde kaldı.",
+      "highlights": [
+        {
+          "id": "h1",
+          "groupId": "barinma",
+          "metricKind": "group_mom",
+          "kicker": "Barınma şoku",
+          "title": "Konut ve Barınma aylık %13,76 artışla endekse 3,96 puanlık en büyük katkıyı yaptı."
+        },
+        {
+          "id": "h2",
+          "groupId": "yemekhane_kafe",
+          "metricKind": "group_mom",
+          "kicker": "Kampüs sofrası",
+          "title": "Yemekhane, Lokanta ve Kafe aylık %16,08 artışla 2,42 puanlık katkı sağladı."
+        },
+        {
+          "id": "h3",
+          "groupId": "egitim_kampus",
+          "subgroupId": "egitim_tezsiz_yl",
+          "metricKind": "subgroup_mom",
+          "kicker": "Tezsiz yüksek lisans",
+          "title": "Tezsiz Yüksek Lisans aylık %40,65 artışla Eğitim ve Kampüs Hizmetleri içinde öne çıktı."
+        },
+        {
+          "id": "h4",
+          "groupId": "barinma",
+          "subgroupId": "barinma_kira",
+          "metricKind": "subgroup_mom",
+          "kicker": "Kira ilanları",
+          "title": "Kiralık Konut İlanı (Ankara) aylık %1,77 gerileyerek endeksteki tek düşüş kalemi oldu."
+        }
+      ]
     }
   }
 }
