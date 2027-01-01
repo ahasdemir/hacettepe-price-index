@@ -77,6 +77,16 @@ export interface WebTufeMonthlySubgroup extends WebTufeSubgroup {
   monthly: WebTufeMonthlyPoint[];
 }
 
+export interface WebTufeMainGroupMonthlyPoint {
+  period: string;
+  mom: number;
+  yoy?: number | null;
+}
+
+export interface WebTufeMainGroupMonthly extends WebTufeSubgroup {
+  monthly: WebTufeMainGroupMonthlyPoint[];
+}
+
 export interface WebTufeMonthlyRow {
   period: string;
   wt_mom: number;
@@ -97,6 +107,7 @@ export interface WebTufeMonthlyRow {
   alctob_wt_yoy?: number | null;
   alctob_tuik_yoy?: number | null;
   prelim?: boolean;
+  prelim_as_of_date?: string | null;
 }
 
 export interface WebTufeExcludedGroup {
@@ -104,10 +115,26 @@ export interface WebTufeExcludedGroup {
   weight: number;
 }
 
+export interface TuikAnnualWeights {
+  gida_alkolsuz: number;
+  ulastirma: number;
+  konut: number;
+  lokanta_konaklama: number;
+  giyim_ayakkabi: number;
+  eglence_spor_kultur: number;
+  bilgi_iletisim: number;
+  alkol_tutun: number;
+  egitim: number;
+  covered_total: number;
+  excluded_groups: WebTufeExcludedGroup[];
+  [key: string]: unknown;
+}
+
 export interface WebTufeMetadata {
   schema_version?: number;
   as_of_period?: string;
   fetched_at?: string;
+  prelim_as_of_date?: string | null;
   latest_webtufe_period?: string;
   latest_subgroups_period?: string;
   source_webtufe?: string;
@@ -117,12 +144,10 @@ export interface WebTufeMetadata {
 
 export interface WebTufeDataset {
   metadata?: WebTufeMetadata;
-  tuik_2026_weights: {
-    covered_total: number;
-    excluded_groups: WebTufeExcludedGroup[];
-    [key: string]: unknown;
-  };
+  tuik_2026_weights: TuikAnnualWeights;
+  tuik_weights_by_year?: Record<string, TuikAnnualWeights>;
   webtufe_monthly: WebTufeMonthlyRow[];
+  webtufe_main_groups_latest?: WebTufeMainGroupMonthly[];
   webtufe_food_subgroups_latest?: WebTufeSubgroup[];
   webtufe_apparel_subgroups_latest?: WebTufeSubgroup[];
   webtufe_apparel_subgroups_monthly_latest?: WebTufeMonthlySubgroup[];
@@ -200,6 +225,13 @@ export function isWebTufeMonthlyRow(value: unknown): value is WebTufeMonthlyRow 
   if (!isPlainRecord(value)) return false;
   if (!isValidPeriod(value.period) || !isFiniteNumber(value.wt_mom)) return false;
   if (value.prelim !== undefined && typeof value.prelim !== 'boolean') return false;
+  if (
+    value.prelim_as_of_date !== undefined &&
+    value.prelim_as_of_date !== null &&
+    !isValidIsoDate(value.prelim_as_of_date)
+  ) {
+    return false;
+  }
   return WEBTUFE_OPTIONAL_NUMERIC_FIELDS.every((field) => isNullableFiniteNumber(value[field]));
 }
 
@@ -288,6 +320,89 @@ export function getLatestWebTufeCommsSubgroupsMonthly(dataset: unknown): WebTufe
     'webtufe_comms_subgroups_monthly_latest',
     null,
     isWebTufeMonthlySubgroup
+  );
+}
+
+const TUIK_WEIGHT_GROUP_KEYS = [
+  'gida_alkolsuz',
+  'ulastirma',
+  'konut',
+  'lokanta_konaklama',
+  'giyim_ayakkabi',
+  'eglence_spor_kultur',
+  'bilgi_iletisim',
+  'alkol_tutun',
+  'egitim',
+] as const;
+
+export function isTuikAnnualWeights(value: unknown): value is TuikAnnualWeights {
+  if (!isPlainRecord(value)) return false;
+  if (!isFiniteNumber(value.covered_total)) return false;
+  if (!Array.isArray(value.excluded_groups) || !value.excluded_groups.every(isWebTufeExcludedGroup)) {
+    return false;
+  }
+  return TUIK_WEIGHT_GROUP_KEYS.every((k) => isFiniteNumber(value[k]) && (value[k] as number) > 0);
+}
+
+/**
+ * Resolves official TÜİK COICOP-2018 weights for the requested calendar year from
+ * `tuik_weights_by_year` (preferring exact year match, then latest year <= targetYear),
+ * seamlessly falling back to `tuik_2026_weights`.
+ */
+export function getTuikWeightsForYear(
+  dataset: unknown,
+  targetYear: number | string
+): { year: string; weights: TuikAnnualWeights } {
+  if (!isPlainRecord(dataset)) {
+    throw new Error('Invalid webtufe_and_weights dataset when resolving TÜİK weights');
+  }
+  const targetNum = typeof targetYear === 'number' ? targetYear : Number.parseInt(String(targetYear), 10);
+  const byYear = dataset.tuik_weights_by_year;
+  if (isPlainRecord(byYear)) {
+    const exactKey = String(targetNum);
+    if (isTuikAnnualWeights(byYear[exactKey])) {
+      return { year: exactKey, weights: byYear[exactKey] };
+    }
+    const validYears = Object.keys(byYear)
+      .filter((k) => /^\d{4}$/.test(k) && isTuikAnnualWeights(byYear[k]))
+      .map((k) => Number.parseInt(k, 10))
+      .sort((a, b) => a - b);
+    if (validYears.length > 0) {
+      const leYears = Number.isFinite(targetNum) ? validYears.filter((y) => y <= targetNum) : [];
+      const chosen = leYears.length > 0 ? leYears[leYears.length - 1] : validYears[validYears.length - 1];
+      const key = String(chosen);
+      return { year: key, weights: byYear[key] as TuikAnnualWeights };
+    }
+  }
+  if (isTuikAnnualWeights(dataset.tuik_2026_weights)) {
+    return { year: '2026', weights: dataset.tuik_2026_weights };
+  }
+  throw new Error('No valid TÜİK weights found in webtufe_and_weights dataset');
+}
+
+export function isWebTufeMainGroupMonthly(value: unknown): value is WebTufeMainGroupMonthly {
+  if (!isWebTufeSubgroup(value)) return false;
+  const record = value as unknown as Record<string, unknown>;
+  return (
+    Array.isArray(record.monthly) &&
+    record.monthly.length > 0 &&
+    record.monthly.every(
+      (pt) =>
+        isPlainRecord(pt) &&
+        isValidPeriod(pt.period) &&
+        isFiniteNumber(pt.mom) &&
+        isNullableFiniteNumber(pt.yoy)
+    )
+  );
+}
+
+/** Period-independent accessor for all 13 Web TÜFE main COICOP groups. */
+export function getLatestWebTufeMainGroups(dataset: unknown): WebTufeMainGroupMonthly[] {
+  return readSubgroupArray(
+    dataset,
+    'webtufe_main_groups_latest',
+    null,
+    isWebTufeMainGroupMonthly
   );
 }
 

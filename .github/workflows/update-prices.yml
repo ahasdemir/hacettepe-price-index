@@ -4,6 +4,10 @@ on:
   schedule:
     # Daily at 07:00 UTC (10:00 TRT)
     - cron: '0 7 * * *'
+    # Release-window extra runs on days 1-6 (Web TÜFE monthly report + TÜİK CPI at 10:00 TRT)
+    # 07:45 UTC (10:45 TRT) & 11:30 UTC (14:30 TRT); idempotent pipeline skips empty commits
+    - cron: '45 7 1-6 * *'
+    - cron: '30 11 1-6 * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -13,6 +17,11 @@ on:
         type: boolean
       force_deploy:
         description: 'Trigger production deploy even if only snapshot metadata changed'
+        required: false
+        default: false
+        type: boolean
+      include_weekly:
+        description: 'Force weekly slow-moving parsers (digital subscriptions, EPDK watch)'
         required: false
         default: false
         type: boolean
@@ -56,14 +65,19 @@ jobs:
       - name: Collect live web prices & Web TÜFE series
         env:
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          INCLUDE_WEEKLY: ${{ inputs.include_weekly || 'false' }}
         run: |
+          EXTRA_FLAGS=()
+          if [ "$INCLUDE_WEEKLY" = "true" ]; then
+            EXTRA_FLAGS+=(--weekly)
+          fi
           if [ "$DRY_RUN" = "true" ]; then
             if [ -f data/automated_snapshots.json ]; then
               cp data/automated_snapshots.json /tmp/dry_snapshots.json
             fi
-            node scripts/collect_prices.mjs --out /tmp/dry_snapshots.json --health-report-json /tmp/collect-health.json
+            node scripts/collect_prices.mjs --out /tmp/dry_snapshots.json --health-report-json /tmp/collect-health.json "${EXTRA_FLAGS[@]}"
           else
-            node scripts/collect_prices.mjs --health-report-json /tmp/collect-health.json
+            node scripts/collect_prices.mjs --health-report-json /tmp/collect-health.json "${EXTRA_FLAGS[@]}"
           fi
 
       - name: Sync snapshots into prices.json & webtufe_and_weights.json
@@ -216,7 +230,7 @@ jobs:
             lines.push(
               '### Sync Results',
               `- **prices.json:** +${report.prices.inserted.length} inserted, ~${report.prices.updated.length} updated, ${report.prices.anomalies.length} anomalies (${report.anomalies_quarantined ?? 0} newly quarantined)`,
-              `- **webtufe_and_weights.json:** +${report.webtufe.periods_added?.length || 0} months added, ~${report.webtufe.periods_updated?.length || 0} months updated; subgroups refreshed — food: ${Boolean(report.webtufe.food_subgroups_updated)}, giyim: ${Boolean(report.webtufe.apparel_subgroups_updated)}, alkol-tütün: ${Boolean(report.webtufe.alctob_subgroups_updated)}`,
+              `- **webtufe_and_weights.json:** +${report.webtufe.periods_added?.length || 0} months added, ~${report.webtufe.periods_updated?.length || 0} months updated; subgroups refreshed — food: ${Boolean(report.webtufe.food_subgroups_updated)}, giyim: ${Boolean(report.webtufe.apparel_subgroups_updated)}, alkol-tütün: ${Boolean(report.webtufe.alctob_subgroups_updated)}, 13-ana-grup: ${Boolean(report.webtufe.main_groups_updated)}`,
               `- **ÖSYM registry audit:** ${report.prices.osym_registry_audit?.checked ? `${report.prices.osym_registry_audit.points_checked} points checked, ${report.prices.osym_registry_audit.mismatch_count} mismatches` : 'not checked'}`,
               `- **Official PDF/tariff alerts:** ${report.tariff_alerts?.length || 0}`,
               ''
@@ -728,7 +742,7 @@ jobs:
             lines.push(
               '### Sync Results',
               `- **prices.json:** +${report.prices.inserted.length} inserted, ~${report.prices.updated.length} updated, ${report.prices.anomalies.length} anomalies (${report.anomalies_quarantined ?? 0} newly quarantined)`,
-              `- **webtufe_and_weights.json:** +${report.webtufe.periods_added?.length || 0} months added, ~${report.webtufe.periods_updated?.length || 0} months updated; subgroups refreshed — food: ${Boolean(report.webtufe.food_subgroups_updated)}, giyim: ${Boolean(report.webtufe.apparel_subgroups_updated)}, alkol-tütün: ${Boolean(report.webtufe.alctob_subgroups_updated)}`,
+              `- **webtufe_and_weights.json:** +${report.webtufe.periods_added?.length || 0} months added, ~${report.webtufe.periods_updated?.length || 0} months updated; subgroups refreshed — food: ${Boolean(report.webtufe.food_subgroups_updated)}, giyim: ${Boolean(report.webtufe.apparel_subgroups_updated)}, alkol-tütün: ${Boolean(report.webtufe.alctob_subgroups_updated)}, 13-ana-grup: ${Boolean(report.webtufe.main_groups_updated)}`,
               `- **ÖSYM registry audit:** ${report.prices.osym_registry_audit?.checked ? `${report.prices.osym_registry_audit.points_checked} points checked, ${report.prices.osym_registry_audit.mismatch_count} mismatches` : 'not checked'}`,
               `- **Official PDF/tariff alerts:** ${report.tariff_alerts?.length || 0}`,
               ''

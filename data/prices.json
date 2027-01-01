@@ -1,9 +1,9 @@
 {
   "metadata": {
     "project": "hacettepe-price-index",
-    "generated_at": "2026-12-30",
+    "generated_at": "2027-01-01",
     "currency": "TRY",
-    "coverage": "2022-09 to 2026-12",
+    "coverage": "2022-09 to 2027-01",
     "notes": "Resmi tarifeler (Hacettepe SKSDB, GSB/KYK, ABB EGO/UKOME, Ankara Dolmuş Esnafı) kesin yürürlük tarihleriyle derlenmiştir. ŞOK Market için kamuya açık günlük geçmiş fiyat arşivi bulunmadığından doğrulanmış katalog gözlemleri ve Aralık 2026 güncel Cepte Şok fiyatları ayrı işaretlenmiştir."
   },
   "categories": {
@@ -331,7 +331,8 @@
             { "date": "2024-06-01", "price": 42.9, "confidence": "catalog_archive", "source": "akakce.com" },
             { "date": "2024-12-01", "price": 48, "confidence": "catalog_archive", "source": "akakce.com" },
             { "date": "2025-08-01", "price": 63.75, "confidence": "catalog_archive", "source": "akakce.com" },
-            { "date": "2026-12-19", "price": 125, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2026-12-19", "price": 125, "confidence": "verified", "source": "sokmarket.com.tr" },
+            { "date": "2027-01-01", "price": 125, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Evin Ayçiçek Yağı 1 L)", "source": "https://www.sokmarket.com.tr/evin-aycicek-yagi-1-l-p-8747" }
           ]
         },
         {
@@ -349,7 +350,8 @@
             { "date": "2025-10-15", "price": 385, "confidence": "press_reported", "source": "yerkoygazetesi.com.tr / antalyahakkinda.com / sikayetvar.com", "note": "Ekim 2025 zincir market sıvı yağ listesi" },
             { "date": "2026-12-19", "price": 454, "price_min": 429, "price_max": 479, "confidence": "verified", "source": "sokmarket.com.tr" },
             { "date": "2026-12-20", "price": 429, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 454 TL -> 429 TL (%-5,51) · Evin Ayçiçek Yağı Pet 5 L", "source": "https://www.sokmarket.com.tr/evin-aycicek-yagi-pet-5-l-p-6486" },
-            { "date": "2026-12-22", "price": 479, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 429 TL -> 479 TL (+%11,66) · Evin Ayçiçek Yağı Pet 5 L", "source": "https://www.sokmarket.com.tr/evin-aycicek-yagi-pet-5-l-p-6486" }
+            { "date": "2026-12-22", "price": 479, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 429 TL -> 479 TL (+%11,66) · Evin Ayçiçek Yağı Pet 5 L", "source": "https://www.sokmarket.com.tr/evin-aycicek-yagi-pet-5-l-p-6486" },
+            { "date": "2027-01-01", "price": 479, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Evin Ayçiçek Yağı Pet 5 L)", "source": "https://www.sokmarket.com.tr/evin-aycicek-yagi-pet-5-l-p-6486" }
           ]
         },
         {
@@ -362,7 +364,8 @@
             { "date": "2026-01-01", "price": 149, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2026-12-19", "price": 279, "confidence": "verified", "source": "sokmarket.com.tr" },
             { "date": "2026-12-26", "price": 250, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 279 TL -> 250 TL (%-10,39) · Deren Harman Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-harman-cay-1000-g-p-8786" },
-            { "date": "2026-12-30", "price": 279, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 250 TL -> 279 TL (+%11,60) · Deren Harman Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-harman-cay-1000-g-p-8786" }
+            { "date": "2026-12-30", "price": 279, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 250 TL -> 279 TL (+%11,60) · Deren Harman Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-harman-cay-1000-g-p-8786" },
+            { "date": "2027-01-01", "price": 289, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 279 TL -> 289 TL (+%3,58) · Deren Harman Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-harman-cay-1000-g-p-8786" }
           ]
         },
         {
@@ -377,7 +380,8 @@
             { "date": "2026-01-01", "price": 159, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2026-12-19", "price": 289, "confidence": "verified", "source": "sokmarket.com.tr" },
             { "date": "2026-12-26", "price": 260, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 289 TL -> 260 TL (%-10,03) · Deren Rize Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-rize-cay-1000-g-p-5924" },
-            { "date": "2026-12-30", "price": 289, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 260 TL -> 289 TL (+%11,15) · Deren Rize Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-rize-cay-1000-g-p-5924" }
+            { "date": "2026-12-30", "price": 289, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 260 TL -> 289 TL (+%11,15) · Deren Rize Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-rize-cay-1000-g-p-5924" },
+            { "date": "2027-01-01", "price": 299, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 289 TL -> 299 TL (+%3,46) · Deren Rize Çay 1000 g", "source": "https://www.sokmarket.com.tr/deren-rize-cay-1000-g-p-5924" }
           ]
         },
         {
@@ -390,7 +394,8 @@
             { "date": "2024-07-15", "price": 9.45, "confidence": "catalog_archive", "source": "akakce.com" },
             { "date": "2025-02-19", "price": 11.5, "confidence": "catalog_archive", "source": "okatalog.com", "note": "19.02–04.03.2025 ŞOK kataloğu" },
             { "date": "2025-07-15", "price": 9.9, "confidence": "catalog_archive", "source": "markampanya.com", "note": "Temmuz 2025 Haftanın Fırsatları kampanya fiyatı" },
-            { "date": "2026-12-19", "price": 19.75, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2026-12-19", "price": 19.75, "confidence": "verified", "source": "sokmarket.com.tr" },
+            { "date": "2027-01-01", "price": 19.75, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Piyale Spagetti 500 g)", "source": "https://www.sokmarket.com.tr/piyale-spagetti-500-g-p-5641" }
           ]
         },
         {
@@ -400,7 +405,8 @@
             { "date": "2025-07-15", "price": 35.5, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2025-09-24", "price": 39.9, "confidence": "catalog_archive", "source": "okatalog.com", "note": "24–30 Eylül 2025 ŞOK kataloğu" },
             { "date": "2025-11-26", "price": 42.9, "confidence": "catalog_archive", "source": "okatalog.com", "note": "26 Kasım–2 Aralık 2025 ŞOK kataloğu" },
-            { "date": "2026-12-19", "price": 72.5, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2026-12-19", "price": 72.5, "confidence": "verified", "source": "sokmarket.com.tr" },
+            { "date": "2027-01-01", "price": 72.5, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Mis Bakraçlık Süt Tam Yağlı 1 L)", "source": "https://www.sokmarket.com.tr/mis-bakraclik-sut-tam-yagli-1-l-p-7501" }
           ]
         },
         {
@@ -408,7 +414,8 @@
           "name": "Mis UHT Yarım Yağlı Süt 1 L",
           "observations": [
             { "date": "2025-06-01", "price": 24.25, "price_min": 24, "price_max": 24.5, "confidence": "catalog_archive", "source": "okatalog.com", "note": "Nisan–Ağustos 2025 ŞOK aktüel katalogları" },
-            { "date": "2026-12-19", "price": 48.5, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2026-12-19", "price": 48.5, "confidence": "verified", "source": "sokmarket.com.tr" },
+            { "date": "2027-01-01", "price": 48.5, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Mis Uht Süt Yarım Yağlı 1 L)", "source": "https://www.sokmarket.com.tr/mis-uht-sut-yarim-yagli-1-l-p-5834" }
           ]
         },
         {
@@ -416,7 +423,8 @@
           "name": "Mis UHT Tam Yağlı Süt (%3.1) 1 L",
           "observations": [
             { "date": "2024-12-01", "price": 25.95, "confidence": "catalog_archive", "source": "okatalog.com", "note": "Aralık 2024 başı ŞOK aktüel broşürü" },
-            { "date": "2026-12-19", "price": 58.5, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2026-12-19", "price": 58.5, "confidence": "verified", "source": "sokmarket.com.tr" },
+            { "date": "2027-01-01", "price": 58.5, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Mis Uht Süt %3.1 Yağlı 1 L)", "source": "https://www.sokmarket.com.tr/mis-uht-sut-3-1-yagli-1-l-p-8533" }
           ]
         },
         {
@@ -433,21 +441,24 @@
             { "date": "2025-07-15", "price": 22.5, "confidence": "catalog_archive", "source": "okatalog.com / akakce.com" },
             { "date": "2025-09-15", "price": 24.9, "confidence": "catalog_archive", "source": "okatalog.com" },
             { "date": "2025-11-15", "price": 27.75, "confidence": "catalog_archive", "source": "okatalog.com" },
-            { "date": "2026-12-19", "price": 38, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2026-12-19", "price": 38, "confidence": "verified", "source": "sokmarket.com.tr" },
+            { "date": "2027-01-01", "price": 38, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Anadolu Mutfağı Pilavlık Bulgur 1 kg)", "source": "https://www.sokmarket.com.tr/anadolu-mutfagi-pilavlik-bulgur-1-kg-p-5325" }
           ]
         },
         {
           "id": "sok_anadolu_osmancik_pirinc_1kg",
           "name": "Anadolu Mutfağı Osmancık Pirinç 1 kg",
           "observations": [
-            { "date": "2026-12-19", "price": 75.5, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2026-12-19", "price": 75.5, "confidence": "verified", "source": "sokmarket.com.tr" },
+            { "date": "2027-01-01", "price": 75.5, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Anadolu Mutfağı Osmancık Pirinç 1 kg)", "source": "https://www.sokmarket.com.tr/anadolu-mutfagi-osmancik-pirinc-1-kg-p-8374" }
           ]
         },
         {
           "id": "sok_anadolu_kirmizi_mercimek_1kg",
           "name": "Anadolu Mutfağı Kırmızı Mercimek 1 kg",
           "observations": [
-            { "date": "2026-12-19", "price": 49.5, "confidence": "verified", "source": "sokmarket.com.tr" }
+            { "date": "2026-12-19", "price": 49.5, "confidence": "verified", "source": "sokmarket.com.tr" },
+            { "date": "2027-01-01", "price": 49.5, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Anadolu Mutfağı Kırmızı Mercimek 1000 g)", "source": "https://www.sokmarket.com.tr/anadolu-mutfagi-kirmizi-mercimek-1000-g-p-9055" }
           ]
         },
         {
@@ -460,7 +471,8 @@
             { "date": "2026-12-20", "price": 105, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 79,90 TL -> 105 TL (+%31,41) · Anadolu Çiftliği L Yumurta 15'li (63-72 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821" },
             { "date": "2026-12-23", "price": 109, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 105 TL -> 109 TL (+%3,81) · Anadolu Çiftliği L Yumurta 15'li (63-72 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821" },
             { "date": "2026-12-26", "price": 89.9, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 109 TL -> 89,90 TL (%-17,52) · Anadolu Çiftliği L Yumurta 15'li (63-72 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821" },
-            { "date": "2026-12-30", "price": 115, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 89,90 TL -> 115 TL (+%27,92) · Anadolu Çiftliği L Yumurta 15'li (63-72 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821" }
+            { "date": "2026-12-30", "price": 115, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 89,90 TL -> 115 TL (+%27,92) · Anadolu Çiftliği L Yumurta 15'li (63-72 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821" },
+            { "date": "2027-01-01", "price": 115, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Anadolu Çiftliği L Yumurta 15'li (63-72 g))", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-l-yumurta-15-li-63-72-g-p-4821" }
           ]
         },
         {
@@ -477,7 +489,8 @@
             { "date": "2026-12-19", "price": 154, "price_min": 139, "price_max": 169, "confidence": "verified", "source": "sokmarket.com.tr" },
             { "date": "2026-12-20", "price": 139, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 154 TL -> 139 TL (%-9,74) · Anadolu Çiftliği M Yumurta 30'lu (53-63 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-m-yumurta-30-lu-53-63-g-p-4948" },
             { "date": "2026-12-22", "price": 179, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 139 TL -> 179 TL (+%28,78) · Anadolu Çiftliği M Yumurta 30'lu (53-63 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-m-yumurta-30-lu-53-63-g-p-4948" },
-            { "date": "2026-12-23", "price": 189, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 179 TL -> 189 TL (+%5,59) · Anadolu Çiftliği M Yumurta 30'lu (53-63 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-m-yumurta-30-lu-53-63-g-p-4948" }
+            { "date": "2026-12-23", "price": 189, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 179 TL -> 189 TL (+%5,59) · Anadolu Çiftliği M Yumurta 30'lu (53-63 g)", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-m-yumurta-30-lu-53-63-g-p-4948" },
+            { "date": "2027-01-01", "price": 189, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Anadolu Çiftliği M Yumurta 30'lu (53-63 g))", "source": "https://www.sokmarket.com.tr/anadolu-ciftligi-m-yumurta-30-lu-53-63-g-p-4948" }
           ]
         },
         {
@@ -485,7 +498,8 @@
           "name": "Mis Tam Yağlı Beyaz Peynir 500 g",
           "unit": "TRY/500g",
           "observations": [
-            { "date": "2026-12-22", "price": 112, "confidence": "verified", "source": "https://www.sokmarket.com.tr", "note": "Cepte Şok canlı katalog baz gözlemi (Mis Tam Yağlı Beyaz Peynir 500 g)" }
+            { "date": "2026-12-22", "price": 112, "confidence": "verified", "source": "https://www.sokmarket.com.tr", "note": "Cepte Şok canlı katalog baz gözlemi (Mis Tam Yağlı Beyaz Peynir 500 g)" },
+            { "date": "2027-01-01", "price": 112, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Mis Tam Yağlı Beyaz Peynir 500 g)", "source": "https://www.sokmarket.com.tr/mis-tam-yagli-beyaz-peynir-500-g-p-7382" }
           ]
         },
         {
@@ -493,7 +507,8 @@
           "name": "Mis Yoğurt Yarım Yağlı Homojenize 1500 g",
           "unit": "TRY/1.5kg",
           "observations": [
-            { "date": "2026-12-22", "price": 97.5, "confidence": "verified", "source": "https://www.sokmarket.com.tr", "note": "Cepte Şok canlı katalog baz gözlemi (Mis Yoğurt Yarım Yağlı Homojenize 1500 g)" }
+            { "date": "2026-12-22", "price": 97.5, "confidence": "verified", "source": "https://www.sokmarket.com.tr", "note": "Cepte Şok canlı katalog baz gözlemi (Mis Yoğurt Yarım Yağlı Homojenize 1500 g)" },
+            { "date": "2027-01-01", "price": 97.5, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Mis Yoğurt Yarım Yağlı Homojenize 1500 g)", "source": "https://www.sokmarket.com.tr/mis-yogurt-yarim-yagli-homojenize-1500-g-p-703" }
           ]
         },
         {
@@ -501,7 +516,8 @@
           "name": "Uno Anadolu Tost Ekmeği 550 g",
           "unit": "TRY/550g",
           "observations": [
-            { "date": "2026-12-22", "price": 52.5, "confidence": "verified", "source": "https://www.sokmarket.com.tr", "note": "Cepte Şok canlı katalog baz gözlemi (Uno Anadolu Tost Ekmeği 550 g)" }
+            { "date": "2026-12-22", "price": 52.5, "confidence": "verified", "source": "https://www.sokmarket.com.tr", "note": "Cepte Şok canlı katalog baz gözlemi (Uno Anadolu Tost Ekmeği 550 g)" },
+            { "date": "2027-01-01", "price": 52.5, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Uno Anadolu Tost Ekmeği 550 g)", "source": "https://www.sokmarket.com.tr/uno-anadolu-tost-ekmegi-550-g-p-6255" }
           ]
         },
         {
@@ -510,7 +526,8 @@
           "unit": "TRY/kg",
           "observations": [
             { "date": "2026-12-22", "price": 339, "confidence": "verified", "source": "https://www.sokmarket.com.tr", "note": "Cepte Şok canlı katalog baz gözlemi (Gedik Piliç Bonfile Kg)" },
-            { "date": "2026-12-30", "price": 349, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 339 TL -> 349 TL (+%2,95) · Gedik Piliç Bonfile Kg", "source": "https://www.sokmarket.com.tr/gedik-pilic-bonfile-kg-p-461931" }
+            { "date": "2026-12-30", "price": 349, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 339 TL -> 349 TL (+%2,95) · Gedik Piliç Bonfile Kg", "source": "https://www.sokmarket.com.tr/gedik-pilic-bonfile-kg-p-461931" },
+            { "date": "2027-01-01", "price": 349, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Gedik Piliç Tavuk Bonfile Kg (yedek SKU))", "source": "https://www.sokmarket.com.tr/gedik-pilic-tavuk-bonfile-kg-p-461931" }
           ]
         },
         {
@@ -527,7 +544,8 @@
           "name": "Patates 1 kg",
           "unit": "TRY/kg",
           "observations": [
-            { "date": "2026-12-22", "price": 39.5, "confidence": "verified", "source": "https://www.sokmarket.com.tr", "note": "Cepte Şok canlı katalog baz gözlemi (Patates Kg)" }
+            { "date": "2026-12-22", "price": 39.5, "confidence": "verified", "source": "https://www.sokmarket.com.tr", "note": "Cepte Şok canlı katalog baz gözlemi (Patates Kg)" },
+            { "date": "2027-01-01", "price": 39.5, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Patates Kg)", "source": "https://www.sokmarket.com.tr/patates-kg-p-35919" }
           ]
         },
         {
@@ -535,7 +553,8 @@
           "name": "Saka Su 5 L",
           "unit": "TRY/5L",
           "observations": [
-            { "date": "2026-12-22", "price": 44.5, "confidence": "verified", "source": "https://www.sokmarket.com.tr", "note": "Cepte Şok canlı katalog baz gözlemi (Saka Su 5 L)" }
+            { "date": "2026-12-22", "price": 44.5, "confidence": "verified", "source": "https://www.sokmarket.com.tr", "note": "Cepte Şok canlı katalog baz gözlemi (Saka Su 5 L)" },
+            { "date": "2027-01-01", "price": 44.5, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Saka Su 5 L)", "source": "https://www.sokmarket.com.tr/saka-su-5-l-p-8475" }
           ]
         }
       ]
@@ -684,7 +703,8 @@
             { "date": "2024-07-01", "price": 200, "confidence": "verified", "note": "Açılış tarifesi (tesis 23 Mayıs 2024 açıldı, Temmuz 2024'te hizmete girdi)" },
             { "date": "2025-01-01", "price": 250, "confidence": "verified" },
             { "date": "2026-01-01", "price": 400, "confidence": "verified" },
-            { "date": "2026-12-20", "price": 400, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · Günübirlik Kullanım · Havuz · HÜ Öğrenci)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
+            { "date": "2026-12-20", "price": 400, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · Günübirlik Kullanım · Havuz · HÜ Öğrenci)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" },
+            { "date": "2027-01-01", "price": 400, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · Günübirlik Kullanım · Havuz · HÜ Öğrenci)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -695,7 +715,8 @@
             { "date": "2024-07-01", "price": 1150, "confidence": "verified", "note": "Açılış tarifesi (Temmuz 2024)" },
             { "date": "2025-01-01", "price": 1450, "confidence": "verified" },
             { "date": "2026-01-01", "price": 2750, "confidence": "verified" },
-            { "date": "2026-12-20", "price": 2750, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz · 3 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
+            { "date": "2026-12-20", "price": 2750, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz · 3 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" },
+            { "date": "2027-01-01", "price": 2750, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz · 3 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -706,7 +727,8 @@
             { "date": "2024-07-01", "price": 1950, "confidence": "verified", "note": "Açılış tarifesi (Temmuz 2024)" },
             { "date": "2025-01-01", "price": 2600, "confidence": "verified" },
             { "date": "2026-01-01", "price": 4150, "confidence": "verified" },
-            { "date": "2026-12-20", "price": 4150, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz · 6 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
+            { "date": "2026-12-20", "price": 4150, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz · 6 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" },
+            { "date": "2027-01-01", "price": 4150, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz · 6 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -717,7 +739,8 @@
             { "date": "2024-07-01", "price": 2500, "confidence": "verified", "note": "Açılış tarifesi (Temmuz 2024)" },
             { "date": "2025-01-01", "price": 4800, "confidence": "verified" },
             { "date": "2026-01-01", "price": 7700, "confidence": "verified" },
-            { "date": "2026-12-20", "price": 7700, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
+            { "date": "2026-12-20", "price": 7700, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" },
+            { "date": "2027-01-01", "price": 7700, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -727,7 +750,8 @@
           "observations": [
             { "date": "2025-01-01", "price": 1950, "confidence": "verified", "note": "2024 sonu–2025 ilk doğrulanmış Fitness tarifesi (Günübirlik: 250 TL)" },
             { "date": "2026-01-01", "price": 3100, "confidence": "verified", "note": "Günübirlik Fitness: 400 TL" },
-            { "date": "2026-12-20", "price": 3100, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Fitness · 3 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
+            { "date": "2026-12-20", "price": 3100, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Fitness · 3 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" },
+            { "date": "2027-01-01", "price": 3100, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Fitness · 3 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -737,7 +761,8 @@
           "observations": [
             { "date": "2025-01-01", "price": 3500, "confidence": "verified" },
             { "date": "2026-01-01", "price": 4650, "confidence": "verified" },
-            { "date": "2026-12-20", "price": 4650, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Fitness · 6 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
+            { "date": "2026-12-20", "price": 4650, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Fitness · 6 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" },
+            { "date": "2027-01-01", "price": 4650, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Fitness · 6 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -747,7 +772,8 @@
           "observations": [
             { "date": "2025-01-01", "price": 6450, "confidence": "verified" },
             { "date": "2026-01-01", "price": 8700, "confidence": "verified" },
-            { "date": "2026-12-20", "price": 8700, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Fitness · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
+            { "date": "2026-12-20", "price": 8700, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Fitness · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" },
+            { "date": "2027-01-01", "price": 8700, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Fitness · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -757,7 +783,8 @@
           "observations": [
             { "date": "2025-01-01", "price": 10150, "note": "Günlük: 450 TL, 3 Ay: 3.050 TL, 6 Ay: 5.500 TL, 12 Ay: 10.150 TL (atletik.hacettepe.edu.tr)", "confidence": "verified" },
             { "date": "2026-01-01", "price": 13100, "note": "Günlük: 650 TL, 3 Ay: 4.700 TL, 6 Ay: 7.050 TL, 12 Ay: 13.100 TL", "confidence": "verified" },
-            { "date": "2026-12-20", "price": 13100, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz+Fitness · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
+            { "date": "2026-12-20", "price": 13100, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz+Fitness · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" },
+            { "date": "2027-01-01", "price": 13100, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Öğrenci · Bireysel · Havuz+Fitness · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -767,7 +794,8 @@
           "observations": [
             { "date": "2025-01-01", "price": 12550, "note": "Günlük 350 TL; 12 Ay Fitness 11.200 TL; Kombine 21.400 TL", "confidence": "verified" },
             { "date": "2026-01-01", "price": 20000, "note": "Günlük 550 TL; 12 Ay Fitness 15.250 TL; Kombine 28.200 TL", "confidence": "verified" },
-            { "date": "2026-12-20", "price": 20000, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Personel ve Emekli · Bireysel · Havuz · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
+            { "date": "2026-12-20", "price": 20000, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Personel ve Emekli · Bireysel · Havuz · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" },
+            { "date": "2027-01-01", "price": 20000, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Personel ve Emekli · Bireysel · Havuz · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -777,7 +805,8 @@
           "observations": [
             { "date": "2025-01-01", "price": 19150, "note": "Günlük 500 TL; 12 Ay Fitness 17.150 TL; Kombine 32.650 TL", "confidence": "verified" },
             { "date": "2026-01-01", "price": 30800, "note": "Günlük 800 TL; 12 Ay Fitness 23.250 TL; Kombine 43.250 TL", "confidence": "verified" },
-            { "date": "2026-12-20", "price": 30800, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Mezun · Bireysel · Havuz · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
+            { "date": "2026-12-20", "price": 30800, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Mezun · Bireysel · Havuz · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" },
+            { "date": "2027-01-01", "price": 30800, "confidence": "verified", "note": "Otomatik anlık görüntü (HacettepeAtletik Resmî Ücret Tablosu): aylık fiyat teyidi (sabit · HÜ Mezun · Bireysel · Havuz · 12 Ay)", "source": "https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri" }
           ]
         },
         {
@@ -921,7 +950,7 @@
       ]
     },
     "ankara_ogrenci_kira_bolgeleri": {
-      "label": "Beytepe Öğrenci Konut Aksı Kira Endeksleri (Yaşamkent, Beytepe, Bilkent, Koru, Çayyolu, Konutkent & Yapracık)",
+      "label": "Beytepe & Sıhhiye Öğrenci Konut Aksı Kira Endeksleri (Yaşamkent, Beytepe, Bilkent, Koru, Çayyolu, Konutkent, Yapracık & Cebeci–Kurtuluş–Kolej–Esat–Seyranbağları)",
       "source": "BETAM Sahibindex, Endeksa, Emlakjet Bölge Raporu, Hepsiemlak",
       "notes": "Hacettepe Beytepe öğrencilerinin ağırlıklı olarak ev tuttuğu batı aksı (Çankaya: Yaşamkent, Konutkent, Koru, Çayyolu, Beytepe, Üniversiteler/Bilkent; Etimesgut: Yapracık & Atayurt TOKİ) konut büyüklükleri çok farklı olduğundan (56 m² rezidans vs 200 m² villa) karşılaştırılabilir TL/m² birim kirası esas alınmıştır. Tarihsel 2023–2026 endeks serisi BETAM Sahibindex Ankara ve Endeksa ilçe raporlarına dayanır.",
       "items": [
@@ -1026,6 +1055,69 @@
           "observations": [
             { "date": "2026-12-15", "price": 249, "price_min": 244, "price_max": 253, "confidence": "verified", "source": "emlakjet.com / hepsiemlak.com / hurriyet.com.tr", "note": "Atayurt 244–245 TL/m², Yapracık 253 TL/m²; eşyasız 2+1 TOKİ 18.000–22.000 TL, eşyalı 25.000–32.000 TL, ort. 23.300–24.300 TL (yıllık ~+%20). 2023-24 basın ref.: 14.000–20.000 TL." }
           ]
+        },
+        {
+          "id": "kira_cebeci_m2",
+          "name": "Cebeci (Çankaya · Sıhhiye Aksı) — Kiralık Konut Birim Fiyatı",
+          "unit": "TRY/m²",
+          "campus": "sihhiye",
+          "observations": [
+            { "date": "2026-11-30", "price": 319, "confidence": "verified", "source": "endeksa.com", "note": "Endeksa Kasım 2026 Cebeci (Çankaya) kiralık m² ortalaması; ortalama kira 33.507 TL, yıllık artış +%15,98 (Sıhhiye kampüsü yürüyüş aksı)" }
+          ]
+        },
+        {
+          "id": "kira_on_cebeci_m2",
+          "name": "Ön Cebeci (Çankaya · Sıhhiye Aksı) — Kiralık Konut Birim Fiyatı",
+          "unit": "TRY/m²",
+          "campus": "sihhiye",
+          "observations": [
+            { "date": "2026-11-30", "price": 342, "confidence": "verified", "source": "endeksa.com", "note": "Endeksa Kasım 2026 Ön Cebeci (Çankaya) kiralık m² ortalaması; ortalama kira 32.814 TL, yıllık artış +%14,76 (Sıhhiye kampüsü bitişik aks)" }
+          ]
+        },
+        {
+          "id": "kira_fakulteler_kurtulus_m2",
+          "name": "Fakülteler / Kurtuluş (Çankaya · Sıhhiye Aksı) — Kiralık Konut Birim Fiyatı",
+          "unit": "TRY/m²",
+          "campus": "sihhiye",
+          "observations": [
+            { "date": "2026-11-30", "price": 326, "confidence": "verified", "source": "endeksa.com", "note": "Endeksa Kasım 2026 Fakülteler / Kurtuluş (Çankaya) kiralık m² ortalaması; ortalama kira 32.605 TL, yıllık artış +%14,68 (Kurtuluş Ankaray / Sıhhiye yürüyüş mesafesi)" }
+          ]
+        },
+        {
+          "id": "kira_kultur_kolej_m2",
+          "name": "Kültür / Kolej (Çankaya · Sıhhiye Aksı) — Kiralık Konut Birim Fiyatı",
+          "unit": "TRY/m²",
+          "campus": "sihhiye",
+          "observations": [
+            { "date": "2026-11-30", "price": 335, "confidence": "verified", "source": "endeksa.com", "note": "Endeksa Kasım 2026 Kültür / Kolej (Çankaya) kiralık m² ortalaması; ortalama kira 38.499 TL, yıllık artış +%24,71 (Kolej Ankaray / Sıhhiye aksı)" }
+          ]
+        },
+        {
+          "id": "kira_seyranbaglari_m2",
+          "name": "Seyranbağları (Çankaya · Sıhhiye Aksı) — Kiralık Konut Birim Fiyatı",
+          "unit": "TRY/m²",
+          "campus": "sihhiye",
+          "observations": [
+            { "date": "2026-11-30", "price": 311, "confidence": "verified", "source": "endeksa.com", "note": "Endeksa Kasım 2026 Seyranbağları (Çankaya) kiralık m² ortalaması; ortalama kira 32.299 TL, yıllık artış +%21,57 (Sıhhiye öğrencileri için orta bütçe konut aksı)" }
+          ]
+        },
+        {
+          "id": "kira_kucukesat_m2",
+          "name": "Küçükesat (Çankaya · Sıhhiye Aksı) — Kiralık Konut Birim Fiyatı",
+          "unit": "TRY/m²",
+          "campus": "sihhiye",
+          "observations": [
+            { "date": "2026-11-30", "price": 360, "confidence": "verified", "source": "endeksa.com", "note": "Endeksa Kasım 2026 Küçükesat (Çankaya) kiralık m² ortalaması; ortalama kira 44.616 TL, yıllık artış +%28,63 (Sıhhiye / Kızılay aksı)" }
+          ]
+        },
+        {
+          "id": "kira_esatoglu_m2",
+          "name": "Esatoğlu (Çankaya · Sıhhiye Aksı) — Kiralık Konut Birim Fiyatı",
+          "unit": "TRY/m²",
+          "campus": "sihhiye",
+          "observations": [
+            { "date": "2026-11-30", "price": 372, "confidence": "verified", "source": "endeksa.com", "note": "Endeksa Kasım 2026 Esatoğlu (Çankaya) kiralık m² ortalaması; ortalama kira 38.663 TL, yıllık artış +%27,10 (Sıhhiye / Kızılay merkezi aks)" }
+          ]
         }
       ]
     },
@@ -1083,7 +1175,8 @@
           "source": "caticafe.com",
           "unit": "TRY/100g",
           "observations": [
-            { "date": "2026-12-19", "price": 67.5, "confidence": "verified", "note": "Gram usulü tartım; 400-500 g ortalama tabak 270-337.50 TL" }
+            { "date": "2026-12-19", "price": 67.5, "confidence": "verified", "note": "Gram usulü tartım; 400-500 g ortalama tabak 270-337.50 TL" },
+            { "date": "2027-01-01", "price": 67.5, "confidence": "verified", "note": "Otomatik anlık görüntü (Çatı Açık Büfe (caticafe.com/hacettepe)): aylık fiyat teyidi (sabit · 100 g açık büfe yemek)" }
           ]
         },
         {
@@ -1092,7 +1185,8 @@
           "source": "caticafe.com",
           "unit": "TRY/100g",
           "observations": [
-            { "date": "2026-12-19", "price": 70.5, "confidence": "verified" }
+            { "date": "2026-12-19", "price": 70.5, "confidence": "verified" },
+            { "date": "2027-01-01", "price": 70.5, "confidence": "verified", "note": "Otomatik anlık görüntü (Çatı Açık Büfe (caticafe.com/hacettepe)): aylık fiyat teyidi (sabit · 100 g açık büfe kahvaltı/brunch)" }
           ]
         },
         {
@@ -1119,7 +1213,8 @@
           "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
           "unit": "TRY/kg",
           "observations": [
-            { "date": "2026-12-19", "price": 700, "confidence": "verified", "note": "Resmi FineDine QR menüdeki 26 gramajlı Ev Yemekleri kaleminin birebir birim fiyatı: 200 g = 140 TL · 300 g = 210 TL · 400 g = 280 TL (70 TL/100 g = 700 TL/kg). Kızartma/piliç yan ürünleri 600 TL/kg (200 g = 120 TL). Mercimek Çorbası: 100 TL." }
+            { "date": "2026-12-19", "price": 700, "confidence": "verified", "note": "Resmi FineDine QR menüdeki 26 gramajlı Ev Yemekleri kaleminin birebir birim fiyatı: 200 g = 140 TL · 300 g = 210 TL · 400 g = 280 TL (70 TL/100 g = 700 TL/kg). Kızartma/piliç yan ürünleri 600 TL/kg (200 g = 120 TL). Mercimek Çorbası: 100 TL." },
+            { "date": "2027-01-01", "price": 700, "confidence": "verified", "note": "Otomatik anlık görüntü (Atatepe Cafe FineDine QR): aylık fiyat teyidi (sabit · 101 gramajlı örnek medyanı)" }
           ]
         },
         {
@@ -1128,7 +1223,8 @@
           "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
           "unit": "TRY/kg",
           "observations": [
-            { "date": "2026-12-19", "price": 600, "confidence": "verified", "note": "Resmi FineDine QR menüdeki 24 gramajlı Meze kaleminin birebir birim fiyatı: 100 g = 60 TL · 200 g = 120 TL · 300 g = 180 TL (600 TL/kg). Meyveler: 200 TL/kg (200 g = 40 TL)." }
+            { "date": "2026-12-19", "price": 600, "confidence": "verified", "note": "Resmi FineDine QR menüdeki 24 gramajlı Meze kaleminin birebir birim fiyatı: 100 g = 60 TL · 200 g = 120 TL · 300 g = 180 TL (600 TL/kg). Meyveler: 200 TL/kg (200 g = 40 TL)." },
+            { "date": "2027-01-01", "price": 600, "confidence": "verified", "note": "Otomatik anlık görüntü (Atatepe Cafe FineDine QR): aylık fiyat teyidi (sabit · 77 gramajlı örnek medyanı)" }
           ]
         },
         {
@@ -1137,7 +1233,8 @@
           "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
           "unit": "TRY/kg",
           "observations": [
-            { "date": "2026-12-19", "price": 700, "confidence": "verified", "note": "Gramajlı satış: 200 g = 170 TL (850 TL/kg) · 300 g = 230 TL · 400 g = 290 TL · 500 g = 350 TL (700 TL/kg). Izgara Hindi Göğüs: 150 g = 200 TL ... 450 g = 440 TL (978 TL/kg)." }
+            { "date": "2026-12-19", "price": 700, "confidence": "verified", "note": "Gramajlı satış: 200 g = 170 TL (850 TL/kg) · 300 g = 230 TL · 400 g = 290 TL · 500 g = 350 TL (700 TL/kg). Izgara Hindi Göğüs: 150 g = 200 TL ... 450 g = 440 TL (978 TL/kg)." },
+            { "date": "2027-01-01", "price": 700, "confidence": "verified", "note": "Otomatik anlık görüntü (Atatepe Cafe FineDine QR): aylık fiyat teyidi (sabit · 500 g = 350 TL bazlı)" }
           ]
         },
         {
@@ -1146,7 +1243,8 @@
           "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
           "unit": "TRY/tabak",
           "observations": [
-            { "date": "2026-12-19", "price": 250, "confidence": "verified", "note": "Pilav Üstü Kuru Fasulye/Nohut/Yeşil Fasulye 240 TL; Pilav Üstü Tavuk Sote 270 TL; Piliç Çevirme 280 TL; Kavurma Et 590 TL." }
+            { "date": "2026-12-19", "price": 250, "confidence": "verified", "note": "Pilav Üstü Kuru Fasulye/Nohut/Yeşil Fasulye 240 TL; Pilav Üstü Tavuk Sote 270 TL; Piliç Çevirme 280 TL; Kavurma Et 590 TL." },
+            { "date": "2027-01-01", "price": 250, "confidence": "verified", "note": "Otomatik anlık görüntü (Atatepe Cafe FineDine QR): aylık fiyat teyidi (sabit · Pilav üstü Tavuk)" }
           ]
         },
         {
@@ -1155,7 +1253,8 @@
           "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
           "unit": "TRY/menü",
           "observations": [
-            { "date": "2026-12-19", "price": 360, "confidence": "verified", "note": "Izgara Tavuk Göğüs 200 g 170 TL; Tavuk Izgara Sporcu Menü (150 g) 300 TL; Hindi Izgara Sporcu Menü (150 g) 350 TL." }
+            { "date": "2026-12-19", "price": 360, "confidence": "verified", "note": "Izgara Tavuk Göğüs 200 g 170 TL; Tavuk Izgara Sporcu Menü (150 g) 300 TL; Hindi Izgara Sporcu Menü (150 g) 350 TL." },
+            { "date": "2027-01-01", "price": 360, "confidence": "verified", "note": "Otomatik anlık görüntü (Atatepe Cafe FineDine QR): aylık fiyat teyidi (sabit · Hacettepe Crossfit Menü)" }
           ]
         },
         {
@@ -1164,7 +1263,8 @@
           "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
           "unit": "TRY/porsiyon",
           "observations": [
-            { "date": "2026-12-19", "price": 370, "confidence": "verified", "note": "Tavuk Burger 270 TL; Cheeseburger 400 TL; Double Atatepe Hamburger 600 TL; İkili Hamburger Seti (+1L Kola) 699 TL." }
+            { "date": "2026-12-19", "price": 370, "confidence": "verified", "note": "Tavuk Burger 270 TL; Cheeseburger 400 TL; Double Atatepe Hamburger 600 TL; İkili Hamburger Seti (+1L Kola) 699 TL." },
+            { "date": "2027-01-01", "price": 370, "confidence": "verified", "note": "Otomatik anlık görüntü (Atatepe Cafe FineDine QR): aylık fiyat teyidi (sabit · Atatepe Hamburger)" }
           ]
         },
         {
@@ -1173,7 +1273,8 @@
           "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
           "unit": "TRY/adet",
           "observations": [
-            { "date": "2026-12-19", "price": 330, "confidence": "verified", "note": "Lahmacun 195 TL; Kaşarlı Pide 250 TL; Kıymalı Pide 330 TL; Sucuklu Pizza 400 TL; Ekonomik İkili Pizza Seti 599 TL." }
+            { "date": "2026-12-19", "price": 330, "confidence": "verified", "note": "Lahmacun 195 TL; Kaşarlı Pide 250 TL; Kıymalı Pide 330 TL; Sucuklu Pizza 400 TL; Ekonomik İkili Pizza Seti 599 TL." },
+            { "date": "2027-01-01", "price": 330, "confidence": "verified", "note": "Otomatik anlık görüntü (Atatepe Cafe FineDine QR): aylık fiyat teyidi (sabit · Margarita Pizza)" }
           ]
         },
         {
@@ -1182,7 +1283,8 @@
           "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
           "unit": "TRY/adet",
           "observations": [
-            { "date": "2026-12-19", "price": 230, "confidence": "verified", "note": "Sandviç Ekmeğinde Kaşarlı Tost 150 TL; Sucuklu Kaşarlı Tost 250 TL; Karışık Tost 280 TL; Patatesli Gözleme 260 TL; Menemen Kahvaltı 300 TL." }
+            { "date": "2026-12-19", "price": 230, "confidence": "verified", "note": "Sandviç Ekmeğinde Kaşarlı Tost 150 TL; Sucuklu Kaşarlı Tost 250 TL; Karışık Tost 280 TL; Patatesli Gözleme 260 TL; Menemen Kahvaltı 300 TL." },
+            { "date": "2027-01-01", "price": 230, "confidence": "verified", "note": "Otomatik anlık görüntü (Atatepe Cafe FineDine QR): aylık fiyat teyidi (sabit · Kaşarlı Tost)" }
           ]
         },
         {
@@ -1191,7 +1293,8 @@
           "source": "qr.finedinemenu.com/atatepe-or-cafe/menu/611e6a2a4559c2001720b5ab",
           "unit": "TRY/fincan",
           "observations": [
-            { "date": "2026-12-19", "price": 150, "confidence": "verified", "note": "Türk Kahvesi 80 TL; Espresso 120 TL; Caffé Americano 190 TL; Caffé Latte / Cappuccino 225 TL; Double Çay 60 TL; Su 0,5 L 20 TL; Küçük Ayran 35 TL; Kola 75 TL." }
+            { "date": "2026-12-19", "price": 150, "confidence": "verified", "note": "Türk Kahvesi 80 TL; Espresso 120 TL; Caffé Americano 190 TL; Caffé Latte / Cappuccino 225 TL; Double Çay 60 TL; Su 0,5 L 20 TL; Küçük Ayran 35 TL; Kola 75 TL." },
+            { "date": "2027-01-01", "price": 150, "confidence": "verified", "note": "Otomatik anlık görüntü (Atatepe Cafe FineDine QR): aylık fiyat teyidi (sabit · Filter Coffee (Hot or İce))" }
           ]
         }
       ]
@@ -1316,7 +1419,8 @@
             { "date": "2023-07-24", "price": 21.99, "confidence": "verified", "source": "spotify.com/tr-tr/student", "note": "Temmuz 2023 Spotify TR küresel fiyat güncellemesi" },
             { "date": "2024-02-01", "price": 32.99, "confidence": "verified", "source": "spotify.com/tr-tr/student", "note": "Şubat 2024 Spotify TR fiyat güncellemesi" },
             { "date": "2025-10-01", "price": 55, "confidence": "verified", "source": "spotify.com/tr-tr/student", "note": "Ekim 2025 Spotify TR fiyat güncellemesi" },
-            { "date": "2026-10-01", "price": 60, "confidence": "verified", "source": "spotify.com/tr-tr/student", "note": "Ekim 2026 Spotify TR resmi Öğrenci tarifesi" }
+            { "date": "2026-10-01", "price": 60, "confidence": "verified", "source": "spotify.com/tr-tr/student", "note": "Ekim 2026 Spotify TR resmi Öğrenci tarifesi" },
+            { "date": "2027-01-01", "price": 60, "confidence": "verified", "note": "Otomatik anlık görüntü (Dijital Öğrenci Abonelik Tarifesi): aylık fiyat teyidi (sabit · spotify_premium_ogrenci)", "source": "https://www.spotify.com/tr-tr/student/" }
           ]
         },
         {
@@ -1327,7 +1431,8 @@
             { "date": "2023-01-01", "price": 19.49, "confidence": "verified", "source": "youtube.com/premium/student", "note": "YouTube Premium Türkiye resmi Öğrenci planı" },
             { "date": "2023-11-01", "price": 37.99, "confidence": "verified", "source": "youtube.com/premium/student", "note": "Kasım 2023 YouTube Premium TR fiyat güncellemesi" },
             { "date": "2024-11-07", "price": 52.99, "confidence": "verified", "source": "youtube.com/premium/student", "note": "Kasım 2024 YouTube Premium TR fiyat güncellemesi" },
-            { "date": "2026-06-11", "price": 79.99, "confidence": "verified", "source": "youtube.com/premium/student", "note": "Haziran 2026 YouTube Premium TR fiyat güncellemesi" }
+            { "date": "2026-06-11", "price": 79.99, "confidence": "verified", "source": "youtube.com/premium/student", "note": "Haziran 2026 YouTube Premium TR fiyat güncellemesi" },
+            { "date": "2027-01-01", "price": 79.99, "confidence": "verified", "note": "Otomatik anlık görüntü (Dijital Öğrenci Abonelik Tarifesi): aylık fiyat teyidi (sabit · youtube_premium_ogrenci)", "source": "https://www.youtube.com/premium" }
           ]
         }
       ]
@@ -1609,7 +1714,8 @@
           "name": "Navigator A4 80 g 500'lü Fotokopi Kağıdı",
           "unit": "TRY/paket",
           "observations": [
-            { "date": "2026-12-22", "price": 225, "confidence": "verified", "source": "https://www.ofisgross.com.tr/urun/navigator-a4-80-gr-500lu-pk", "note": "OfisGross canlı kategori baz gözlemi (NAVİGATOR A4 80 GR 500LU PK)" }
+            { "date": "2026-12-22", "price": 225, "confidence": "verified", "source": "https://www.ofisgross.com.tr/urun/navigator-a4-80-gr-500lu-pk", "note": "OfisGross canlı kategori baz gözlemi (NAVİGATOR A4 80 GR 500LU PK)" },
+            { "date": "2027-01-01", "price": 225, "confidence": "verified", "note": "Otomatik anlık görüntü (OfisGross (ofisgross.com.tr)): aylık fiyat teyidi (sabit · NAVİGATOR A4 80 GR 500LU PK)", "source": "https://www.ofisgross.com.tr/urun/navigator-a4-80-gr-500lu-pk" }
           ]
         },
         {
@@ -1617,7 +1723,8 @@
           "name": "Gıpta TheBook Spiralli Sert Kapak A4 100 Yaprak Çizgili Defter",
           "unit": "TRY/adet",
           "observations": [
-            { "date": "2026-12-22", "price": 350, "confidence": "verified", "source": "https://www.ofisgross.com.tr/urun/gipta-5498-thebook-spirals-sp-sert-kp-df-a4-100yp-cizgili-14775", "note": "OfisGross canlı kategori baz gözlemi (GIPTA 5498 THEBOOK SPİRALS SP. SERT KP.DF. A4 100YP.ÇİZGİLİ)" }
+            { "date": "2026-12-22", "price": 350, "confidence": "verified", "source": "https://www.ofisgross.com.tr/urun/gipta-5498-thebook-spirals-sp-sert-kp-df-a4-100yp-cizgili-14775", "note": "OfisGross canlı kategori baz gözlemi (GIPTA 5498 THEBOOK SPİRALS SP. SERT KP.DF. A4 100YP.ÇİZGİLİ)" },
+            { "date": "2027-01-01", "price": 350, "confidence": "verified", "note": "Otomatik anlık görüntü (OfisGross (ofisgross.com.tr)): aylık fiyat teyidi (sabit · GIPTA 5498 THEBOOK SPİRALS SP. SERT KP.DF. A4 100YP.ÇİZGİLİ)", "source": "https://www.ofisgross.com.tr/urun/gipta-5498-thebook-spirals-sp-sert-kp-df-a4-100yp-cizgili-14775" }
           ]
         },
         {
@@ -1625,7 +1732,8 @@
           "name": "Pentonic 0.7 mm Siyah Tükenmez Kalem",
           "unit": "TRY/adet",
           "observations": [
-            { "date": "2026-12-22", "price": 30, "confidence": "verified", "source": "https://www.ofisgross.com.tr/urun/pentonic-tukenmez-kalem-siyah-0-7-mm-7024-14131", "note": "OfisGross canlı kategori baz gözlemi (PENTONİC TÜKENMEZ KALEM SİYAH 0.7 MM 7024)" }
+            { "date": "2026-12-22", "price": 30, "confidence": "verified", "source": "https://www.ofisgross.com.tr/urun/pentonic-tukenmez-kalem-siyah-0-7-mm-7024-14131", "note": "OfisGross canlı kategori baz gözlemi (PENTONİC TÜKENMEZ KALEM SİYAH 0.7 MM 7024)" },
+            { "date": "2027-01-01", "price": 30, "confidence": "verified", "note": "Otomatik anlık görüntü (OfisGross (ofisgross.com.tr)): aylık fiyat teyidi (sabit · PENTONİC TÜKENMEZ KALEM SİYAH 0.7 MM 7024)", "source": "https://www.ofisgross.com.tr/urun/pentonic-tukenmez-kalem-siyah-0-7-mm-7024-14131" }
           ]
         }
       ]
@@ -1651,7 +1759,8 @@
           "unit": "TRY/400ml",
           "observations": [
             { "date": "2026-12-22", "price": 164, "confidence": "verified", "source": "https://www.sokmarket.com.tr/elidor-aninda-onarici-bakim-sampuan-400-ml-p-2046", "note": "Cepte Şok canlı başlangıç gözlemi (kişisel bakım 10. grup hazırlık)" },
-            { "date": "2026-12-24", "price": 219, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 164 TL -> 219 TL (+%33,54) · Elidor Anında Onarıcı Bakım Şampuan 400 ml", "source": "https://www.sokmarket.com.tr/elidor-aninda-onarici-bakim-sampuan-400-ml-p-2046" }
+            { "date": "2026-12-24", "price": 219, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 164 TL -> 219 TL (+%33,54) · Elidor Anında Onarıcı Bakım Şampuan 400 ml", "source": "https://www.sokmarket.com.tr/elidor-aninda-onarici-bakim-sampuan-400-ml-p-2046" },
+            { "date": "2027-01-01", "price": 219, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Elidor Anında Onarıcı Bakım Şampuan 400 ml)", "source": "https://www.sokmarket.com.tr/elidor-aninda-onarici-bakim-sampuan-400-ml-p-2046" }
           ]
         },
         {
@@ -1660,7 +1769,8 @@
           "unit": "TRY/75ml",
           "observations": [
             { "date": "2026-12-22", "price": 99, "confidence": "verified", "source": "https://www.sokmarket.com.tr/colgate-uclu-etki-dis-macunu-75-ml-p-3949", "note": "Cepte Şok canlı başlangıç gözlemi (kişisel bakım 10. grup hazırlık)" },
-            { "date": "2026-12-30", "price": 69.9, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 99 TL -> 69,90 TL (%-29,39) · Colgate Üçlü Etki Diş Macunu 75 ml", "source": "https://www.sokmarket.com.tr/colgate-uclu-etki-dis-macunu-75-ml-p-3949" }
+            { "date": "2026-12-30", "price": 69.9, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): 99 TL -> 69,90 TL (%-29,39) · Colgate Üçlü Etki Diş Macunu 75 ml", "source": "https://www.sokmarket.com.tr/colgate-uclu-etki-dis-macunu-75-ml-p-3949" },
+            { "date": "2027-01-01", "price": 69.9, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Colgate Üçlü Etki Diş Macunu 75 ml)", "source": "https://www.sokmarket.com.tr/colgate-uclu-etki-dis-macunu-75-ml-p-3949" }
           ]
         },
         {
@@ -1668,7 +1778,8 @@
           "name": "Confort Tuvalet Kağıdı 16'lı (ŞOK)",
           "unit": "TRY/16li",
           "observations": [
-            { "date": "2026-12-22", "price": 127, "confidence": "verified", "source": "https://www.sokmarket.com.tr/confort-tuvalet-kagidi-16-li-p-541856", "note": "Cepte Şok canlı başlangıç gözlemi (kişisel bakım 10. grup hazırlık)" }
+            { "date": "2026-12-22", "price": 127, "confidence": "verified", "source": "https://www.sokmarket.com.tr/confort-tuvalet-kagidi-16-li-p-541856", "note": "Cepte Şok canlı başlangıç gözlemi (kişisel bakım 10. grup hazırlık)" },
+            { "date": "2027-01-01", "price": 127, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Confort Tuvalet Kağıdı 16'lı)", "source": "https://www.sokmarket.com.tr/confort-tuvalet-kagidi-16-li-p-541856" }
           ]
         },
         {
@@ -1676,7 +1787,106 @@
           "name": "Mintax Sıvı Çamaşır Deterjanı 1690 ml (ŞOK)",
           "unit": "TRY/1.69L",
           "observations": [
-            { "date": "2026-12-22", "price": 139.9, "confidence": "verified", "source": "https://www.sokmarket.com.tr/mintax-sivi-camasir-deterjani-1690-ml-p-906", "note": "Cepte Şok canlı başlangıç gözlemi (kişisel bakım 10. grup hazırlık)" }
+            { "date": "2026-12-22", "price": 139.9, "confidence": "verified", "source": "https://www.sokmarket.com.tr/mintax-sivi-camasir-deterjani-1690-ml-p-906", "note": "Cepte Şok canlı başlangıç gözlemi (kişisel bakım 10. grup hazırlık)" },
+            { "date": "2027-01-01", "price": 139.9, "confidence": "verified", "note": "Otomatik anlık görüntü (ŞOK Market (sokmarket.com.tr)): aylık fiyat teyidi (sabit · Mintax Sıvı Çamaşır Deterjanı 1690 ml)", "source": "https://www.sokmarket.com.tr/mintax-sivi-camasir-deterjani-1690-ml-p-906" }
+          ]
+        }
+      ]
+    },
+    "marketfiyati_beytepe_medyan": {
+      "label": "Beytepe Çoklu Zincir Market Gıda Medyan Sepeti (marketfiyati.org.tr)",
+      "unit": "TRY (birim normalize: TRY/L, TRY/kg, TRY/adet)",
+      "source": "https://marketfiyati.org.tr/ (TÜBİTAK / Ticaret Bakanlığı — Beytepe 6 km: ŞOK, Migros, A101, BİM, CarrefourSA, Tarım Kredi)",
+      "notes": "Her ürün için Beytepe çevresindeki ulusal zincirlerin birim fiyatlarının (TRY/L, TRY/kg, TRY/adet) zincirler arası medyanı alınır; gramaj düşüşü (shrinkflation) ve tek zincir stok kesintisine karşı bağışıktır.",
+      "items": [
+        {
+          "id": "mf_beytepe_aycicek_yagi_lt",
+          "name": "Ayçiçek Yağı 1 L — Beytepe Çoklu Zincir Medyanı",
+          "unit": "TRY/L",
+          "campus": "beytepe",
+          "observations": [
+            { "date": "2027-01-01", "price": 125, "confidence": "verified", "note": "Otomatik anlık görüntü (MarketFiyatı Beytepe Çoklu Zincir Medyanı (marketfiyati.org.tr)): 6 zincir medyanı (çoklu zincir) · TRY/L", "source": "https://marketfiyati.org.tr/" }
+          ]
+        },
+        {
+          "id": "mf_beytepe_sut_lt",
+          "name": "UHT Süt 1 L — Beytepe Çoklu Zincir Medyanı",
+          "unit": "TRY/L",
+          "campus": "beytepe",
+          "observations": [
+            { "date": "2027-01-01", "price": 63.23, "confidence": "verified", "note": "Otomatik anlık görüntü (MarketFiyatı Beytepe Çoklu Zincir Medyanı (marketfiyati.org.tr)): 4 zincir medyanı (çoklu zincir) · TRY/L", "source": "https://marketfiyati.org.tr/" }
+          ]
+        },
+        {
+          "id": "mf_beytepe_makarna_kg",
+          "name": "Makarna 1 kg — Beytepe Çoklu Zincir Medyanı",
+          "unit": "TRY/kg",
+          "campus": "beytepe",
+          "observations": [
+            { "date": "2027-01-01", "price": 49.5, "confidence": "verified", "note": "Otomatik anlık görüntü (MarketFiyatı Beytepe Çoklu Zincir Medyanı (marketfiyati.org.tr)): 5 zincir medyanı (çoklu zincir) · TRY/kg", "source": "https://marketfiyati.org.tr/" }
+          ]
+        },
+        {
+          "id": "mf_beytepe_bulgur_kg",
+          "name": "Pilavlık Bulgur 1 kg — Beytepe Çoklu Zincir Medyanı",
+          "unit": "TRY/kg",
+          "campus": "beytepe",
+          "observations": [
+            { "date": "2027-01-01", "price": 47, "confidence": "verified", "note": "Otomatik anlık görüntü (MarketFiyatı Beytepe Çoklu Zincir Medyanı (marketfiyati.org.tr)): 6 zincir medyanı (çoklu zincir) · TRY/kg", "source": "https://marketfiyati.org.tr/" }
+          ]
+        },
+        {
+          "id": "mf_beytepe_pirinc_kg",
+          "name": "Osmancık Pirinç 1 kg — Beytepe Çoklu Zincir Medyanı",
+          "unit": "TRY/kg",
+          "campus": "beytepe",
+          "observations": [
+            { "date": "2027-01-01", "price": 84.7, "confidence": "verified", "note": "Otomatik anlık görüntü (MarketFiyatı Beytepe Çoklu Zincir Medyanı (marketfiyati.org.tr)): 5 zincir medyanı (çoklu zincir) · TRY/kg", "source": "https://marketfiyati.org.tr/" }
+          ]
+        },
+        {
+          "id": "mf_beytepe_kirmizi_mercimek_kg",
+          "name": "Kırmızı Mercimek 1 kg — Beytepe Çoklu Zincir Medyanı",
+          "unit": "TRY/kg",
+          "campus": "beytepe",
+          "observations": [
+            { "date": "2027-01-01", "price": 75.97, "confidence": "verified", "note": "Otomatik anlık görüntü (MarketFiyatı Beytepe Çoklu Zincir Medyanı (marketfiyati.org.tr)): 6 zincir medyanı (çoklu zincir) · TRY/kg", "source": "https://marketfiyati.org.tr/" }
+          ]
+        },
+        {
+          "id": "mf_beytepe_yumurta_adet",
+          "name": "Yumurta (Adet) — Beytepe Çoklu Zincir Medyanı",
+          "unit": "TRY/adet",
+          "campus": "beytepe",
+          "observations": [
+            { "date": "2027-01-01", "price": 8.34, "confidence": "verified", "note": "Otomatik anlık görüntü (MarketFiyatı Beytepe Çoklu Zincir Medyanı (marketfiyati.org.tr)): 2 zincir medyanı (çoklu zincir) · TRY/adet", "source": "https://marketfiyati.org.tr/" }
+          ]
+        },
+        {
+          "id": "mf_beytepe_beyaz_peynir_kg",
+          "name": "Tam Yağlı Beyaz Peynir 1 kg — Beytepe Çoklu Zincir Medyanı",
+          "unit": "TRY/kg",
+          "campus": "beytepe",
+          "observations": [
+            { "date": "2027-01-01", "price": 402.9, "confidence": "verified", "note": "Otomatik anlık görüntü (MarketFiyatı Beytepe Çoklu Zincir Medyanı (marketfiyati.org.tr)): 4 zincir medyanı (çoklu zincir) · TRY/kg", "source": "https://marketfiyati.org.tr/" }
+          ]
+        },
+        {
+          "id": "mf_beytepe_yogurt_kg",
+          "name": "Yoğurt 1 kg — Beytepe Çoklu Zincir Medyanı",
+          "unit": "TRY/kg",
+          "campus": "beytepe",
+          "observations": [
+            { "date": "2027-01-01", "price": 84.87, "confidence": "verified", "note": "Otomatik anlık görüntü (MarketFiyatı Beytepe Çoklu Zincir Medyanı (marketfiyati.org.tr)): 6 zincir medyanı (çoklu zincir) · TRY/kg", "source": "https://marketfiyati.org.tr/" }
+          ]
+        },
+        {
+          "id": "mf_beytepe_pilic_bonfile_kg",
+          "name": "Piliç Bonfile 1 kg — Beytepe Çoklu Zincir Medyanı",
+          "unit": "TRY/kg",
+          "campus": "beytepe",
+          "observations": [
+            { "date": "2027-01-01", "price": 293.5, "confidence": "verified", "note": "Otomatik anlık görüntü (MarketFiyatı Beytepe Çoklu Zincir Medyanı (marketfiyati.org.tr)): 3 zincir medyanı (çoklu zincir) · TRY/kg", "source": "https://marketfiyati.org.tr/" }
           ]
         }
       ]

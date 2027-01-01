@@ -12,6 +12,7 @@ import {
   buildInternalItemSeries,
   computeChainLinkedGroupIndex,
   computeIndexReport,
+  detectLatestPeriod,
   DISPLAY_START_PERIOD,
   FOOD_OVERLAP_WEIGHT_SHARE,
   isVisibleSeries,
@@ -19,7 +20,9 @@ import {
   resolveStudentWeights,
   type SurveyWeightsPayload,
 } from '../src/data/indexEngine';
+import webtufeJson from '../data/webtufe_and_weights.json';
 import { buildAllItemDefinitions, type WebTufeChainIndices } from '../src/data/itemRegistry';
+import { getLatestWebTufeMainGroups, getTuikWeightsForYear } from '../src/data/schemas';
 import {
   buildWebTufeApparelSubgroups,
   normalizeSubgroupWeightsTo100,
@@ -222,13 +225,36 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
           expect(Math.abs(subgroupContribSum - parentGroupYoYContrib)).toBeLessThanOrEqual(0.05);
         }
 
-        // For direct/hybrid groups (2025-01=100 base), weighted subgroup indices must match parent group latestIndex
+        // For direct/hybrid groups, weighted subgroup indices must match parent group latestIndex
+        // (pure fixed-base Laspeyres when unchained, or December chain-linked Laspeyres in 2027+)
         if (g.id !== 'giyim') {
-          const reconstructed = g.subgroups.reduce(
-            (acc, sg) => acc + (sg.intraGroupWeight / 100) * sg.latestIndex,
-            0
-          );
-          expect(Math.abs(reconstructed - g.latestIndex)).toBeLessThanOrEqual(0.05);
+          const hasChainedInLatestYear =
+            report.chainLinkYears.length > 0 &&
+            g.items.some(
+              (it) => Boolean(it.chainFromPeriod) && (it.chainFromPeriod as string) <= report.latestPeriod
+            );
+          if (hasChainedInLatestYear) {
+            const latestYear = Number.parseInt(report.latestPeriod.slice(0, 4), 10);
+            const linkPeriod = `${latestYear - 1}-12`;
+            const gLink = g.monthlyIndex[linkPeriod];
+            expect(gLink).toBeGreaterThan(0);
+            const chainedRecon =
+              gLink *
+              g.subgroups.reduce((acc, sg) => {
+                const sgLink = sg.series.find((pt) => pt.period === linkPeriod)?.index;
+                const sgCur = sg.series.find((pt) => pt.period === report.latestPeriod)?.index;
+                expect(sgLink).toBeGreaterThan(0);
+                expect(sgCur).toBeGreaterThan(0);
+                return acc + (sg.intraGroupWeight / 100) * (sgCur! / sgLink!);
+              }, 0);
+            expect(Math.abs(chainedRecon - g.latestIndex)).toBeLessThanOrEqual(0.05);
+          } else {
+            const reconstructed = g.subgroups.reduce(
+              (acc, sg) => acc + (sg.intraGroupWeight / 100) * sg.latestIndex,
+              0
+            );
+            expect(Math.abs(reconstructed - g.latestIndex)).toBeLessThanOrEqual(0.05);
+          }
         } else {
           // Verify giyim Web TÜFE apparel subgroup decomposition weights & origin
           expect(g.subgroups.length).toBe(5);
@@ -1189,5 +1215,64 @@ describe('SurveyPage Turkish thousands & decimal amount parser (Issue #27)', () 
     expect(formatAmountInputDisplay(12500.5)).toBe('12.500,50');
     expect(formatAmountInputDisplay(0)).toBe('');
     expect(formatAmountInputDisplay(Number.NaN)).toBe('');
+  });
+});
+
+describe('Month-transition guard, annual TÜİK weights & 13 Web TÜFE main groups', () => {
+  it('anchors detectLatestPeriod strictly to webtufe_monthly so day-1 retail scrapes never jump ahead prematurely', () => {
+    const wtMonthly = [
+      { period: '2026-11', wt_mom: 1.12 },
+      { period: '2026-12', wt_mom: 0.73 },
+    ];
+    const pricesWithJan1 = {
+      sok_market: {
+        items: [{ observations: [{ date: '2026-12-30' }, { date: '2027-01-01' }] }],
+      },
+    };
+    expect(detectLatestPeriod(wtMonthly, pricesWithJan1)).toBe('2026-12');
+
+    expect(
+      detectLatestPeriod([...wtMonthly, { period: '2027-01', wt_mom: 2.68 }], pricesWithJan1)
+    ).toBe('2027-01');
+
+    expect(detectLatestPeriod([], pricesWithJan1)).toBe('2027-01');
+  });
+
+  it('resolves year-keyed TÜİK weights via getTuikWeightsForYear with exact match and safe fallback', () => {
+    const base2026 = webtufeJson.tuik_2026_weights;
+    const synthetic2027 = {
+      ...base2026,
+      gida_alkolsuz: 25.0,
+      ulastirma: 16.06,
+    };
+    const dataset = {
+      tuik_2026_weights: base2026,
+      tuik_weights_by_year: {
+        '2026': base2026,
+        '2027': synthetic2027,
+      },
+    };
+
+    expect(getTuikWeightsForYear(dataset, 2026).year).toBe('2026');
+    expect(getTuikWeightsForYear(dataset, 2027).year).toBe('2027');
+    expect(getTuikWeightsForYear(dataset, 2027).weights.gida_alkolsuz).toBe(25.0);
+    expect(getTuikWeightsForYear(dataset, 2028).year).toBe('2027');
+    expect(getTuikWeightsForYear({ tuik_2026_weights: base2026 }, 2027).year).toBe('2026');
+  });
+
+  it('exposes prelimAsOfDate on IndexReport and persists all 13 Web TÜFE main COICOP groups', () => {
+    const report = computeIndexReport('student_budget');
+    if (report.latestWebTufeIsPrelim) {
+      expect(report.prelimAsOfDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    } else {
+      expect(report.prelimAsOfDate).toBeNull();
+    }
+
+    const mainGroups = getLatestWebTufeMainGroups(webtufeJson);
+    expect(mainGroups.length).toBe(13);
+    for (const grp of mainGroups) {
+      expect(grp.monthly.length).toBeGreaterThanOrEqual(12);
+      expect(grp.weight).toBeGreaterThan(0);
+    }
   });
 });

@@ -1021,6 +1021,63 @@ export function validateWebTufeAndWeights(webtufe) {
     `webtufe_and_weights.json: normalize tuik_2026_weights toplamı 100.00 (±${WEIGHT_SUM_TOLERANCE}) olmalı, bulunan=${tuikNormalizedSum.toFixed(4)}`
   );
 
+  // 1b. Validate optional annual TÜİK weight revisions (`tuik_weights_by_year`)
+  if (webtufe.tuik_weights_by_year !== undefined) {
+    assert(
+      isPlainObject(webtufe.tuik_weights_by_year) && Object.keys(webtufe.tuik_weights_by_year).length >= 1,
+      'webtufe_and_weights.json: `tuik_weights_by_year` geçerli yıl->ağırlık nesnesi olmalı'
+    );
+    for (const [yearKey, yrWeights] of Object.entries(webtufe.tuik_weights_by_year)) {
+      assert(
+        /^\d{4}$/.test(yearKey) && isPlainObject(yrWeights),
+        `webtufe_and_weights.json: geçersiz tuik_weights_by_year anahtarı (${yearKey})`
+      );
+      const yrCovered = Object.entries(yrWeights).filter(
+        ([k, v]) => k !== 'covered_total' && k !== 'excluded_groups' && typeof v === 'number'
+      );
+      assert(
+        yrCovered.length >= 1,
+        `webtufe_and_weights.json: tuik_weights_by_year.${yearKey} içinde grup ağırlıkları eksik`
+      );
+      let yrCoveredSum = 0;
+      for (const [k, v] of yrCovered) {
+        assert(
+          isFiniteNumber(v) && v > 0 && v <= 100,
+          `webtufe_and_weights.json: geçersiz tuik_weights_by_year.${yearKey}.${k}=${v}`
+        );
+        yrCoveredSum += v;
+      }
+      if (yrWeights.covered_total !== undefined) {
+        assert(
+          isFiniteNumber(yrWeights.covered_total) &&
+            Math.abs(yrCoveredSum - yrWeights.covered_total) <= WEIGHT_SUM_TOLERANCE,
+          `webtufe_and_weights.json: tuik_weights_by_year.${yearKey} kapsanan toplam (${yrCoveredSum.toFixed(4)}) != covered_total (${yrWeights.covered_total})`
+        );
+      }
+      const yrExcluded = Array.isArray(yrWeights.excluded_groups) ? yrWeights.excluded_groups : [];
+      let yrExcludedSum = 0;
+      for (const eg of yrExcluded) {
+        assert(
+          isPlainObject(eg) && isFiniteNumber(eg.weight) && eg.weight > 0 && eg.weight <= 100,
+          `webtufe_and_weights.json: tuik_weights_by_year.${yearKey} geçersiz excluded_groups girdisi`
+        );
+        yrExcludedSum += eg.weight;
+      }
+      const yrGrandTotal = yrCoveredSum + yrExcludedSum;
+      assert(
+        Math.abs(yrGrandTotal - 100) <= WEIGHT_SUM_TOLERANCE,
+        `webtufe_and_weights.json: tuik_weights_by_year.${yearKey} toplamı 100.00 (±${WEIGHT_SUM_TOLERANCE}) olmalı, bulunan=${yrGrandTotal.toFixed(4)}`
+      );
+    }
+  }
+
+  if (webtufe.metadata?.prelim_as_of_date !== undefined && webtufe.metadata?.prelim_as_of_date !== null) {
+    assert(
+      isValidIsoDate(webtufe.metadata.prelim_as_of_date),
+      `webtufe_and_weights.json: geçersiz metadata.prelim_as_of_date=${JSON.stringify(webtufe.metadata.prelim_as_of_date)}`
+    );
+  }
+
   // 2. Validate student weights (`academic_student_weights.normalized_weights` and optional `student_weights`)
   const academicWeights = webtufe.academic_student_weights?.normalized_weights;
   const directStudentWeights = webtufe.student_weights;
@@ -1082,8 +1139,14 @@ export function validateWebTufeAndWeights(webtufe) {
       `webtufe_and_weights.json: ${row.period} için geçersiz wt_mom=${row.wt_mom} (beklenen [-25, 50])`
     );
 
+    if (row.prelim_as_of_date !== undefined && row.prelim_as_of_date !== null) {
+      assert(
+        isValidIsoDate(row.prelim_as_of_date),
+        `webtufe_and_weights.json: ${row.period}.prelim_as_of_date geçersiz ISO tarih (${row.prelim_as_of_date})`
+      );
+    }
     for (const [field, val] of Object.entries(row)) {
-      if (field === 'period' || field === 'prelim') continue;
+      if (field === 'period' || field === 'prelim' || field === 'prelim_as_of_date') continue;
       if (val === null || val === undefined) continue;
       assert(
         isFiniteNumber(val),
@@ -1159,6 +1222,21 @@ export function validateWebTufeAndWeights(webtufe) {
         webtufe[matchingSummaryKey].length === webtufe[key].length,
         `webtufe_and_weights.json: ${key} uzunluğu (${webtufe[key].length}) != ${matchingSummaryKey} (${webtufe[matchingSummaryKey].length})`
       );
+    }
+  }
+
+  // 7. Validate optional all-13 Web TÜFE main COICOP groups (`webtufe_main_groups_latest`)
+  if (webtufe.webtufe_main_groups_latest !== undefined) {
+    validateSubgroupMonthlyRows(webtufe.webtufe_main_groups_latest, 'main_groups', 10);
+    for (const grp of webtufe.webtufe_main_groups_latest) {
+      for (const point of grp.monthly) {
+        if (point.yoy !== undefined && point.yoy !== null) {
+          assert(
+            isFiniteNumber(point.yoy) && point.yoy >= -50 && point.yoy <= 400,
+            `webtufe_and_weights.json: invalid main_groups monthly yoy on ${grp.name} (${point.period})`
+          );
+        }
+      }
     }
   }
 

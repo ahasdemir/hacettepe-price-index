@@ -18,12 +18,19 @@ import { copyFileSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from '
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
+  MARKETFIYATI_BASKET_SPECS,
   OFISGROSS_TRACKED_SPECS,
   OSYM_FEE_REGISTRY,
   SOK_TRACKED_SPECS,
+  matchTrackedSpecProduct,
 } from './lib/tracked_specs.mjs';
 
-export { OFISGROSS_TRACKED_SPECS, OSYM_FEE_REGISTRY, SOK_TRACKED_SPECS };
+export {
+  MARKETFIYATI_BASKET_SPECS,
+  OFISGROSS_TRACKED_SPECS,
+  OSYM_FEE_REGISTRY,
+  SOK_TRACKED_SPECS,
+};
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -160,7 +167,7 @@ function backoffDelayMs(attempt, headers = null) {
  * Ağ/timeout/429/5xx hatalarında üstel backoff + jitter ile yeniden dener;
  * 4xx (429 hariç) yanıtlarında tekrar denemez. `Retry-After` başlığına uyar.
  */
-export async function fetchWithRetry(url, { method = 'GET', headers = {}, maxAttempts = FETCH_MAX_ATTEMPTS, fetchImpl = fetch } = {}) {
+export async function fetchWithRetry(url, { method = 'GET', headers = {}, body = undefined, maxAttempts = FETCH_MAX_ATTEMPTS, fetchImpl = fetch } = {}) {
   const host = hostOf(url);
   const attempts = [];
   let lastError = null;
@@ -172,6 +179,7 @@ export async function fetchWithRetry(url, { method = 'GET', headers = {}, maxAtt
       const response = await fetchImpl(url, {
         method,
         headers: { ...DEFAULT_HEADERS, ...headers },
+        ...(body !== undefined ? { body } : {}),
         redirect: 'follow',
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
@@ -296,10 +304,11 @@ function isBotBlocked(status, headers, body = '') {
   return false;
 }
 
-async function fetchResource(url, { method = 'GET', headers = {} } = {}) {
+async function fetchResource(url, { method = 'GET', headers = {}, body = undefined } = {}) {
   const { response, text = '', blocked = false, attempts, lastError } = await fetchWithRetry(url, {
     method,
     headers,
+    body,
   });
 
   if (!response) {
@@ -728,6 +737,7 @@ async function collectWebTufe() {
   let monthlyPct = null;
   let annualPct = null;
   let mainGroups = [];
+  let mainGroupsMonthly = [];
   let monthlySeries = [];
   let foodSubgroups = [];
   let apparelSubgroupsMonthly = [];
@@ -752,6 +762,29 @@ async function collectWebTufe() {
       mom_pct: round2(g.aylik),
       yoy_pct: round2(g.yillik),
     }));
+
+    mainGroupsMonthly = groupsRaw
+      .filter((g) => g && typeof g.ad === 'string' && Array.isArray(g.a))
+      .map((g) => {
+        const monthly = periodsYm
+          .map((period, idx) => {
+            const mom = round2(g.a?.[idx]);
+            const yoy = round2(Array.isArray(g.y) ? g.y[idx] : null);
+            return mom !== null ? { period, mom, ...(yoy !== null ? { yoy } : {}) } : null;
+          })
+          .filter(Boolean);
+        if (monthly.length < 2) return null;
+        return {
+          key: mapCoicopKey(g.ad),
+          name: g.ad.trim(),
+          weight: round2(g.agirlik),
+          mom: round2(g.aylik),
+          yoy: round2(g.yillik),
+          monthly,
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0));
 
     const findGroup = (re) => groupsRaw.find((g) => re.test(g.ad || ''));
     const gFood = findGroup(/g[ıi]da\s+ve\s+alkols[üu]z/i);
@@ -836,6 +869,7 @@ async function collectWebTufe() {
         prelim: periodYm === currentYm && !tuikMonthlyMap.has(periodYm),
       },
       main_groups: mainGroups,
+      main_groups_monthly: mainGroupsMonthly,
       monthly_series: monthlySeries,
       food_subgroups: foodSubgroups,
       subgroup_monthly_series: basketPayload
@@ -1380,12 +1414,14 @@ async function collectHacettepeSksdb() {
   const targets = {
     barinma_ucretleri:
       'https://sksdb.hacettepe.edu.tr/bidbnew/post.php?id=15&title=barinma-birimleri-ucretleri',
+    sksdb_home: 'https://sksdb.hacettepe.edu.tr/',
     atletik: 'https://atletik.hacettepe.edu.tr/',
     atletik_ucretleri: 'https://atletik.hacettepe.edu.tr/uyelik-tipi/uyelik-ucretleri',
   };
 
-  const [barinmaRes, atletikRes, atletikUcretRes] = await Promise.all([
+  const [barinmaRes, sksdbHomeRes, atletikRes, atletikUcretRes] = await Promise.all([
     fetchResource(targets.barinma_ucretleri),
+    fetchResource(targets.sksdb_home),
     fetchResource(targets.atletik),
     fetchResource(targets.atletik_ucretleri),
   ]);
@@ -1448,8 +1484,43 @@ async function collectHacettepeSksdb() {
     ? extractAtletikTariffTables(atletikUcretRes.text)
     : [];
 
+  const extractYemekhaneAnnouncements = (html, baseUrl) => {
+    if (!html) return [];
+    const items = [];
+    const seen = new Set();
+    const anchorRe = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+    let m;
+    while ((m = anchorRe.exec(html)) !== null) {
+      const rawHref = decodeHtmlEntities(m[1].trim());
+      const label = stripHtml(m[2]).slice(0, 140);
+      const combined = `${rawHref} ${label}`;
+      if (!/(?:yemek|yemekhane|rezervasyon|kahvalt[ıi]|beslenme|[üu]cret|tarife)/i.test(combined)) continue;
+      if (/menu|liste\.php|yemek-listesi/i.test(rawHref)) continue;
+      let href;
+      try {
+        href = new URL(rawHref, baseUrl).href;
+      } catch {
+        continue;
+      }
+      if (!href.includes('sksdb.hacettepe.edu.tr/bidbnew/post.php')) continue;
+      if (seen.has(href)) continue;
+      seen.add(href);
+      items.push({ url: href, text: label || null });
+    }
+    return items.slice(0, 10);
+  };
+
+  const yemekhaneAnnouncements = sksdbHomeRes.ok
+    ? extractYemekhaneAnnouncements(sksdbHomeRes.text, sksdbHomeRes.finalUrl)
+    : [];
+
   const pages = {
     barinma_ucretleri: summarizePage(barinmaRes),
+    sksdb_yemekhane_duyurulari: {
+      url: sksdbHomeRes.finalUrl,
+      http_status: sksdbHomeRes.status,
+      announcements: yemekhaneAnnouncements,
+    },
     atletik: summarizePage(atletikRes),
     atletik_ucretleri: {
       ...summarizePage(atletikUcretRes),
@@ -2165,19 +2236,28 @@ async function collectSokMarket() {
   const trackedItems = {};
   const missingTrackedIds = [];
   let trackedMatched = 0;
+  let fallbackMatchedCount = 0;
+  let unitNormalizedCount = 0;
   for (const spec of SOK_TRACKED_SPECS) {
-    const matches = allProducts.filter((p) => {
-      const normName = normalizeTrLower(p.name);
-      return spec.re.test(normName) && (!spec.excludeRe || !spec.excludeRe.test(normName));
-    });
-    // Prefer in-stock SKUs so out-of-stock stale prices never shadow active stock
-    const match = matches.find((p) => p.in_stock !== false);
-    if (match) {
+    const resolved = matchTrackedSpecProduct(allProducts, spec, normalizeTrLower);
+    if (resolved) {
+      const match = resolved.product;
       trackedMatched += 1;
+      if (resolved.matched_via.startsWith('fallback')) fallbackMatchedCount += 1;
+      if (resolved.normalized) unitNormalizedCount += 1;
       trackedItems[spec.itemId] = {
         id: match.id,
         name: match.name,
-        price_try: match.price_try,
+        price_try: resolved.price_try,
+        ...(resolved.normalized
+          ? {
+              raw_price_try: resolved.raw_price_try,
+              detected_qty: resolved.detected_qty,
+              target_qty: resolved.target_qty,
+              unit_kind: resolved.unit_kind,
+            }
+          : {}),
+        ...(resolved.matched_via !== 'primary' ? { matched_via: resolved.matched_via } : {}),
         original_price_try: match.original_price_try,
         in_stock: match.in_stock,
         currency: 'TRY',
@@ -2226,6 +2306,8 @@ async function collectSokMarket() {
       tracked_matched: trackedMatched,
       tracked_total: expectedTracked,
       expected_tracked_products: expectedTracked,
+      fallback_matched: fallbackMatchedCount,
+      unit_normalized: unitNormalizedCount,
       missing_tracked_ids: missingTrackedIds,
       warnings,
       tracked_items: trackedItems,
@@ -2233,6 +2315,309 @@ async function collectSokMarket() {
       sampled_products: Object.values(trackedItems).length > 0
         ? Object.values(trackedItems)
         : allProducts.slice(0, 10),
+    },
+  };
+}
+
+
+// ---------------------------------------------------------------------------
+// Source 6: TÜBİTAK Market Fiyatı — Beytepe Çoklu Market Medyanı
+// (https://api.marketfiyati.org.tr — ŞOK, Migros, A101, BİM, Carrefour, Tarım Kredi)
+// ---------------------------------------------------------------------------
+
+const MARKETFIYATI_API_BASE = 'https://api.marketfiyati.org.tr/api/v2';
+const BEYTEPE_COORDS = { latitude: 39.8669, longitude: 32.7336, distance: 6 };
+const MARKETFIYATI_MAX_DEPOTS_PER_CHAIN = 2;
+
+export function extractMarketFiyatiSpecMedian(contentRows, spec) {
+  if (!Array.isArray(contentRows) || contentRows.length === 0) return null;
+  const perChainPrices = new Map();
+  let totalOffers = 0;
+
+  for (const product of contentRows) {
+    const title = String(product?.title || '').replace(/\s+/g, ' ').trim();
+    if (!title) continue;
+    const normTitle = normalizeTrLower(title);
+    if (!spec.titleRe.test(normTitle)) continue;
+    if (spec.excludeRe && spec.excludeRe.test(normTitle)) continue;
+
+    for (const offer of Array.isArray(product?.productDepotInfoList) ? product.productDepotInfoList : []) {
+      const unitStr = String(offer?.unitPrice || '');
+      const unitVal = typeof offer?.unitPriceValue === 'number'
+        ? offer.unitPriceValue
+        : parseTurkishNumber(unitStr);
+      if (typeof unitVal !== 'number' || !Number.isFinite(unitVal)) continue;
+      if (unitVal < spec.minPrice || unitVal > spec.maxPrice) continue;
+      if (spec.expectedUnitRe && unitStr && !spec.expectedUnitRe.test(unitStr)) continue;
+
+      const chain = String(offer?.marketAdi || 'diger').toLowerCase();
+      if (!perChainPrices.has(chain)) perChainPrices.set(chain, []);
+      perChainPrices.get(chain).push(unitVal);
+      totalOffers += 1;
+    }
+  }
+
+  if (perChainPrices.size === 0) return null;
+
+  // Compute per-chain median first so one chain with many SKUs cannot dominate the cross-chain median
+  const chainMedians = {};
+  const chainValues = [];
+  for (const [chain, vals] of [...perChainPrices.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const med = computeMedian(vals);
+    if (med !== null) {
+      chainMedians[chain] = med;
+      chainValues.push(med);
+    }
+  }
+
+  if (chainValues.length === 0) return null;
+  const sorted = [...chainValues].sort((a, b) => a - b);
+  return {
+    median_try: computeMedian(sorted),
+    min_try: sorted[0],
+    max_try: sorted[sorted.length - 1],
+    chain_count: sorted.length,
+    offer_count: totalOffers,
+    unit: spec.unit,
+    chains: chainMedians,
+  };
+}
+
+async function collectMarketFiyatiBeytepe() {
+  const jsonHeaders = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  };
+
+  const nearRes = await fetchResource(`${MARKETFIYATI_API_BASE}/nearest`, {
+    method: 'POST',
+    headers: jsonHeaders,
+    body: JSON.stringify(BEYTEPE_COORDS),
+  });
+
+  if (nearRes.blocked) {
+    return {
+      status: 'blocked',
+      data: { url: `${MARKETFIYATI_API_BASE}/nearest`, http_status: nearRes.status, reason: nearRes.error },
+    };
+  }
+  if (!nearRes.ok) {
+    return {
+      status: 'error',
+      data: { url: `${MARKETFIYATI_API_BASE}/nearest`, http_status: nearRes.status, error: nearRes.error },
+    };
+  }
+
+  let nearestDepots = [];
+  try {
+    const parsed = JSON.parse(nearRes.text);
+    if (Array.isArray(parsed)) nearestDepots = parsed;
+  } catch (err) {
+    return {
+      status: 'error',
+      data: { error: `nearest JSON ayrıştırılamadı: ${err?.message || String(err)}` },
+    };
+  }
+
+  const depotsByChain = new Map();
+  const selectedDepots = [];
+  for (const d of nearestDepots) {
+    if (!d?.id || !d?.marketName) continue;
+    const chain = String(d.marketName).toLowerCase();
+    const list = depotsByChain.get(chain) || [];
+    if (list.length >= MARKETFIYATI_MAX_DEPOTS_PER_CHAIN) continue;
+    list.push({ id: String(d.id), seller: d.sellerName || d.id });
+    depotsByChain.set(chain, list);
+    selectedDepots.push(String(d.id));
+  }
+
+  if (selectedDepots.length === 0) {
+    return {
+      status: 'partial',
+      data: { note: 'Beytepe 6 km yarıçapında marketfiyati deposu bulunamadı' },
+    };
+  }
+
+  const queryResults = await mapWithConcurrency(MARKETFIYATI_BASKET_SPECS, 2, async (spec) => {
+    const res = await fetchResource(`${MARKETFIYATI_API_BASE}/search`, {
+      method: 'POST',
+      headers: jsonHeaders,
+      body: JSON.stringify({
+        keywords: spec.query,
+        pages: 0,
+        size: 20,
+        depots: selectedDepots,
+      }),
+    });
+    if (!res.ok) return { spec, ok: false, status: res.status, error: res.error, result: null };
+    try {
+      const payload = JSON.parse(res.text);
+      const summary = extractMarketFiyatiSpecMedian(payload?.content, spec);
+      return { spec, ok: true, status: res.status, error: null, result: summary };
+    } catch (err) {
+      return { spec, ok: false, status: res.status, error: err?.message || String(err), result: null };
+    }
+  });
+
+  const trackedItems = {};
+  const missingTrackedIds = [];
+  let trackedMatched = 0;
+
+  for (const qr of queryResults) {
+    if (qr.result && typeof qr.result.median_try === 'number') {
+      trackedMatched += 1;
+      trackedItems[qr.spec.itemId] = {
+        price_try: qr.result.median_try,
+        min_try: qr.result.min_try,
+        max_try: qr.result.max_try,
+        unit: qr.result.unit,
+        chain_count: qr.result.chain_count,
+        offer_count: qr.result.offer_count,
+        chains: qr.result.chains,
+      };
+    } else {
+      missingTrackedIds.push(qr.spec.itemId);
+    }
+  }
+
+  const expectedTotal = MARKETFIYATI_BASKET_SPECS.length;
+  let status = 'ok';
+  if (trackedMatched === 0) status = 'error';
+  else if (trackedMatched < expectedTotal) status = 'partial';
+
+  return {
+    status,
+    data: {
+      location: 'Beytepe (39.8669, 32.7336 · 6 km)',
+      depot_count: selectedDepots.length,
+      chains_available: [...depotsByChain.keys()].sort(),
+      tracked_matched: trackedMatched,
+      tracked_total: expectedTotal,
+      missing_tracked_ids: missingTrackedIds,
+      tracked_items: trackedItems,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Source 7 (Weekly): Digital Student Subscriptions & Utility Tariff Watch
+// (Spotify Öğrenci, YouTube Premium Öğrenci, EPDK elektrik tarife takibi)
+// ---------------------------------------------------------------------------
+
+export function extractSpotifyStudentPrice(html) {
+  if (typeof html !== 'string' || !html) return null;
+  const text = stripHtml(html);
+  const patterns = [
+    /(?:ayl[ıi]k\s+sadece|sonras[ıi]nda\s+ayl[ıi]k|ayda(?:\s+sadece)?)\s*(?:₺|TL)?\s*(\d{2,4}(?:[.,]\d{1,2})?)\s*(?:TL|₺)?/i,
+    /₺\s*(\d{2,4}(?:[.,]\d{1,2})?)\s*(?:\/\s*ay|\s*ayl[ıi]k|\.\s*[İI]stedi[ğg]in)/i,
+    /(\d{2,4}(?:[.,]\d{1,2})?)\s*(?:TL|₺)\s*\/\s*ay/i,
+  ];
+  for (const re of patterns) {
+    const m = text.match(re);
+    if (m) {
+      const val = parseTurkishNumber(m[1]);
+      if (val !== null && val >= 15 && val <= 1_000) return round2(val);
+    }
+  }
+  return null;
+}
+
+export function extractYoutubeStudentPrice(html) {
+  if (typeof html !== 'string' || !html) return null;
+  // Prefer explicit student-plan context before falling back to the lowest monthly tier
+  const studentBlockMatch = html.match(
+    /(?:Öğrenci|Student)[\s\S]{0,600}?(?:₺|TRY)\s*(\d{2,4}(?:[.,]\d{1,2})?)[^"<\n]{0,12}\/\s*ay/i
+  );
+  if (studentBlockMatch) {
+    const val = parseTurkishNumber(studentBlockMatch[1]);
+    if (val !== null && val >= 20 && val <= 1_000) return round2(val);
+  }
+  const allMonthly = [...html.matchAll(/₺\s*(\d{2,4}(?:[.,]\d{1,2})?)[^"<\n]{0,8}\/\s*ay/gi)]
+    .map((m) => parseTurkishNumber(m[1]))
+    .filter((v) => v !== null && v >= 20 && v <= 1_000);
+  if (allMonthly.length > 0) {
+    // On YouTube Premium TR page, Student is always the lowest recurring monthly tier
+    return round2(Math.min(...allMonthly));
+  }
+  return null;
+}
+
+async function collectDigitalSubscriptionsAndUtilities() {
+  const urls = {
+    spotify_student: 'https://www.spotify.com/tr-tr/student/',
+    youtube_premium: 'https://www.youtube.com/premium',
+    epdk_tarife: 'https://www.epdk.gov.tr/Detay/Icerik/3-1327/elektrik-faturalarina-esas-tarife-tablolari',
+  };
+
+  const [spRes, ytRes, epdkRes] = await Promise.all([
+    fetchResource(urls.spotify_student),
+    fetchResource(urls.youtube_premium),
+    fetchResource(urls.epdk_tarife),
+  ]);
+
+  const trackedItems = {};
+  const missingTrackedIds = [];
+
+  const spPrice = spRes.ok ? extractSpotifyStudentPrice(spRes.text) : null;
+  if (spPrice !== null) {
+    trackedItems.spotify_premium_ogrenci = {
+      name: 'Spotify Premium Öğrenci',
+      price_try: spPrice,
+      unit: 'TRY/ay',
+      url: spRes.finalUrl,
+    };
+  } else {
+    missingTrackedIds.push('spotify_premium_ogrenci');
+  }
+
+  const ytPrice = ytRes.ok ? extractYoutubeStudentPrice(ytRes.text) : null;
+  if (ytPrice !== null) {
+    trackedItems.youtube_premium_ogrenci = {
+      name: 'YouTube Premium Öğrenci',
+      price_try: ytPrice,
+      unit: 'TRY/ay',
+      url: ytRes.finalUrl,
+    };
+  } else {
+    missingTrackedIds.push('youtube_premium_ogrenci');
+  }
+
+  const epdkLinks = epdkRes.ok
+    ? [...new Set([...epdkRes.text.matchAll(/href=["']([^"']*(?:Download|Tarife|Indir|xlsx?|pdf)[^"']*)["']/gi)].map((m) => {
+        try {
+          return new URL(decodeHtmlEntities(m[1]), epdkRes.finalUrl).href;
+        } catch {
+          return null;
+        }
+      }).filter(Boolean))].slice(0, 12)
+    : [];
+
+  const matchedCount = Object.keys(trackedItems).length;
+  let status = 'ok';
+  if (matchedCount === 0 && !epdkRes.ok) {
+    status = spRes.blocked && ytRes.blocked ? 'blocked' : 'error';
+  } else if (matchedCount < 2) {
+    status = 'partial';
+  }
+
+  return {
+    status,
+    data: {
+      cadence: 'weekly',
+      http_status: {
+        spotify_student: spRes.status,
+        youtube_premium: ytRes.status,
+        epdk_tarife: epdkRes.status,
+      },
+      tracked_matched: matchedCount,
+      tracked_total: 2,
+      missing_tracked_ids: missingTrackedIds,
+      tracked_items: trackedItems,
+      epdk_tariff_watch: {
+        url: epdkRes.finalUrl,
+        link_count: epdkLinks.length,
+        links: epdkLinks,
+      },
     },
   };
 }
@@ -2264,6 +2649,7 @@ export function parseCliArgs(argv) {
   let outputPath = DEFAULT_OUTPUT_PATH;
   let healthReportPath = null;
   let allowUnhealthy = false;
+  let includeWeekly = false;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -2277,10 +2663,12 @@ export function parseCliArgs(argv) {
       i += 1;
     } else if (arg === '--allow-unhealthy') {
       allowUnhealthy = true;
+    } else if (arg === '--weekly') {
+      includeWeekly = true;
     }
   }
 
-  return { dryRun, outputPath, healthReportPath, allowUnhealthy };
+  return { dryRun, outputPath, healthReportPath, allowUnhealthy, includeWeekly };
 }
 
 function createInitialStore() {
@@ -2589,17 +2977,44 @@ const SOURCE_SYNC_STATUS = {
   osym_fees: 'audit_only',
   ofisgross: 'synced',
   sok_market: 'synced',
+  marketfiyati_beytepe: 'synced',
+  digital_subscriptions: 'synced_weekly',
 };
 
+export function shouldRunWeeklyCollectors(existingStore, now = new Date(), forceWeekly = false) {
+  if (forceWeekly) return true;
+  // Always run on Mondays (UTC day 1)
+  if (now.getUTCDay() === 1) return true;
+  const runs = Array.isArray(existingStore?.runs) ? existingStore.runs : [];
+  const lastWeeklyRun = [...runs]
+    .reverse()
+    .find((r) => r?.sources?.digital_subscriptions?.status === 'ok' || r?.sources?.digital_subscriptions?.status === 'partial');
+  if (!lastWeeklyRun?.date) return true;
+  const ageDays = Math.floor(
+    (Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) -
+      Date.parse(`${lastWeeklyRun.date}T00:00:00Z`)) /
+      86_400_000
+  );
+  return ageDays >= 7;
+}
+
 async function main() {
-  const { dryRun, outputPath, healthReportPath, allowUnhealthy } = parseCliArgs(
+  const { dryRun, outputPath, healthReportPath, allowUnhealthy, includeWeekly } = parseCliArgs(
     process.argv.slice(2)
   );
   const now = new Date();
   const timestampUtc = now.toISOString();
   const dateStr = timestampUtc.slice(0, 10);
 
-  console.log(`[collect_prices] Starting snapshot run for ${dateStr} (${timestampUtc})${dryRun ? ' [DRY RUN]' : ''}`);
+  let existingStoreForCadence = null;
+  try {
+    existingStoreForCadence = await loadSnapshotStore(outputPath);
+  } catch {
+    // Will be handled cleanly during persistence if needed
+  }
+  const runWeekly = shouldRunWeeklyCollectors(existingStoreForCadence, now, includeWeekly);
+
+  console.log(`[collect_prices] Starting snapshot run for ${dateStr} (${timestampUtc})${dryRun ? ' [DRY RUN]' : ''}${runWeekly ? ' [+WEEKLY]' : ''}`);
 
   const collectors = [
     ['webtufe', collectWebTufe],
@@ -2609,6 +3024,8 @@ async function main() {
     ['osym_fees', collectOsymFees],
     ['ofisgross', collectOfisgross],
     ['sok_market', collectSokMarket],
+    ['marketfiyati_beytepe', collectMarketFiyatiBeytepe],
+    ...(runWeekly ? [['digital_subscriptions', collectDigitalSubscriptionsAndUtilities]] : []),
   ];
 
   const entries = await Promise.all(

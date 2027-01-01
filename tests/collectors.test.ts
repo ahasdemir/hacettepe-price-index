@@ -12,10 +12,20 @@ import {
   extractPriceNearKeyword,
   extractProductsFromJsonLd,
   extractSokProductsFromFlight,
+  extractMarketFiyatiSpecMedian,
+  extractSpotifyStudentPrice,
   extractWebTufeBasketPayload,
+  extractYoutubeStudentPrice,
   mergeRunSources,
+  shouldRunWeeklyCollectors,
   upsertRun,
 } from '../scripts/collect_prices.mjs';
+import {
+  MARKETFIYATI_BASKET_SPECS,
+  matchTrackedSpecProduct,
+  normalizePriceToTargetQuantity,
+  parsePackageQuantity,
+} from '../scripts/lib/tracked_specs.mjs';
 
 const tempDirs: string[] = [];
 
@@ -586,5 +596,99 @@ describe('collect_prices.mjs snapshot merging, upserting & archiving', () => {
         archiveRuns(outPath, [{ date: '2026-08-10', sources: {} }])
       ).rejects.toThrow(/'runs' dizisi bulunamadı/i);
     });
+  });
+});
+
+describe('Unit/gramaj normalization, fallback SKUs, MarketFiyatı median & weekly collectors', () => {
+  it('parses package quantities and normalizes shrinkflation/fallback pack sizes within [0.45x, 2.2x]', () => {
+    expect(parsePackageQuantity('Mis Tam Yağlı Beyaz Peynir 500 g', 'g')).toBe(500);
+    expect(parsePackageQuantity('Mis Yoğurt 1,5 Kg', 'g')).toBe(1500);
+    expect(parsePackageQuantity('Evin Ayçiçek Yağı 1 Lt', 'ml')).toBe(1000);
+    expect(parsePackageQuantity('Confort Tuvalet Kağıdı 16\'lı', 'adet')).toBe(16);
+
+    const shrink = normalizePriceToTargetQuantity(99, 'Uno Tost Ekmeği 450 g', {
+      unitKind: 'g',
+      targetQty: 550,
+    });
+    expect(shrink).not.toBeNull();
+    expect(shrink!.normalized).toBe(true);
+    expect(shrink!.price_try).toBe(121);
+
+    // Leave extreme ratio outside [0.45, 2.2] unscaled instead of distorting price
+    const extreme = normalizePriceToTargetQuantity(50, 'Mini Peynir 100 g', {
+      unitKind: 'g',
+      targetQty: 500,
+    });
+    expect(extreme).not.toBeNull();
+    expect(extreme!.normalized).toBe(false);
+    expect(extreme!.price_try).toBe(50);
+  });
+
+  it('falls back to equivalent SKU and normalizes pack size when primary SKU is out of stock', () => {
+    const spec = {
+      itemId: 'sok_mis_beyaz_peynir_500g',
+      re: /mis.*tam\s+ya[ğg]l[ıi]\s+beyaz\s+peynir.*500\s*g/i,
+      fallbackRes: [/mis.*beyaz\s+peynir.*(?:450|500|600|1000)\s*g/i],
+      unitKind: 'g',
+      targetQty: 500,
+    };
+    const products = [
+      { name: 'Mis Tam Yağlı Beyaz Peynir 500 g', price_try: 110, in_stock: false },
+      { name: 'Mis Beyaz Peynir 1000 g', price_try: 230, in_stock: true },
+    ];
+    const matched = matchTrackedSpecProduct(products, spec);
+    expect(matched).not.toBeNull();
+    expect(matched!.matched_via).toBe('fallback_unit_normalized');
+    expect(matched!.price_try).toBe(115);
+    expect(matched!.raw_price_try).toBe(230);
+  });
+
+  it('computes cross-chain unit-normalized median via extractMarketFiyatiSpecMedian', () => {
+    const oilSpec = MARKETFIYATI_BASKET_SPECS.find((s) => s.itemId === 'mf_beytepe_aycicek_yagi_lt')!;
+    const searchItems = [
+      {
+        title: 'Yudum Ayçiçek Yağı 1 Lt',
+        productDepotInfoList: [
+          { marketAdi: 'migros', unitPrice: '130,00 ₺/Lt', price: 130 },
+          { marketAdi: 'bim', unitPrice: '120,00 ₺/Lt', price: 120 },
+          { marketAdi: 'sok', unitPrice: '125,00 ₺/Lt', price: 125 },
+          { marketAdi: 'a101', unitPrice: '122,00 ₺/Lt', price: 122 },
+        ],
+      },
+      {
+        title: 'Sızma Zeytinyağı 1 Lt', // excluded by excludeRe
+        productDepotInfoList: [{ marketAdi: 'migros', unitPrice: '450,00 ₺/Lt', price: 450 }],
+      },
+    ];
+    const res = extractMarketFiyatiSpecMedian(searchItems, oilSpec);
+    expect(res).not.toBeNull();
+    expect(res!.chain_count).toBe(4);
+    expect(res!.median_try).toBe(123.5);
+    expect(Object.keys(res!.chains).sort()).toEqual(['a101', 'bim', 'migros', 'sok']);
+  });
+
+  it('extracts Spotify and YouTube Student TRY prices from official HTML snippets', () => {
+    expect(
+      extractSpotifyStudentPrice('<h2>Premium Öğrenci</h2><p>İlk ay ücretsiz, sonra ayda ₺60.</p>')
+    ).toBe(60);
+    expect(
+      extractYoutubeStudentPrice('<div>Öğrenci planı</div><span>₺79,99/ay</span>')
+    ).toBe(79.99);
+    expect(extractSpotifyStudentPrice('<html>no price here</html>')).toBeNull();
+  });
+
+  it('triggers weekly collectors on Mondays UTC, when forced, or when last weekly run is >= 7 days old', () => {
+    const monday = new Date('2027-01-04T08:00:00Z'); // Monday
+    const tuesday = new Date('2027-01-05T08:00:00Z'); // Tuesday
+    const freshStore = {
+      runs: [{ date: '2027-01-03', sources: { digital_subscriptions: { status: 'ok' } } }],
+    };
+    const staleStore = {
+      runs: [{ date: '2026-12-20', sources: { digital_subscriptions: { status: 'ok' } } }],
+    };
+    expect(shouldRunWeeklyCollectors(freshStore, monday, false)).toBe(true);
+    expect(shouldRunWeeklyCollectors(freshStore, tuesday, false)).toBe(false);
+    expect(shouldRunWeeklyCollectors(freshStore, tuesday, true)).toBe(true);
+    expect(shouldRunWeeklyCollectors(staleStore, tuesday, false)).toBe(true);
   });
 });

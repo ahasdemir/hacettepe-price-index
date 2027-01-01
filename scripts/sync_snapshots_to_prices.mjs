@@ -32,6 +32,7 @@ import { copyFileSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from '
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
+  MARKETFIYATI_BASKET_SPECS,
   OFISGROSS_TRACKED_SPECS,
   OSYM_FEE_REGISTRY,
   SOK_TRACKED_SPECS,
@@ -293,9 +294,17 @@ function findSokProductPrice(sokSource, itemId, fallbackMatcher, excludeRe = nul
 
   const direct = sokSource.data?.tracked_items?.[itemId];
   if (direct && direct.in_stock !== false && isValidNumber(direct.price_try)) {
+    const suffixParts = [];
+    if (direct.matched_via && String(direct.matched_via).startsWith('fallback')) {
+      suffixParts.push('yedek SKU');
+    }
+    if (direct.normalized && direct.observed_qty && direct.target_qty) {
+      suffixParts.push(`gramaj normalize: ${direct.observed_qty}->${direct.target_qty}`);
+    }
+    const baseDetail = direct.name || itemId;
     return {
       price: direct.price_try,
-      detail: direct.name || itemId,
+      detail: suffixParts.length > 0 ? `${baseDetail} (${suffixParts.join(', ')})` : baseDetail,
       sourceUrl: direct.url || 'sokmarket.com.tr',
     };
   }
@@ -505,6 +514,68 @@ export const SNAPSHOT_MAPPINGS = [
     maxPrice,
     extract(run) {
       return findAtletikTariffPrice(run.sources?.hacettepe_sksdb, tableKey, rowLabel, colIndex);
+    },
+  })),
+
+  // -------------------------------------------------------------------------
+  // MarketFiyatı Beytepe çoklu zincir birim medyan sepeti (marketfiyati.org.tr)
+  // -------------------------------------------------------------------------
+  ...MARKETFIYATI_BASKET_SPECS.map(({ itemId, minPrice, maxPrice }) => ({
+    sourceKey: 'marketfiyati_beytepe',
+    sourceLabel: 'MarketFiyatı Beytepe Çoklu Zincir Medyanı (marketfiyati.org.tr)',
+    categoryKey: 'marketfiyati_beytepe_medyan',
+    itemId,
+    minPrice,
+    maxPrice,
+    extract(run) {
+      const src = run.sources?.marketfiyati_beytepe;
+      if (!src || (src.status !== 'ok' && src.status !== 'partial')) return null;
+      const item = src.data?.tracked_items?.[itemId];
+      if (!item || !isValidNumber(item.price_try)) return null;
+      const chainList = Array.isArray(item.chains) && item.chains.length > 0
+        ? item.chains.join(', ')
+        : 'çoklu zincir';
+      return {
+        price: item.price_try,
+        detail: `${item.chain_count || 1} zincir medyanı (${chainList}) · ${item.unit || 'birim'}`,
+        sourceUrl: 'https://marketfiyati.org.tr/',
+      };
+    },
+  })),
+
+  // -------------------------------------------------------------------------
+  // Haftalık dijital öğrenci abonelikleri (Spotify & YouTube Premium Öğrenci)
+  // -------------------------------------------------------------------------
+  ...[
+    {
+      itemId: 'spotify_premium_ogrenci',
+      defaultUrl: 'https://www.spotify.com/tr-tr/student/',
+      minPrice: 15,
+      maxPrice: 500,
+    },
+    {
+      itemId: 'youtube_premium_ogrenci',
+      defaultUrl: 'https://www.youtube.com/premium',
+      minPrice: 15,
+      maxPrice: 500,
+    },
+  ].map(({ itemId, defaultUrl, minPrice, maxPrice }) => ({
+    sourceKey: 'digital_subscriptions',
+    sourceLabel: 'Dijital Öğrenci Abonelik Tarifesi',
+    categoryKey: 'bilgi_iletisim_ogrenci',
+    itemId,
+    minPrice,
+    maxPrice,
+    extract(run) {
+      const src = run.sources?.digital_subscriptions;
+      if (!src || (src.status !== 'ok' && src.status !== 'partial')) return null;
+      const item = src.data?.tracked_items?.[itemId];
+      if (!item || !isValidNumber(item.price_try)) return null;
+      return {
+        price: item.price_try,
+        detail: item.label || itemId,
+        sourceUrl: item.url || defaultUrl,
+      };
     },
   })),
 ];
@@ -875,6 +946,37 @@ function normalizeWebTufeSubgroupMonthly(rows) {
 }
 
 /**
+ * Merges incoming rolling-window Web TÜFE monthly subgroup/group series with
+ * previously archived points so historical months (e.g. 2026-01) are never dropped
+ * when Web TÜFE's 12-month display window rolls forward.
+ */
+function mergeSubgroupMonthlyHistory(existingRows, incomingRows) {
+  const existingByName = new Map();
+  for (const row of Array.isArray(existingRows) ? existingRows : []) {
+    if (row && typeof row.name === 'string') {
+      existingByName.set(row.name.trim(), row);
+    }
+  }
+  return incomingRows.map((inc) => {
+    const prev = existingByName.get(inc.name.trim());
+    if (!prev || !Array.isArray(prev.monthly) || prev.monthly.length === 0) {
+      return inc;
+    }
+    const byPeriod = new Map();
+    for (const pt of prev.monthly) {
+      if (pt && PERIOD_RE.test(pt.period) && isFinitePct(pt.mom, -25, 50)) {
+        byPeriod.set(pt.period, { ...pt });
+      }
+    }
+    for (const pt of inc.monthly) {
+      byPeriod.set(pt.period, { ...pt });
+    }
+    const mergedMonthly = [...byPeriod.values()].sort((a, b) => a.period.localeCompare(b.period));
+    return { ...inc, monthly: mergedMonthly };
+  });
+}
+
+/**
  * Pure sync function for `data/webtufe_and_weights.json`:
  * Merges structured RSC Web TÜFE monthly series + TÜİK benchmark + top food subgroups.
  */
@@ -893,6 +995,7 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
     food_subgroups_updated: false,
     apparel_subgroups_updated: false,
     alctob_subgroups_updated: false,
+    main_groups_updated: false,
     skipped_reason: null,
   };
 
@@ -974,6 +1077,7 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
       };
       if (incoming.prelim || (incoming.period === runMonth && newRow.tuik_mom === null)) {
         newRow.prelim = true;
+        newRow.prelim_as_of_date = latestRun.date;
       }
       updatedWebTufe.webtufe_monthly.push(newRow);
       byPeriod.set(newRow.period, newRow);
@@ -1016,7 +1120,14 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
     // Clear `prelim` flag ONLY once official TÜİK monthly figure is published (not merely on day 1 of next month)
     if (existing.prelim && existing.tuik_mom !== null && existing.tuik_mom !== undefined) {
       delete existing.prelim;
+      delete existing.prelim_as_of_date;
       rowChanged = true;
+    } else if (existing.prelim) {
+      const targetAsOf = latestRun.date;
+      if (!existing.prelim_as_of_date || (rowChanged && existing.prelim_as_of_date !== targetAsOf)) {
+        existing.prelim_as_of_date = targetAsOf;
+        rowChanged = true;
+      }
     }
 
     if (rowChanged) {
@@ -1105,14 +1216,15 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
   for (const target of subgroupTargets) {
     const cleaned = normalizeWebTufeSubgroupMonthly(subgroupMonthly?.[target.incomingKey]);
     if (cleaned.length < target.minCount) continue;
-    const summary = cleaned.map(({ monthly, ...rest }) => rest);
-    const nextMonthlyJson = JSON.stringify(cleaned);
-    const nextSummaryJson = JSON.stringify(summary);
-    const prevMonthlyJson = JSON.stringify(
+    const existingMonthly =
       updatedWebTufe[target.latestMonthlyKey] ||
-        (target.legacyMonthlyKey ? updatedWebTufe[target.legacyMonthlyKey] : null) ||
-        []
-    );
+      (target.legacyMonthlyKey ? updatedWebTufe[target.legacyMonthlyKey] : null) ||
+      [];
+    const merged = mergeSubgroupMonthlyHistory(existingMonthly, cleaned);
+    const summary = merged.map(({ monthly, ...rest }) => rest);
+    const nextMonthlyJson = JSON.stringify(merged);
+    const nextSummaryJson = JSON.stringify(summary);
+    const prevMonthlyJson = JSON.stringify(existingMonthly);
     const prevSummaryJson = JSON.stringify(
       updatedWebTufe[target.latestSummaryKey] ||
         (target.legacySummaryKey ? updatedWebTufe[target.legacySummaryKey] : null) ||
@@ -1124,11 +1236,70 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
       !Array.isArray(updatedWebTufe[target.latestMonthlyKey]) ||
       !Array.isArray(updatedWebTufe[target.latestSummaryKey])
     ) {
-      updatedWebTufe[target.latestMonthlyKey] = cleaned;
+      updatedWebTufe[target.latestMonthlyKey] = merged;
       updatedWebTufe[target.latestSummaryKey] = summary;
-      if (target.legacyMonthlyKey) updatedWebTufe[target.legacyMonthlyKey] = cleaned;
+      if (target.legacyMonthlyKey) updatedWebTufe[target.legacyMonthlyKey] = merged;
       if (target.legacySummaryKey) updatedWebTufe[target.legacySummaryKey] = summary;
       report[target.reportKey] = true;
+    }
+  }
+
+  // Persist all 13 Web TÜFE main COICOP groups (weight + monthly MoM/YoY history)
+  if (Array.isArray(wtData.main_groups_monthly) && wtData.main_groups_monthly.length >= 10) {
+    const cleanedMainGroups = [];
+    const seenGroupNames = new Set();
+    for (const grp of wtData.main_groups_monthly) {
+      if (!grp || typeof grp.name !== 'string') continue;
+      const name = grp.name.trim();
+      if (!name || seenGroupNames.has(name)) continue;
+      if (!isValidNumber(grp.weight) || grp.weight > 100) continue;
+      if (!isFinitePct(grp.mom, -25, 50) || !isFinitePct(grp.yoy, -50, 400)) continue;
+      const byPeriodMap = new Map();
+      for (const m of Array.isArray(grp.monthly) ? grp.monthly : []) {
+        if (!m || !PERIOD_RE.test(m.period) || !isFinitePct(m.mom, -25, 50)) continue;
+        const pt = { period: m.period, mom: round2(m.mom) };
+        if (m.yoy !== null && m.yoy !== undefined && isFinitePct(m.yoy, -50, 400)) {
+          pt.yoy = round2(m.yoy);
+        }
+        byPeriodMap.set(m.period, pt);
+      }
+      const monthly = [...byPeriodMap.values()].sort((a, b) => a.period.localeCompare(b.period));
+      if (monthly.length < 2) continue;
+      seenGroupNames.add(name);
+      cleanedMainGroups.push({
+        name,
+        weight: round2(grp.weight),
+        mom: round2(grp.mom),
+        yoy: round2(grp.yoy),
+        yoy_contrib:
+          typeof grp.yoy_contrib === 'number' && Number.isFinite(grp.yoy_contrib)
+            ? round2(grp.yoy_contrib)
+            : 0,
+        monthly,
+      });
+    }
+    cleanedMainGroups.sort((a, b) => b.weight - a.weight);
+    if (cleanedMainGroups.length >= 10) {
+      const existingMain = updatedWebTufe.webtufe_main_groups_latest || [];
+      const mergedMain = mergeSubgroupMonthlyHistory(existingMain, cleanedMainGroups);
+      const prevMainJson = JSON.stringify(existingMain);
+      const nextMainJson = JSON.stringify(mergedMain);
+      if (prevMainJson !== nextMainJson) {
+        updatedWebTufe.webtufe_main_groups_latest = mergedMain;
+        report.main_groups_updated = true;
+      }
+    }
+  }
+
+  const latestMonthlyRow = updatedWebTufe.webtufe_monthly[updatedWebTufe.webtufe_monthly.length - 1];
+  const desiredPrelimAsOf = latestMonthlyRow?.prelim
+    ? latestMonthlyRow.prelim_as_of_date || latestRun.date
+    : null;
+  let metadataPrelimChanged = false;
+  if (updatedWebTufe.metadata && typeof updatedWebTufe.metadata === 'object') {
+    if ((updatedWebTufe.metadata.prelim_as_of_date ?? null) !== desiredPrelimAsOf) {
+      updatedWebTufe.metadata.prelim_as_of_date = desiredPrelimAsOf;
+      metadataPrelimChanged = true;
     }
   }
 
@@ -1138,7 +1309,9 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
     report.food_subgroups_updated ||
     report.apparel_subgroups_updated ||
     report.alctob_subgroups_updated ||
-    report.comms_subgroups_updated;
+    report.comms_subgroups_updated ||
+    report.main_groups_updated ||
+    metadataPrelimChanged;
 
   if (changed && updatedWebTufe.metadata && typeof updatedWebTufe.metadata === 'object') {
     updatedWebTufe.metadata.schema_version = 2;
@@ -1150,7 +1323,8 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
         report.food_subgroups_updated ||
         report.apparel_subgroups_updated ||
         report.alctob_subgroups_updated ||
-        report.comms_subgroups_updated
+        report.comms_subgroups_updated ||
+        report.main_groups_updated
       ) {
         updatedWebTufe.metadata.latest_subgroups_period = latestSeriesPeriod;
       }
@@ -1305,6 +1479,50 @@ export function detectTariffAlerts(snapshotsDoc) {
       label: 'HacettepeAtletik Üyelik Ücretleri',
       changes: diffAtletikTariffTables(prevTables, currTables).slice(0, 30),
     });
+  }
+
+  // Compare SKSDB yemekhane/beslenme announcements for new tariff/menu notices
+  const prevYemekAnns = prev.sources.hacettepe_sksdb.data?.pages?.sksdb_yemekhane_duyurulari?.announcements || [];
+  const currYemekAnns = curr.sources.hacettepe_sksdb.data?.pages?.sksdb_yemekhane_duyurulari?.announcements || [];
+  if (prevYemekAnns.length > 0 && currYemekAnns.length > 0) {
+    const prevAnnUrls = new Set(prevYemekAnns.map((a) => a?.url).filter(Boolean));
+    for (const ann of currYemekAnns) {
+      if (ann?.url && !prevAnnUrls.has(ann.url)) {
+        alerts.push({
+          type: 'new_yemekhane_announcement',
+          date: curr.date,
+          page: 'sksdb_yemekhane_duyurulari',
+          url: ann.url,
+          label: ann.text || null,
+        });
+      }
+    }
+  }
+
+  // Compare weekly EPDK electricity tariff table links
+  const digitalRuns = [...snapshotsDoc.runs]
+    .filter((r) => {
+      const st = r?.sources?.digital_subscriptions?.status;
+      return st === 'ok' || st === 'partial';
+    })
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  if (digitalRuns.length >= 2) {
+    const prevEpdk = digitalRuns[digitalRuns.length - 2].sources.digital_subscriptions.data?.epdk_tariff_watch?.links || [];
+    const currEpdk = digitalRuns[digitalRuns.length - 1].sources.digital_subscriptions.data?.epdk_tariff_watch?.links || [];
+    if (prevEpdk.length > 0 && currEpdk.length > 0) {
+      const prevEpdkUrls = new Set(prevEpdk.map((l) => l?.url).filter(Boolean));
+      for (const link of currEpdk) {
+        if (link?.url && !prevEpdkUrls.has(link.url)) {
+          alerts.push({
+            type: 'new_epdk_tariff_link',
+            date: digitalRuns[digitalRuns.length - 1].date,
+            page: 'epdk_tariff_watch',
+            url: link.url,
+            label: link.text || null,
+          });
+        }
+      }
+    }
   }
 
   return alerts;
@@ -1493,7 +1711,7 @@ async function main() {
       console.log(`[sync_prices] webtufe_and_weights.json: skipped (${wr.skipped_reason})`);
     } else {
       console.log(
-        `[sync_prices] webtufe_and_weights.json (run ${wr.source_run_date}): added=[${wr.periods_added.join(', ')}], updated=[${wr.periods_updated.join(', ')}], food_subgroups_updated=${wr.food_subgroups_updated}, apparel_subgroups_updated=${wr.apparel_subgroups_updated}, alctob_subgroups_updated=${wr.alctob_subgroups_updated}`
+        `[sync_prices] webtufe_and_weights.json (run ${wr.source_run_date}): added=[${wr.periods_added.join(', ')}], updated=[${wr.periods_updated.join(', ')}], food_subgroups_updated=${wr.food_subgroups_updated}, apparel_subgroups_updated=${wr.apparel_subgroups_updated}, alctob_subgroups_updated=${wr.alctob_subgroups_updated}, main_groups_updated=${wr.main_groups_updated}`
       );
     }
   }

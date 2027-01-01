@@ -946,3 +946,132 @@ describe('Runtime JSON schema guards (src/data/schemas.ts)', () => {
     expect(() => parseSurveyWeightsDataset({ status: 'bad' })).toThrow(/Invalid survey\/weights\.json/);
   });
 });
+
+describe('Web TÜFE 13 main groups, rolling-window history preservation, prelim_as_of_date & weekly alerts', () => {
+  it('merges rolling-window apparel monthly points without dropping older months and persists all 13 main groups + prelim_as_of_date', () => {
+    const baseWt = structuredClone(webtufeJson);
+    const prevFirstMonth = baseWt.webtufe_apparel_subgroups_monthly_latest[0].monthly[0].period;
+    const sampleMainGroups = Array.from({ length: 13 }, (_, idx) => ({
+      name: `Grup ${idx + 1}`,
+      weight: Number((100 / 13).toFixed(2)),
+      mom: 1.5,
+      yoy: 28.0,
+      yoy_contrib: 2.0,
+      monthly: [
+        { period: '2026-12', mom: 0.8, yoy: 30.1 },
+        { period: '2027-01', mom: 1.5, yoy: 28.0 },
+      ],
+    }));
+
+    const rollingApparel = baseWt.webtufe_apparel_subgroups_monthly_latest.map((sg) => ({
+      ...sg,
+      // Simulate Web TÜFE dropping the oldest month from its 12-month rolling window
+      monthly: sg.monthly.slice(1),
+    }));
+
+    const snapshotsDoc = {
+      runs: [
+        {
+          date: '2027-01-02',
+          sources: {
+            webtufe: {
+              status: 'ok',
+              data: {
+                parser_mode: 'next_rsc_json',
+                monthly_series: [
+                  {
+                    period: '2027-01',
+                    wt_mom: 2.75,
+                    wt_yoy: 28.0,
+                    tuik_mom: null,
+                    tuik_yoy: null,
+                    food_wt_mom: 3.4,
+                    food_wt_yoy: 29.5,
+                    prelim: true,
+                  },
+                ],
+                subgroup_monthly_series: {
+                  apparel: rollingApparel,
+                },
+                main_groups_monthly: sampleMainGroups,
+              },
+            },
+          },
+        },
+      ],
+    };
+
+    const res = syncSnapshotsToWebTufe(snapshotsDoc, baseWt);
+    expect(res.changed).toBe(true);
+    expect(res.report.main_groups_updated).toBe(true);
+    expect(res.updatedWebTufe.webtufe_main_groups_latest).toHaveLength(13);
+    expect(res.updatedWebTufe.metadata.prelim_as_of_date).toBe('2027-01-02');
+    // Oldest historical month must still be preserved after rolling-window sync
+    expect(res.updatedWebTufe.webtufe_apparel_subgroups_monthly_latest[0].monthly[0].period).toBe(
+      prevFirstMonth
+    );
+  });
+
+  it('detects new SKSDB yemekhane announcements and EPDK tariff table links in detectTariffAlerts', () => {
+    const snaps = {
+      runs: [
+        {
+          date: '2026-12-25',
+          sources: {
+            hacettepe_sksdb: {
+              status: 'ok',
+              data: {
+                pages: {
+                  sksdb_yemekhane_duyurulari: {
+                    announcements: [{ url: 'https://sksdb.hacettepe.edu.tr/old', text: 'Eski Yemekhane Duyurusu' }],
+                  },
+                },
+              },
+            },
+            digital_subscriptions: {
+              status: 'ok',
+              data: {
+                epdk_tariff_watch: {
+                  links: [{ url: 'https://www.epdk.gov.tr/2026-q4.xlsx', text: '2026 Q4 Tarife' }],
+                },
+              },
+            },
+          },
+        },
+        {
+          date: '2027-01-01',
+          sources: {
+            hacettepe_sksdb: {
+              status: 'ok',
+              data: {
+                pages: {
+                  sksdb_yemekhane_duyurulari: {
+                    announcements: [
+                      { url: 'https://sksdb.hacettepe.edu.tr/old', text: 'Eski Yemekhane Duyurusu' },
+                      { url: 'https://sksdb.hacettepe.edu.tr/2027-yemek', text: '2027 Yemekhane Ücret Duyurusu' },
+                    ],
+                  },
+                },
+              },
+            },
+            digital_subscriptions: {
+              status: 'ok',
+              data: {
+                epdk_tariff_watch: {
+                  links: [
+                    { url: 'https://www.epdk.gov.tr/2026-q4.xlsx', text: '2026 Q4 Tarife' },
+                    { url: 'https://www.epdk.gov.tr/2027-q1.xlsx', text: '2027 Q1 Elektrik Tarifesi' },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      ],
+    };
+
+    const alerts = detectTariffAlerts(snaps);
+    expect(alerts.some((a) => a.type === 'new_yemekhane_announcement')).toBe(true);
+    expect(alerts.some((a) => a.type === 'new_epdk_tariff_link')).toBe(true);
+  });
+});

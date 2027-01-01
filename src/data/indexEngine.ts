@@ -20,6 +20,7 @@ import type {
 } from '../types';
 import { formatNumber, formatPct, formatPeriodShort } from '../utils/format';
 import { CALIBRATION_WEIGHT_BY_GROUP } from './academicCalibration';
+import { getTuikWeightsForYear } from './schemas';
 import {
   buildAllItemDefinitions,
   type InterpolationMode,
@@ -71,28 +72,48 @@ const COICOP_KEY_TO_GROUP_ID: Record<string, GroupId> = {
 
 // Dynamic monthly periods: internal calculation starts at 2023-01 (for accurate 2025 YoY),
 // while all exported report series start at DISPLAY_START_PERIOD (2025-01 = 100).
-function detectLatestPeriod(): string {
-  let maxPeriod: string = DISPLAY_START_PERIOD;
-  for (const row of webtufeJson.webtufe_monthly) {
-    if (typeof row.period === 'string' && /^\d{4}-\d{2}$/.test(row.period) && row.period > maxPeriod) {
-      maxPeriod = row.period;
-    }
-  }
-  const categories = pricesJson.categories as Record<
+// Anchored strictly to `webtufe_monthly` so day-1 retail scrapes (e.g. Jan 1 ŞOK prices)
+// never prematurely advance LATEST_PERIOD before Web TÜFE opens the new month (which
+// would flatline Web TÜFE group chains at 0% and leave benchmark curves null).
+export function detectLatestPeriod(
+  webtufeMonthly: ReadonlyArray<{ period?: unknown; wt_mom?: unknown }> = webtufeJson.webtufe_monthly,
+  pricesCategories: Record<
     string,
     { items?: Array<{ observations?: Array<{ date: string }> }> }
-  >;
-  for (const cat of Object.values(categories)) {
+  > = pricesJson.categories as Record<
+    string,
+    { items?: Array<{ observations?: Array<{ date: string }> }> }
+  >
+): string {
+  let maxWebTufePeriod = '';
+  for (const row of webtufeMonthly) {
+    if (
+      typeof row.period === 'string' &&
+      /^\d{4}-(0[1-9]|1[0-2])$/.test(row.period) &&
+      typeof row.wt_mom === 'number' &&
+      Number.isFinite(row.wt_mom) &&
+      row.period >= DISPLAY_START_PERIOD &&
+      row.period > maxWebTufePeriod
+    ) {
+      maxWebTufePeriod = row.period;
+    }
+  }
+  if (maxWebTufePeriod) {
+    return maxWebTufePeriod;
+  }
+
+  let maxFallbackPeriod: string = DISPLAY_START_PERIOD;
+  for (const cat of Object.values(pricesCategories)) {
     for (const item of cat.items ?? []) {
       for (const obs of item.observations ?? []) {
         const ym = typeof obs.date === 'string' ? obs.date.slice(0, 7) : '';
-        if (/^\d{4}-\d{2}$/.test(ym) && ym > maxPeriod) {
-          maxPeriod = ym;
+        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(ym) && ym > maxFallbackPeriod) {
+          maxFallbackPeriod = ym;
         }
       }
     }
   }
-  return maxPeriod;
+  return maxFallbackPeriod;
 }
 
 function detectLastDataUpdated(): string {
@@ -1367,16 +1388,21 @@ function hydrateItem(
   };
 }
 
+const ACTIVE_TUIK_WEIGHTS = getTuikWeightsForYear(
+  webtufeJson,
+  Number.parseInt(LATEST_PERIOD.slice(0, 4), 10)
+).weights;
+
 const RAW_TUIK_BY_GROUP: Record<GroupId, number> = {
-  gida: webtufeJson.tuik_2026_weights.gida_alkolsuz,
-  ulastirma: webtufeJson.tuik_2026_weights.ulastirma,
-  barinma: webtufeJson.tuik_2026_weights.konut,
-  yemekhane_kafe: webtufeJson.tuik_2026_weights.lokanta_konaklama,
-  giyim: webtufeJson.tuik_2026_weights.giyim_ayakkabi,
-  spor_kultur: webtufeJson.tuik_2026_weights.eglence_spor_kultur,
-  bilgi_iletisim: webtufeJson.tuik_2026_weights.bilgi_iletisim,
-  alkol_tutun: webtufeJson.tuik_2026_weights.alkol_tutun,
-  egitim_kampus: webtufeJson.tuik_2026_weights.egitim,
+  gida: ACTIVE_TUIK_WEIGHTS.gida_alkolsuz,
+  ulastirma: ACTIVE_TUIK_WEIGHTS.ulastirma,
+  barinma: ACTIVE_TUIK_WEIGHTS.konut,
+  yemekhane_kafe: ACTIVE_TUIK_WEIGHTS.lokanta_konaklama,
+  giyim: ACTIVE_TUIK_WEIGHTS.giyim_ayakkabi,
+  spor_kultur: ACTIVE_TUIK_WEIGHTS.eglence_spor_kultur,
+  bilgi_iletisim: ACTIVE_TUIK_WEIGHTS.bilgi_iletisim,
+  alkol_tutun: ACTIVE_TUIK_WEIGHTS.alkol_tutun,
+  egitim_kampus: ACTIVE_TUIK_WEIGHTS.egitim,
 };
 
 const NORMALIZED_TUIK_BY_GROUP = normalizeWeightsTo100(RAW_TUIK_BY_GROUP);
@@ -2256,6 +2282,11 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
 
   const latestWebTufePeriod = latestWtRow?.period ?? LATEST_PERIOD;
   const latestWebTufeIsPrelim = Boolean((latestWtRow as { prelim?: boolean } | undefined)?.prelim);
+  const prelimAsOfDate = latestWebTufeIsPrelim
+    ? (latestWtRow as { prelim_as_of_date?: string | null } | undefined)?.prelim_as_of_date ??
+      (webtufeJson.metadata as { prelim_as_of_date?: string | null } | undefined)?.prelim_as_of_date ??
+      (typeof webtufeJson.metadata?.fetched_at === 'string' ? webtufeJson.metadata.fetched_at : null)
+    : null;
   const latestWebTufeYoY = latestWtRow?.wt_yoy ?? null;
   const latestWebTufeMoM = latestWtRow?.wt_mom ?? null;
   const latestWebTufeFoodYoY = latestWtRow?.food_wt_yoy ?? null;
@@ -2297,6 +2328,7 @@ export function computeIndexReport(weightProfile: WeightProfileId = 'student_bud
     cumulativeChange,
     latestWebTufePeriod,
     latestWebTufeIsPrelim,
+    prelimAsOfDate,
     latestWebTufeYoY,
     latestWebTufeMoM,
     latestWebTufeFoodYoY,

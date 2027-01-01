@@ -18,6 +18,7 @@ import {
   validatePrices,
   validateSnapshots,
   validateSurveyWeights,
+  validateWebTufeAndWeights,
 } from '../scripts/validate_data.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -632,5 +633,23 @@ describe('validate_data.mjs — negative validation matrix', () => {
         })
       ).toEqual({ status: 'active', responseCount: 50, minResponses: 50 });
     });
+  });
+});
+
+describe('validateWebTufeAndWeights annual weights, prelim_as_of_date & 13 main groups', () => {
+  it('validates production webtufe_and_weights.json and rejects malformed tuik_weights_by_year or prelim_as_of_date', async () => {
+    const prod = JSON.parse(await readFile(resolve(REPO_ROOT, 'data/webtufe_and_weights.json'), 'utf8'));
+    expect(() => validateWebTufeAndWeights(prod)).not.toThrow();
+
+    const badYearWeights = structuredClone(prod);
+    badYearWeights.tuik_weights_by_year['2027'] = {
+      ...prod.tuik_2026_weights,
+      gida_alkolsuz: 99, // breaks 100.00 sum
+    };
+    expect(() => validateWebTufeAndWeights(badYearWeights)).toThrow(/tuik_weights_by_year\.2027/);
+
+    const badPrelimDate = structuredClone(prod);
+    badPrelimDate.metadata.prelim_as_of_date = 'not-a-date';
+    expect(() => validateWebTufeAndWeights(badPrelimDate)).toThrow(/prelim_as_of_date/);
   });
 });

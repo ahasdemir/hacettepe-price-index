@@ -69,7 +69,10 @@ export function HeroReportCard({
                 <span className="text-[#544E4B]" aria-hidden="true">
                   /
                 </span>
-                <span className="font-medium text-[#F5B971]">Öncü Veri</span>
+                <span className="font-medium text-[#F5B971]">
+                  Öncü Veri
+                  {report.prelimAsOfDate ? ` · ${formatDateTR(report.prelimAsOfDate)}` : ''}
+                </span>
               </>
             )}
           </div>

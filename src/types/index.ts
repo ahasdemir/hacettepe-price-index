@@ -252,6 +252,8 @@ export interface IndexReport {
   cumulativeChange: number;
   latestWebTufePeriod: string;
   latestWebTufeIsPrelim: boolean;
+  /** ISO date (YYYY-MM-DD) as of which the current preliminary month data was collected, or null when finalized */
+  prelimAsOfDate: string | null;
   latestWebTufeYoY: number | null;
   latestWebTufeMoM: number | null;
   latestWebTufeFoodYoY: number | null;

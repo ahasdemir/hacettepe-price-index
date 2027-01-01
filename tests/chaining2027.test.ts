@@ -580,13 +580,17 @@ describe('Issue #19 · Fix 3: Apparel (giyim) Subgroups Base Period Consistency 
       expect(Math.abs(contribSum - groupContrib)).toBeLessThanOrEqual(0.05);
     });
 
-    it('keeps non-giyim core subgroups on 2025-01=100 with exact cumulativeChange and additive headlineYoYContrib', () => {
+    it('keeps non-giyim core subgroups on 2025-01=100 and newly chained 2027+ subgroups on YYYY-12=100 with additive headlineYoYContrib', () => {
       for (const g of report.groups) {
         if (g.id === 'giyim') continue;
         let subContribSum = 0;
         for (const sg of g.subgroups) {
-          expect(sg.basePeriod).toBe(DISPLAY_START_PERIOD);
-          expect(sg.cumulativeChange).toBe(Number((sg.latestIndex - 100).toFixed(2)));
+          if (sg.basePeriod === DISPLAY_START_PERIOD) {
+            expect(sg.cumulativeChange).toBe(Number((sg.latestIndex - 100).toFixed(2)));
+          } else {
+            expect(sg.basePeriod).toMatch(/^\d{4}-12$/);
+            expect(sg.cumulativeChange).toBeNull();
+          }
           expect(sg.headlineYoYContrib).not.toBeNull();
           subContribSum += sg.headlineYoYContrib ?? 0;
         }
