@@ -1,7 +1,13 @@
 import pricesJson from '../../data/prices.json';
 import surveyWeightsJson from '../../data/survey/weights.json';
 import webtufeJson from '../../data/webtufe_and_weights.json';
-import surveyRules from '../../shared/survey_rules.json';
+import {
+  GROUP_DEFINITIONS,
+  mapExternalWeightsToGroups,
+  readRequiredWebTufeGroupWeights,
+} from '../../shared/groups';
+import { normalizeHamiltonRecordTo100 } from '../../shared/math.js';
+import { MIN_SURVEY_RESPONSES } from '../../shared/surveyContract';
 import type {
   DataQualityMetrics,
   ExpenditureGroup,
@@ -20,7 +26,10 @@ import type {
   WeightSourceMeta,
 } from '../types';
 import { formatNumber, formatPct, formatPeriodShort } from '../utils/format';
-import { CALIBRATION_WEIGHT_BY_GROUP } from './academicCalibration';
+import {
+  CALIBRATION_WEIGHT_BY_GROUP,
+  resolveAcademicCalibrationWeights,
+} from './academicCalibration';
 import { resolveDailyHighlights } from './editorialCommentary';
 import {
   buildAllItemDefinitions,
@@ -33,7 +42,6 @@ import {
   getLatestWebTufeFoodSubgroups,
   GROUP_IDS,
   isFiniteNumber,
-  isGroupId,
   isPlainRecord,
   isValidPeriod,
   parsePricesDataset,
@@ -58,16 +66,7 @@ const INTERNAL_BASE_PERIOD = '2023-01';
 
 const ALL_GROUP_IDS: GroupId[] = [...GROUP_IDS];
 
-const COICOP_KEY_TO_GROUP_ID: Record<string, GroupId> = Object.fromEntries(
-  Object.entries(surveyRules.GROUP_KEY_TO_CANONICAL_GROUP_ID).filter((entry): entry is [string, GroupId] =>
-    isGroupId(entry[1])
-  )
-);
-
-const DEFAULT_MIN_SURVEY_RESPONSES =
-  typeof surveyRules.MIN_RESPONSES === 'number' && surveyRules.MIN_RESPONSES > 0
-    ? surveyRules.MIN_RESPONSES
-    : 50;
+const DEFAULT_MIN_SURVEY_RESPONSES = MIN_SURVEY_RESPONSES > 0 ? MIN_SURVEY_RESPONSES : 50;
 
 export function nextJanuaryAfter(period: string): string {
   const year = Number.parseInt(period.slice(0, 4), 10);
@@ -171,29 +170,7 @@ function getDefaultWebTufeMap(): Map<string, WebTufeMonthlyRow> {
  * Largest-remainder (Hamilton) normalization so rounded 2-decimal weights sum to exact 100.00.
  */
 function normalizeWeightsTo100(rawByGroup: Record<GroupId, number>): Record<GroupId, number> {
-  const total = ALL_GROUP_IDS.reduce((sum, gid) => sum + rawByGroup[gid], 0);
-  if (total <= 0) {
-    throw new Error('Cannot normalize non-positive group weights');
-  }
-  const scaled = ALL_GROUP_IDS.map((gid) => {
-    const exactBasisPts = (rawByGroup[gid] / total) * 10000;
-    const floored = Math.floor(exactBasisPts);
-    return {
-      gid,
-      floored,
-      remainder: exactBasisPts - floored,
-    };
-  });
-  let remaining = 10000 - scaled.reduce((sum, s) => sum + s.floored, 0);
-  const byRemainder = [...scaled].sort((a, b) => b.remainder - a.remainder);
-  for (let i = 0; i < remaining; i++) {
-    byRemainder[i].floored += 1;
-  }
-  const result = {} as Record<GroupId, number>;
-  for (const entry of scaled) {
-    result[entry.gid] = Number((entry.floored / 100).toFixed(2));
-  }
-  return result;
+  return normalizeHamiltonRecordTo100(ALL_GROUP_IDS, rawByGroup, { onNonPositive: 'throw' });
 }
 
 export type SurveyWeightsPayload = {
@@ -213,11 +190,14 @@ export interface ResolvedStudentWeights {
 
 export function resolveStudentWeights(
   payload?: SurveyWeightsPayload,
-  latestPeriod: string = LATEST_PERIOD
+  latestPeriod: string = LATEST_PERIOD,
+  proxyWeightsOverride?: Record<GroupId, number>
 ): ResolvedStudentWeights {
   const effectivePayload: SurveyWeightsPayload =
     payload !== undefined ? payload : parseSurveyWeightsDataset(surveyWeightsJson);
-  const proxyWeights = normalizeWeightsTo100(CALIBRATION_WEIGHT_BY_GROUP);
+  const proxyWeights = normalizeWeightsTo100(
+    proxyWeightsOverride ?? CALIBRATION_WEIGHT_BY_GROUP
+  );
 
   const responseCount =
     typeof effectivePayload.response_count === 'number' &&
@@ -234,13 +214,7 @@ export function resolveStudentWeights(
     effectivePayload.weights &&
     typeof effectivePayload.weights === 'object'
   ) {
-    const mapped = {} as Partial<Record<GroupId, number>>;
-    for (const [key, val] of Object.entries(effectivePayload.weights)) {
-      const gid = COICOP_KEY_TO_GROUP_ID[key];
-      if (gid && typeof val === 'number' && Number.isFinite(val) && val >= 0) {
-        mapped[gid] = val;
-      }
-    }
+    const mapped = mapExternalWeightsToGroups(effectivePayload.weights);
     const allNinePresent = ALL_GROUP_IDS.every((gid) => typeof mapped[gid] === 'number');
     const mappedSum = allNinePresent
       ? ALL_GROUP_IDS.reduce((acc, gid) => acc + (mapped[gid] as number), 0)
@@ -1463,14 +1437,6 @@ function hydrateItem(
   };
 }
 
-function readRequiredTuikWeight(weights: Record<string, unknown>, key: string): number {
-  const val = weights[key];
-  if (!isFiniteNumber(val) || val <= 0) {
-    throw new Error(`Invalid webtufe_and_weights.json tuik_2026_weights.${key}`);
-  }
-  return val;
-}
-
 interface GroupConfigEntry {
   id: GroupId;
   code: string;
@@ -1484,130 +1450,44 @@ interface GroupConfigEntry {
   studentBudgetWeight: number;
 }
 
+const GROUP_DESCRIPTIONS: Readonly<Record<GroupId, string>> = {
+  gida:
+    'Beytepe kampüs içi ŞOK Market temel ürün gözlemleri (%40) ile ŞOK ürünlerinin örtüşen 5 alt grubu arındırılmış tamamlayıcı Web TÜFE Gıda zinciri (%60).',
+  ulastirma:
+    'Ankara EGO aylık sınırsız öğrenci abonmanı, öğrenci/tam tek biniş, Ankara dolmuş tarifeleri, TCDD YHT & AŞTİ Ankara–İstanbul şehirlerarası biletleri ile Hacettepe araç tanıtım pulu ve Sıhhiye otopark ücretleri.',
+  barinma:
+    'Hacettepe Yurtları/Öğrenci Evleri ve KYK (%50), özel kampüs yurdu (%6), BETAM Ankara kiralık konut ilan göstergesi (%32) ile EPDK elektrik, Başkentgaz doğalgaz ve ASKİ su faturaları (%12).',
+  yemekhane_kafe:
+    'Hacettepe Merkez Yemekhane rezervasyonlu/rezervasyonsuz öğün ve kahvaltı tarifeleri (%65), CoffeeLAB & Coffy BAM (%20) ve fakülte kantini çay/tost (%15); diğer kampüs işletmeleri otomatik takiptedir.',
+  giyim:
+    'Kampüste giyim mağazası bulunmadığından doğrudan webtufe.com Giyim ve Ayakkabı aylık serisi ve 5 giyim alt grubunun aylık Web TÜFE endeksleri kullanılır.',
+  spor_kultur:
+    'Hacettepe Atletik havuz/fitness üyelikleri (%55) ile Ankara Devlet Tiyatroları öğrenci bileti, Büyülü Fener Ankara Film Festivali öğrenci bileti ve DÖSİMM MüzeKart İndirimli tarifeleri (%45).',
+  bilgi_iletisim:
+    'Turkcell GNÇ, Vodafone FreeZone ve Türk Telekom Selfy mobil paketleri, TurkNet ev/yurt interneti, BTK TKÜ, Spotify & YouTube Premium Öğrenci abonelikleri ve Web TÜFE İletişim serisi.',
+  alkol_tutun:
+    'COICOP-2018 02.1–02.2 dağılımına uyumlu sigara (%78), bira (%10), yüksek alkollü içki (%10) resmi ÖTV zam tarihçeleri ve şarap/diğer tamamlayıcı Web TÜFE zinciri (%2).',
+  egitim_kampus:
+    'ÖSYM ALES, YDS, YÖKDİL, KPSS ve TUS ücretleri (%56), Resmî Gazete katkı payı ve Hacettepe SBE tezsiz YL tarifeleri (%20), TOEFL/IELTS (%12) ve mesleki lisans/sertifika sınavları — CFA, SEGEM, İSG, CompTIA Security+, AWS (%12); OfisGross kırtasiye (%30) ve SPL öğrenci modülü (%3) 2027 zincirine girer (YKS sepet dışıdır).',
+};
+
 function buildGroupConfigs(
   rawTuikByGroup: Record<GroupId, number>,
   normalizedTuikByGroup: Record<GroupId, number>,
   studentWeightsByGroup: Record<GroupId, number>
 ): GroupConfigEntry[] {
-  return [
-    {
-      id: 'gida',
-      code: '01',
-      name: 'Gıda ve Alkolsüz İçecekler',
-      shortName: 'Gıda & Market',
-      tuikGroupName: 'Gıda ve alkolsüz içecekler',
-      color: '#B497FF',
-      description:
-        'Beytepe kampüs içi ŞOK Market temel ürün gözlemleri (%40) ile ŞOK ürünlerinin örtüşen 5 alt grubu arındırılmış tamamlayıcı Web TÜFE Gıda zinciri (%60).',
-      tuik2026OriginalWeight: rawTuikByGroup.gida,
-      tuik2026NormalizedWeight: normalizedTuikByGroup.gida,
-      studentBudgetWeight: studentWeightsByGroup.gida,
-    },
-    {
-      id: 'ulastirma',
-      code: '02',
-      name: 'Ulaştırma',
-      shortName: 'Ulaştırma',
-      tuikGroupName: 'Ulaştırma',
-      color: '#F5B971',
-      description:
-        'Ankara EGO aylık sınırsız öğrenci abonmanı, öğrenci/tam tek biniş, Ankara dolmuş tarifeleri, TCDD YHT & AŞTİ Ankara–İstanbul şehirlerarası biletleri ile Hacettepe araç tanıtım pulu ve Sıhhiye otopark ücretleri.',
-      tuik2026OriginalWeight: rawTuikByGroup.ulastirma,
-      tuik2026NormalizedWeight: normalizedTuikByGroup.ulastirma,
-      studentBudgetWeight: studentWeightsByGroup.ulastirma,
-    },
-    {
-      id: 'barinma',
-      code: '03',
-      name: 'Konut ve Barınma',
-      shortName: 'Barınma & Yurt',
-      tuikGroupName: 'Konut, su, elektrik, gaz',
-      color: '#5EEAD4',
-      description:
-        'Hacettepe Yurtları/Öğrenci Evleri ve KYK (%50), özel kampüs yurdu (%6), BETAM Ankara kiralık konut ilan göstergesi (%32) ile EPDK elektrik, Başkentgaz doğalgaz ve ASKİ su faturaları (%12).',
-      tuik2026OriginalWeight: rawTuikByGroup.barinma,
-      tuik2026NormalizedWeight: normalizedTuikByGroup.barinma,
-      studentBudgetWeight: studentWeightsByGroup.barinma,
-    },
-    {
-      id: 'yemekhane_kafe',
-      code: '04',
-      name: 'Yemekhane, Lokanta ve Kafe',
-      shortName: 'Yemekhane & Kafe',
-      tuikGroupName: 'Lokantalar ve konaklama hizmetleri',
-      color: '#F56665',
-      description:
-        'Hacettepe Merkez Yemekhane rezervasyonlu/rezervasyonsuz öğün ve kahvaltı tarifeleri (%65), CoffeeLAB & Coffy BAM (%20) ve fakülte kantini çay/tost (%15); diğer kampüs işletmeleri otomatik takiptedir.',
-      tuik2026OriginalWeight: rawTuikByGroup.yemekhane_kafe,
-      tuik2026NormalizedWeight: normalizedTuikByGroup.yemekhane_kafe,
-      studentBudgetWeight: studentWeightsByGroup.yemekhane_kafe,
-    },
-    {
-      id: 'giyim',
-      code: '05',
-      name: 'Giyim ve Ayakkabı',
-      shortName: 'Giyim & Ayakkabı',
-      tuikGroupName: 'Giyim ve ayakkabı',
-      color: '#38BDF8',
-      description:
-        'Kampüste giyim mağazası bulunmadığından doğrudan webtufe.com Giyim ve Ayakkabı aylık serisi ve 5 giyim alt grubunun aylık Web TÜFE endeksleri kullanılır.',
-      tuik2026OriginalWeight: rawTuikByGroup.giyim,
-      tuik2026NormalizedWeight: normalizedTuikByGroup.giyim,
-      studentBudgetWeight: studentWeightsByGroup.giyim,
-    },
-    {
-      id: 'spor_kultur',
-      code: '06',
-      name: 'Spor, Dinlence ve Kültür',
-      shortName: 'Spor & Kültür',
-      tuikGroupName: 'Eğlence, dinlence, spor ve kültür',
-      color: '#E879F9',
-      description:
-        'Hacettepe Atletik havuz/fitness üyelikleri (%55) ile Ankara Devlet Tiyatroları öğrenci bileti, Büyülü Fener Ankara Film Festivali öğrenci bileti ve DÖSİMM MüzeKart İndirimli tarifeleri (%45).',
-      tuik2026OriginalWeight: rawTuikByGroup.spor_kultur,
-      tuik2026NormalizedWeight: normalizedTuikByGroup.spor_kultur,
-      studentBudgetWeight: studentWeightsByGroup.spor_kultur,
-    },
-    {
-      id: 'bilgi_iletisim',
-      code: '07',
-      name: 'Bilgi ve İletişim',
-      shortName: 'İletişim & GSM',
-      tuikGroupName: 'Bilgi ve iletişim',
-      color: '#34D399',
-      description:
-        'Turkcell GNÇ, Vodafone FreeZone ve Türk Telekom Selfy mobil paketleri, TurkNet ev/yurt interneti, BTK TKÜ, Spotify & YouTube Premium Öğrenci abonelikleri ve Web TÜFE İletişim serisi.',
-      tuik2026OriginalWeight: rawTuikByGroup.bilgi_iletisim,
-      tuik2026NormalizedWeight: normalizedTuikByGroup.bilgi_iletisim,
-      studentBudgetWeight: studentWeightsByGroup.bilgi_iletisim,
-    },
-    {
-      id: 'alkol_tutun',
-      code: '08',
-      name: 'Alkollü İçecekler ve Tütün',
-      shortName: 'Alkol & Tütün',
-      tuikGroupName: 'Alkollü içecekler ve tütün',
-      color: '#FB923C',
-      description:
-        'COICOP-2018 02.1–02.2 dağılımına uyumlu sigara (%78), bira (%10), yüksek alkollü içki (%10) resmi ÖTV zam tarihçeleri ve şarap/diğer tamamlayıcı Web TÜFE zinciri (%2).',
-      tuik2026OriginalWeight: rawTuikByGroup.alkol_tutun,
-      tuik2026NormalizedWeight: normalizedTuikByGroup.alkol_tutun,
-      studentBudgetWeight: studentWeightsByGroup.alkol_tutun,
-    },
-    {
-      id: 'egitim_kampus',
-      code: '09',
-      name: 'Eğitim ve Kampüs Hizmetleri',
-      shortName: 'Eğitim',
-      tuikGroupName: 'Eğitim hizmetleri',
-      color: '#A19A96',
-      description:
-        'ÖSYM ALES, YDS, YÖKDİL, KPSS ve TUS ücretleri (%56), Resmî Gazete katkı payı ve Hacettepe SBE tezsiz YL tarifeleri (%20), TOEFL/IELTS (%12) ve mesleki lisans/sertifika sınavları — CFA, SEGEM, İSG, CompTIA Security+, AWS (%12); OfisGross kırtasiye (%30) ve SPL öğrenci modülü (%3) 2027 zincirine girer (YKS sepet dışıdır).',
-      tuik2026OriginalWeight: rawTuikByGroup.egitim_kampus,
-      tuik2026NormalizedWeight: normalizedTuikByGroup.egitim_kampus,
-      studentBudgetWeight: studentWeightsByGroup.egitim_kampus,
-    },
-  ];
+  return GROUP_DEFINITIONS.map((group) => ({
+    id: group.id,
+    code: group.code,
+    name: group.name,
+    shortName: group.shortName,
+    tuikGroupName: group.tuikGroupName,
+    color: group.color,
+    description: GROUP_DESCRIPTIONS[group.id],
+    tuik2026OriginalWeight: rawTuikByGroup[group.id],
+    tuik2026NormalizedWeight: normalizedTuikByGroup[group.id],
+    studentBudgetWeight: studentWeightsByGroup[group.id],
+  }));
 }
 
 /**
@@ -1908,19 +1788,17 @@ function buildValidatedEngineState(
   const visibleRecords = allRecords.filter((rec) => isVisibleSeries(rec.item));
 
   const tuikRaw = webtufeDataset.tuik_2026_weights;
-  const rawTuikByGroup: Record<GroupId, number> = {
-    gida: readRequiredTuikWeight(tuikRaw, 'gida_alkolsuz'),
-    ulastirma: readRequiredTuikWeight(tuikRaw, 'ulastirma'),
-    barinma: readRequiredTuikWeight(tuikRaw, 'konut'),
-    yemekhane_kafe: readRequiredTuikWeight(tuikRaw, 'lokanta_konaklama'),
-    giyim: readRequiredTuikWeight(tuikRaw, 'giyim_ayakkabi'),
-    spor_kultur: readRequiredTuikWeight(tuikRaw, 'eglence_spor_kultur'),
-    bilgi_iletisim: readRequiredTuikWeight(tuikRaw, 'bilgi_iletisim'),
-    alkol_tutun: readRequiredTuikWeight(tuikRaw, 'alkol_tutun'),
-    egitim_kampus: readRequiredTuikWeight(tuikRaw, 'egitim'),
-  };
+  const rawTuikByGroup = readRequiredWebTufeGroupWeights(
+    tuikRaw,
+    'webtufe_and_weights.json tuik_2026_weights'
+  );
   const normalizedTuikByGroup = normalizeWeightsTo100(rawTuikByGroup);
-  const resolvedStudentWeights = resolveStudentWeights(surveyDataset, latestPeriod);
+  const resolvedProxyWeights = resolveAcademicCalibrationWeights(webtufeDataset);
+  const resolvedStudentWeights = resolveStudentWeights(
+    surveyDataset,
+    latestPeriod,
+    resolvedProxyWeights
+  );
   const benchmarks = buildBenchmarkIndices(displayPeriods, wtMap);
 
   return {

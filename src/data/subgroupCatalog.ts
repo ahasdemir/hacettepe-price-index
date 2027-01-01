@@ -1,4 +1,6 @@
 import webtufeJson from '../../data/webtufe_and_weights.json';
+import { normalizeHamiltonTo100 } from '../../shared/math.js';
+import { slugifyTr } from '../../shared/text.js';
 import type { ExpenditureSubgroup, GroupId, SubgroupSeriesPoint } from '../types';
 import { formatPeriodShort } from '../utils/format';
 import {
@@ -565,43 +567,11 @@ const APPAREL_DESCRIPTIONS: Record<string, string> = {
     'Web TÜFE COICOP-2018 aksesuar ve diğer giyim eşyaları alt grup aylık endeksi.',
 };
 
-function slugifyTr(value: string): string {
-  return value
-    .toLocaleLowerCase('tr-TR')
-    .replace(/ı/g, 'i')
-    .replace(/ğ/g, 'g')
-    .replace(/ü/g, 'u')
-    .replace(/ş/g, 's')
-    .replace(/ö/g, 'o')
-    .replace(/ç/g, 'c')
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_|_$/g, '');
-}
-
 /**
  * Largest-remainder (Hamilton) normalization so rounded 2-decimal weights sum to exact 100.00.
  */
 export function normalizeSubgroupWeightsTo100(rawWeights: number[]): number[] {
-  const total = rawWeights.reduce((sum, w) => sum + w, 0);
-  if (total <= 0) return rawWeights.map(() => 0);
-
-  const scaled = rawWeights.map((w, idx) => {
-    const exactBasisPts = (w / total) * 10000;
-    const floored = Math.floor(exactBasisPts);
-    return { idx, floored, remainder: exactBasisPts - floored };
-  });
-
-  let remaining = 10000 - scaled.reduce((sum, s) => sum + s.floored, 0);
-  const byRemainder = [...scaled].sort((a, b) => b.remainder - a.remainder);
-  for (let i = 0; i < remaining; i++) {
-    byRemainder[i].floored += 1;
-  }
-
-  const result = new Array<number>(rawWeights.length);
-  for (const entry of scaled) {
-    result[entry.idx] = Number((entry.floored / 100).toFixed(2));
-  }
-  return result;
+  return normalizeHamiltonTo100(rawWeights);
 }
 
 /**

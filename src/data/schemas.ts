@@ -1,18 +1,7 @@
-import type { ConfidenceLevel, GroupId, WebTufeSubgroup } from '../types';
+import { GROUP_IDS, isGroupId } from '../../shared/groups';
+import type { ConfidenceLevel, WebTufeSubgroup } from '../types';
 
-export const GROUP_IDS: readonly GroupId[] = [
-  'gida',
-  'ulastirma',
-  'barinma',
-  'yemekhane_kafe',
-  'giyim',
-  'spor_kultur',
-  'bilgi_iletisim',
-  'alkol_tutun',
-  'egitim_kampus',
-] as const;
-
-const GROUP_ID_SET: ReadonlySet<string> = new Set(GROUP_IDS);
+export { GROUP_IDS, isGroupId };
 
 export const CONFIDENCE_LEVELS: readonly ConfidenceLevel[] = [
   'verified',
@@ -54,10 +43,6 @@ export function isValidPeriod(value: unknown): value is string {
 
 export function isValidIsoDate(value: unknown): value is string {
   return typeof value === 'string' && ISO_DATE_RE.test(value);
-}
-
-export function isGroupId(value: unknown): value is GroupId {
-  return typeof value === 'string' && GROUP_ID_SET.has(value);
 }
 
 export function isConfidenceLevel(value: unknown): value is ConfidenceLevel {
@@ -115,6 +100,23 @@ export interface WebTufeMetadata {
   source_student_weights?: string;
 }
 
+export interface AcademicStudentExcludedItem {
+  name: string;
+  raw_try: number;
+  raw_share_pct: number;
+}
+
+export interface AcademicStudentWeightsBlock {
+  source_short?: string;
+  doi?: string;
+  sample_size?: number;
+  covered_raw_try?: number;
+  total_items_try?: number;
+  covered_share_pct?: number;
+  normalized_weights: Record<string, number>;
+  excluded_items?: AcademicStudentExcludedItem[];
+}
+
 export interface WebTufeDataset {
   metadata?: WebTufeMetadata;
   tuik_2026_weights: {
@@ -122,6 +124,7 @@ export interface WebTufeDataset {
     excluded_groups: WebTufeExcludedGroup[];
     [key: string]: unknown;
   };
+  academic_student_weights?: AcademicStudentWeightsBlock;
   webtufe_monthly: WebTufeMonthlyRow[];
   webtufe_food_subgroups_latest?: WebTufeSubgroup[];
   webtufe_apparel_subgroups_latest?: WebTufeSubgroup[];

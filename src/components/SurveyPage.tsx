@@ -9,7 +9,25 @@ import {
   Send,
 } from 'lucide-react';
 import surveyWeightsRaw from '../../data/survey/weights.json';
-import surveyRules from '../../shared/survey_rules.json';
+import {
+  GROUP_BY_ID,
+  SURVEY_KEY_TO_GROUP_ID,
+} from '../../shared/groups';
+import { round2 } from '../../shared/math.js';
+import {
+  DEMOGRAPHIC_OPTIONS,
+  MAX_TOTAL_TRY,
+  MIN_ACTIVE_GROUPS,
+  MIN_SURVEY_RESPONSES,
+  MIN_TOTAL_TRY,
+  normalizeSurveyShares,
+  SURVEY_GROUPS as CANONICAL_SURVEY_GROUP_KEYS,
+  type CampusOption,
+  type DegreeOption,
+  type GradeOption,
+  type HousingOption,
+  type SurveyGroupKey,
+} from '../../shared/surveyContract';
 import {
   ACADEMIC_CALIBRATION_META,
   CALIBRATION_WEIGHT_BY_GROUP,
@@ -19,22 +37,6 @@ import { formatPct, formatPoints, formatTRY } from '../utils/format';
 export interface SurveyPageProps {
   onNavigateHome: () => void;
 }
-
-type SurveyGroupKey =
-  | 'gida'
-  | 'ulastirma'
-  | 'barinma'
-  | 'yemekhane_kafe'
-  | 'giyim'
-  | 'spor_kultur'
-  | 'iletisim'
-  | 'alkol_tutun'
-  | 'egitim';
-
-type CampusOption = 'beytepe' | 'sihhiye' | 'diger';
-type HousingOption = 'hu_yurt' | 'kyk' | 'ozel_yurt' | 'ev_kira' | 'aile_yani';
-type DegreeOption = 'lisans' | 'yuksek_lisans' | 'doktora';
-type GradeOption = 'hazirlik' | '1' | '2' | '3' | '4' | '5+' | 'lisansustu';
 
 interface SurveyGroupMeta {
   key: SurveyGroupKey;
@@ -66,153 +68,127 @@ interface SubmitErrorState {
   retryable: boolean;
 }
 
-// Business rules come from the single shared source used by the API and scripts.
-const MIN_ACTIVE_GROUPS = surveyRules.MIN_ACTIVE_GROUPS;
-const MIN_TOTAL_TRY = surveyRules.MIN_TOTAL_TRY;
-const MAX_TOTAL_TRY = surveyRules.MAX_TOTAL_TRY;
 const PRIVACY_CONTACT_URL =
   'https://github.com/ahasdemir/hacettepe-price-index/security/advisories/new';
 const PROJECT_REPO_URL =
   'https://github.com/ahasdemir/hacettepe-price-index';
 
-const SURVEY_GROUPS: SurveyGroupMeta[] = [
-  {
-    key: 'barinma',
-    code: '03',
-    label: 'Konut ve Barınma',
-    shortLabel: 'Barınma & Yurt',
+// Display order prioritized by student budget share; codes, short names, colors,
+// and group-id adapters come directly from `shared/groups.ts`.
+const SURVEY_GROUP_DISPLAY_ORDER: readonly SurveyGroupKey[] = [
+  'barinma',
+  'gida',
+  'yemekhane_kafe',
+  'ulastirma',
+  'giyim',
+  'egitim',
+  'iletisim',
+  'spor_kultur',
+  'alkol_tutun',
+];
+
+const SURVEY_GROUP_FORM_COPY: Readonly<
+  Record<SurveyGroupKey, { labelOverride?: string; hint: string; placeholder: string }>
+> = {
+  barinma: {
     hint: 'Yurt ücreti, kira, aidat, elektrik, su, doğalgaz',
     placeholder: '6500',
-    color: '#5EEAD4',
-    proxyWeight: CALIBRATION_WEIGHT_BY_GROUP.barinma,
   },
-  {
-    key: 'gida',
-    code: '01',
-    label: 'Gıda ve Market',
-    shortLabel: 'Gıda & Market',
+  gida: {
+    labelOverride: 'Gıda ve Market',
     hint: 'Ev/yurt içi market alışverişi, temel gıda, su',
     placeholder: '4000',
-    color: '#B497FF',
-    proxyWeight: CALIBRATION_WEIGHT_BY_GROUP.gida,
   },
-  {
-    key: 'yemekhane_kafe',
-    code: '04',
-    label: 'Yemekhane, Lokanta ve Kafe',
-    shortLabel: 'Yemekhane & Kafe',
+  yemekhane_kafe: {
     hint: 'Merkez yemekhane, fakülte kantini, kahve, dışarıda yemek',
     placeholder: '3500',
-    color: '#F56665',
-    proxyWeight: CALIBRATION_WEIGHT_BY_GROUP.yemekhane_kafe,
   },
-  {
-    key: 'ulastirma',
-    code: '02',
-    label: 'Ulaştırma',
-    shortLabel: 'Ulaştırma',
+  ulastirma: {
     hint: 'EGO öğrenci abonmanı, dolmuş, şehir içi ve şehirlerarası ulaşım',
     placeholder: '1200',
-    color: '#F5B971',
-    proxyWeight: CALIBRATION_WEIGHT_BY_GROUP.ulastirma,
   },
-  {
-    key: 'giyim',
-    code: '05',
-    label: 'Giyim ve Ayakkabı',
-    shortLabel: 'Giyim & Ayakkabı',
+  giyim: {
     hint: 'Kıyafet, ayakkabı (yıllık harcamayı 12’ye bölerek girebilirsin)',
     placeholder: '1800',
-    color: '#38BDF8',
-    proxyWeight: CALIBRATION_WEIGHT_BY_GROUP.giyim,
   },
-  {
-    key: 'egitim',
-    code: '09',
-    label: 'Eğitim ve Kampüs Hizmetleri',
-    shortLabel: 'Eğitim',
+  egitim: {
     hint: 'Kitap, fotokopi, kırtasiye, sınav ücretleri, kurs',
     placeholder: '900',
-    color: '#A19A96',
-    proxyWeight: CALIBRATION_WEIGHT_BY_GROUP.egitim_kampus,
   },
-  {
-    key: 'iletisim',
-    code: '07',
-    label: 'Bilgi ve İletişim',
-    shortLabel: 'İletişim & GSM',
+  iletisim: {
     hint: 'Mobil hat (GNÇ / FreeZone / Selfy), ev veya yurt interneti',
     placeholder: '600',
-    color: '#34D399',
-    proxyWeight: CALIBRATION_WEIGHT_BY_GROUP.bilgi_iletisim,
   },
-  {
-    key: 'spor_kultur',
-    code: '06',
-    label: 'Spor, Dinlence ve Kültür',
-    shortLabel: 'Spor & Kültür',
+  spor_kultur: {
     hint: 'Hacettepe Atletik, spor salonu, sinema, konser, müze',
     placeholder: '700',
-    color: '#E879F9',
-    proxyWeight: CALIBRATION_WEIGHT_BY_GROUP.spor_kultur,
   },
-  {
-    key: 'alkol_tutun',
-    code: '08',
-    label: 'Alkollü İçecekler ve Tütün',
-    shortLabel: 'Alkol & Tütün',
+  alkol_tutun: {
     hint: 'Sigara, tütün ve alkollü içecekler (harcaman yoksa 0 bırak)',
     placeholder: '0',
-    color: '#FB923C',
-    proxyWeight: CALIBRATION_WEIGHT_BY_GROUP.alkol_tutun,
   },
-];
-
-const CAMPUS_OPTIONS: Array<{ value: CampusOption; label: string }> = [
-  { value: 'beytepe', label: 'Beytepe' },
-  { value: 'sihhiye', label: 'Sıhhiye' },
-  { value: 'diger', label: 'Diğer' },
-];
-
-const HOUSING_OPTIONS: Array<{ value: HousingOption; label: string }> = [
-  { value: 'hu_yurt', label: 'HÜ Yurt' },
-  { value: 'kyk', label: 'KYK Yurdu' },
-  { value: 'ozel_yurt', label: 'Özel Yurt' },
-  { value: 'ev_kira', label: 'Kiralık Ev' },
-  { value: 'aile_yani', label: 'Aile Yanı' },
-];
-
-const DEGREE_OPTIONS: Array<{ value: DegreeOption; label: string }> = [
-  { value: 'lisans', label: 'Lisans' },
-  { value: 'yuksek_lisans', label: 'Yüksek Lisans' },
-  { value: 'doktora', label: 'Doktora' },
-];
-
-const GRADE_OPTIONS: Array<{ value: GradeOption; label: string }> = [
-  { value: 'hazirlik', label: 'Hazırlık' },
-  { value: '1', label: '1. Sınıf' },
-  { value: '2', label: '2. Sınıf' },
-  { value: '3', label: '3. Sınıf' },
-  { value: '4', label: '4. Sınıf' },
-  { value: '5+', label: '5+ Sınıf' },
-  { value: 'lisansustu', label: 'Lisansüstü' },
-];
-
-const INITIAL_INPUTS: Record<SurveyGroupKey, string> = {
-  barinma: '',
-  gida: '',
-  yemekhane_kafe: '',
-  ulastirma: '',
-  giyim: '',
-  egitim: '',
-  iletisim: '',
-  spor_kultur: '',
-  alkol_tutun: '',
 };
 
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
+const SURVEY_GROUPS: SurveyGroupMeta[] = SURVEY_GROUP_DISPLAY_ORDER.map((key) => {
+  const group = GROUP_BY_ID[SURVEY_KEY_TO_GROUP_ID[key]];
+  const copy = SURVEY_GROUP_FORM_COPY[key];
+  return {
+    key,
+    code: group.code,
+    label: copy.labelOverride ?? group.name,
+    shortLabel: group.shortName,
+    hint: copy.hint,
+    placeholder: copy.placeholder,
+    color: group.color,
+    proxyWeight: CALIBRATION_WEIGHT_BY_GROUP[group.id],
+  };
+});
+
+const CAMPUS_LABELS: Readonly<Record<CampusOption, string>> = {
+  beytepe: 'Beytepe',
+  sihhiye: 'Sıhhiye',
+  diger: 'Diğer',
+};
+
+const HOUSING_LABELS: Readonly<Record<HousingOption, string>> = {
+  hu_yurt: 'HÜ Yurt',
+  kyk: 'KYK Yurdu',
+  ozel_yurt: 'Özel Yurt',
+  ev_kira: 'Kiralık Ev',
+  aile_yani: 'Aile Yanı',
+};
+
+const DEGREE_LABELS: Readonly<Record<DegreeOption, string>> = {
+  lisans: 'Lisans',
+  yuksek_lisans: 'Yüksek Lisans',
+  doktora: 'Doktora',
+};
+
+const GRADE_LABELS: Readonly<Record<GradeOption, string>> = {
+  hazirlik: 'Hazırlık',
+  '1': '1. Sınıf',
+  '2': '2. Sınıf',
+  '3': '3. Sınıf',
+  '4': '4. Sınıf',
+  '5+': '5+ Sınıf',
+  lisansustu: 'Lisansüstü',
+};
+
+const CAMPUS_OPTIONS: Array<{ value: CampusOption; label: string }> =
+  DEMOGRAPHIC_OPTIONS.campus.map((value) => ({ value, label: CAMPUS_LABELS[value] }));
+
+const HOUSING_OPTIONS: Array<{ value: HousingOption; label: string }> =
+  DEMOGRAPHIC_OPTIONS.housing.map((value) => ({ value, label: HOUSING_LABELS[value] }));
+
+const DEGREE_OPTIONS: Array<{ value: DegreeOption; label: string }> =
+  DEMOGRAPHIC_OPTIONS.degree.map((value) => ({ value, label: DEGREE_LABELS[value] }));
+
+const GRADE_OPTIONS: Array<{ value: GradeOption; label: string }> =
+  DEMOGRAPHIC_OPTIONS.grade.map((value) => ({ value, label: GRADE_LABELS[value] }));
+
+const INITIAL_INPUTS: Record<SurveyGroupKey, string> = Object.fromEntries(
+  CANONICAL_SURVEY_GROUP_KEYS.map((key) => [key, ''])
+) as Record<SurveyGroupKey, string>;
 
 function createRequestId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -278,39 +254,6 @@ export function formatAmountInputDisplay(value: number): string {
   });
 }
 
-function normalizeClientShares(
-  amounts: Record<SurveyGroupKey, number>,
-  totalTry: number
-): Record<SurveyGroupKey, number> {
-  const shares = {} as Record<SurveyGroupKey, number>;
-  if (totalTry <= 0) {
-    for (const g of SURVEY_GROUPS) {
-      shares[g.key] = 0;
-    }
-    return shares;
-  }
-
-  let sum = 0;
-  let largestKey: SurveyGroupKey = SURVEY_GROUPS[0].key;
-  let largestVal = -1;
-
-  for (const g of SURVEY_GROUPS) {
-    const share = round2((amounts[g.key] / totalTry) * 100);
-    shares[g.key] = share;
-    sum += share;
-    if (amounts[g.key] > largestVal) {
-      largestVal = amounts[g.key];
-      largestKey = g.key;
-    }
-  }
-
-  const residual = round2(100 - sum);
-  if (residual !== 0) {
-    shares[largestKey] = round2(shares[largestKey] + residual);
-  }
-  return shares;
-}
-
 export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
   const weightsMeta: SurveyWeightsSummary = {
     response_count:
@@ -321,7 +264,7 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
       typeof surveyWeightsRaw.min_responses === 'number' &&
       surveyWeightsRaw.min_responses > 0
         ? surveyWeightsRaw.min_responses
-        : 50,
+        : MIN_SURVEY_RESPONSES,
     status: surveyWeightsRaw.status === 'active' ? 'active' : 'collecting',
   };
 
@@ -372,7 +315,10 @@ export function SurveyPage({ onNavigateHome }: SurveyPageProps) {
     }
 
     totalTry = round2(totalTry);
-    const shares = normalizeClientShares(amounts, totalTry);
+    const shares = normalizeSurveyShares(amounts, totalTry, {
+      decimals: 2,
+      keys: SURVEY_GROUP_DISPLAY_ORDER,
+    });
 
     // Find largest positive/negative divergence vs Kırklareli proxy
     let topDiffGroup: SurveyGroupMeta | null = null;

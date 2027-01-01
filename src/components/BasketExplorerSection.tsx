@@ -23,6 +23,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { groupCssColor } from '../../shared/groups';
 import { isGroupId } from '../data/schemas';
 import type { ExpenditureGroup, ExpenditureSubgroup, GroupId, IndexReport } from '../types';
 import {
@@ -48,10 +49,6 @@ type SortDir = 'desc' | 'asc';
 type Selection =
   | { kind: 'group'; group: ExpenditureGroup }
   | { kind: 'subgroup'; subgroup: ExpenditureSubgroup; group: ExpenditureGroup };
-
-function groupCssColor(id: GroupId, fallbackColor: string): string {
-  return `var(--group-${id}, ${fallbackColor})`;
-}
 
 function normalizeSearchTr(text: string): string {
   return text.trim().toLocaleLowerCase('tr-TR');

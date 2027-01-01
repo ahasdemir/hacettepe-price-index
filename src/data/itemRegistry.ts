@@ -1,5 +1,6 @@
 import pricesJson from '../../data/prices.json';
 import webtufeJson from '../../data/webtufe_and_weights.json';
+import { slugifyTr } from '../../shared/text.js';
 import type { ConfidenceLevel, GroupId, PriceObservation, TrackedItem } from '../types';
 import {
   getLatestWebTufeAlctobSubgroupsMonthly,
@@ -74,19 +75,6 @@ const WEBTUFE_SUBGROUP_SLUGS: Record<string, string> = {
   Biralar: 'biralar',
   'Şarap, üzümden': 'sarap_uzumden',
 };
-
-function slugifyTr(value: string): string {
-  return value
-    .toLocaleLowerCase('tr-TR')
-    .replace(/ı/g, 'i')
-    .replace(/ğ/g, 'g')
-    .replace(/ü/g, 'u')
-    .replace(/ş/g, 's')
-    .replace(/ö/g, 'o')
-    .replace(/ç/g, 'c')
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_|_$/g, '');
-}
 
 export function mapObservations(
   raw: ReadonlyArray<{

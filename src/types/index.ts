@@ -1,3 +1,7 @@
+import type { GroupId } from '../../shared/groups';
+
+export type { GroupId };
+
 export type ConfidenceLevel =
   | 'verified'
   | 'webtufe'
@@ -7,17 +11,6 @@ export type ConfidenceLevel =
   | 'community_estimate';
 
 export type WeightProfileId = 'tuik_2026' | 'student_budget';
-
-export type GroupId =
-  | 'gida'
-  | 'ulastirma'
-  | 'barinma'
-  | 'yemekhane_kafe'
-  | 'giyim'
-  | 'spor_kultur'
-  | 'bilgi_iletisim'
-  | 'alkol_tutun'
-  | 'egitim_kampus';
 
 export interface PriceObservation {
   date: string; // YYYY-MM-DD
