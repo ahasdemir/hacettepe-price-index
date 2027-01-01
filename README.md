@@ -31,7 +31,7 @@ Resmi tarife geçmişleri (Hacettepe SKSDB yurt/öğrenci evi/konukevi/yemekhane
 - **Temel düzey Jevons geometrik ortalaması ve geriye doldurma yasağı:** Aynı takvim ayında birden fazla gözlem düşen seriler (ör. günlük ŞOK Market okumaları) son-gözlem yerine log-uzayında **Jevons geometrik ortalamasıyla** toplulaştırılır. İlk gözleminden önceki aylar geriye sabit doldurulmaz; geç başlayan seriler sabit baz döneminde aktif-ağırlık renormalizasyonu ve `2025-01` sonrası girişlerde alt grup akran zincirlemesiyle sıçramasız bağlanır.
 - **Çift sayımsız Gıda entegrasyonu & bağımsız kafe enterpolasyonu:** Gıda grubunda yerel ŞOK Market ürünleriyle çakışan alt gruplar arındırılarak **Ex-ŞOK** tamamlayıcı Web TÜFE zinciri üretilir; kampüs kafeleri (`coffeelab`, `coffy`) Web TÜFE Gıda'dan ayrıştırılıp hizmete özgü saf `log_linear` enterpolasyonla hesaplanır. `2025-02` öncesi Web TÜFE köprüsü doğrulanmış 2025 resmi `*_tuik_yoy` verilerinden türetilir.
 - **9/13 COICOP-2018 bölümü, tam toplamlı Laspeyres katkıları & 2027+ zincirleme:** Kapsanan 9 ana harcama grubunun ve alt gruplarının aylık seyri, kümülatif değişimi ve yıllık manşet enflasyona tam toplamlı puan katkıları alt grup–ana grup toplama tutarlılığıyla (*consistency-in-aggregation*) hesaplanır. `2027+` yılları için açık yıllık ağırlık takvimi (`weightsByYear`) ile Aralık zincirleme (chain-linking) altyapısı hazırdır.
-- **Geçici proxy → Hacettepe Öğrenci Harcama Anketi (`/anket`) geçişi:** Varsayılan **Öğrenci Sepeti** profili, Hacettepe anketinde `n ≥ 50` geçerli yanıt toplanana kadar hakemli literatürdeki Kırklareli 2021–22 (Cengiz & Saruç, 2023) ağırlıklarını **geçici proxy** olarak kullanır. Anket yanıtları demokratik **%10 simetrik kırpılmış ortalama** (`n ≥ 10`), kesin iki kuyruklu **Student's *t* %95 güven aralığı** (Winsorized SE), Hamilton yuvarlama, plütokratik kıyaslama ve manipülasyon/patlama anomali kilidi (`held_for_review`) ile işlenir; tek tıkla **TÜİK 2026** normalize ağırlıklarıyla kıyaslanabilir.
+- **Geçici proxy → Hacettepe Öğrenci Harcama Anketi (`/anket`) geçişi:** Varsayılan **Öğrenci Sepeti** profili, Hacettepe anketinde `n ≥ 50` geçerli yanıt toplanana kadar hakemli literatürdeki Kırklareli 2021–22 (Cengiz & Saruç, 2023) ağırlıklarını **geçici proxy** olarak kullanır. Anket yanıtları demokratik (eşit-öğrenci) **%10 simetrik kırpılmış ortalama** (`n ≥ 10`), kesin iki kuyruklu **Student's *t* %95 güven aralığı** (Winsorized SE), Hamilton yuvarlama ve manipülasyon/patlama anomali kilidi (`held_for_review`) ile işlenir; tek tıkla **TÜİK 2026** normalize ağırlıklarıyla kıyaslanabilir.
 - **4 kovalı veri kalitesi, bayat taşıma sınırları ve anomali karantinası:** Her gözlem 6 güven etiketinden birini taşır (`verified`, `webtufe`, `press_reported`, `catalog_archive`, `community_reported`, `community_estimate`). Tek adımda `[0.4x, 2.5x]` veya kalem fiyat sınırları dışına çıkan otomatik okumalar `data/prices.json`'a yazılmaz; `data/quarantine_anomalies.json` dosyasında `pending_review` kaydıyla karantinaya alınır.
 - **Sepet Gezgini, açık veri dışa aktarımı ve yazdırma desteği:** Tüm gruplar, alt gruplar ve endeks dışı (`inIndex: false`) ek izleme serileri Türkçe arama, sıralama (yıllık/aylık/ağırlık, artan/azalan) ve tarihli kaynak geçmişiyle incelenebilir; CSV/JSON açık veri indirilebilir ve yüksek kontrastlı `@media print` paletiyle PDF alınabilir.
 - **Gizlilik ve güvenlik sertleştirmesi:** Sıfır dış font/izleyici isteği (sistem/yerel font yığını), `vercel.json` üzerinde sıkı CSP/HSTS/XFO/Permissions-Policy başlıkları, `/anket` için KVKK veri minimizasyonu (`total_try` yalnızca bellekte doğrulanır, kalıcı kayıtta saklanmaz; paylar 1 ondalığa yuvarlanır), sıkı CORS/Origin/CSRF koruması ve günlük dönen geçici tuzlu `HMAC-SHA256` hız sınırlaması uygulanır.
@@ -61,7 +61,7 @@ hacettepe-price-index/
 │   ├── collect_prices.mjs                  # Bağımlılıksız Node.js canlı web fiyat & Web TÜFE toplayıcısı (sağlık raporu + aylık arşiv)
 │   ├── sync_snapshots_to_prices.mjs        # prices.json + webtufe senkronizer, anomali karantinası & PDF/tarife uyarıcısı
 │   ├── validate_data.mjs                   # Şema, süreklilik, ağırlık toplamı, sağlık/tazelik ve PII-siz anket doğrulayıcısı
-│   └── aggregate_survey_weights.mjs        # Demokratik %10 kırpılmış ortalama, Student's t %95 GA, plütokratik kıyas & anomali kilidi
+│   └── aggregate_survey_weights.mjs        # Demokratik %10 kırpılmış ortalama, Student's t %95 GA, Hamilton yuvarlama & anomali kilidi
 ├── data/
 │   ├── prices.json                         # 24 kategoride resmi tarife, market, kampüs ve ÖSYM zaman serileri (2022–güncel ham arşiv)
 │   ├── webtufe_and_weights.json            # Şema v2: Web TÜFE aylık 4 grup serisi, *_latest alt gruplar & TÜİK 2026 ağırlıkları
@@ -96,6 +96,8 @@ hacettepe-price-index/
 │   ├── main.tsx                            # React 19 giriş noktası
 │   └── App.tsx                             # Ana uygulama yönlendiricisi ve sayfa düzeni
 ├── tests/
+│   ├── setup.ts                            # Vitest / jsdom test ortamı ve @testing-library/jest-dom matcher kurulumu
+│   ├── components/                         # React bileşen testleri (App, Header, BasketExplorerSection, SurveyPage)
 │   ├── indexEngine.test.ts                 # Laspeyres değişmezleri, Oca 2025 = 100 baz ve grup tutarlılığı testleri
 │   ├── methodology.test.ts                 # Jevons, geriye doldurma yasağı, kafe enterpolasyonu, Student's t, anomali ve export testleri
 │   ├── chaining2027.test.ts                # 2027+ yıllık Aralık zincirleme ve alt grup tutarlılığı testleri
@@ -160,7 +162,7 @@ Uygulama varsayılan olarak `http://localhost:5173` adresinde açılır.
 ```bash
 npm run validate-data     # Veri şeması, ağırlık toplamı, aylık süreklilik, sağlık/tazelik ve PII kontrolü
 npm run typecheck         # Tüm TypeScript hedeflerini (src, api, tests, configs) `tsc -b` ile denetler
-npm test                  # Vitest birim ve entegrasyon testlerini çalıştırır (11 dosya, 298 test)
+npm test                  # Vitest birim, entegrasyon ve bileşen testlerini çalıştırır (15 dosya, 324 test)
 npm run test:coverage     # v8 kapsam raporu + klasör bazlı minimum coverage eşik kontrolü
 npm run test:watch        # Vitest izleme (watch) modu
 npm run collect           # Canlı kaynaklardan fiyat ve Web TÜFE anlık görüntüsü toplar
@@ -194,17 +196,39 @@ Her gün **07:00 UTC (10:00 TRT)**'de (veya manuel `workflow_dispatch` ile) uçt
 
 1. Hacettepe kampüs ağındaki (AS24922) öğrenciler `/anket` sayfası üzerinden aylık harcama paylarını gönderir (`GET/POST /api/survey` → `api/survey.ts`).
 2. API sıkı Origin / `Sec-Fetch-Site` / `Content-Type: application/json` kontrolü, UTF-8 bayt-doğru 16 KiB sınır ve günlük dönen geçici tuzlu `HMAC-SHA256` hız sınırlaması uygular; `total_try` değerini yalnızca bellekte doğrulayıp kalıcı kayıttan çıkarır, payları 1 ondalığa yuvarlayarak nötr bot kimliğiyle `data/survey/responses/YYYY-MM/<uuid>.json` dosyasına commit eder.
-3. `survey-weights.yml` tetiklenir; `scripts/aggregate_survey_weights.mjs` geçerli yanıtları tekilleştirip demokratik %10 kırpılmış ortalama (`n ≥ 10`), kesin Student's *t* %95 güven aralığı, Hamilton yuvarlama, plütokratik kıyaslama ve manipülasyon/patlama anomali kilidiyle `data/survey/weights.json` dosyasını günceller (`n ≥ 50` ve anomali kilidi yokken `status: "active"`). Ayrıntılı kurulum ve ortam değişkenleri için [`docs/SURVEY_SETUP.md`](docs/SURVEY_SETUP.md) dosyasına bakın.
+3. `survey-weights.yml` tetiklenir; `scripts/aggregate_survey_weights.mjs` geçerli yanıtları tekilleştirip demokratik %10 kırpılmış ortalama (`n ≥ 10`), kesin Student's *t* %95 güven aralığı, Hamilton yuvarlama ve manipülasyon/patlama anomali kilidiyle `data/survey/weights.json` dosyasını günceller (`n ≥ 50` ve anomali kilidi yokken `status: "active"`). Ayrıntılı kurulum ve ortam değişkenleri için [`docs/SURVEY_SETUP.md`](docs/SURVEY_SETUP.md) dosyasına bakın.
 
 ---
 
-## Veri kısıtları ve şeffaflık notları
+## Veri kısıtları, bilinen sınırlamalar ve şeffaflık notları
 
 - **Kısmi COICOP-2018 kapsamı (9/13 bölüm · %83,70):** Ev eşyası/mobilya (%7,92), sağlık (%2,79), sigorta ve finansal hizmetler ile kişisel bakım/çeşitli mal ve hizmetler (toplam %5,59) kampüse özgü doğrudan tarife bulunmadığından hariç tutulmuştur.
 - **Geçici proxy ağırlıkları:** Hacettepe anketinde `n ≥ 50` geçerli yanıta ulaşılana kadar kullanılan Cengiz & Saruç (2023) ağırlıkları Kırklareli (2021–22) örneklemine dayanır ve Ankara/Hacettepe 2025–26 harcama yapısından sapabilir.
-- **Doğrudan gözlem vs. Web TÜFE zinciri:** Kampüste giyim mağazası bulunmadığından Giyim & Ayakkabı grubu ile ara ayları seyrek olan market kalemleri Web TÜFE aylık endeksleriyle tamamlanır; ŞOK Market için kamuya açık tarihsel API bulunmadığından geçmiş katalog noktaları arası Web TÜFE Gıda serisiyle köprülenir.
+- **Anket erişim kısıtı ve seçim yanlılığı:** `/anket` erişiminin Hacettepe Üniversitesi kampüs IP bloklarıyla (AS24922) sınırlandırılması; kampüs dışında yaşayan, mobil veri kullanan veya kurumsal VPN kullanmayan öğrencileri dışlayarak sistematik seçim yanlılığı (*selection bias*) oluşturur.
+- **Örneklem eşiğinin istatistiksel kırılganlığı:** `n ≥ 50` aktivasyon eşiği 9 harcama grubunun eşzamanlı ve dar güven aralıklarıyla tahmini için istatistiksel olarak kırılgan bir alt sınırdır (mevcut durum: `8 / 50` yanıt).
+- **Anket altyapısı ölçeklenebilirlik sınırları:** `api/survey.ts` içindeki süreç içi (*in-memory*) hız sınırlaması Vercel'in çoklu serverless instance ve soğuk başlatma (*cold start*) mimarisinde instance'lar arasında paylaşılmadığı için dağıtık yük altında etkisiz kalabilir; ayrıca her anket yanıtının GitHub Contents API üzerinden tekil commit olarak yazılması yüksek eşzamanlı katılımda çakışma ve API limit riski nedeniyle ölçeklenmemektedir.
+- **Doğrudan gözlem vs. Web TÜFE zinciri:** Kampüste giyim mağazası bulunmadığından Giyim & Ayakkabı grubu (%100) ile Gıda tamamlayıcı serisi (%60) ve ara ayları seyrek olan market kalemleri Web TÜFE aylık endeksleriyle tamamlanır; ŞOK Market için kamuya açık tarihsel API bulunmadığından geçmiş katalog noktaları arası Web TÜFE Gıda serisiyle köprülenir.
 - **Topluluk verisi etiketli kalemler:** Ücret tablosu yayımlamayan özel kampüs yurtları (`community_reported`) ve resmi tavan listesi yayımlanmayan fakülte kantini serisi (`community_estimate`) arayüzde ve veri setinde açıkça işaretlenmiştir.
 - **Kurumsal bağımsızlık:** Bu çalışma bağımsız bir açık veri ve iktisat projesidir; Hacettepe Üniversitesi, TÜİK veya Web TÜFE ile resmi kurumsal bağı yoktur.
+
+---
+
+## Gelecekte Yapılacaklar / Yol Haritası
+
+### Kısa Vadede Planlananlar
+
+- [ ] **Web TÜFE bağımsızlığı ve yedek/alternatif veri kaynağı planı:** Giyim & Ayakkabı (%100), Gıda tamamlayıcı zinciri (%60) ve Alkol-Tütün/İletişim tamamlayıcı serilerindeki tek-kaynak Web TÜFE bağımlılığını azaltmak için çoklu perakende toplayıcıları (ek zincir market/e-ticaret SKU'ları) ve doğrudan TÜİK/alternatif açık kaynak geri dönüş (*fallback*) stratejisi oluşturmak.
+- [ ] **Veri kaynakları kullanım şartları ve veri lisansı dokümantasyonu:** Web TÜFE (`webtufe.com`), BETAM, Endeksa ve kamu tarife kaynakları için kullanım koşulları, atıf politikası ve açık veri yeniden dağıtım sınırlarını netleştiren lisans/atıf çerçevesi yayımlamak.
+- [ ] **Anket altyapısını ölçeklenebilir hale getirmek:** `api/survey.ts` hız sınırlamasını dağıtık bir depoya (Upstash Redis / Vercel KV) taşımak ve yüksek eşzamanlılıkta her yanıt için GitHub Contents API commit'i yerine toplu/kuyruklu kayıt mimarisine geçmek.
+- [ ] **Kapsam genişletme — 10. harcama grubu (Kişisel Bakım ve Hijyen):** `data/prices.json` içinde hazırlanan berber tavan tarifesi ve Cepte Şok hijyen SKU'larını (`kisisel_bakim_temizlik`) yıllık zincirleme ile 10. ana grup olarak endekse dahil etmek.
+- [ ] **E2E ve erişilebilirlik (a11y) test otomasyonu:** Mevcut Vitest bileşen testlerini Playwright uçtan uca akış testleri ve `axe-core` otomatik WCAG 2.1 AA erişilebilirlik denetimleriyle genişletmek.
+
+### Uzun Vadede Planlananlar
+
+- [ ] **Anket örneklem genişletme ve temsil gücü (n = 300–400):** Minimum `n ≥ 50` eşiğini uzun vadede 300–400 yanıt hedefine yükseltmek; kampüs dışı/mobil öğrenciler için anonimleştirilmiş güvenli erişim mekanizması, fakülte/kampüs/barınma kotası ve *raking* (post-stratification) ağırlık kalibrasyonu uygulamak.
+- [ ] **Kira ölçümünü iyileştirmek:** İlan kirası (*asking rent*, BETAM/Endeksa) ile mevcut kiracı sözleşme yenileme artışı ayrımını modellemek ve Beytepe–Çayyolu–Ümitköy–Etimesgut öğrenci konut aksına özel mahalle ağırlıkları geliştirmek.
+- [ ] **Duyarlılık ve kuyruk (tail) analizi:** Ağırlık profili (yurt vs. kiralık ev öğrencisi, Öğrenci vs. TÜİK) ve kaynak bağımlılığı duyarlılık bantları ile medyan/kırpılmış çekirdek öğrenci enflasyonu ve uç grup şoku raporlaması eklemek.
+- [ ] **Kapsam dışı kalan diğer COICOP bölümlerinin fizibilitesi:** Sağlık ve ev eşyası harcamaları için sürdürülebilir, doğrulanabilir öğrenci fiyat göstergeleri araştırmak.
 
 ---
 

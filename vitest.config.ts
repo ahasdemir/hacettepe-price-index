@@ -5,10 +5,13 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
+      setupFiles: ['./tests/setup.ts'],
       coverage: {
         provider: 'v8',
         reporter: ['text', 'json-summary'],
         include: [
+          'src/App.tsx',
+          'src/components/**',
           'src/data/**',
           'src/utils/**',
           'api/**',
@@ -19,6 +22,14 @@ export default mergeConfig(
           branches: 60,
           functions: 70,
           statements: 70,
+          'src/App.tsx': {
+            lines: 50,
+            branches: 40,
+          },
+          'src/components/**': {
+            lines: 40,
+            branches: 30,
+          },
           'src/data/**': {
             lines: 85,
             branches: 70,

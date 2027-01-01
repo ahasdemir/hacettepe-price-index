@@ -24,6 +24,13 @@ Bu rehber, `/anket` sayfasından gelen anonim öğrenci harcama yanıtlarının 
 - **CORS, CSRF ve Hız Sınırlaması:** Wildcard CORS kapalıdır; varsayılan üretim izin listesi `https://hutufe.hasdemir.me` ve `https://hacettepe-price-index.vercel.app` adresleridir. Çapraz kaynaklı `GET`/`POST` denemeleri `403 FORBIDDEN_ORIGIN`, `application/json` dışı `POST` istekleri `415 UNSUPPORTED_MEDIA_TYPE` ile reddedilir. Günlük dönen geçici tuzlu `HMAC-SHA256` anahtarı ile süreç içi hız sınırlaması uygulanır; dağıtık ortamlar (Upstash Redis / Vercel KV) için `setRateLimitStore` uzantı kancası hazırdır.
 - **Eşik ve Anomali Kilidi Kuralı:** Geçerli yanıt sayısı `50`'ye ulaşana kadar (veya `aggregate_survey_weights.mjs` saatlik gönderim patlaması / aşırı tek-grup baskınlığı / kopya profil kümesi tespit edip `anomaly_report.held_for_review: true` kilidi koyduğunda) `data/survey/weights.json` içinde `status: "collecting"` ve `weights: null` tutulur; site Kırklareli 2021–22 (Cengiz & Saruç, 2023) proxy ağırlıklarını kullanmaya devam eder.
 
+## Bilinen Sınırlamalar ve Operasyonel Kısıtlar
+
+- **Kampüs IP kısıtı kaynaklı seçim yanlılığı:** AS24922 kısıtı kampüs dışında yaşayan, mobil veri kullanan veya kurumsal VPN kurmayan öğrencileri dışlar.
+- **Örneklem eşiğinin kırılganlığı:** `n ≥ 50` başlangıç eşiği 9 harcama grubu için istatistiksel olarak kırılgan kalmaktadır (mevcut durum: `8 / 50` yanıt); uzun vadede 300–400 yanıt ve kota/raking kalibrasyonu hedeflenmektedir.
+- **Süreç içi hız sınırı:** Varsayılan bellek içi (*in-memory*) hız sınırlaması Vercel çoklu serverless instance ve soğuk başlatmalarda paylaşılmaz; üretimde yoğun trafik bekleniyorsa `setRateLimitStore` üzerinden dağıtık depo (Upstash Redis / Vercel KV) bağlanmalıdır.
+- **GitHub Contents API yazma ölçeklenebilirliği:** Her yanıtın doğrudan ayrı bir commit olarak yazılması eşzamanlı yüksek katılımda çakışma ve API hız limiti riski oluşturur; büyük ölçekli anket kampanyaları için ölçeklenebilir değildir.
+
 ---
 
 ## 1. GitHub Fine-Grained PAT (`GITHUB_SURVEY_TOKEN`) Oluşturma
