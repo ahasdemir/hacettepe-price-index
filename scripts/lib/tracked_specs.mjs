@@ -11,6 +11,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_evin_aycicek_1l',
     categoryKey: 'sok_market',
+    productId: '8747',
     re: /evin.*ay[çc]i[çc]ek.*(?<![\d.,])1\s*(?:l|lt|litre)\b/i,
     minPrice: 20,
     maxPrice: 1_500,
@@ -18,6 +19,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_evin_aycicek_5l',
     categoryKey: 'sok_market',
+    productId: '6486',
     re: /evin.*ay[çc]i[çc]ek.*(?<![\d.,])5\s*(?:l|lt|litre)\b/i,
     minPrice: 80,
     maxPrice: 5_000,
@@ -25,6 +27,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_deren_harman_cay_1kg',
     categoryKey: 'sok_market',
+    productId: '8786',
     re: /deren.*harman.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i,
     minPrice: 40,
     maxPrice: 2_500,
@@ -32,6 +35,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_deren_rize_cay_1kg',
     categoryKey: 'sok_market',
+    productId: '5924',
     re: /deren.*rize.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i,
     minPrice: 40,
     maxPrice: 2_500,
@@ -39,6 +43,9 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_piyale_makarna_500g',
     categoryKey: 'sok_market',
+    // Accepts any standard 500 g Piyale pasta cut (spagetti, burgu, boncuk, etc.);
+    // falls back to canonical Spagetti 500 g PDP (5641) only if search returns none.
+    fallbackProductId: '5641',
     re: /piyale.*(?:burgu|spagetti|boncuk|kelebek|fiyonk|y[üu]ks[üu]k|ince\s+uzun|makarna).*(?<![\d.,])500\s*g\b/i,
     excludeRe: /sos|mac&cheese|haz[ıi]r|bulyon/i,
     minPrice: 5,
@@ -47,6 +54,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_mis_bakraclik_sut_1l',
     categoryKey: 'sok_market',
+    productId: '7501',
     re: /mis.*bakra[çc]l[ıi]k.*s[üu]t.*(?<![\d.,])1\s*(?:l|lt|litre)\b/i,
     minPrice: 15,
     maxPrice: 800,
@@ -54,6 +62,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_mis_uht_yarim_yagli_sut_1l',
     categoryKey: 'sok_market',
+    productId: '5834',
     re: /mis.*yar[ıi]m\s+ya[ğg]l[ıi].*(?<![\d.,])1\s*(?:l|lt|litre)\b/i,
     minPrice: 10,
     maxPrice: 800,
@@ -61,6 +70,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_mis_uht_tam_yagli_sut_1l',
     categoryKey: 'sok_market',
+    productId: '8533',
     re: /mis.*uht.*(?:tam\s+ya[ğg]l[ıi]|%3[.,]1).*(?<![\d.,])1\s*(?:l|lt|litre)\b/i,
     minPrice: 10,
     maxPrice: 800,
@@ -68,6 +78,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_anadolu_pilavlik_bulgur_1kg',
     categoryKey: 'sok_market',
+    productId: '5325',
     re: /anadolu\s+mutfa[ğg][ıi].*pilavl[ıi]k\s+bulgur.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i,
     excludeRe: /esmer|iri/i,
     minPrice: 10,
@@ -76,6 +87,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_anadolu_osmancik_pirinc_1kg',
     categoryKey: 'sok_market',
+    productId: '8374',
     re: /anadolu\s+mutfa[ğg][ıi].*osmanc[ıi]k\s+pirin[çc].*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i,
     minPrice: 15,
     maxPrice: 1_200,
@@ -83,6 +95,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_anadolu_kirmizi_mercimek_1kg',
     categoryKey: 'sok_market',
+    productId: '9055',
     re: /anadolu\s+mutfa[ğg][ıi].*k[ıi]rm[ıi]z[ıi]\s+mercimek.*(?<![\d.,])(?:1\s*kg|1000\s*g)\b/i,
     minPrice: 10,
     maxPrice: 1_000,
@@ -90,6 +103,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_yumurta_15_l',
     categoryKey: 'sok_market',
+    productId: '4821',
     re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*(?<!\d)15(?!\d)/i,
     minPrice: 20,
     maxPrice: 1_200,
@@ -97,6 +111,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_yumurta_30_m',
     categoryKey: 'sok_market',
+    productId: '4948',
     re: /anadolu\s+[çc]iftli[ğg]i.*yumurta.*(?<!\d)30(?!\d)/i,
     minPrice: 35,
     maxPrice: 2_000,
@@ -104,6 +119,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_mis_beyaz_peynir_500g',
     categoryKey: 'sok_market',
+    productId: '7382',
     re: /mis.*tam\s+ya[ğg]l[ıi]\s+beyaz\s+peynir.*(?<![\d.,])500\s*g\b/i,
     excludeRe: /dilimli|s[üu]zme|lor/i,
     minPrice: 30,
@@ -112,6 +128,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_mis_yogurt_1500g',
     categoryKey: 'sok_market',
+    productId: '703',
     re: /mis.*yo[ğg]urt.*yar[ıi]m\s+ya[ğg]l[ıi].*(?<![\d.,])(?:1500\s*g|1[.,]5\s*kg)\b/i,
     excludeRe: /s[üu]zme|tava/i,
     minPrice: 25,
@@ -120,6 +137,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_uno_tost_ekmegi_550g',
     categoryKey: 'sok_market',
+    productId: '6255',
     re: /uno.*anadolu.*tost\s+ekme[ğg]i.*(?<![\d.,])550\s*g\b/i,
     minPrice: 15,
     maxPrice: 800,
@@ -127,14 +145,16 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_pilic_bonfile_kg',
     categoryKey: 'sok_market',
-    re: /gedik.*pili[çc]\s+bonfile.*kg\b/i,
-    excludeRe: /soslu|marine|[şs]initzel/i,
+    productId: '461931',
+    re: /gedik.*pili[çc]\s+(?:tavuk\s+)?bonfile.*kg\b/i,
+    excludeRe: /parmak|soslu|marine|[şs]initzel/i,
     minPrice: 80,
     maxPrice: 3_500,
   },
   {
     itemId: 'sok_domates_kg',
     categoryKey: 'sok_market',
+    productId: '32886',
     re: /^domates\s+(?:1\s*)?kg$/i,
     minPrice: 10,
     maxPrice: 1_000,
@@ -142,6 +162,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_patates_kg',
     categoryKey: 'sok_market',
+    productId: '35919',
     re: /^patates\s+(?:1\s*)?kg$/i,
     minPrice: 5,
     maxPrice: 600,
@@ -149,6 +170,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_su_5l',
     categoryKey: 'sok_market',
+    productId: '8475',
     re: /saka.*su.*(?<![\d.,])5\s*(?:l|lt|litre)\b/i,
     minPrice: 10,
     maxPrice: 500,
@@ -156,6 +178,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_elidor_sampuan_400ml',
     categoryKey: 'kisisel_bakim_temizlik',
+    productId: '2046',
     re: /elidor.*an[ıi]nda\s+onar[ıi]c[ıi].*[şs]ampuan.*(?<![\d.,])400\s*ml\b/i,
     minPrice: 40,
     maxPrice: 1_500,
@@ -163,6 +186,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_colgate_dis_macunu_75ml',
     categoryKey: 'kisisel_bakim_temizlik',
+    productId: '3949',
     re: /colgate.*[üu][çc]l[üu]\s+etki.*di[şs]\s+macunu.*(?<![\d.,])75\s*ml\b/i,
     minPrice: 20,
     maxPrice: 800,
@@ -170,6 +194,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_confort_tuvalet_kagidi_16li',
     categoryKey: 'kisisel_bakim_temizlik',
+    productId: '541856',
     re: /confort.*tuvalet\s+ka[ğg][ıi]d[ıi].*(?<!\d)16(?!\d)/i,
     excludeRe: /geri\s+d[öo]n[üu][şs][üu]m/i,
     minPrice: 40,
@@ -178,6 +203,7 @@ export const SOK_TRACKED_SPECS = [
   {
     itemId: 'sok_mintax_camasir_deterjani_1690ml',
     categoryKey: 'kisisel_bakim_temizlik',
+    productId: '906',
     re: /mintax.*s[ıi]v[ıi]\s+[çc]ama[şs][ıi]r\s+deterjan[ıi].*(?<![\d.,])1690\s*ml\b/i,
     minPrice: 40,
     maxPrice: 1_500,

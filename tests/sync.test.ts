@@ -1079,4 +1079,97 @@ describe('Runtime JSON schema guards (src/data/schemas.ts)', () => {
     expect(isSurveyWeightsDataset({ response_count: 50, min_responses: 50, status: 'active', weight_effective_from: 202701, weights: { gida: 100 } })).toBe(false);
     expect(() => parseSurveyWeightsDataset({ status: 'bad' })).toThrow(/Invalid survey\/weights\.json/);
   });
+
+  it('syncs renamed sok_pilic_bonfile_kg ("Gedik Piliç Tavuk Bonfile Kg"), excludes Parmak Bonfile, and skips out-of-stock SKUs (Issue #49)', () => {
+    const pricesDoc = makeBasePricesDoc(
+      [{ date: '2026-12-01', price: 70, confidence: 'verified' }],
+      {
+        sok_market: {
+          label: 'ŞOK Market',
+          items: [
+            {
+              id: 'sok_pilic_bonfile_kg',
+              name: 'Gedik Piliç Bonfile (1 kg)',
+              observations: [{ date: '2026-12-20', price: 329, confidence: 'verified' }],
+            },
+          ],
+        },
+      }
+    );
+
+    // 1) Sampled products fallback: skips Parmak Bonfile (520630) and OOS item, matches renamed 461931
+    const snapSampled = {
+      runs: [
+        {
+          date: '2026-12-31',
+          sources: {
+            sok_market: {
+              status: 'ok',
+              data: {
+                tracked_items: {},
+                sampled_products: [
+                  {
+                    id: '520630',
+                    name: 'Gedik Piliç Tavuk Parmak Bonfile kg',
+                    price_try: 299,
+                    in_stock: true,
+                    url: 'https://www.sokmarket.com.tr/gedik-pilic-tavuk-parmak-bonfile-kg-p-520630',
+                  },
+                  {
+                    id: '461931',
+                    name: 'Gedik Piliç Tavuk Bonfile Kg',
+                    price_try: 349,
+                    in_stock: true,
+                    url: 'https://www.sokmarket.com.tr/gedik-pilic-tavuk-bonfile-kg-p-461931',
+                  },
+                ],
+              },
+            },
+          },
+        },
+      ],
+    };
+    const resSampled = syncSnapshotsToPrices(snapSampled, pricesDoc);
+    expect(resSampled.changed).toBe(true);
+    expect(resSampled.updatedPrices.categories.sok_market.items[0].observations.at(-1)).toMatchObject({
+      date: '2026-12-31',
+      price: 349,
+      source: 'https://www.sokmarket.com.tr/gedik-pilic-tavuk-bonfile-kg-p-461931',
+    });
+
+    // 2) Out-of-stock record must never be synced into prices.json
+    const snapOos = {
+      runs: [
+        {
+          date: '2026-12-31',
+          sources: {
+            sok_market: {
+              status: 'ok',
+              data: {
+                tracked_items: {
+                  sok_pilic_bonfile_kg: {
+                    id: '461931',
+                    name: 'Gedik Piliç Tavuk Bonfile Kg',
+                    price_try: 349,
+                    in_stock: false,
+                  },
+                },
+                sampled_products: [
+                  {
+                    id: '461931',
+                    name: 'Gedik Piliç Tavuk Bonfile Kg',
+                    price_try: 349,
+                    in_stock: false,
+                  },
+                ],
+              },
+            },
+          },
+        },
+      ],
+    };
+    const resOos = syncSnapshotsToPrices(snapOos, pricesDoc);
+    expect(resOos.changed).toBe(false);
+    expect(resOos.updatedPrices.categories.sok_market.items[0].observations).toHaveLength(1);
+  });
 });

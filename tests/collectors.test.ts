@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   archiveRuns,
+  classifySokMarketStatus,
   collectAtatepeCafe,
   collectCatiAcikBufe,
   collectHacettepeSksdb,
@@ -18,13 +19,17 @@ import {
   extractNextFlightLines,
   extractPriceNearKeyword,
   extractProductsFromJsonLd,
+  extractSokProductFromPdpFlight,
   extractSokProductsFromFlight,
   extractWebTufeBasketPayload,
   fetchWithRetry,
   isBotBlocked,
+  matchSokTrackedSpec,
   mergeRunSources,
   parseTurkishNumber,
   runSourceSafely,
+  SOK_MAX_VERIFIED_OOS_FOR_OK,
+  SOK_TRACKED_SPECS,
   upsertRun,
 } from '../scripts/collect_prices.mjs';
 
@@ -324,6 +329,110 @@ describe('collect_prices.mjs parsers (realistic & malformed fixtures)', () => {
       expect(extractSokProductsFromFlight('<html><body>No search</body></html>', BASE_URL, stats)).toEqual([]);
       expect(stats.initial_search_lines).toBe(0);
       expect(stats.parse_errors).toBe(0);
+    });
+  });
+
+  describe('extractSokProductFromPdpFlight & matchSokTrackedSpec (Issue #49)', () => {
+    it('parses ŞOK PDP flight payload with inline prices, RSC $ref prices/product, and verified out-of-stock state', () => {
+      // 1) Realistic inline initialVariant + productData.product
+      const inlinePayload = [
+        '$',
+        'div',
+        null,
+        {
+          initialVariant: {
+            hasStock: true,
+            id: '461931.1.1.13412',
+            prices: {
+              discounted: { value: 349, text: '349,00', currency: 'TRY' },
+              original: { value: 359, text: '359,00', currency: 'TRY' },
+            },
+          },
+          productData: {
+            id: '461931.1.1.13412',
+            hasStock: true,
+            product: {
+              id: '461931',
+              name: 'Gedik Piliç Tavuk Bonfile Kg ',
+              path: 'gedik-pilic-tavuk-bonfile-kg-p-461931',
+            },
+          },
+        },
+      ];
+      const inlineHtml = `<script>self.__next_f.push([1,${JSON.stringify(`b:${JSON.stringify(inlinePayload)}`)}])</script>`;
+      const parsedInline = extractSokProductFromPdpFlight(
+        inlineHtml,
+        'https://www.sokmarket.com.tr/urun-p-461931'
+      );
+      expect(parsedInline).toEqual({
+        id: '461931',
+        name: 'Gedik Piliç Tavuk Bonfile Kg',
+        price_try: 349,
+        original_price_try: 359,
+        in_stock: true,
+        currency: 'TRY',
+        url: 'https://www.sokmarket.com.tr/gedik-pilic-tavuk-bonfile-kg-p-461931',
+      });
+
+      // 2) Out-of-line RSC $ref resolution + verified hasStock: false (even without price)
+      const refLines = [
+        '1e:{"value":49.5,"currency":"TRY"}',
+        '1d:{"discounted":"$1e","original":"$1e"}',
+        '31:{"id":"9055","name":"Anadolu Mutfağı Kırmızı Mercimek 1000 g","path":"anadolu-mutfagi-kirmizi-mercimek-1000-g-p-9055"}',
+        `b:${JSON.stringify({
+          initialVariant: { hasStock: false, id: '9055.1.1.13412', prices: '$1d' },
+          productData: { id: '9055.1.1.13412', hasStock: false, product: '$31', prices: '$1d' },
+        })}`,
+      ].join('\n');
+      const refHtml = `<script>self.__next_f.push([1,${JSON.stringify(refLines)}])</script>`;
+      const parsedOos = extractSokProductFromPdpFlight(
+        refHtml,
+        'https://www.sokmarket.com.tr/urun-p-9055'
+      );
+      expect(parsedOos).toEqual({
+        id: '9055',
+        name: 'Anadolu Mutfağı Kırmızı Mercimek 1000 g',
+        price_try: 49.5,
+        original_price_try: 49.5,
+        in_stock: false,
+        currency: 'TRY',
+        url: 'https://www.sokmarket.com.tr/anadolu-mutfagi-kirmizi-mercimek-1000-g-p-9055',
+      });
+
+      // 3) Malformed / empty HTML returns null
+      expect(extractSokProductFromPdpFlight('<html><body>Not Found</body></html>', 'https://www.sokmarket.com.tr/404')).toBeNull();
+    });
+
+    it('matches renamed "Gedik Piliç Tavuk Bonfile Kg", excludes "Parmak Bonfile", and matches by canonical productId', () => {
+      const bonfileSpec = SOK_TRACKED_SPECS.find((s: { itemId: string }) => s.itemId === 'sok_pilic_bonfile_kg')!;
+      expect(bonfileSpec).toBeDefined();
+
+      // Regex excludes Parmak Bonfile (520630) and matches renamed Tavuk Bonfile (461931)
+      const byRegex = matchSokTrackedSpec(
+        [
+          { id: '520630', name: 'Gedik Piliç Tavuk Parmak Bonfile kg', price_try: 299, in_stock: true },
+          { id: null, name: 'Gedik Piliç Tavuk Bonfile Kg', price_try: 349, in_stock: true },
+        ],
+        bonfileSpec
+      );
+      expect(byRegex.match?.name).toBe('Gedik Piliç Tavuk Bonfile Kg');
+      expect(byRegex.match?.price_try).toBe(349);
+      expect(byRegex.matchedBy).toBe('regex');
+
+      // Backward-compatible old title still matches
+      const byOldName = matchSokTrackedSpec(
+        [{ id: null, name: 'Gedik Piliç Bonfile Kg', price_try: 329, in_stock: true }],
+        bonfileSpec
+      );
+      expect(byOldName.match?.price_try).toBe(329);
+
+      // Canonical productId survives even an unexpected future title edit
+      const byId = matchSokTrackedSpec(
+        [{ id: '461931', name: 'Gedik Göğüs Fileto Paket', price_try: 355, in_stock: true }],
+        bonfileSpec
+      );
+      expect(byId.match?.id).toBe('461931');
+      expect(byId.matchedBy).toBe('product_id');
     });
   });
 
@@ -757,6 +866,151 @@ describe('collect_prices.mjs collectors, WAF blocking, network errors & retry fl
       const emptyRes = await collectSokMarket();
       expect(emptyRes.status).toBe('error');
       expect(emptyRes.data.product_count).toBe(0);
+    });
+
+    it('recovers missing search SKUs via PDP fallback, treats <=2 verified OOS SKUs as ok, and flags genuine partial degradation', async () => {
+      process.env.COLLECT_RETRY_NO_DELAY = '1';
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const FULL_24_PRODUCTS = [
+        { id: '8747', name: 'Evin Ayçiçek Yağı 1 L', price: 125 },
+        { id: '6486', name: 'Evin Ayçiçek Yağı Pet 5 L', price: 479 },
+        { id: '8786', name: 'Deren Harman Çay 1000 g', price: 289 },
+        { id: '5924', name: 'Deren Rize Çay 1000 g', price: 299 },
+        { id: '5641', name: 'Piyale Spagetti 500 g', price: 19.75 },
+        { id: '7501', name: 'Mis Bakraçlık Süt Tam Yağlı 1 L', price: 72.5 },
+        { id: '5834', name: 'Mis Uht Süt Yarım Yağlı 1 L', price: 48.5 },
+        { id: '8533', name: 'Mis Uht Süt %3.1 Yağlı 1 L', price: 58.5 },
+        { id: '5325', name: 'Anadolu Mutfağı Pilavlık Bulgur 1 kg', price: 38 },
+        { id: '8374', name: 'Anadolu Mutfağı Osmancık Pirinç 1 kg', price: 75.5 },
+        { id: '9055', name: 'Anadolu Mutfağı Kırmızı Mercimek 1000 g', price: 49.5 },
+        { id: '4821', name: "Anadolu Çiftliği L Yumurta 15'li (63-72 g)", price: 115 },
+        { id: '4948', name: "Anadolu Çiftliği M Yumurta 30'lu (53-63 g)", price: 189 },
+        { id: '7382', name: 'Mis Tam Yağlı Beyaz Peynir 500 g', price: 112 },
+        { id: '703', name: 'Mis Yoğurt Yarım Yağlı Homojenize 1500 g', price: 97.5 },
+        { id: '6255', name: 'Uno Anadolu Tost Ekmeği 550 g', price: 52.5 },
+        { id: '461931', name: 'Gedik Piliç Tavuk Bonfile Kg', price: 349 },
+        { id: '32886', name: 'Domates Kg', price: 99 },
+        { id: '35919', name: 'Patates Kg', price: 39.5 },
+        { id: '8475', name: 'Saka Su 5 L', price: 44.5 },
+        { id: '2046', name: 'Elidor Anında Onarıcı Bakım Şampuan 400 ml', price: 219 },
+        { id: '3949', name: 'Colgate Üçlü Etki Diş Macunu 75 ml', price: 69.9 },
+        { id: '541856', name: "Confort Tuvalet Kağıdı 16'lı", price: 127 },
+        { id: '906', name: 'Mintax Sıvı Çamaşır Deterjanı 1690 ml', price: 139.9 },
+      ];
+
+      const makeSearchHtml = (items: Array<{ id: string; name: string; price: number; hasStock?: boolean }>) => {
+        const payload = {
+          initialSearchResult: {
+            results: items.map((it) => ({
+              product: { id: it.id, name: it.name, path: `/p-${it.id}` },
+              prices: { original: { value: it.price } },
+              hasStock: it.hasStock !== false,
+            })),
+          },
+        };
+        return `<script>self.__next_f.push([1,${JSON.stringify(`9:${JSON.stringify(payload)}`)}])</script>`;
+      };
+
+      const makePdpHtml = (it: { id: string; name: string; price: number; hasStock: boolean }) => {
+        const payload = {
+          initialVariant: {
+            hasStock: it.hasStock,
+            id: `${it.id}.1.1.13412`,
+            prices: { original: { value: it.price } },
+          },
+          productData: {
+            id: `${it.id}.1.1.13412`,
+            hasStock: it.hasStock,
+            product: { id: it.id, name: it.name, path: `/p-${it.id}` },
+          },
+        };
+        return `<script>self.__next_f.push([1,${JSON.stringify(`b:${JSON.stringify(payload)}`)}])</script>`;
+      };
+
+      // Case 1: 23/24 in search, 1 missing from search (`32886` Domates Kg) -> recovered in-stock via PDP fallback -> status='ok' (24/24)
+      const search23 = FULL_24_PRODUCTS.filter((p) => p.id !== '32886');
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (String(url).includes('/urun-p-32886')) {
+            return makeResponse(makePdpHtml({ id: '32886', name: 'Domates Kg', price: 99, hasStock: true }), { url });
+          }
+          return makeResponse(makeSearchHtml(search23), { url });
+        })
+      );
+      const recoveredRes = await collectSokMarket();
+      expect(recoveredRes.status).toBe('ok');
+      expect(recoveredRes.data.tracked_matched).toBe(24);
+      expect(recoveredRes.data.missing_tracked_ids).toEqual([]);
+      expect((recoveredRes.data.tracked_items as Record<string, any>).sok_domates_kg.source_mode).toBe('pdp_fallback');
+      expect((recoveredRes.data.pdp_fallbacks as Array<Record<string, any>>)).toHaveLength(1);
+
+      // Case 2: 23/24 in search, 1 confirmed `hasStock: false` on live PDP -> status='ok' with verified OOS recorded
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (String(url).includes('/urun-p-32886')) {
+            return makeResponse(makePdpHtml({ id: '32886', name: 'Domates Kg', price: 99, hasStock: false }), { url });
+          }
+          return makeResponse(makeSearchHtml(search23), { url });
+        })
+      );
+      const verifiedOosRes = await collectSokMarket();
+      expect(verifiedOosRes.status).toBe('ok');
+      expect(verifiedOosRes.data.tracked_matched).toBe(23);
+      expect(verifiedOosRes.data.missing_tracked_ids).toEqual(['sok_domates_kg']);
+      expect(verifiedOosRes.data.out_of_stock_tracked_ids).toEqual(['sok_domates_kg']);
+      expect(verifiedOosRes.data.unexplained_missing_tracked_ids).toEqual([]);
+
+      // Case 3: 23/24 in search, 1 missing SKU's PDP returns 404 (unexplained missing) -> MUST be 'partial'
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (String(url).includes('/urun-p-32886')) {
+            return makeResponse('Not Found', { status: 404, url });
+          }
+          return makeResponse(makeSearchHtml(search23), { url });
+        })
+      );
+      const unexplainedRes = await collectSokMarket();
+      expect(unexplainedRes.status).toBe('partial');
+      expect(unexplainedRes.data.tracked_matched).toBe(23);
+      expect(unexplainedRes.data.out_of_stock_tracked_ids).toEqual([]);
+      expect(unexplainedRes.data.unexplained_missing_tracked_ids).toEqual(['sok_domates_kg']);
+
+      // Case 4: 21/24 in search, 3 verified OOS SKUs (> SOK_MAX_VERIFIED_OOS_FOR_OK=2) -> MUST be 'partial'
+      const oosThreeIds = new Set(['32886', '35919', '9055']);
+      const search21 = FULL_24_PRODUCTS.filter((p) => !oosThreeIds.has(p.id));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          for (const id of oosThreeIds) {
+            if (String(url).includes(`/urun-p-${id}`)) {
+              const item = FULL_24_PRODUCTS.find((p) => p.id === id)!;
+              return makeResponse(makePdpHtml({ ...item, hasStock: false }), { url });
+            }
+          }
+          return makeResponse(makeSearchHtml(search21), { url });
+        })
+      );
+      const broadOosRes = await collectSokMarket();
+      expect(SOK_MAX_VERIFIED_OOS_FOR_OK).toBe(2);
+      expect(broadOosRes.status).toBe('partial');
+      expect(broadOosRes.data.tracked_matched).toBe(21);
+      expect(broadOosRes.data.out_of_stock_tracked_ids).toHaveLength(3);
+      expect(broadOosRes.data.unexplained_missing_tracked_ids).toEqual([]);
+
+      // Case 5: Direct status classifier guards failed queries even when only 1 verified OOS SKU exists
+      expect(
+        classifySokMarketStatus({
+          productCount: 300,
+          trackedMatched: 23,
+          unexplainedMissingCount: 0,
+          outOfStockCount: 1,
+          allQueriesOk: false,
+        })
+      ).toBe('partial');
     });
   });
 

@@ -1859,6 +1859,7 @@ export async function collectOfisgross() {
       data: {
         checked,
         reason: lastError || 'Blocked by bot/WAF protection',
+        product_count: 0,
         tracked_matched: 0,
         tracked_total: expectedTracked,
         missing_tracked_ids: OFISGROSS_TRACKED_SPECS.map((s) => s.itemId),
@@ -1939,6 +1940,15 @@ export async function collectOfisgross() {
 // ---------------------------------------------------------------------------
 // Source 5: ŞOK Market (https://www.sokmarket.com.tr/)
 // ---------------------------------------------------------------------------
+
+// Maximum unmatched SKUs eligible for direct PDP fallback in a single run.
+// Keeps fallback polite and avoids masking broad search-parser failures.
+export const SOK_MAX_PDP_FALLBACKS = 8;
+
+// Rotating single/pair temporary store stockouts (verified `hasStock: false` on live PDP/search)
+// within a 24-SKU live grocery basket are normal retail behavior and should not trigger
+// false consecutive_degraded alerts as long as all queries succeed and 0 SKUs are unexplained.
+export const SOK_MAX_VERIFIED_OOS_FOR_OK = 2;
 
 const SOK_SEARCH_QUERIES = [
   'evin aycicek',
@@ -2029,6 +2039,206 @@ export function extractSokProductsFromFlight(html, baseUrl, stats = null) {
   return products;
 }
 
+function resolveFlightRefValue(value, flightById, parsedCache, seen = new Set()) {
+  if (typeof value === 'string' && /^\$[0-9a-f]+$/i.test(value)) {
+    const refId = value.slice(1);
+    if (seen.has(refId) || !flightById.has(refId)) return value;
+    seen.add(refId);
+    if (!parsedCache.has(refId)) {
+      try {
+        parsedCache.set(refId, JSON.parse(flightById.get(refId)));
+      } catch {
+        parsedCache.set(refId, null);
+      }
+    }
+    return resolveFlightRefValue(parsedCache.get(refId), flightById, parsedCache, seen);
+  }
+  return value;
+}
+
+function normalizeSokProductId(raw) {
+  if (raw === null || raw === undefined) return null;
+  const str = String(raw).trim();
+  if (!str) return null;
+  const dotIdx = str.indexOf('.');
+  return dotIdx > 0 ? str.slice(0, dotIdx) : str;
+}
+
+/**
+ * Extracts a single product record from a ŞOK Market Product Detail Page (PDP)
+ * Next.js RSC Flight payload (`initialVariant` / `productData`), resolving
+ * `$<hexId>` flight references when emitted out-of-line.
+ *
+ * Returns `{ id, name, price_try, original_price_try, in_stock, currency, url }`
+ * or `null` if no valid PDP payload could be parsed.
+ *
+ * @param {string} html
+ * @param {string} baseUrl
+ * @param {Record<string, number> | null} [stats]
+ * @returns {Record<string, any> | null}
+ */
+export function extractSokProductFromPdpFlight(html, baseUrl, stats = null) {
+  const lines = extractNextFlightLines(html, stats);
+  if (stats) {
+    stats.flight_lines = lines.length;
+    stats.pdp_lines = 0;
+    stats.parse_errors = 0;
+  }
+
+  const flightById = new Map();
+  for (const line of lines) {
+    const match = line.match(/^([0-9a-f]+):([\s\S]+)$/i);
+    if (match) {
+      flightById.set(match[1], match[2]);
+    }
+  }
+  const parsedCache = new Map();
+
+  for (const line of lines) {
+    if (!line.includes('initialVariant') && !line.includes('productData')) continue;
+    if (stats) stats.pdp_lines += 1;
+    const colon = line.indexOf(':');
+    if (colon < 0) continue;
+
+    let parsed;
+    try {
+      parsed = JSON.parse(line.slice(colon + 1));
+    } catch {
+      if (stats) stats.parse_errors += 1;
+      continue;
+    }
+
+    const holder = findInTree(
+      parsed,
+      (n) => Boolean(n && typeof n === 'object' && (n.initialVariant || n.productData))
+    );
+    if (!holder) continue;
+
+    const initialVariant = resolveFlightRefValue(holder.initialVariant, flightById, parsedCache);
+    const productData = resolveFlightRefValue(holder.productData, flightById, parsedCache);
+    const productObj = resolveFlightRefValue(productData?.product, flightById, parsedCache);
+
+    const rawPrices =
+      resolveFlightRefValue(initialVariant?.prices, flightById, parsedCache) ??
+      resolveFlightRefValue(productData?.prices, flightById, parsedCache);
+    const discountedObj = resolveFlightRefValue(rawPrices?.discounted, flightById, parsedCache);
+    const originalObj = resolveFlightRefValue(rawPrices?.original, flightById, parsedCache);
+
+    const discountedVal = parseTurkishNumber(discountedObj?.value ?? discountedObj);
+    const originalVal = parseTurkishNumber(originalObj?.value ?? originalObj);
+    const price = discountedVal ?? originalVal;
+    const validPrice = price !== null && price > 0 && price <= 20_000 ? price : null;
+
+    const id =
+      normalizeSokProductId(productObj?.id) ??
+      normalizeSokProductId(initialVariant?.id) ??
+      normalizeSokProductId(productData?.id);
+    const rawName =
+      typeof productObj?.name === 'string' ? productObj.name.replace(/\s+/g, ' ').trim() : null;
+
+    let inStock = true;
+    if (typeof initialVariant?.hasStock === 'boolean') {
+      inStock = initialVariant.hasStock;
+    } else if (typeof productData?.hasStock === 'boolean') {
+      inStock = productData.hasStock;
+    }
+
+    if (!rawName && !id) continue;
+    // In-stock records must have a valid positive price; verified out-of-stock PDPs are still
+    // returned even if ŞOK omits prices while out of stock.
+    if (inStock && validPrice === null) continue;
+
+    let url = baseUrl;
+    if (typeof productObj?.path === 'string' && productObj.path.trim()) {
+      try {
+        url = new URL(
+          `/${productObj.path.trim().replace(/^\/+/, '')}`,
+          'https://www.sokmarket.com.tr'
+        ).href;
+      } catch {
+        url = baseUrl;
+      }
+    }
+
+    return {
+      id,
+      name: rawName,
+      price_try: validPrice,
+      original_price_try: originalVal && originalVal > 0 && originalVal <= 20_000 ? originalVal : validPrice,
+      in_stock: inStock,
+      currency: 'TRY',
+      url,
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Matches a single `SOK_TRACKED_SPECS` entry against parsed products.
+ * Prefers exact canonical `spec.productId` (resilient to product renames like
+ * "Gedik Piliç Bonfile Kg" -> "Gedik Piliç Tavuk Bonfile Kg") and falls back to
+ * regex matching (`spec.re` + `!spec.excludeRe`), always preferring in-stock items.
+ */
+export function matchSokTrackedSpec(products, spec) {
+  const list = Array.isArray(products) ? products : [];
+  const targetId = spec?.productId ? String(spec.productId) : null;
+
+  const idMatches = targetId ? list.filter((p) => p?.id && String(p.id) === targetId) : [];
+  const inStockIdMatch = idMatches.find((p) => p.in_stock !== false);
+  if (inStockIdMatch) {
+    return { match: inStockIdMatch, outOfStockMatch: null, matchedBy: 'product_id' };
+  }
+
+  const regexMatches = list.filter((p) => {
+    const normName = normalizeTrLower(p?.name);
+    return (
+      Boolean(normName) &&
+      spec.re.test(normName) &&
+      (!spec.excludeRe || !spec.excludeRe.test(normName))
+    );
+  });
+  const inStockRegexMatch = regexMatches.find((p) => p.in_stock !== false);
+  if (inStockRegexMatch) {
+    return { match: inStockRegexMatch, outOfStockMatch: null, matchedBy: 'regex' };
+  }
+
+  const outOfStockMatch = idMatches[0] || regexMatches[0] || null;
+  return {
+    match: null,
+    outOfStockMatch,
+    matchedBy: idMatches[0] ? 'product_id' : regexMatches[0] ? 'regex' : null,
+  };
+}
+
+/**
+ * Classifies ŞOK Market collection status without hiding genuine source degradation:
+ * - `'error'` if 0 parsed products or 0 tracked SKUs matched.
+ * - `'ok'` if all tracked SKUs matched, OR if all search queries succeeded with zero
+ *   unexplained missing SKUs and at most `maxVerifiedOosForOk` verified store stockouts.
+ * - `'partial'` on ANY unexplained missing SKU, >`maxVerifiedOosForOk` OOS SKUs,
+ *   or failed/blocked search queries while SKUs are missing.
+ */
+export function classifySokMarketStatus({
+  productCount,
+  trackedMatched,
+  unexplainedMissingCount,
+  outOfStockCount,
+  allQueriesOk,
+  maxVerifiedOosForOk = SOK_MAX_VERIFIED_OOS_FOR_OK,
+}) {
+  if (productCount <= 0 || trackedMatched <= 0) return 'error';
+  if (unexplainedMissingCount === 0 && outOfStockCount === 0) return 'ok';
+  if (
+    allQueriesOk &&
+    unexplainedMissingCount === 0 &&
+    outOfStockCount <= maxVerifiedOosForOk
+  ) {
+    return 'ok';
+  }
+  return 'partial';
+}
+
 export async function collectSokMarket() {
   const allProducts = [];
   const seen = new Set();
@@ -2100,10 +2310,14 @@ export async function collectSokMarket() {
       data: {
         checked,
         reason: lastError || 'Blocked by bot/WAF protection',
+        product_count: 0,
         tracked_matched: 0,
         tracked_total: expectedTracked,
         expected_tracked_products: expectedTracked,
         missing_tracked_ids: SOK_TRACKED_SPECS.map((s) => s.itemId),
+        out_of_stock_tracked_ids: [],
+        unexplained_missing_tracked_ids: SOK_TRACKED_SPECS.map((s) => s.itemId),
+        pdp_fallbacks: [],
         tracked_items: {},
         elementary_baskets: {},
         sampled_products: [],
@@ -2117,10 +2331,14 @@ export async function collectSokMarket() {
       data: {
         checked,
         error: lastError || 'All requests failed',
+        product_count: 0,
         tracked_matched: 0,
         tracked_total: expectedTracked,
         expected_tracked_products: expectedTracked,
         missing_tracked_ids: SOK_TRACKED_SPECS.map((s) => s.itemId),
+        out_of_stock_tracked_ids: [],
+        unexplained_missing_tracked_ids: SOK_TRACKED_SPECS.map((s) => s.itemId),
+        pdp_fallbacks: [],
         tracked_items: {},
         elementary_baskets: {},
         sampled_products: [],
@@ -2131,14 +2349,12 @@ export async function collectSokMarket() {
   const trackedItems = {};
   const missingTrackedIds = [];
   const outOfStockTrackedIds = [];
+  const unexplainedMissingIds = [];
+  const unmatchedSpecsForPdp = [];
   let trackedMatched = 0;
+
   for (const spec of SOK_TRACKED_SPECS) {
-    const matches = allProducts.filter((p) => {
-      const normName = normalizeTrLower(p.name);
-      return spec.re.test(normName) && (!spec.excludeRe || !spec.excludeRe.test(normName));
-    });
-    // Prefer in-stock SKUs so out-of-stock stale prices never shadow active stock
-    const match = matches.find((p) => p.in_stock !== false);
+    const { match, outOfStockMatch } = matchSokTrackedSpec(allProducts, spec);
     if (match) {
       trackedMatched += 1;
       trackedItems[spec.itemId] = {
@@ -2150,17 +2366,110 @@ export async function collectSokMarket() {
         currency: 'TRY',
         url: match.url,
       };
-    } else {
+    } else if (outOfStockMatch) {
       missingTrackedIds.push(spec.itemId);
-      if (matches.length > 0) {
-        outOfStockTrackedIds.push(spec.itemId);
+      outOfStockTrackedIds.push(spec.itemId);
+    } else {
+      unmatchedSpecsForPdp.push(spec);
+    }
+  }
+
+  // Targeted direct PDP fallback for SKUs absent from top-20 search results:
+  // recovers items pushed past page 1 or renamed, and verifies genuine store stockouts (`hasStock: false`).
+  const pdpFallbacks = [];
+  let pdpBlocked = false;
+  const eligiblePdpSpecs = unmatchedSpecsForPdp.filter((s) => s.productId || s.fallbackProductId);
+  const shouldRunPdpFallback =
+    allProducts.length > 0 &&
+    !wafAborted &&
+    unmatchedSpecsForPdp.length > 0 &&
+    unmatchedSpecsForPdp.length <= SOK_MAX_PDP_FALLBACKS &&
+    eligiblePdpSpecs.length > 0;
+
+  const pdpResolvedByItem = new Map();
+  if (shouldRunPdpFallback) {
+    const pdpResults = await mapWithConcurrency(eligiblePdpSpecs, 2, async (spec) => {
+      if (pdpBlocked) return null;
+      const pdpId = String(spec.productId || spec.fallbackProductId);
+      const pdpUrl = `https://www.sokmarket.com.tr/urun-p-${encodeURIComponent(pdpId)}`;
+      const res = await fetchResource(pdpUrl);
+      if (res.blocked) {
+        pdpBlocked = true;
+      }
+      return { spec, pdpId, pdpUrl, res };
+    });
+
+    for (const r of pdpResults) {
+      if (!r) continue;
+      const { spec, pdpId, res } = r;
+      const stats = {};
+      const parsed = res.ok ? extractSokProductFromPdpFlight(res.text, res.finalUrl, stats) : null;
+      const normName = normalizeTrLower(parsed?.name);
+      const idMatches = Boolean(parsed?.id && String(parsed.id) === pdpId);
+      const regexMatches = Boolean(
+        normName && spec.re.test(normName) && (!spec.excludeRe || !spec.excludeRe.test(normName))
+      );
+      const verifiedIdentity = Boolean(parsed && (idMatches || regexMatches));
+
+      pdpFallbacks.push({
+        item_id: spec.itemId,
+        product_id: pdpId,
+        url: res.finalUrl,
+        http_status: res.status,
+        blocked: res.blocked,
+        parsed: verifiedIdentity,
+        in_stock: verifiedIdentity ? parsed.in_stock : null,
+        price_try: verifiedIdentity ? parsed.price_try : null,
+      });
+
+      if (verifiedIdentity) {
+        pdpResolvedByItem.set(spec.itemId, parsed);
       }
     }
   }
+
+  for (const spec of unmatchedSpecsForPdp) {
+    const pdpProduct = pdpResolvedByItem.get(spec.itemId);
+    if (pdpProduct && pdpProduct.in_stock !== false && pdpProduct.price_try !== null) {
+      trackedMatched += 1;
+      trackedItems[spec.itemId] = {
+        id: pdpProduct.id,
+        name: pdpProduct.name,
+        price_try: pdpProduct.price_try,
+        original_price_try: pdpProduct.original_price_try ?? pdpProduct.price_try,
+        in_stock: true,
+        currency: 'TRY',
+        url: pdpProduct.url,
+        source_mode: 'pdp_fallback',
+      };
+      const key = `${String(pdpProduct.name || '').toLowerCase()}|${pdpProduct.price_try}`;
+      if (pdpProduct.name && !seen.has(key)) {
+        seen.add(key);
+        allProducts.push(pdpProduct);
+      }
+    } else if (pdpProduct && pdpProduct.in_stock === false) {
+      missingTrackedIds.push(spec.itemId);
+      outOfStockTrackedIds.push(spec.itemId);
+    } else {
+      missingTrackedIds.push(spec.itemId);
+      unexplainedMissingIds.push(spec.itemId);
+    }
+  }
+
   const elementaryBaskets = buildElementaryBaskets(allProducts, SOK_ELEMENTARY_BASKETS);
 
-  // F16: Beklenen izlenen ürün sayısı SOK_TRACKED_SPECS.length. Eksik/fazla eşleşme sessizce
-  // `partial` sayılmaz; uyarı ve gerekirse `error` olarak raporlanır.
+  const allQueriesOk =
+    okCount === SOK_SEARCH_QUERIES.length && blockedCount === 0 && !pdpBlocked;
+  const status = classifySokMarketStatus({
+    productCount: allProducts.length,
+    trackedMatched,
+    unexplainedMissingCount: unexplainedMissingIds.length,
+    outOfStockCount: outOfStockTrackedIds.length,
+    allQueriesOk,
+  });
+
+  // F16: Eksik eşleşmeler şeffaf biçimde raporlanır; yalnızca doğrulanmış 1-2 geçici
+  // mağaza stok dışı SKU (tüm aramalar HTTP 200 ve açıklanamayan eksik=0 iken) `ok` sayılır.
   const warnings = [];
   if (allProducts.length === 0) {
     warnings.push(
@@ -2171,25 +2480,27 @@ export async function collectSokMarket() {
     warnings.push(
       `İzlenen ${expectedTracked} SKU'nun hiçbiri eşleşmedi (0/${expectedTracked}); ${allProducts.length} ürün ayrıştırıldı.`
     );
-  } else if (trackedMatched < expectedTracked) {
+  } else if (status === 'partial') {
     const oosDetail =
       outOfStockTrackedIds.length > 0
         ? `; stok dışı: ${outOfStockTrackedIds.join(', ')}`
         : '';
+    const unexplainedDetail =
+      unexplainedMissingIds.length > 0
+        ? `; açıklanamayan eksik: ${unexplainedMissingIds.join(', ')}`
+        : '';
     warnings.push(
-      `İzlenen SKU eşleşmesi eksik: ${trackedMatched}/${expectedTracked} (${allProducts.length} ürün ayrıştırıldı; eksik: ${missingTrackedIds.join(', ')}${oosDetail}).`
+      `İzlenen SKU eşleşmesi eksik: ${trackedMatched}/${expectedTracked} (${allProducts.length} ürün ayrıştırıldı; eksik: ${missingTrackedIds.join(', ')}${oosDetail}${unexplainedDetail}).`
     );
   }
   for (const warning of warnings) {
     console.warn(`[collect_prices] sok_market: ${warning}`);
   }
 
-  let status = 'ok';
-  if (allProducts.length === 0 || trackedMatched === 0) {
-    status = 'error';
-  } else if (trackedMatched < expectedTracked) {
-    status = 'partial';
-  }
+  const note =
+    status === 'ok' && outOfStockTrackedIds.length > 0
+      ? `Doğrulanmış geçici mağaza stok dışı SKU (${outOfStockTrackedIds.length}/${expectedTracked}): ${outOfStockTrackedIds.join(', ')}`
+      : null;
 
   return {
     status,
@@ -2202,7 +2513,10 @@ export async function collectSokMarket() {
       expected_tracked_products: expectedTracked,
       missing_tracked_ids: missingTrackedIds,
       out_of_stock_tracked_ids: outOfStockTrackedIds,
+      unexplained_missing_tracked_ids: unexplainedMissingIds,
+      pdp_fallbacks: pdpFallbacks,
       warnings,
+      ...(note ? { note } : {}),
       tracked_items: trackedItems,
       elementary_baskets: elementaryBaskets,
       sampled_products: Object.values(trackedItems).length > 0
@@ -2706,8 +3020,8 @@ export function mergeRunSources(previousRun, nextRun) {
       continue;
     }
 
-    // When both are partial, preserve union of tracked_items and keep the richer source
-    if (prevRank === nextRank && prevSource.status === 'partial') {
+    // When both are partial or ok with tracked_items, preserve union of tracked_items and keep the richer source
+    if (prevRank === nextRank && (prevSource.status === 'partial' || prevSource.status === 'ok')) {
       const prevTracked = prevSource.data?.tracked_items;
       const nextTracked = nextSource?.data?.tracked_items;
       if (
@@ -2726,20 +3040,34 @@ export function mergeRunSources(previousRun, nextRun) {
         const missingIds = Array.isArray(base.data?.missing_tracked_ids)
           ? base.data.missing_tracked_ids.filter((id) => !Object.prototype.hasOwnProperty.call(combinedTracked, id))
           : [];
+        const outOfStockIds = Array.isArray(base.data?.out_of_stock_tracked_ids)
+          ? base.data.out_of_stock_tracked_ids.filter((id) => !Object.prototype.hasOwnProperty.call(combinedTracked, id))
+          : undefined;
+        const unexplainedMissingIds = Array.isArray(base.data?.unexplained_missing_tracked_ids)
+          ? base.data.unexplained_missing_tracked_ids.filter((id) => !Object.prototype.hasOwnProperty.call(combinedTracked, id))
+          : undefined;
+        const nextStatus =
+          prevSource.status === 'ok' || (totalExpected > 0 && matchedCount >= totalExpected)
+            ? 'ok'
+            : 'partial';
         merged[key] = {
           ...base,
-          status: totalExpected > 0 && matchedCount >= totalExpected ? 'ok' : 'partial',
+          status: nextStatus,
           data: {
             ...base.data,
             tracked_items: combinedTracked,
             tracked_matched: matchedCount,
             missing_tracked_ids: missingIds,
+            ...(outOfStockIds !== undefined ? { out_of_stock_tracked_ids: outOfStockIds } : {}),
+            ...(unexplainedMissingIds !== undefined
+              ? { unexplained_missing_tracked_ids: unexplainedMissingIds }
+              : {}),
           },
         };
         continue;
       }
 
-      if (sourceCompletenessScore(prevSource) > sourceCompletenessScore(nextSource)) {
+      if (prevSource.status === 'partial' && sourceCompletenessScore(prevSource) > sourceCompletenessScore(nextSource)) {
         continue;
       }
     }
