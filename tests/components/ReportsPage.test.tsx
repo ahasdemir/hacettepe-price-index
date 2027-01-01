@@ -9,6 +9,7 @@ import { formatPeriodFull } from '../../src/utils/format';
 
 describe('ReportsPage', () => {
   const report = computeIndexReport('student_budget');
+  const tuikReport = computeIndexReport('tuik_2026');
 
   it('renders the /rapor archive with current-month print action and past monthly bulletins', async () => {
     const user = userEvent.setup();
@@ -55,6 +56,7 @@ describe('ReportsPage', () => {
     render(
       <EditorialPrintReport
         primaryReport={report}
+        alternateReport={tuikReport}
         activeProfile="student_budget"
         asOfPeriod="2026-11"
       />

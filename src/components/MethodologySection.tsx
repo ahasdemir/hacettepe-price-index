@@ -1,11 +1,7 @@
 import type { MouseEvent } from 'react';
 import { ArrowRight, Download, MoveHorizontal } from 'lucide-react';
 import { ACADEMIC_CALIBRATION_META } from '../data/academicCalibration';
-import {
-  COVERED_TUIK_WEIGHT_TOTAL,
-  EXCLUDED_TUIK_GROUPS,
-} from '../data/indexEngine';
-import type { IndexReport, WeightProfileId } from '../types';
+import type { PublicIndexReport, WeightProfileId } from '../types';
 import {
   formatDateTR,
   formatNumber,
@@ -14,7 +10,7 @@ import {
 } from '../utils/format';
 
 interface MethodologySectionProps {
-  report: IndexReport;
+  report: PublicIndexReport;
   showSurvey: boolean;
   onChangeWeightProfile: (profile: WeightProfileId) => void;
   onNavigateSurvey: () => void;
@@ -47,7 +43,7 @@ function escapeCsvCell(value: string | number | null | undefined): string {
  * base-period (`2025-01 = 100`) and COICOP-2018 (9/13 divisions) metadata.
  */
 export function buildOpenDataJsonPayload(
-  report: IndexReport,
+  report: PublicIndexReport,
   exportedAt: string = new Date().toISOString()
 ) {
   return {
@@ -57,7 +53,7 @@ export function buildOpenDataJsonPayload(
     baseLabel: 'Oca 2025 = 100',
     coicopCoveredDivisions: report.groups.length,
     coicopTotalDivisions: ACADEMIC_CALIBRATION_META.totalCoicopGroupCount,
-    tuikWeightCoveragePct: COVERED_TUIK_WEIGHT_TOTAL,
+    tuikWeightCoveragePct: report.coveredTuikWeightTotal,
     displayStartPeriod: report.displayStartPeriod,
     displayMonthCount: report.displayMonthCount,
     latestPeriod: report.latestPeriod,
@@ -283,7 +279,7 @@ export function MethodologySection({
             hütüfe, 13 COICOP-2018 ana bölümünün kampüs verisiyle izlenebilen{' '}
             <strong className="text-[#FDF5F1]">9 bölümünü</strong> kapsar (TÜİK 2026 sepetinin{' '}
             <strong className="font-data tabular-nums text-[#FDF5F1]">
-              %{formatNumber(COVERED_TUIK_WEIGHT_TOTAL, 2)}
+              %{formatNumber(report.coveredTuikWeightTotal, 2)}
             </strong>
             &apos;si).{' '}
             {weightSource.isProxy ? (
@@ -428,7 +424,7 @@ export function MethodologySection({
                   %100,00
                 </td>
                 <td className="whitespace-nowrap px-3 py-3.5 text-right">
-                  %{formatNumber(COVERED_TUIK_WEIGHT_TOTAL, 2)}
+                  %{formatNumber(report.coveredTuikWeightTotal, 2)}
                 </td>
                 <td className="whitespace-nowrap px-3 py-3.5 text-right text-[#B497FF]">
                   {formatPct(report.latestHeadline.yoy, 2)}
@@ -569,7 +565,7 @@ export function MethodologySection({
             ve her iki profil ayrı ayrı %100,00&apos;e normalize edilir:
           </p>
           <ul className="mt-4 space-y-2 text-[12.5px] text-[#CDC6C1] tabular-nums">
-            {EXCLUDED_TUIK_GROUPS.map((ex) => (
+            {report.excludedTuikGroups.map((ex) => (
               <li
                 key={ex.name}
                 className="flex items-center justify-between gap-2 border-b border-[#292320] pb-2 last:border-b-0"

@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { ExpenditureSubgroup, GroupId, IndexReport } from '../types';
+import type { ExpenditureSubgroup, GroupId, PublicIndexReport } from '../types';
 import {
   formatAxisPct,
   formatNumber,
@@ -22,7 +22,7 @@ import {
 import { InteractiveChartFrame, type ChartLegendItem } from './InteractiveChartFrame';
 
 interface FoodIntegrationSectionProps {
-  report: IndexReport;
+  report: PublicIndexReport;
   onSelectSubgroupInExplorer?: (groupId: GroupId, subgroupId: string) => void;
 }
 

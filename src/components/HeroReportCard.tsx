@@ -1,6 +1,6 @@
 import { useMemo, type MouseEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
-import type { GroupId, IndexReport } from '../types';
+import type { GroupId, PublicIndexReport } from '../types';
 import {
   formatDateTR,
   formatNumber,
@@ -12,7 +12,7 @@ import {
 } from '../utils/format';
 
 interface HeroReportCardProps {
-  report: IndexReport;
+  report: PublicIndexReport;
   showSurvey: boolean;
   onSelectGroupInExplorer: (groupId: GroupId, subgroupId?: string | null) => void;
   onNavigateSurvey: () => void;

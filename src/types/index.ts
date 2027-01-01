@@ -195,6 +195,48 @@ export interface WebTufeSubgroup {
   yoy_contrib: number;
 }
 
+export interface ExcludedTuikGroup {
+  name: string;
+  weight: number;
+}
+
+export interface StoredMonthlyCommentaryEntry {
+  period: string;
+  status: 'finalized' | 'preliminary';
+  date?: string | null;
+  data_fingerprint?: string | null;
+  generated_at_utc?: string | null;
+  student_budget?: string;
+  tuik_2026?: string;
+  highlights?: unknown[];
+}
+
+export type PublicExpenditureGroup = Omit<
+  ExpenditureGroup,
+  'items' | 'monthlyMoM' | 'monthlyYoY'
+>;
+
+export interface ReportMetaGroup {
+  id: GroupId;
+  code: string;
+  name: string;
+  shortName: string;
+  color: string;
+  studentBudgetWeight: number;
+  tuik2026NormalizedWeight: number;
+  tuik2026OriginalWeight: number;
+}
+
+export interface ReportMeta {
+  schemaVersion: 1;
+  latestPeriod: string;
+  lastDataUpdated: string;
+  weightSource: WeightSourceMeta;
+  coveredTuikWeightTotal: number;
+  excludedTuikGroups: ExcludedTuikGroup[];
+  groups: ReportMetaGroup[];
+}
+
 export interface WeightSourceMeta {
   status: 'collecting' | 'active';
   responseCount: number;
@@ -274,4 +316,29 @@ export interface IndexReport {
   indexedSeriesCount: number;
   pendingBaselineCount: number;
   totalObservationCount: number;
+  coveredTuikWeightTotal: number;
+  excludedTuikGroups: ExcludedTuikGroup[];
+  editorialMonthlySummaries?: Record<string, StoredMonthlyCommentaryEntry>;
+}
+
+/**
+ * Runtime aggregate report consumed by the browser UI.
+ * Intentionally excludes raw price series (`allItems`, `group.items`) and raw observations.
+ */
+export interface PublicIndexReport
+  extends Omit<IndexReport, 'groups' | 'allItems' | 'pendingBaselineCount'> {
+  groups: PublicExpenditureGroup[];
+}
+
+/**
+ * Compact precomputed JSON artifact written to `public/data/report-<profile>.json`.
+ * Redundant derived fields (`periods`, `allSubgroups`, `latestHeadline`, `previousHeadline`)
+ * are omitted on disk and reconstructed deterministically on client hydration.
+ */
+export interface SerializedPublicIndexReport
+  extends Omit<
+    PublicIndexReport,
+    'periods' | 'allSubgroups' | 'latestHeadline' | 'previousHeadline'
+  > {
+  schemaVersion: 1;
 }

@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "precompute-reports": "node scripts/precompute_reports.mjs",
+    "build": "npm run precompute-reports && tsc -b && vite build",
     "typecheck": "tsc -b",
     "preview": "vite preview",
     "test": "vitest run",
