@@ -23,7 +23,7 @@ import {
   validateSnapshots,
   validateSurveyWeights,
 } from '../scripts/validate_data.mjs';
-import surveyRules from '../shared/survey_rules.json';
+import { SURVEY_GROUPS as CANONICAL_SURVEY_GROUPS } from '../shared/surveyContract';
 
 const execFileAsync = promisify(execFile);
 const __dirname = resolve(fileURLToPath(new URL('.', import.meta.url)));
@@ -444,8 +444,8 @@ describe('Issue #15: validateSnapshots — total failure rejection, stale maskin
     expect(sokAlert?.severity).toBe('critical');
     expect(sokAlert?.details?.isCriticalSource).toBe(true);
 
-    // SSOT consistency with shared/survey_rules.json + weight_effective_from validation
-    expect(SURVEY_GROUPS).toEqual(surveyRules.SURVEY_GROUPS);
+    // SSOT consistency with shared/surveyContract + weight_effective_from validation
+    expect(SURVEY_GROUPS).toEqual([...CANONICAL_SURVEY_GROUPS]);
     expect(() =>
       validateSurveyWeights({
         schema_version: 1,

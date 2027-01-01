@@ -13,6 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { GROUP_DASH_PATTERNS, groupCssColor } from '../../shared/groups';
 import type { GroupId, IndexReport } from '../types';
 import {
   formatAxisNumber,
@@ -31,14 +32,6 @@ interface GroupComparisonSectionProps {
 
 const CORE_FOUR_GROUPS: GroupId[] = ['gida', 'barinma', 'ulastirma', 'yemekhane_kafe'];
 
-const GROUP_DASH_PATTERNS: Partial<Record<GroupId, string>> = {
-  bilgi_iletisim: '6 3',
-  alkol_tutun: '4 3',
-  spor_kultur: '8 3 2 3',
-  giyim: '2 3',
-  egitim_kampus: '6 2 2 2',
-};
-
 const INDEX_Y_DOMAIN: [(dataMin: number) => number, (dataMax: number) => number] = [
   (dataMin) => Math.floor(Math.min(100, dataMin) - 6),
   (dataMax) => Math.ceil(Math.max(100, dataMax) + 4),
@@ -48,10 +41,6 @@ const SHOCK_Y_DOMAIN: [(dataMin: number) => number, (dataMax: number) => number]
   (dataMin) => Math.min(0, Math.floor(dataMin - 1)),
   (dataMax) => Math.max(5, Math.ceil(dataMax + 1)),
 ];
-
-function groupCssColor(id: GroupId, fallbackColor: string): string {
-  return `var(--group-${id}, ${fallbackColor})`;
-}
 
 export function GroupComparisonSection({
   report,

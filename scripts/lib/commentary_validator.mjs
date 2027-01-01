@@ -6,17 +6,9 @@
  *  - only cites percentage numbers that actually exist in the verified dataset (within ±0.15 rounding).
  */
 
-export const VALID_GROUP_IDS = new Set([
-  'gida',
-  'ulastirma',
-  'barinma',
-  'yemekhane_kafe',
-  'giyim',
-  'spor_kultur',
-  'bilgi_iletisim',
-  'alkol_tutun',
-  'egitim_kampus',
-]);
+import { VALID_GROUP_IDS } from '../../shared/nodeContract.mjs';
+
+export { VALID_GROUP_IDS };
 
 export const VALID_METRIC_KINDS = new Set([
   'subgroup_mom',

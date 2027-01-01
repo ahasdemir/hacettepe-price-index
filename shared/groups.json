@@ -1,0 +1,113 @@
+{
+  "groups": [
+    {
+      "id": "gida",
+      "code": "01",
+      "surveyKey": "gida",
+      "webtufeKey": "gida_alkolsuz",
+      "name": "Gıda ve Alkolsüz İçecekler",
+      "shortName": "Gıda & Market",
+      "tuikGroupName": "Gıda ve alkolsüz içecekler",
+      "color": "#B497FF",
+      "printColor": "#7C4FE8"
+    },
+    {
+      "id": "ulastirma",
+      "code": "02",
+      "surveyKey": "ulastirma",
+      "webtufeKey": "ulastirma",
+      "name": "Ulaştırma",
+      "shortName": "Ulaştırma",
+      "tuikGroupName": "Ulaştırma",
+      "color": "#F5B971",
+      "printColor": "#D98A2B"
+    },
+    {
+      "id": "barinma",
+      "code": "03",
+      "surveyKey": "barinma",
+      "webtufeKey": "konut",
+      "name": "Konut ve Barınma",
+      "shortName": "Barınma & Yurt",
+      "tuikGroupName": "Konut, su, elektrik, gaz",
+      "color": "#5EEAD4",
+      "printColor": "#0D9488"
+    },
+    {
+      "id": "yemekhane_kafe",
+      "code": "04",
+      "surveyKey": "yemekhane_kafe",
+      "webtufeKey": "lokanta_konaklama",
+      "name": "Yemekhane, Lokanta ve Kafe",
+      "shortName": "Yemekhane & Kafe",
+      "tuikGroupName": "Lokantalar ve konaklama hizmetleri",
+      "color": "#F56665",
+      "printColor": "#E55353"
+    },
+    {
+      "id": "giyim",
+      "code": "05",
+      "surveyKey": "giyim",
+      "webtufeKey": "giyim_ayakkabi",
+      "name": "Giyim ve Ayakkabı",
+      "shortName": "Giyim & Ayakkabı",
+      "tuikGroupName": "Giyim ve ayakkabı",
+      "color": "#38BDF8",
+      "printColor": "#0284C7",
+      "strokeDasharray": "2 3",
+      "printStrokeDasharray": "2 2.5"
+    },
+    {
+      "id": "spor_kultur",
+      "code": "06",
+      "surveyKey": "spor_kultur",
+      "webtufeKey": "eglence_spor_kultur",
+      "name": "Spor, Dinlence ve Kültür",
+      "shortName": "Spor & Kültür",
+      "tuikGroupName": "Eğlence, dinlence, spor ve kültür",
+      "color": "#E879F9",
+      "printColor": "#C026D3",
+      "strokeDasharray": "8 3 2 3",
+      "printStrokeDasharray": "7 2.5 2 2.5"
+    },
+    {
+      "id": "bilgi_iletisim",
+      "code": "07",
+      "surveyKey": "iletisim",
+      "webtufeKey": "bilgi_iletisim",
+      "name": "Bilgi ve İletişim",
+      "shortName": "İletişim & GSM",
+      "tuikGroupName": "Bilgi ve iletişim",
+      "color": "#34D399",
+      "printColor": "#10B981",
+      "strokeDasharray": "6 3",
+      "printStrokeDasharray": "5 2.5"
+    },
+    {
+      "id": "alkol_tutun",
+      "code": "08",
+      "surveyKey": "alkol_tutun",
+      "webtufeKey": "alkol_tutun",
+      "name": "Alkollü İçecekler ve Tütün",
+      "shortName": "Alkol & Tütün",
+      "tuikGroupName": "Alkollü içecekler ve tütün",
+      "color": "#FB923C",
+      "printColor": "#EA580C",
+      "strokeDasharray": "4 3",
+      "printStrokeDasharray": "3.5 2.5"
+    },
+    {
+      "id": "egitim_kampus",
+      "code": "09",
+      "surveyKey": "egitim",
+      "webtufeKey": "egitim",
+      "name": "Eğitim ve Kampüs Hizmetleri",
+      "shortName": "Eğitim",
+      "tuikGroupName": "Eğitim hizmetleri",
+      "color": "#A19A96",
+      "printColor": "#78716C",
+      "strokeDasharray": "6 2 2 2",
+      "printStrokeDasharray": "5 2 1.5 2"
+    }
+  ]
+}

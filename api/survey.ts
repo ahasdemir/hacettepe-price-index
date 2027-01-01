@@ -19,11 +19,24 @@
  */
 
 import { createHmac, randomBytes } from 'node:crypto';
-import surveyRules from '../shared/survey_rules.json';
-
-const SURVEY_GROUPS: readonly string[] = surveyRules.SURVEY_GROUPS;
-
-type SurveyGroupKey = string;
+import { round2 } from '../shared/math.js';
+import {
+  ALLOWED_CAMPUS,
+  ALLOWED_DEGREE,
+  ALLOWED_GRADE,
+  ALLOWED_HOUSING,
+  MAX_TOTAL_TRY,
+  MIN_ACTIVE_GROUPS,
+  MIN_TOTAL_TRY,
+  normalizeSurveyShares,
+  SURVEY_GROUPS,
+  type CampusOption,
+  type DegreeOption,
+  type GradeOption,
+  type HousingOption,
+  type StoredSurveyResponse,
+  type SurveyGroupKey,
+} from '../shared/surveyContract';
 
 /**
  * Official Hacettepe University (AS24922 / ORG-HU7-RIPE) IP allocations
@@ -47,14 +60,6 @@ export const DEFAULT_ALLOWED_ORIGINS: readonly string[] = [
 
 const LOCAL_DEV_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 
-const ALLOWED_CAMPUS = new Set<string>(surveyRules.DEMOGRAPHIC_OPTIONS.campus);
-const ALLOWED_HOUSING = new Set<string>(surveyRules.DEMOGRAPHIC_OPTIONS.housing);
-const ALLOWED_DEGREE = new Set<string>(surveyRules.DEMOGRAPHIC_OPTIONS.degree);
-const ALLOWED_GRADE = new Set<string>(surveyRules.DEMOGRAPHIC_OPTIONS.grade);
-
-const MIN_ACTIVE_GROUPS = surveyRules.MIN_ACTIVE_GROUPS;
-const MIN_TOTAL_TRY = surveyRules.MIN_TOTAL_TRY;
-const MAX_TOTAL_TRY = surveyRules.MAX_TOTAL_TRY;
 const MAX_BODY_BYTES = 16 * 1024;
 
 export const GITHUB_FETCH_TIMEOUT_MS = 10_000;
@@ -203,21 +208,6 @@ export function resetRateLimitStore(): void {
   if (activeRateLimitStore !== defaultRateLimitStore) {
     defaultRateLimitStore.reset();
   }
-}
-
-interface AnonymousDemographics {
-  campus: string | null;
-  housing: string | null;
-  degree: string | null;
-  grade: string | null;
-}
-
-interface StoredSurveyResponse {
-  schema_version: 1;
-  id: string;
-  submitted_at: string;
-  shares: Record<SurveyGroupKey, number>;
-  demographics: AnonymousDemographics;
 }
 
 function getEnv(key: string): string | undefined {
@@ -743,43 +733,6 @@ function toBase64Utf8(input: string): string {
   return Buffer.from(input, 'utf8').toString('base64');
 }
 
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
-
-/**
- * Normalizes monthly TRY amounts into percentage shares rounded to 1 decimal
- * place (0.1% steps) summing to exact 100.0%. Coarser 1-decimal precision
- * prevents reconstructing exact TL amounts while preserving index weight fidelity.
- */
-function normalizeShares(
-  amounts: Record<SurveyGroupKey, number>,
-  totalTry: number
-): Record<SurveyGroupKey, number> {
-  const shares = {} as Record<SurveyGroupKey, number>;
-  let sumTenths = 0;
-  let largestKey: SurveyGroupKey = SURVEY_GROUPS[0];
-  let largestVal = -1;
-
-  for (const key of SURVEY_GROUPS) {
-    const tenths = Math.round(((amounts[key] / totalTry) * 100) * 10);
-    shares[key] = tenths / 10;
-    sumTenths += tenths;
-    if (amounts[key] > largestVal) {
-      largestVal = amounts[key];
-      largestKey = key;
-    }
-  }
-
-  const residualTenths = 1000 - sumTenths;
-  if (residualTenths !== 0) {
-    const adjustedTenths = Math.round(shares[largestKey] * 10) + residualTenths;
-    shares[largestKey] = adjustedTenths / 10;
-  }
-
-  return shares;
-}
-
 function abortRequestStream(req: SurveyRequest): void {
   try {
     req.pause?.();
@@ -943,18 +896,18 @@ async function parseRequestBody(req: SurveyRequest): Promise<ParseBodyResult> {
   return { ok: true, data: raw as Record<string, unknown> };
 }
 
-function parseOptionalDemographic(
+function parseOptionalDemographic<T extends string>(
   value: unknown,
-  allowed: Set<string>,
+  allowed: ReadonlySet<string>,
   label: string
-): { ok: true; value: string | null } | { ok: false; error: string } {
+): { ok: true; value: T | null } | { ok: false; error: string } {
   if (value === undefined || value === null || value === '') {
     return { ok: true, value: null };
   }
   if (typeof value !== 'string' || !allowed.has(value)) {
     return { ok: false, error: `Geçersiz ${label} değeri.` };
   }
-  return { ok: true, value };
+  return { ok: true, value: value as T };
 }
 
 export default async function handler(
@@ -1198,7 +1151,7 @@ export default async function handler(
     return;
   }
 
-  const shares = normalizeShares(amounts, totalTry);
+  const shares = normalizeSurveyShares(amounts, totalTry, { decimals: 1 });
   const activeShareGroups = SURVEY_GROUPS.filter((key) => shares[key] > 0).length;
   if (activeShareGroups < MIN_ACTIVE_GROUPS) {
     sendJson(res, 400, {
@@ -1217,22 +1170,22 @@ export default async function handler(
       ? (body.demographics as Record<string, unknown>)
       : body;
 
-  const campusRes = parseOptionalDemographic(demoSource.campus, ALLOWED_CAMPUS, 'kampüs');
+  const campusRes = parseOptionalDemographic<CampusOption>(demoSource.campus, ALLOWED_CAMPUS, 'kampüs');
   if (!campusRes.ok) {
     sendJson(res, 400, { ok: false, code: 'INVALID_DEMOGRAPHIC', message: campusRes.error });
     return;
   }
-  const housingRes = parseOptionalDemographic(demoSource.housing, ALLOWED_HOUSING, 'barınma');
+  const housingRes = parseOptionalDemographic<HousingOption>(demoSource.housing, ALLOWED_HOUSING, 'barınma');
   if (!housingRes.ok) {
     sendJson(res, 400, { ok: false, code: 'INVALID_DEMOGRAPHIC', message: housingRes.error });
     return;
   }
-  const degreeRes = parseOptionalDemographic(demoSource.degree, ALLOWED_DEGREE, 'eğitim düzeyi');
+  const degreeRes = parseOptionalDemographic<DegreeOption>(demoSource.degree, ALLOWED_DEGREE, 'eğitim düzeyi');
   if (!degreeRes.ok) {
     sendJson(res, 400, { ok: false, code: 'INVALID_DEMOGRAPHIC', message: degreeRes.error });
     return;
   }
-  const gradeRes = parseOptionalDemographic(demoSource.grade, ALLOWED_GRADE, 'sınıf');
+  const gradeRes = parseOptionalDemographic<GradeOption>(demoSource.grade, ALLOWED_GRADE, 'sınıf');
   if (!gradeRes.ok) {
     sendJson(res, 400, { ok: false, code: 'INVALID_DEMOGRAPHIC', message: gradeRes.error });
     return;

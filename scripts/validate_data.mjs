@@ -22,7 +22,16 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { SURVEY_RULES } from './lib/io_utils.mjs';
+import {
+  ALLOWED_SURVEY_DEMOGRAPHIC_KEYS,
+  ALLOWED_SURVEY_RESPONSE_KEYS,
+  DEMOGRAPHIC_OPTIONS,
+  MAX_TOTAL_TRY,
+  MIN_ACTIVE_GROUPS,
+  MIN_TOTAL_TRY,
+  SHARE_SUM_TOLERANCE,
+  SURVEY_GROUPS as CANONICAL_SURVEY_GROUPS,
+} from '../shared/nodeContract.mjs';
 import { SNAPSHOT_MAPPINGS } from './sync_snapshots_to_prices.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -47,25 +56,23 @@ export const MIN_SINGLE_STEP_RATIO = 0.1;
 export const MAX_LONG_GAP_STEP_RATIO = 50;
 
 /**
- * Canonical 9-group student expenditure survey keys loaded from `shared/survey_rules.json`
- * (shared across `api/survey.ts`, `scripts/aggregate_survey_weights.mjs`, and `scripts/validate_data.mjs`).
+ * Canonical 9-group student expenditure survey keys loaded from `shared/groups.json`
+ * via `shared/nodeContract.mjs` (shared across frontend, API, and scripts).
  */
-export const SURVEY_GROUPS = [...SURVEY_RULES.SURVEY_GROUPS];
+export const SURVEY_GROUPS = [...CANONICAL_SURVEY_GROUPS];
 
-export const SURVEY_MIN_TOTAL_TRY = SURVEY_RULES.MIN_TOTAL_TRY;
-export const SURVEY_MAX_TOTAL_TRY = SURVEY_RULES.MAX_TOTAL_TRY;
-export const SURVEY_SHARE_SUM_TOLERANCE = SURVEY_RULES.SHARE_SUM_TOLERANCE;
-export const SURVEY_MIN_ACTIVE_GROUPS = SURVEY_RULES.MIN_ACTIVE_GROUPS;
+export const SURVEY_MIN_TOTAL_TRY = MIN_TOTAL_TRY;
+export const SURVEY_MAX_TOTAL_TRY = MAX_TOTAL_TRY;
+export const SURVEY_SHARE_SUM_TOLERANCE = SHARE_SUM_TOLERANCE;
+export const SURVEY_MIN_ACTIVE_GROUPS = MIN_ACTIVE_GROUPS;
 
-export const ALLOWED_SURVEY_RESPONSE_KEYS = new Set(SURVEY_RULES.ALLOWED_RESPONSE_KEYS);
-
-export const ALLOWED_SURVEY_DEMOGRAPHIC_KEYS = new Set(SURVEY_RULES.ALLOWED_DEMOGRAPHIC_KEYS);
+export { ALLOWED_SURVEY_DEMOGRAPHIC_KEYS, ALLOWED_SURVEY_RESPONSE_KEYS };
 
 const ALLOWED_DEMOGRAPHIC_ENUMS = {
-  campus: new Set(SURVEY_RULES.DEMOGRAPHIC_OPTIONS.campus),
-  housing: new Set(SURVEY_RULES.DEMOGRAPHIC_OPTIONS.housing),
-  degree: new Set(SURVEY_RULES.DEMOGRAPHIC_OPTIONS.degree),
-  grade: new Set(SURVEY_RULES.DEMOGRAPHIC_OPTIONS.grade),
+  campus: new Set(DEMOGRAPHIC_OPTIONS.campus),
+  housing: new Set(DEMOGRAPHIC_OPTIONS.housing),
+  degree: new Set(DEMOGRAPHIC_OPTIONS.degree),
+  grade: new Set(DEMOGRAPHIC_OPTIONS.grade),
 };
 
 /**

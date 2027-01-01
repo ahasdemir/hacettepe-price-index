@@ -1,4 +1,12 @@
+import webtufeJson from '../../data/webtufe_and_weights.json';
+import {
+  GROUP_IDS,
+  readRequiredWebTufeGroupWeights,
+} from '../../shared/groups';
+import { normalizeHamiltonRecordTo100, round2 } from '../../shared/math.js';
+import { MIN_SURVEY_RESPONSES } from '../../shared/surveyContract';
 import type { GroupId } from '../types';
+import { isPlainRecord } from './schemas';
 
 export interface CalibrationMappingRow {
   groupId: GroupId;
@@ -54,35 +62,81 @@ export interface SoftwareDatasetCitation {
  * the same 9 groups represent 83.70% of the TÜİK 2026 headline CPI basket).
  * Proportional normalization of the 9 covered groups yields exact sum = 100.00%.
  */
+const DEFAULT_ACADEMIC_WEIGHTS_BLOCK = webtufeJson.academic_student_weights;
+
+/**
+ * Resolves the canonical 9-group academic proxy student weights directly from a
+ * `webtufe_and_weights.json`-shaped dataset's `academic_student_weights.normalized_weights`,
+ * normalized to exact 100.00 via Hamilton largest-remainder rounding.
+ *
+ * When a caller passes a custom test dataset that omits `academic_student_weights`,
+ * falls back cleanly to the repository's default `data/webtufe_and_weights.json` block.
+ */
+export function resolveAcademicCalibrationWeights(
+  dataset?: unknown
+): Record<GroupId, number> {
+  const candidateBlock =
+    isPlainRecord(dataset) && isPlainRecord(dataset.academic_student_weights)
+      ? dataset.academic_student_weights
+      : DEFAULT_ACADEMIC_WEIGHTS_BLOCK;
+
+  const normalizedRaw =
+    isPlainRecord(candidateBlock) && isPlainRecord(candidateBlock.normalized_weights)
+      ? candidateBlock.normalized_weights
+      : DEFAULT_ACADEMIC_WEIGHTS_BLOCK.normalized_weights;
+
+  const mapped = readRequiredWebTufeGroupWeights(
+    normalizedRaw,
+    'academic_student_weights.normalized_weights'
+  );
+  return normalizeHamiltonRecordTo100(GROUP_IDS, mapped, { onNonPositive: 'throw' });
+}
+
+export const CALIBRATION_WEIGHT_BY_GROUP: Record<GroupId, number> = Object.freeze(
+  resolveAcademicCalibrationWeights(webtufeJson)
+);
+
+const ACADEMIC_DOI = DEFAULT_ACADEMIC_WEIGHTS_BLOCK.doi;
+const ACADEMIC_SUM_OF_ITEMS_TRY = DEFAULT_ACADEMIC_WEIGHTS_BLOCK.total_items_try;
+const ACADEMIC_COVERED_SUBTOTAL_TRY = DEFAULT_ACADEMIC_WEIGHTS_BLOCK.covered_raw_try;
+const ACADEMIC_COVERED_SHARE_PCT = DEFAULT_ACADEMIC_WEIGHTS_BLOCK.covered_share_pct;
+
 export const ACADEMIC_CALIBRATION_META = {
   shortCitation: 'Cengiz & Saruç (2023)',
   journal: 'Maliye Çalışmaları Dergisi (Journal of Public Finance Studies), Sayı 69, ss. 31–47',
-  doi: '10.26650/mcd2023-1269186',
-  doiUrl: 'https://doi.org/10.26650/mcd2023-1269186',
-  sampleSize: 393,
+  doi: ACADEMIC_DOI,
+  doiUrl: `https://doi.org/${ACADEMIC_DOI}`,
+  sampleSize: DEFAULT_ACADEMIC_WEIGHTS_BLOCK.sample_size,
   academicYear: '2021–2022',
   reportedTotalTry: 3144,
-  sumOfItemsTry: 3141,
-  coveredSubtotalTry: 2895,
-  coveredSharePct: 92.17,
-  excludedSubtotalTry: 246,
-  excludedSharePct: 7.83,
-  coveredGroupCount: 9,
+  sumOfItemsTry: ACADEMIC_SUM_OF_ITEMS_TRY,
+  coveredSubtotalTry: ACADEMIC_COVERED_SUBTOTAL_TRY,
+  coveredSharePct: ACADEMIC_COVERED_SHARE_PCT,
+  excludedSubtotalTry: ACADEMIC_SUM_OF_ITEMS_TRY - ACADEMIC_COVERED_SUBTOTAL_TRY,
+  excludedSharePct: round2(100 - ACADEMIC_COVERED_SHARE_PCT),
+  coveredGroupCount: GROUP_IDS.length,
   totalCoicopGroupCount: 13,
-  tuikCoveredSharePct: 83.7,
+  tuikCoveredSharePct: webtufeJson.tuik_2026_weights.covered_total,
   isTemporaryProxy: true,
-  minHacettepeSurveyResponses: 50,
+  minHacettepeSurveyResponses: MIN_SURVEY_RESPONSES,
   proxyNote:
-    'Hacettepe öğrenci harcama anketinde n ≥ 50 geçerli yanıt toplanana kadar Kırklareli 2021–22 literatür ağırlıkları geçici proxy olarak kullanılmaktadır.',
+    `Hacettepe öğrenci harcama anketinde n ≥ ${MIN_SURVEY_RESPONSES} geçerli yanıt toplanana kadar Kırklareli 2021–22 literatür ağırlıkları geçici proxy olarak kullanılmaktadır.`,
 } as const;
 
-export const CALIBRATION_MAPPING: CalibrationMappingRow[] = [
+interface CalibrationNarrativeRow {
+  groupId: GroupId;
+  sourceLabel: string;
+  rawTry: number;
+  rawSharePct: number;
+  divergenceNote: string;
+}
+
+const CALIBRATION_NARRATIVE_ROWS: readonly CalibrationNarrativeRow[] = [
   {
     groupId: 'barinma',
     sourceLabel: 'Barınma (yurt, kira + aidat: 677 ₺) + Enerji (elektrik, su, doğalgaz: 176 ₺)',
     rawTry: 853,
     rawSharePct: 27.16,
-    normalizedWeight: 29.46,
     divergenceNote:
       'Genel TÜFE ev sahibi haneleri de içerdiğinden konut ağırlığı düşüktür; üniversite öğrencilerinin neredeyse tamamı kira veya yurt bedeli ödediğinden barınma + enerji bütçenin en büyük kalemidir (+15,84 puan fark).',
   },
@@ -91,7 +145,6 @@ export const CALIBRATION_MAPPING: CalibrationMappingRow[] = [
     sourceLabel: 'Barınılan yerde gıda harcaması (evde, yurtta market vb.)',
     rawTry: 519,
     rawSharePct: 16.52,
-    normalizedWeight: 17.93,
     divergenceNote:
       'Klasik hane sepetinde market/ev içi gıda ağırlığı çok yüksekken, Z kuşağı üniversite öğrencileri beslenme bütçesinin önemli kısmını dışarıda yeme-içmeye ve yemekhaneye kaydırır (-11,27 puan fark).',
   },
@@ -100,7 +153,6 @@ export const CALIBRATION_MAPPING: CalibrationMappingRow[] = [
     sourceLabel: 'Dışarıda yapılan gıda harcaması (yemekhane, kantin, kafe, lokanta)',
     rawTry: 462,
     rawSharePct: 14.71,
-    normalizedWeight: 15.96,
     divergenceNote:
       'Kampüs yemekhanesi, fakülte kantini ve üçüncü nesil kahve/kafe sosyalleşmesi nedeniyle dışarıda yeme-içme payı klasik TÜFE’nin üzerindedir; toplam gıda harcamasının %47’sini oluşturur (+2,66 puan fark).',
   },
@@ -109,7 +161,6 @@ export const CALIBRATION_MAPPING: CalibrationMappingRow[] = [
     sourceLabel: 'Giyim harcaması (ayakkabı, kıyafet vb.)',
     rawTry: 298,
     rawSharePct: 9.49,
-    normalizedWeight: 10.29,
     divergenceNote:
       'Z kuşağı genç tüketicilerde giyim-ayakkabı bütçe payı yaş ilerledikçe düşen genel hane ortalamasının üzerinde seyreder (Koçer & Aysel, 2019; Karaca vd., 2018 bulgularıyla uyumlu).',
   },
@@ -118,7 +169,6 @@ export const CALIBRATION_MAPPING: CalibrationMappingRow[] = [
     sourceLabel: 'Ulaşım harcamaları (şehiriçi / şehirlerarası)',
     rawTry: 288,
     rawSharePct: 9.17,
-    normalizedWeight: 9.95,
     divergenceNote:
       'Klasik TÜFE otomobil satın alımı, akaryakıt ve araç bakımını içerirken öğrenciler ağırlıklı olarak indirimli toplu taşıma (EGO abonman, dolmuş) kullandığından ulaştırma payı yarı yarıya düşüktür (-9,91 puan fark).',
   },
@@ -127,7 +177,6 @@ export const CALIBRATION_MAPPING: CalibrationMappingRow[] = [
     sourceLabel: 'Tütün ve sigara harcamaları (alkol harcaması kaynak tabloda ayrı raporlanmamıştır)',
     rawTry: 174,
     rawSharePct: 5.54,
-    normalizedWeight: 6.01,
     divergenceNote:
       'Kırklareli kaynak tablosu (Cengiz & Saruç, 2023) yalnızca tütün/sigarayı raporladığı için alkollü içecek harcamaları grup payında eksik temsil edilebilir; grup içi dağılım COICOP-2018 02.1–02.2 ile uyumlu biçimde (%78 sigara, %10 bira, %10 distile, %2 şarap/diğer) dengelenmiştir. Birincil Hacettepe anketi (n ≥ 50) bu kısıtı doğrudan ölçecektir.',
   },
@@ -136,7 +185,6 @@ export const CALIBRATION_MAPPING: CalibrationMappingRow[] = [
     sourceLabel: 'Eğitim harcamaları (kitap, kırtasiye, fotokopi ve kurs vb.)',
     rawTry: 145,
     rawSharePct: 4.62,
-    normalizedWeight: 5.01,
     divergenceNote:
       'Aktif yükseköğretim öğrencisi için kitap, kırtasiye, fotokopi, kurs ve kampüs/harç giderlerinin payı klasik hanehalkı sepetinin iki katından fazladır (+2,60 puan fark).',
   },
@@ -145,7 +193,6 @@ export const CALIBRATION_MAPPING: CalibrationMappingRow[] = [
     sourceLabel: 'Haberleşme harcamaları (mobil paket, internet vb.)',
     rawTry: 83,
     rawSharePct: 2.64,
-    normalizedWeight: 2.87,
     divergenceNote:
       'Öğrenci odaklı gençlik GSM tarifeleri (GNÇ, FreeZone, Selfy) ve paylaşımlı yurt/ev interneti sabit fatura payını sınırlı tutar; ancak gençlik tarifelerindeki yıllık fiyat artış hızı yüksektir.',
   },
@@ -154,21 +201,31 @@ export const CALIBRATION_MAPPING: CalibrationMappingRow[] = [
     sourceLabel: 'Sportif aktivite (37 ₺) + Kültürel aktivite (sinema, tiyatro vb.: 36 ₺)',
     rawTry: 73,
     rawSharePct: 2.32,
-    normalizedWeight: 2.52,
     divergenceNote:
       'Engel eğrisi çalışmalarında (Karaca vd., 2018) eğlence ve sosyo-kültürel giderler öğrenci için lüks harcama sınıfında yer alır; enflasyonist dönemlerde bütçe zorunlu kalemlere kaydırılır (-2,66 puan fark).',
   },
 ];
 
-export const EXCLUDED_CALIBRATION_ITEMS = [
-  { name: 'Kişisel bakım harcamaları (kozmetik, kuaför, berber vb.)', rawTry: 153, rawSharePct: 4.87 },
-  { name: 'Diğer harcamalar', rawTry: 53, rawSharePct: 1.69 },
-  { name: 'Sağlık harcamaları', rawTry: 40, rawSharePct: 1.27 },
-] as const;
+export const CALIBRATION_MAPPING: CalibrationMappingRow[] = CALIBRATION_NARRATIVE_ROWS.map(
+  (row) => ({
+    ...row,
+    normalizedWeight: CALIBRATION_WEIGHT_BY_GROUP[row.groupId],
+  })
+);
 
-export const CALIBRATION_WEIGHT_BY_GROUP: Record<GroupId, number> = Object.fromEntries(
-  CALIBRATION_MAPPING.map((row) => [row.groupId, row.normalizedWeight])
-) as Record<GroupId, number>;
+const EXCLUDED_ITEM_DISPLAY_LABELS: Readonly<Record<string, string>> = {
+  'Kişisel bakım harcamaları': 'Kişisel bakım harcamaları (kozmetik, kuaför, berber vb.)',
+  Diğer: 'Diğer harcamalar',
+  'Sağlık harcamaları': 'Sağlık harcamaları',
+};
+
+export const EXCLUDED_CALIBRATION_ITEMS = DEFAULT_ACADEMIC_WEIGHTS_BLOCK.excluded_items.map(
+  (item) => ({
+    name: EXCLUDED_ITEM_DISPLAY_LABELS[item.name] ?? item.name,
+    rawTry: item.raw_try,
+    rawSharePct: item.raw_share_pct,
+  })
+);
 
 export const STRUCTURAL_DIVERGENCE_HIGHLIGHTS = [
   {

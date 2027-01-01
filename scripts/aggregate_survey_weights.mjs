@@ -22,19 +22,26 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { round2, round4, SURVEY_RULES, writeJsonAtomic } from './lib/io_utils.mjs';
+import {
+  MAX_TOTAL_TRY,
+  MIN_ACTIVE_GROUPS,
+  MIN_SURVEY_RESPONSES,
+  MIN_TOTAL_TRY,
+  normalizeHamiltonRecordTo100,
+  round2,
+  round4,
+  SHARE_SUM_TOLERANCE,
+  SURVEY_GROUPS as CANONICAL_SURVEY_GROUPS,
+} from '../shared/nodeContract.mjs';
+import { writeJsonAtomic } from './lib/io_utils.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const REPO_ROOT = resolve(__dirname, '..');
 
-const SURVEY_GROUPS = [...SURVEY_RULES.SURVEY_GROUPS];
+const SURVEY_GROUPS = [...CANONICAL_SURVEY_GROUPS];
 
-const DEFAULT_MIN_RESPONSES = SURVEY_RULES.MIN_RESPONSES;
-const MIN_ACTIVE_GROUPS = SURVEY_RULES.MIN_ACTIVE_GROUPS;
-const MIN_TOTAL_TRY = SURVEY_RULES.MIN_TOTAL_TRY;
-const MAX_TOTAL_TRY = SURVEY_RULES.MAX_TOTAL_TRY;
-const SHARE_SUM_TOLERANCE = SURVEY_RULES.SHARE_SUM_TOLERANCE;
+const DEFAULT_MIN_RESPONSES = MIN_SURVEY_RESPONSES;
 const TRIM_FRACTION = 0.1;
 const MIN_N_FOR_TRIMMING = 10;
 
@@ -269,35 +276,7 @@ export function computeTrimmedMean(
  * @returns {Record<string, number>}
  */
 export function normalizeWeightsTo100(rawMeans) {
-  const totalRaw = SURVEY_GROUPS.reduce((acc, k) => acc + (rawMeans[k] ?? 0), 0);
-  if (totalRaw <= 0) {
-    const empty = {};
-    for (const key of SURVEY_GROUPS) empty[key] = 0;
-    return empty;
-  }
-
-  const scaled = SURVEY_GROUPS.map((key) => {
-    const exactBasisPts = ((rawMeans[key] ?? 0) / totalRaw) * 10000;
-    const floored = Math.floor(exactBasisPts);
-    return {
-      key,
-      floored,
-      remainder: exactBasisPts - floored,
-    };
-  });
-
-  const remaining = 10000 - scaled.reduce((sum, s) => sum + s.floored, 0);
-  const byRemainder = [...scaled].sort((a, b) => b.remainder - a.remainder);
-  for (let i = 0; i < remaining; i += 1) {
-    byRemainder[i].floored += 1;
-  }
-
-  /** @type {Record<string, number>} */
-  const weights = {};
-  for (const entry of scaled) {
-    weights[entry.key] = round2(entry.floored / 100);
-  }
-  return weights;
+  return normalizeHamiltonRecordTo100(SURVEY_GROUPS, rawMeans, { onNonPositive: 'zero' });
 }
 
 /**

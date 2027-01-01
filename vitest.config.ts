@@ -14,9 +14,11 @@ export default mergeConfig(
           'src/components/**',
           'src/data/**',
           'src/utils/**',
+          'shared/**/*.{ts,js,mjs}',
           'api/**',
           'scripts/**/*.mjs',
         ],
+        exclude: ['**/*.d.ts'],
         thresholds: {
           lines: 70,
           branches: 60,

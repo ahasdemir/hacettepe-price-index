@@ -1,5 +1,9 @@
 import { useMemo } from 'react';
 import {
+  PRINT_GROUP_COLORS,
+  PRINT_GROUP_DASH_PATTERNS,
+} from '../../shared/groups';
+import {
   ACADEMIC_CALIBRATION_META,
   ACADEMIC_REFERENCES,
   SOFTWARE_DATASET_CITATION,
@@ -42,25 +46,8 @@ const PRINT_HU_TUIK_PROFILE = '#64748B';
 const PRINT_WEBTUFE = '#E55353';
 const PRINT_TUIK_OFFICIAL = '#D98A2B';
 
-const PRINT_GROUP_INK: Record<GroupId, string> = {
-  gida: '#7C4FE8',
-  ulastirma: '#D98A2B',
-  barinma: '#0D9488',
-  yemekhane_kafe: '#E55353',
-  giyim: '#0284C7',
-  spor_kultur: '#C026D3',
-  bilgi_iletisim: '#10B981',
-  alkol_tutun: '#EA580C',
-  egitim_kampus: '#78716C',
-};
-
-const GROUP_DASH_PATTERNS: Partial<Record<GroupId, string>> = {
-  bilgi_iletisim: '5 2.5',
-  alkol_tutun: '3.5 2.5',
-  spor_kultur: '7 2.5 2 2.5',
-  giyim: '2 2.5',
-  egitim_kampus: '5 2 1.5 2',
-};
+const PRINT_GROUP_INK = PRINT_GROUP_COLORS;
+const GROUP_DASH_PATTERNS = PRINT_GROUP_DASH_PATTERNS;
 
 const ORIGIN_LABEL: Record<ExpenditureSubgroup['dataOrigin'], string> = {
   hacettepe: 'Hacettepe',
