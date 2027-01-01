@@ -64,7 +64,7 @@ export interface WebTufeMonthlySubgroup extends WebTufeSubgroup {
 
 export interface WebTufeMonthlyRow {
   period: string;
-  wt_mom: number;
+  wt_mom: number | null;
   wt_yoy?: number | null;
   tuik_mom?: number | null;
   tuik_yoy?: number | null;
@@ -96,6 +96,7 @@ export interface WebTufeMetadata {
   latest_webtufe_period?: string;
   latest_subgroups_period?: string;
   source_webtufe?: string;
+  source_tuik_headline?: string;
   source_tuik_weights?: string;
   source_student_weights?: string;
 }
@@ -201,7 +202,19 @@ const WEBTUFE_OPTIONAL_NUMERIC_FIELDS = [
 
 export function isWebTufeMonthlyRow(value: unknown): value is WebTufeMonthlyRow {
   if (!isPlainRecord(value)) return false;
-  if (!isValidPeriod(value.period) || !isFiniteNumber(value.wt_mom)) return false;
+  if (!isValidPeriod(value.period)) return false;
+  if (value.period >= '2025-02') {
+    if (!isFiniteNumber(value.wt_mom)) return false;
+  } else {
+    if (!isNullableFiniteNumber(value.wt_mom)) return false;
+    if (
+      !isFiniteNumber(value.wt_mom) &&
+      !isFiniteNumber(value.tuik_mom) &&
+      !isFiniteNumber(value.tuik_yoy)
+    ) {
+      return false;
+    }
+  }
   if (value.prelim !== undefined && typeof value.prelim !== 'boolean') return false;
   return WEBTUFE_OPTIONAL_NUMERIC_FIELDS.every((field) => isNullableFiniteNumber(value[field]));
 }

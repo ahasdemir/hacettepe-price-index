@@ -1846,49 +1846,57 @@ function buildWebTufeChainDefinitions(
   webtufeDataset: WebTufeDataset
 ): ItemDefinition[] {
   const foodChainForSeries = chains.foodComplementary ?? chains.food;
-  const wtFoodObs: PriceObservation[] = webtufeDataset.webtufe_monthly.map((row) => ({
-    date: `${row.period}-24`,
-    price: Number((foodChainForSeries[row.period] ?? 100).toFixed(2)),
-    confidence: 'webtufe',
-    source: 'webtufe.com',
-    note:
-      typeof row.food_wt_yoy === 'number'
-        ? `Web TÜFE Tamamlayıcı Gıda (ŞOK örtüşmesi arındırılmış) · Ham Gıda Aylık %${row.food_wt_mom?.toFixed(2)} · Yıllık %${row.food_wt_yoy.toFixed(2)}`
-        : `Web TÜFE Tamamlayıcı Gıda (ŞOK örtüşmesi arındırılmış) · Ham Gıda Aylık %${row.food_wt_mom?.toFixed(2)}`,
-  }));
+  const wtFoodObs: PriceObservation[] = webtufeDataset.webtufe_monthly
+    .filter((row) => typeof row.food_wt_mom === 'number' && Number.isFinite(row.food_wt_mom))
+    .map((row) => ({
+      date: `${row.period}-24`,
+      price: Number((foodChainForSeries[row.period] ?? 100).toFixed(2)),
+      confidence: 'webtufe',
+      source: 'webtufe.com',
+      note:
+        typeof row.food_wt_yoy === 'number'
+          ? `Web TÜFE Tamamlayıcı Gıda (ŞOK örtüşmesi arındırılmış) · Ham Gıda Aylık %${row.food_wt_mom?.toFixed(2)} · Yıllık %${row.food_wt_yoy.toFixed(2)}`
+          : `Web TÜFE Tamamlayıcı Gıda (ŞOK örtüşmesi arındırılmış) · Ham Gıda Aylık %${row.food_wt_mom?.toFixed(2)}`,
+    }));
 
-  const wtApparelObs: PriceObservation[] = webtufeDataset.webtufe_monthly.map((row) => ({
-    date: `${row.period}-24`,
-    price: Number((chains.apparel[row.period] ?? 100).toFixed(2)),
-    confidence: 'webtufe',
-    source: 'webtufe.com',
-    note:
-      typeof row.apparel_wt_yoy === 'number'
-        ? `Web TÜFE Giyim Aylık %${row.apparel_wt_mom?.toFixed(2)} · Yıllık %${row.apparel_wt_yoy.toFixed(2)}`
-        : `Web TÜFE Giyim Aylık %${row.apparel_wt_mom?.toFixed(2)}`,
-  }));
+  const wtApparelObs: PriceObservation[] = webtufeDataset.webtufe_monthly
+    .filter((row) => typeof row.apparel_wt_mom === 'number' && Number.isFinite(row.apparel_wt_mom))
+    .map((row) => ({
+      date: `${row.period}-24`,
+      price: Number((chains.apparel[row.period] ?? 100).toFixed(2)),
+      confidence: 'webtufe',
+      source: 'webtufe.com',
+      note:
+        typeof row.apparel_wt_yoy === 'number'
+          ? `Web TÜFE Giyim Aylık %${row.apparel_wt_mom?.toFixed(2)} · Yıllık %${row.apparel_wt_yoy.toFixed(2)}`
+          : `Web TÜFE Giyim Aylık %${row.apparel_wt_mom?.toFixed(2)}`,
+    }));
 
-  const wtCommsObs: PriceObservation[] = webtufeDataset.webtufe_monthly.map((row) => ({
-    date: `${row.period}-24`,
-    price: Number((chains.comms[row.period] ?? 100).toFixed(2)),
-    confidence: 'webtufe',
-    source: 'webtufe.com',
-    note:
-      typeof row.comms_wt_yoy === 'number'
-        ? `Web TÜFE İletişim Aylık %${row.comms_wt_mom?.toFixed(2)} · Yıllık %${row.comms_wt_yoy.toFixed(2)}`
-        : `Web TÜFE İletişim Aylık %${row.comms_wt_mom?.toFixed(2)}`,
-  }));
+  const wtCommsObs: PriceObservation[] = webtufeDataset.webtufe_monthly
+    .filter((row) => typeof row.comms_wt_mom === 'number' && Number.isFinite(row.comms_wt_mom))
+    .map((row) => ({
+      date: `${row.period}-24`,
+      price: Number((chains.comms[row.period] ?? 100).toFixed(2)),
+      confidence: 'webtufe',
+      source: 'webtufe.com',
+      note:
+        typeof row.comms_wt_yoy === 'number'
+          ? `Web TÜFE İletişim Aylık %${row.comms_wt_mom?.toFixed(2)} · Yıllık %${row.comms_wt_yoy.toFixed(2)}`
+          : `Web TÜFE İletişim Aylık %${row.comms_wt_mom?.toFixed(2)}`,
+    }));
 
-  const wtAlctobObs: PriceObservation[] = webtufeDataset.webtufe_monthly.map((row) => ({
-    date: `${row.period}-24`,
-    price: Number((chains.alctob[row.period] ?? 100).toFixed(2)),
-    confidence: 'webtufe',
-    source: 'webtufe.com',
-    note:
-      typeof row.alctob_wt_yoy === 'number'
-        ? `Web TÜFE Alkol-Tütün Aylık %${row.alctob_wt_mom?.toFixed(2)} · Yıllık %${row.alctob_wt_yoy.toFixed(2)}`
-        : `Web TÜFE Alkol-Tütün Aylık %${row.alctob_wt_mom?.toFixed(2)}`,
-  }));
+  const wtAlctobObs: PriceObservation[] = webtufeDataset.webtufe_monthly
+    .filter((row) => typeof row.alctob_wt_mom === 'number' && Number.isFinite(row.alctob_wt_mom))
+    .map((row) => ({
+      date: `${row.period}-24`,
+      price: Number((chains.alctob[row.period] ?? 100).toFixed(2)),
+      confidence: 'webtufe',
+      source: 'webtufe.com',
+      note:
+        typeof row.alctob_wt_yoy === 'number'
+          ? `Web TÜFE Alkol-Tütün Aylık %${row.alctob_wt_mom?.toFixed(2)} · Yıllık %${row.alctob_wt_yoy.toFixed(2)}`
+          : `Web TÜFE Alkol-Tütün Aylık %${row.alctob_wt_mom?.toFixed(2)}`,
+    }));
 
   return [
     {

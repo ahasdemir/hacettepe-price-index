@@ -1025,6 +1025,9 @@ describe('Runtime JSON schema guards (src/data/schemas.ts)', () => {
     expect(isWebTufeExcludedGroup(null)).toBe(false);
 
     expect(isWebTufeMonthlyRow({ period: '2026-12', wt_mom: 1.5, prelim: true, tuik_mom: null })).toBe(true);
+    expect(isWebTufeMonthlyRow({ period: '2025-01', wt_mom: null, tuik_mom: 5.03, tuik_yoy: 42.12 })).toBe(true);
+    expect(isWebTufeMonthlyRow({ period: '2025-01', wt_mom: null, tuik_mom: null, tuik_yoy: null })).toBe(false);
+    expect(isWebTufeMonthlyRow({ period: '2025-02', wt_mom: null, tuik_mom: 2.27, tuik_yoy: 39.05 })).toBe(false);
     expect(isWebTufeMonthlyRow({ period: '2026-12', wt_mom: 1.5, prelim: 'yes' })).toBe(false);
     expect(isWebTufeMonthlyRow({ period: '2026-12', wt_mom: 1.5, tuik_mom: 'bad' })).toBe(false);
     expect(isWebTufeMonthlyRow({ period: 'bad', wt_mom: 1.5 })).toBe(false);

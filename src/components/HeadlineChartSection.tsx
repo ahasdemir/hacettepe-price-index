@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { PublicIndexReport } from '../types';
+import type { HeadlinePoint, PublicIndexReport } from '../types';
 import {
   formatAxisNumber,
   formatAxisPct,
@@ -29,8 +29,38 @@ interface HeadlineChartSectionProps {
   report: PublicIndexReport;
 }
 
-type ChartMode = 'benchmark_2025' | 'index' | 'yoy';
-type RangeMode = 'all' | '1y' | '6m';
+export type ChartMode = 'benchmark_2025' | 'index' | 'yoy';
+export type RangeMode = 'all' | '1y' | '6m';
+
+export function filterHeadlineChartData(
+  series: HeadlinePoint[],
+  mode: ChartMode,
+  range: RangeMode
+): HeadlinePoint[] {
+  let slice = series;
+  if (mode === 'yoy') {
+    slice = slice.filter(
+      (pt) => pt.yoy !== null || pt.webtufeYoY !== null || pt.tuikYoY !== null
+    );
+  }
+  if (mode !== 'benchmark_2025') {
+    if (range === '1y') return slice.slice(-12);
+    if (range === '6m') return slice.slice(-6);
+  }
+  return slice;
+}
+
+export function filterMonthlyChartData(
+  series: HeadlinePoint[],
+  range: RangeMode
+): HeadlinePoint[] {
+  const valid = series.filter(
+    (pt) => pt.mom !== null || pt.webtufeMoM !== null || pt.tuikMoM !== null
+  );
+  if (range === '1y') return valid.slice(-12);
+  if (range === '6m') return valid.slice(-6);
+  return valid;
+}
 
 const INDEX_Y_DOMAIN: [(dataMin: number) => number, (dataMax: number) => number] = [
   (dataMin) => Math.floor(Math.min(100, dataMin) - 6),
@@ -96,24 +126,29 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
     };
   }, [report.headlineSeries]);
 
-  const chartData = useMemo(() => {
-    let slice = report.headlineSeries;
-    if (mode === 'yoy') {
-      slice = slice.filter((pt) => pt.yoy !== null);
-    }
-    if (mode !== 'benchmark_2025') {
-      if (range === '1y') return slice.slice(-12);
-      if (range === '6m') return slice.slice(-6);
-    }
-    return slice;
-  }, [report.headlineSeries, mode, range]);
+  const firstTuikYoYPeriod = useMemo(
+    () => report.headlineSeries.find((p) => p.tuikYoY !== null)?.period ?? null,
+    [report.headlineSeries]
+  );
 
-  const monthlyChartData = useMemo(() => {
-    const valid = report.headlineSeries.filter((pt) => pt.mom !== null);
-    if (momRange === '1y') return valid.slice(-12);
-    if (momRange === '6m') return valid.slice(-6);
-    return valid;
-  }, [report.headlineSeries, momRange]);
+  const firstWtYoYPeriod = useMemo(
+    () => report.headlineSeries.find((p) => p.webtufeYoY !== null)?.period ?? null,
+    [report.headlineSeries]
+  );
+
+  const firstTuikYoYFull = firstTuikYoYPeriod ? formatPeriodFull(firstTuikYoYPeriod) : null;
+  const firstWtYoYFull = firstWtYoYPeriod ? formatPeriodFull(firstWtYoYPeriod) : null;
+  const firstWtYoYShort = firstWtYoYPeriod ? formatPeriodShort(firstWtYoYPeriod) : null;
+
+  const chartData = useMemo(
+    () => filterHeadlineChartData(report.headlineSeries, mode, range),
+    [report.headlineSeries, mode, range]
+  );
+
+  const monthlyChartData = useMemo(
+    () => filterMonthlyChartData(report.headlineSeries, momRange),
+    [report.headlineSeries, momRange]
+  );
 
   const hasNegativeMoM = useMemo(
     () => monthlyChartData.some((pt) => (pt.mom ?? 0) < 0),
@@ -121,9 +156,10 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
   );
 
   const avgHuMoM = useMemo(() => {
-    if (monthlyChartData.length === 0) return null;
-    const sum = monthlyChartData.reduce((acc, pt) => acc + (pt.mom ?? 0), 0);
-    return sum / monthlyChartData.length;
+    const validHu = monthlyChartData.filter((pt) => pt.mom !== null);
+    if (validHu.length === 0) return null;
+    const sum = validHu.reduce((acc, pt) => acc + (pt.mom ?? 0), 0);
+    return sum / validHu.length;
   }, [monthlyChartData]);
 
   const periodSpanShort = `${report.displayStartPeriod.slice(0, 4)}–${report.latestPeriod.slice(2, 4)}`;
@@ -168,23 +204,38 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
       ? 'Şekil 1 · hütüfe vs Web TÜFE & TÜİK Yıllık Enflasyon (%)'
       : 'Şekil 1 · Kümülatif Enflasyon Kıyaslaması: hütüfe vs Web TÜFE vs TÜİK (Oca 2025 = 100)';
 
+  const yoyCoverageNote =
+    firstTuikYoYFull && firstWtYoYFull
+      ? `TÜİK Resmi: ${firstTuikYoYFull}+, Web TÜFE: ${firstWtYoYFull}+ (31 Ara 2024 kuruluş bazı) · `
+      : '';
+
   const chartSubtitle =
     mode === 'index'
       ? `Ocak 2025 = 100 bazında resmi kampüs/Ankara tarifeleri ve Web TÜFE Gıda zinciriyle hesaplanan ${report.displayMonthCount} aylık Laspeyres endeksi.`
       : mode === 'yoy'
-      ? `Aynı ayın bir önceki yıla göre yüzdesel değişimi (${latestWtShort} Web TÜFE: yıllık ${formatPct(report.latestWebTufeYoY, 2)}, aylık ${formatPct(report.latestWebTufeMoM, 2, true)}).`
+      ? `Aynı ayın bir önceki yıla göre yüzdesel değişimi (${yoyCoverageNote}${latestWtShort} Web TÜFE: yıllık ${formatPct(report.latestWebTufeYoY, 2)}, aylık ${formatPct(report.latestWebTufeMoM, 2, true)}).`
       : `Web TÜFE kamuya açık değerlendirme raporları (Şub 2025 – ${latestWtShort}) ve TÜİK resmi serisinin ortak tabana (Oca 2025 = 100) yeniden bazlanmış kıyası.`;
 
   const legendItems: ChartLegendItem[] = useMemo(() => {
     if (mode === 'index') {
       return [{ label: 'hütüfe (Oca 2025 = 100)', color: 'var(--series-hu, #B497FF)' }];
     }
+    if (mode === 'yoy') {
+      return [
+        { label: 'hütüfe', color: 'var(--series-hu, #B497FF)' },
+        {
+          label: firstWtYoYShort ? `Web TÜFE (${firstWtYoYShort}+)` : 'Web TÜFE',
+          color: 'var(--series-wt, #F56665)',
+        },
+        { label: 'TÜİK Resmi', color: 'var(--series-tuik, #F5B971)', dashed: true },
+      ];
+    }
     return [
       { label: 'hütüfe', color: 'var(--series-hu, #B497FF)' },
       { label: 'Web TÜFE', color: 'var(--series-wt, #F56665)' },
       { label: 'TÜİK Resmi', color: 'var(--series-tuik, #F5B971)', dashed: true },
     ];
-  }, [mode]);
+  }, [mode, firstWtYoYShort]);
 
   const srSummary = useMemo(() => {
     if (mode === 'yoy') {
@@ -579,12 +630,14 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                             {formatPeriodFull(pt.period)}
                           </p>
                           <div className="mt-1.5 space-y-1 font-data tabular-nums">
-                            <p className="flex items-center justify-between gap-3 sm:gap-4">
-                              <span className="font-sans font-medium text-[#B497FF]">
-                                hütüfe Yıllık:
-                              </span>
-                              <strong className="text-[#FDF5F1]">{formatPct(pt.yoy, 2)}</strong>
-                            </p>
+                            {pt.yoy !== null && (
+                              <p className="flex items-center justify-between gap-3 sm:gap-4">
+                                <span className="font-sans font-medium text-[#B497FF]">
+                                  hütüfe Yıllık:
+                                </span>
+                                <strong className="text-[#FDF5F1]">{formatPct(pt.yoy, 2)}</strong>
+                              </p>
+                            )}
                             {pt.webtufeYoY !== null && (
                               <p className="flex items-center justify-between gap-3 sm:gap-4">
                                 <span className="font-sans font-medium text-[#F56665]">
@@ -625,7 +678,6 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     strokeWidth={2.2}
                     dot={{ r: 2.5, fill: 'var(--series-wt, #F56665)' }}
                     activeDot={{ r: 4.5 }}
-                    connectNulls
                   />
                   <Line
                     type="monotone"
@@ -636,7 +688,6 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                     strokeDasharray="5 4"
                     dot={{ r: 2.5, fill: 'var(--series-tuik, #F5B971)' }}
                     activeDot={{ r: 4.5 }}
-                    connectNulls
                   />
                   {isExpanded && chartData.length > 6 && (
                     <Brush
@@ -951,18 +1002,20 @@ export function HeadlineChartSection({ report }: HeadlineChartSectionProps) {
                           {prevLabelFull} → {currLabelFull}
                         </p>
                         <div className="mt-1.5 space-y-1 font-data tabular-nums">
-                          <p className="flex items-center justify-between gap-3 sm:gap-4">
-                            <span className="font-sans font-medium text-[#B497FF]">
-                              hütüfe Aylık:
-                            </span>
-                            <strong
-                              className={
-                                (pt.mom ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#FDF5F1]'
-                              }
-                            >
-                              {formatPct(pt.mom, 2, true)}
-                            </strong>
-                          </p>
+                          {pt.mom !== null && (
+                            <p className="flex items-center justify-between gap-3 sm:gap-4">
+                              <span className="font-sans font-medium text-[#B497FF]">
+                                hütüfe Aylık:
+                              </span>
+                              <strong
+                                className={
+                                  (pt.mom ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#FDF5F1]'
+                                }
+                              >
+                                {formatPct(pt.mom, 2, true)}
+                              </strong>
+                            </p>
+                          )}
                           {pt.webtufeMoM !== null && (
                             <p className="flex items-center justify-between gap-3 sm:gap-4">
                               <span className="font-sans font-medium text-[#F56665]">
