@@ -94,17 +94,21 @@ describe('Issue #19 · Fix 1: Explicit Annual Weight Schedule (Zero 2027 Weight 
     expect(weightSumFor('gida', 2027)).toBe(100);
   });
 
-  it('preserves tuition & master budgets in egitim_kampus (20%) while admitting OfisGross stationery (35%)', () => {
+  it('preserves tuition & master budgets in egitim_kampus (20%) while admitting OfisGross stationery (30%), SPL, and international/licensing exams', () => {
     expect(subgroupWeightFor('egitim_katki_payi', 2026)).toBe(12);
     expect(subgroupWeightFor('egitim_tezsiz_yl', 2026)).toBe(8);
     expect(subgroupWeightFor('egitim_kirtasiye', 2026)).toBe(0);
+    expect(subgroupWeightFor('egitim_yabanci_dil', 2026)).toBe(12);
+    expect(subgroupWeightFor('egitim_mesleki_lisans', 2026)).toBe(12);
 
     expect(subgroupWeightFor('egitim_katki_payi', 2027)).toBe(12);
     expect(subgroupWeightFor('egitim_tezsiz_yl', 2027)).toBe(8);
-    expect(subgroupWeightFor('egitim_kirtasiye', 2027)).toBe(35);
+    expect(subgroupWeightFor('egitim_kirtasiye', 2027)).toBe(30);
+    expect(subgroupWeightFor('egitim_yabanci_dil', 2027)).toBe(10);
+    expect(subgroupWeightFor('egitim_mesleki_lisans', 2027)).toBe(11);
     expect(
       subgroupWeightFor('egitim_osym_lisansustu', 2027) + subgroupWeightFor('egitim_osym_genel', 2027)
-    ).toBe(45);
+    ).toBe(29);
   });
 
   it('executes explicit weightsByYear in computeChainLinkedGroupIndex without diluting dorms (54) or utilities (20) when rent stays 26', () => {

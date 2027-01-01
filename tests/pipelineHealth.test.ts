@@ -384,6 +384,7 @@ describe('Issue #15: validateSnapshots — total failure rejection, stale maskin
       osym_fees: 'partial_audit',
       ofisgross: 'blocked',
       sok_market: 'partial_sync',
+      professional_exams: 'not_run',
     });
 
     // When same-day merge upgrades partial + partial -> ok, upsertRun updates sync_status to 'synced'

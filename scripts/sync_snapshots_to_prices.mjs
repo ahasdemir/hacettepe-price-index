@@ -32,9 +32,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { round2, writeJsonAtomic, writeTextAtomic } from './lib/io_utils.mjs';
 import {
+  LIVE_EXAM_TARIFF_SPECS,
   OFISGROSS_TRACKED_SPECS,
   OSYM_FEE_REGISTRY,
   SOK_TRACKED_SPECS,
+  USD_INDEXED_EXAM_SPECS,
 } from './lib/tracked_specs.mjs';
 
 export { writeJsonAtomic, writeTextAtomic };
@@ -214,6 +216,17 @@ function findAtletikTariffPrice(sksdbSource, tableKey, rowLabel, colIndex) {
     price,
     detail: parts.join(' · '),
     sourceUrl: page.url || undefined,
+  };
+}
+
+function findProfessionalExamPrice(examSource, itemId, fallbackUrl) {
+  if (!examSource || (examSource.status !== 'ok' && examSource.status !== 'partial')) return null;
+  const direct = examSource.data?.tracked_items?.[itemId];
+  if (!direct || !isValidNumber(direct.price_try)) return null;
+  return {
+    price: direct.price_try,
+    detail: direct.detail || direct.name || itemId,
+    sourceUrl: direct.url || fallbackUrl,
   };
 }
 
@@ -467,6 +480,23 @@ export const SNAPSHOT_MAPPINGS = [
       return findAtletikTariffPrice(run.sources?.hacettepe_sksdb, tableKey, rowLabel, colIndex);
     },
   })),
+
+  // -------------------------------------------------------------------------
+  // Mesleki Lisanslama & Uluslararası Dil Sınavları (TCMB USD XML + SPL + IDP IELTS)
+  // -------------------------------------------------------------------------
+  ...[...USD_INDEXED_EXAM_SPECS, ...LIVE_EXAM_TARIFF_SPECS].map(
+    ({ itemId, categoryKey, name, sourceUrl, minPrice, maxPrice }) => ({
+      sourceKey: 'professional_exams',
+      sourceLabel: name,
+      categoryKey,
+      itemId,
+      minPrice,
+      maxPrice,
+      extract(run) {
+        return findProfessionalExamPrice(run.sources?.professional_exams, itemId, sourceUrl);
+      },
+    })
+  ),
 ];
 
 function buildNote(mapping, extracted, prevObs, isMonthlyConfirmation) {

@@ -17,6 +17,9 @@ import {
   MAX_RUNS,
   mergeRunSources,
   OFISGROSS_ELEMENTARY_BASKETS,
+  parseIdpIeltsTurkeyFees,
+  parseSplTariffTable,
+  parseTcmbUsdSelling,
   SOK_ELEMENTARY_BASKETS,
   SOK_TRACKED_SPECS,
 } from '../scripts/collect_prices.mjs';
@@ -1318,5 +1321,107 @@ describe('Audit #26 regressions (month-rollover prelim, *_latest schema, quarant
     await expect(
       execFileAsync(process.execPath, [scriptPath, '--responses-dir', responsesDir, '--output', corruptOut])
     ).rejects.toThrow();
+  });
+
+  it('parses TCMB USD XML, SPL official tariff table, and IDP IELTS fee table accurately', () => {
+    const tcmbXml = `<?xml version="1.0" encoding="UTF-8"?>
+      <Tarih_Date Tarih="31.12.2026" Date="12/31/2026">
+        <Currency CrossOrder="0" Kod="USD" CurrencyCode="USD">
+          <ForexBuying>51.5993</ForexBuying>
+          <ForexSelling>51.6922</ForexSelling>
+        </Currency>
+      </Tarih_Date>`;
+    expect(parseTcmbUsdSelling(tcmbXml)).toEqual({
+      usd_forex_selling: 51.6922,
+      bulletin_date: '2026-12-31',
+    });
+
+    const splHtml = `
+      <p>01.01.2027 tarihi itibarıyla uygulanan ücret tarifesine yer verilmektedir.</p>
+      <table>
+        <tr><th>Hizmet Ücret Türü</th><th>Ücret (TL-KDV Dâhil)</th></tr>
+        <tr><td>Elektronik Lisanslama Sınavları Modül (Sınav Konusu) Ücreti</td><td>956</td></tr>
+        <tr><td>Elektronik Lisanslama Sınavları Modül Ücreti (Üniversite Öğrencileri)(*)</td><td>701</td></tr>
+        <tr><td>Elektronik Lisanslama Sınavları Modül Ücreti (Kuruluşumuz ile İşbirliği Protokolü Yapan Üniversitelerin Öğrencileri) (*)</td><td>583</td></tr>
+        <tr><td>Lisans Başvuru Ücreti</td><td>1.723</td></tr>
+      </table>`;
+    expect(parseSplTariffTable(splHtml)).toEqual({
+      effective_date: '2027-01-01',
+      student_module_try: 701,
+      standard_module_try: 956,
+      protocol_student_module_try: 583,
+      license_application_try: 1723,
+    });
+
+    const idpHtml = `
+      <table>
+        <tr><th>Sınav Türü</th><th>Sınav Ücretleri</th><th>Sınav Tarihleri</th></tr>
+        <tr><td><p><b>IELTS Academic&amp; IELTS General Training – sınav merkezinde (Bilgisayarlı)</b></p></td><td><p><b>TL 14,000</b></p></td><td>Şimdi Kaydolun</td></tr>
+        <tr><td><p><b>IELTS for UKVI Academic &amp; IELTS for UKVI General Training – sınav merkezinde (Bilgisayarlı)</b></p></td><td><p><b>TL 15,500</b></p></td><td>Şimdi Kaydolun</td></tr>
+        <tr><td><p><b>IELTS Life Skills</b></p></td><td><p><b>TL 12,000</b></p></td><td>Şimdi Kaydolun</td></tr>
+      </table>`;
+    expect(parseIdpIeltsTurkeyFees(idpHtml)).toEqual({
+      academic_general_try: 14000,
+      ukvi_try: 15500,
+      life_skills_try: 12000,
+    });
+  });
+
+  it('syncs professional_exams snapshot items (TCMB USD exams, SPL, IDP IELTS) into mesleki_ve_dil_sinavlari', () => {
+    const pricesDoc = {
+      metadata: {
+        project: 'hacettepe-price-index',
+        generated_at: '2026-12-31',
+        currency: 'TRY',
+        coverage: '2022-09 to 2026-12',
+      },
+      categories: {
+        mesleki_ve_dil_sinavlari: {
+          label: 'Mesleki Lisanslama ve Uluslararası Dil Sınavları',
+          items: [
+            { id: 'toefl_ibt_ets', name: 'TOEFL iBT', observations: [{ date: '2026-12-31', price: 9563.06, confidence: 'verified' }] },
+            { id: 'ielts_academic_tr', name: 'IELTS Academic', observations: [{ date: '2026-06-01', price: 12210, confidence: 'press_reported' }] },
+            { id: 'cfa_level1_early', name: 'CFA Level I', observations: [{ date: '2026-12-31', price: 58929.11, confidence: 'verified' }] },
+            { id: 'spl_els_modul_ogrenci', name: 'SPL Öğrenci', observations: [{ date: '2026-01-01', price: 548, confidence: 'verified' }] },
+            { id: 'spl_els_modul_standart', name: 'SPL Standart', observations: [{ date: '2026-01-01', price: 748, confidence: 'verified' }] },
+            { id: 'comptia_security_plus', name: 'CompTIA Security+', observations: [{ date: '2026-12-31', price: 22692.88, confidence: 'verified' }] },
+            { id: 'aws_cloud_practitioner', name: 'AWS Cloud Practitioner', observations: [{ date: '2026-12-31', price: 5169.22, confidence: 'verified' }] },
+          ],
+        },
+      },
+    };
+    const snapshotsDoc = {
+      runs: [
+        {
+          date: '2027-01-05',
+          sources: {
+            professional_exams: {
+              status: 'ok',
+              data: {
+                tracked_items: {
+                  toefl_ibt_ets: { price_try: 9620, detail: '$185 × 52.0000', url: 'https://www.tcmb.gov.tr/kurlar/today.xml' },
+                  ielts_academic_tr: { price_try: 14000, detail: 'IDP Türkiye resmi tablo', url: 'https://ielts.idp.com/turkey/test-dates' },
+                  cfa_level1_early: { price_try: 59280, detail: '$1140 × 52.0000', url: 'https://www.tcmb.gov.tr/kurlar/today.xml' },
+                  spl_els_modul_ogrenci: { price_try: 701, detail: 'SPL resmi tablo', url: 'https://spl.com.tr/ucret-tarifesi/' },
+                  spl_els_modul_standart: { price_try: 956, detail: 'SPL resmi tablo', url: 'https://spl.com.tr/ucret-tarifesi/' },
+                  comptia_security_plus: { price_try: 22828, detail: '$439 × 52.0000', url: 'https://www.tcmb.gov.tr/kurlar/today.xml' },
+                  aws_cloud_practitioner: { price_try: 5200, detail: '$100 × 52.0000', url: 'https://www.tcmb.gov.tr/kurlar/today.xml' },
+                },
+              },
+            },
+          },
+        },
+      ],
+    };
+
+    const { updatedPrices, changed, report } = syncSnapshotsToPrices(snapshotsDoc, pricesDoc);
+    expect(changed).toBe(true);
+    expect(report.inserted).toHaveLength(7);
+    const itemsById = new Map(
+      updatedPrices.categories.mesleki_ve_dil_sinavlari.items.map((i: any) => [i.id, i])
+    );
+    expect((itemsById.get('spl_els_modul_ogrenci') as any).observations.at(-1).price).toBe(701);
+    expect((itemsById.get('ielts_academic_tr') as any).observations.at(-1).price).toBe(14000);
+    expect((itemsById.get('cfa_level1_early') as any).observations.at(-1).price).toBe(59280);
   });
 });

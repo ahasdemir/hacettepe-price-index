@@ -18,12 +18,22 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { round2 as round2Strict, writeJsonAtomic, writeTextAtomic } from './lib/io_utils.mjs';
 import {
+  LIVE_EXAM_TARIFF_SPECS,
   OFISGROSS_TRACKED_SPECS,
   OSYM_FEE_REGISTRY,
   SOK_TRACKED_SPECS,
+  USD_INDEXED_EXAM_SPECS,
 } from './lib/tracked_specs.mjs';
 
-export { OFISGROSS_TRACKED_SPECS, OSYM_FEE_REGISTRY, SOK_TRACKED_SPECS, writeJsonAtomic, writeTextAtomic };
+export {
+  LIVE_EXAM_TARIFF_SPECS,
+  OFISGROSS_TRACKED_SPECS,
+  OSYM_FEE_REGISTRY,
+  SOK_TRACKED_SPECS,
+  USD_INDEXED_EXAM_SPECS,
+  writeJsonAtomic,
+  writeTextAtomic,
+};
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -2203,6 +2213,285 @@ export async function collectSokMarket() {
 }
 
 // ---------------------------------------------------------------------------
+// Source 8: Professional Licensing & International Language Exams
+//   - TCMB Official USD/TRY XML (`https://www.tcmb.gov.tr/kurlar/today.xml`)
+//     -> TOEFL iBT ($185), CFA Level I Early ($1,140), CompTIA Security+ ($439), AWS Cloud Practitioner ($100)
+//   - SPL Official Tariff Table (`https://spl.com.tr/ucret-tarifesi/`)
+//     -> SPL e-LS Modül Ücreti (Öğrenci <25 & Standart)
+//   - IDP Turkey Official IELTS Table (`https://ielts.idp.com/turkey/test-dates`)
+//     -> IELTS Academic / General Training (Bilgisayarlı)
+// ---------------------------------------------------------------------------
+
+const TCMB_TODAY_XML_URL = 'https://www.tcmb.gov.tr/kurlar/today.xml';
+const SPL_TARIFF_URL = 'https://spl.com.tr/ucret-tarifesi/';
+const IDP_IELTS_TURKEY_URL = 'https://ielts.idp.com/turkey/test-dates';
+
+function extractHtmlTableRows(html) {
+  if (!html) return [];
+  return [...String(html).matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
+    .map((rowMatch) =>
+      [...rowMatch[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((cellMatch) =>
+        decodeHtmlEntities(cellMatch[1].replace(/<[^>]+>/g, ' '))
+          .replace(/\s+/g, ' ')
+          .trim()
+      )
+    )
+    .filter((cells) => cells.length >= 2);
+}
+
+/**
+ * Parses TCMB `today.xml` and returns official USD ForexSelling rate and bulletin date.
+ */
+export function parseTcmbUsdSelling(xml) {
+  if (!xml || typeof xml !== 'string') return null;
+  const dateAttr = xml.match(/Tarih=["'](\d{2}\.\d{2}\.\d{4})["']/i)?.[1] || null;
+  const usdBlock = xml.match(/<Currency\b[^>]*Kod=["']USD["'][^>]*>([\s\S]*?)<\/Currency>/i)?.[1];
+  if (!usdBlock) return null;
+  const sellingRaw = usdBlock.match(/<ForexSelling>\s*([0-9]+(?:\.[0-9]+)?)\s*<\/ForexSelling>/i)?.[1];
+  const selling = sellingRaw ? Number(sellingRaw) : NaN;
+  if (!Number.isFinite(selling) || selling <= 1 || selling > 10_000) return null;
+
+  let bulletinDateIso = null;
+  if (dateAttr) {
+    const [dd, mm, yyyy] = dateAttr.split('.');
+    bulletinDateIso = `${yyyy}-${mm}-${dd}`;
+  }
+  return {
+    usd_forex_selling: selling,
+    bulletin_date: bulletinDateIso,
+  };
+}
+
+/**
+ * Parses `https://spl.com.tr/ucret-tarifesi/` HTML tariff table.
+ */
+export function parseSplTariffTable(html) {
+  if (!html || typeof html !== 'string') return null;
+  const stripped = decodeHtmlEntities(
+    html
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+  ).replace(/\s+/g, ' ');
+  const effMatch = stripped.match(/(\d{2})\.(\d{2})\.(\d{4})\s*tarihi\s*itibar/i);
+  const effectiveDate = effMatch ? `${effMatch[3]}-${effMatch[2]}-${effMatch[1]}` : null;
+
+  const rows = extractHtmlTableRows(html);
+  let standardModuleTry = null;
+  let studentModuleTry = null;
+  let protocolStudentModuleTry = null;
+  let licenseApplicationTry = null;
+
+  for (const row of rows) {
+    const label = normalizeTrLower(row[0]);
+    const price = parseTurkishNumber(row[1]);
+    if (price === null || price <= 0) continue;
+
+    if (
+      /elektronik\s+lisanslama\s+s[ıi]navlar[ıi]\s+mod[üu]l/.test(label) &&
+      /protokol/.test(label)
+    ) {
+      protocolStudentModuleTry = price;
+    } else if (
+      /elektronik\s+lisanslama\s+s[ıi]navlar[ıi]\s+mod[üu]l/.test(label) &&
+      /[üu]niversite\s+[öo][ğg]rencileri/.test(label)
+    ) {
+      studentModuleTry = price;
+    } else if (
+      /elektronik\s+lisanslama\s+s[ıi]navlar[ıi]\s+mod[üu]l/.test(label) &&
+      !/[öo][ğg]renci/.test(label)
+    ) {
+      standardModuleTry = price;
+    } else if (/^lisans\s+ba[şs]vuru\s+[üu]creti/.test(label)) {
+      licenseApplicationTry = price;
+    }
+  }
+
+  if (studentModuleTry === null && standardModuleTry === null) return null;
+  return {
+    effective_date: effectiveDate,
+    student_module_try: studentModuleTry,
+    standard_module_try: standardModuleTry,
+    protocol_student_module_try: protocolStudentModuleTry,
+    license_application_try: licenseApplicationTry,
+  };
+}
+
+function parseIdpTryCell(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  // IDP Turkey prints prices like `TL 14,000` (English comma thousands) or `14.000 TL`.
+  const match = raw.match(/(?:TL|TRY|₺)?\s*(\d{1,3}(?:[.,]\d{3})+|\d{4,6})(?:\s*(?:TL|TRY|₺))?/i);
+  if (!match) return null;
+  const digitsOnly = match[1].replace(/[.,]/g, '');
+  const val = Number(digitsOnly);
+  if (!Number.isFinite(val) || val < 1_000 || val > 200_000) return null;
+  return val;
+}
+
+/**
+ * Parses `https://ielts.idp.com/turkey/test-dates` HTML fee table.
+ */
+export function parseIdpIeltsTurkeyFees(html) {
+  if (!html || typeof html !== 'string') return null;
+  const rows = extractHtmlTableRows(html);
+  let academicGeneralTry = null;
+  let ukviTry = null;
+  let lifeSkillsTry = null;
+
+  for (const row of rows) {
+    // Use ASCII/English lowercase because Turkish toLocaleLowerCase('tr-TR') turns 'I' into 'ı' ('ıelts').
+    const label = String(row[0] || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const price = parseIdpTryCell(row[1]);
+    if (price === null) continue;
+
+    if (/ukvi/.test(label)) {
+      if (ukviTry === null) ukviTry = price;
+    } else if (/life\s*skills/.test(label)) {
+      if (lifeSkillsTry === null) lifeSkillsTry = price;
+    } else if (/ielts\s+academic/.test(label) && /general\s+training/.test(label)) {
+      if (academicGeneralTry === null) academicGeneralTry = price;
+    } else if (/ielts\s+academic/.test(label) && academicGeneralTry === null) {
+      academicGeneralTry = price;
+    }
+  }
+
+  if (academicGeneralTry === null && ukviTry === null) return null;
+  return {
+    academic_general_try: academicGeneralTry,
+    ukvi_try: ukviTry,
+    life_skills_try: lifeSkillsTry,
+  };
+}
+
+export async function collectProfessionalAndIntlExams() {
+  const [tcmbRes, splRes, idpRes] = await Promise.all([
+    fetchResource(TCMB_TODAY_XML_URL),
+    fetchResource(SPL_TARIFF_URL),
+    fetchResource(IDP_IELTS_TURKEY_URL),
+  ]);
+
+  const trackedItems = {};
+  const warnings = [];
+  const subSources = {};
+
+  // 1. TCMB USD/TRY -> USD-denominated international exams (TOEFL, CFA, Security+, AWS)
+  const tcmbParsed = tcmbRes.ok ? parseTcmbUsdSelling(tcmbRes.text) : null;
+  subSources.tcmb_usd = {
+    url: TCMB_TODAY_XML_URL,
+    ok: Boolean(tcmbParsed),
+    http_status: tcmbRes.status,
+    usd_forex_selling: tcmbParsed?.usd_forex_selling ?? null,
+    bulletin_date: tcmbParsed?.bulletin_date ?? null,
+    error: tcmbParsed ? null : tcmbRes.error || 'USD ForexSelling parse failed',
+  };
+  if (tcmbParsed) {
+    const rate = tcmbParsed.usd_forex_selling;
+    for (const spec of USD_INDEXED_EXAM_SPECS) {
+      const priceTry = round2Strict(spec.usdFee * rate);
+      trackedItems[spec.itemId] = {
+        name: spec.name,
+        price_try: priceTry,
+        usd_fee: spec.usdFee,
+        tcmb_usd_selling: rate,
+        detail: `$${spec.usdFee} USD × TCMB döviz satış (${rate.toFixed(4)} TL${tcmbParsed.bulletin_date ? `, ${tcmbParsed.bulletin_date}` : ''})`,
+        url: TCMB_TODAY_XML_URL,
+      };
+    }
+  } else {
+    warnings.push(`TCMB USD kuru alınamadı: ${subSources.tcmb_usd.error}`);
+  }
+
+  // 2. SPL Official Tariff Table -> SPL e-LS Öğrenci & Standart
+  const splParsed = splRes.ok ? parseSplTariffTable(splRes.text) : null;
+  subSources.spl_tariff = {
+    url: SPL_TARIFF_URL,
+    ok: Boolean(splParsed),
+    http_status: splRes.status,
+    effective_date: splParsed?.effective_date ?? null,
+    student_module_try: splParsed?.student_module_try ?? null,
+    standard_module_try: splParsed?.standard_module_try ?? null,
+    protocol_student_module_try: splParsed?.protocol_student_module_try ?? null,
+    license_application_try: splParsed?.license_application_try ?? null,
+    error: splParsed ? null : splRes.error || 'SPL tariff table parse failed',
+  };
+  if (splParsed) {
+    const effSuffix = splParsed.effective_date ? ` (${splParsed.effective_date} tarifesi)` : '';
+    if (splParsed.student_module_try !== null) {
+      trackedItems.spl_els_modul_ogrenci = {
+        name: 'SPL e-LS Modül Ücreti (Üniversite Öğrencisi)',
+        price_try: splParsed.student_module_try,
+        detail: `SPL resmi tablo · öğrenci modül${effSuffix}`,
+        url: SPL_TARIFF_URL,
+      };
+    }
+    if (splParsed.standard_module_try !== null) {
+      trackedItems.spl_els_modul_standart = {
+        name: 'SPL e-LS Modül Ücreti (Standart)',
+        price_try: splParsed.standard_module_try,
+        detail: `SPL resmi tablo · standart modül${effSuffix}`,
+        url: SPL_TARIFF_URL,
+      };
+    }
+  } else {
+    warnings.push(`SPL ücret tarifesi alınamadı: ${subSources.spl_tariff.error}`);
+  }
+
+  // 3. IDP Turkey IELTS Official Table -> IELTS Academic
+  const idpParsed = idpRes.ok ? parseIdpIeltsTurkeyFees(idpRes.text) : null;
+  subSources.idp_ielts = {
+    url: IDP_IELTS_TURKEY_URL,
+    ok: Boolean(idpParsed?.academic_general_try),
+    http_status: idpRes.status,
+    academic_general_try: idpParsed?.academic_general_try ?? null,
+    ukvi_try: idpParsed?.ukvi_try ?? null,
+    life_skills_try: idpParsed?.life_skills_try ?? null,
+    error: idpParsed?.academic_general_try ? null : idpRes.error || 'IDP IELTS table parse failed',
+  };
+  if (idpParsed?.academic_general_try !== null && idpParsed?.academic_general_try !== undefined) {
+    trackedItems.ielts_academic_tr = {
+      name: 'IELTS Academic Sınav Ücreti (IDP Türkiye)',
+      price_try: idpParsed.academic_general_try,
+      detail: `IDP Türkiye resmi tablo · bilgisayarlı IELTS Academic/GT`,
+      url: IDP_IELTS_TURKEY_URL,
+    };
+  } else {
+    warnings.push(`IDP IELTS tarifesi alınamadı: ${subSources.idp_ielts.error}`);
+  }
+
+  const allExpectedIds = [
+    ...USD_INDEXED_EXAM_SPECS.map((s) => s.itemId),
+    ...LIVE_EXAM_TARIFF_SPECS.map((s) => s.itemId),
+  ];
+  const missingTrackedIds = allExpectedIds.filter(
+    (id) => !Object.prototype.hasOwnProperty.call(trackedItems, id)
+  );
+  const trackedMatched = allExpectedIds.length - missingTrackedIds.length;
+
+  let status = 'ok';
+  if (trackedMatched === 0) {
+    const allBlocked = [tcmbRes, splRes, idpRes].every((r) => r.blocked);
+    status = allBlocked ? 'blocked' : 'error';
+  } else if (missingTrackedIds.length > 0) {
+    status = 'partial';
+  }
+
+  return {
+    status,
+    data: {
+      tracked_matched: trackedMatched,
+      tracked_total: allExpectedIds.length,
+      missing_tracked_ids: missingTrackedIds,
+      tcmb_usd_selling: tcmbParsed?.usd_forex_selling ?? null,
+      tcmb_bulletin_date: tcmbParsed?.bulletin_date ?? null,
+      spl_effective_date: splParsed?.effective_date ?? null,
+      sub_sources: subSources,
+      warnings,
+      tracked_items: trackedItems,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Safe runner & snapshot persistence
 // ---------------------------------------------------------------------------
 
@@ -2560,6 +2849,7 @@ export const BASE_SOURCE_SYNC_STATUS = Object.freeze({
   osym_fees: 'audit_only',
   ofisgross: 'synced',
   sok_market: 'synced',
+  professional_exams: 'synced',
 });
 
 /**
@@ -2620,6 +2910,7 @@ async function main() {
     ['osym_fees', collectOsymFees],
     ['ofisgross', collectOfisgross],
     ['sok_market', collectSokMarket],
+    ['professional_exams', collectProfessionalAndIntlExams],
   ];
 
   const entries = await Promise.all(

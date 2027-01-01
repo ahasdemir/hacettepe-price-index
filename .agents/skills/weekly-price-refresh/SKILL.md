@@ -17,6 +17,9 @@ GitHub Actions (`.github/workflows/update-prices.yml`) runs `scripts/collect_pri
 - **Atatepe Cafe FineDine QR (9 items)** & **Çatı Açık Büfe (2 items)** in `kampus_yeme_icme`.
 - **OfisGross Stationery (3 items):** `kirtasiye_ofisgross.*`.
 - **HacettepeAtletik (10 items):** `hu_atletik_*` (membership tables).
+- **Professional Licensing & International Language Exams (7 items, `professional_exams`):**
+  - **USD-indexed via TCMB `today.xml` (4 items):** `toefl_ibt_ets` (`$185`), `cfa_level1_early` (`$1,140`), `comptia_security_plus` (`$439`), `aws_cloud_practitioner` (`$100`). Daily TRY conversion is automated; only audit the underlying USD base fee annually (see Tier 2).
+  - **Live HTML tariff tables (3 items):** `spl_els_modul_ogrenci` & `spl_els_modul_standart` (`https://spl.com.tr/ucret-tarifesi/`), `ielts_academic_tr` (`https://ielts.idp.com/turkey/test-dates`).
 - **Weekly digital subscriptions (2 items):** `spotify_premium_ogrenci`, `youtube_premium_ogrenci` (plus tariff-change alerts for SKSDB PDFs, SKSDB yemekhane notices, and EPDK tariff links).
 
 ## 2. Step 0 — Audit Stale Manual Items Before Opening Any Tabs
@@ -116,9 +119,17 @@ Check only during the relevant month or when an automated tariff alert fires:
 - **Early February (Annual TÜİK Weight Revision):**
   - Add new calendar year key to `tuik_weights_by_year` in `data/webtufe_and_weights.json` (e.g. `"2027": { ... }`) using TÜİK's official January CPI press release COICOP-2018 weights.
   - Ensure `covered_total + sum(excluded_groups.weight)` equals `100.00 ± 0.02`.
-- **February–May (Exam Season):**
-  - `osym_sinav_ucretleri` (6 items: `osym_yks_oturum`, `osym_ales`, `osym_yds`, `osym_kpss_lisans_gygk`, `osym_kpss_lisans_alan`, `osym_kpss_onlisans`).
+- **February–May (Exam Season & Domestic Licensing Tariffs):**
+  - `osym_sinav_ucretleri` (8 items: `osym_yks_oturum`, `osym_ales`, `osym_yds`, `osym_yokdil`, `osym_kpss_lisans_gygk`, `osym_kpss_lisans_alan`, `osym_kpss_onlisans`, `osym_tus`).
   - **CRITICAL:** Whenever adding a new ÖSYM fee observation to `data/prices.json`, also update `OSYM_FEE_REGISTRY` in `scripts/lib/tracked_specs.mjs` so the CI registry audit (`0 mismatches`) stays green.
+  - `mesleki_ve_dil_sinavlari` (3 manual TRY items not scraped automatically):
+    - `segem_tpys` (`TRY/sınav`): Check `https://www.segem.org.tr/sinavlar` and `/duyurular/` for the current year's Teknik Personel Yeterlilik Sınavı first-time candidate fee (KDV dahil).
+    - `segem_aktuerlik_seviye2` (`TRY/ders`, reference): Check `https://www.segem.org.tr/sinavlar` for the annual Aktüerlik Sınavları Kılavuzu (2nd-level per-exam fee, KDV dahil).
+    - `isg_uzmanlik_sinavi` (`TRY/sınav`): Check `https://gaziodm.gazi.edu.tr/` (transferred from ÖSYM to Gazi Üniversitesi Ölçme ve Değerlendirme Merkezi in 2026) for the current İSG/1 exam application fee.
+- **May–July (Annual USD Base Fee Audit for Automated International Exams):**
+  - `toefl_ibt_ets`, `cfa_level1_early`, `comptia_security_plus`, `aws_cloud_practitioner` update daily in TRY via TCMB `today.xml`, but their USD base fees are configured in `USD_INDEXED_EXAM_SPECS` inside `scripts/lib/tracked_specs.mjs`.
+  - Check **CFA Institute** (April/May window announcements for next year's Early Registration fee), **CompTIA** (July annual Security+ voucher revision), **ETS TOEFL iBT** (Turkey base USD fee), and **AWS** (Cloud Practitioner Foundational fee). If any USD base fee changes, update `USD_INDEXED_EXAM_SPECS` so subsequent automated runs reflect the new tariff.
+  - *(Fallback note: if `spl.com.tr/ucret-tarifesi/` or `ielts.idp.com/turkey/test-dates` markup changes and `professional_exams` reports `partial`/`error`, refresh `spl_els_modul_ogrenci`, `spl_els_modul_standart`, or `ielts_academic_tr` via browser and fix the parser in `scripts/collect_prices.mjs`.)*
 - **August–September (Academic Year & UKOME Tariffs):**
   - `hacettepe_yurtlar` (9), `hacettepe_konukevleri` (5), `hacettepe_yemekhane` (4), `hacettepe_atletik_ve_otopark` (`hu_sihhiye_otopark_ogrenci`, `hu_tasit_tanitim_pulu_ogrenci`), `hacettepe_diger_resmi_ucretler` (5) — check SKSDB official announcements/PDFs.
   - `genel_kyk` (7 items: Tip 1–6 + KKTC) — GSB September announcement.

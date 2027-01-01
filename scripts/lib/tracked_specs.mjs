@@ -260,6 +260,29 @@ export const OSYM_FEE_REGISTRY = [
     ],
   },
   {
+    item_id: 'osym_yokdil',
+    name: 'YÖKDİL/1 Sınav Ücreti',
+    unit: 'TRY/sınav',
+    schedule: [
+      { date: '2023-03-26', price: 185, guide: 'yokdil2023' },
+      { date: '2023-08-27', price: 260, guide: 'yokdil2023_2' },
+      { date: '2024-02-25', price: 490, guide: 'yokdil2024' },
+      { date: '2025-02-16', price: 750, guide: 'yokdil2025' },
+      { date: '2026-02-15', price: 1200, guide: 'yokdil2026' },
+    ],
+  },
+  {
+    item_id: 'osym_tus',
+    name: 'TUS Sınav Ücreti (Tek Oturum)',
+    unit: 'TRY/oturum',
+    schedule: [
+      { date: '2023-04-15', price: 310, guide: 'tus2023' },
+      { date: '2024-03-17', price: 950, guide: 'tus2024' },
+      { date: '2025-03-23', price: 1750, guide: 'tus2025' },
+      { date: '2026-03-15', price: 2500, guide: 'tus2026' },
+    ],
+  },
+  {
     item_id: 'osym_yks_oturum',
     name: 'YKS Oturum Ücreti (TYT / AYT / YDT Her Biri)',
     unit: 'TRY/oturum',
@@ -269,5 +292,79 @@ export const OSYM_FEE_REGISTRY = [
       { date: '2025-06-21', price: 450, guide: 'yks2025' },
       { date: '2026-06-20', price: 700, guide: 'yks2026' },
     ],
+  },
+];
+
+/**
+ * International USD-denominated language & professional licensing exams
+ * automatically priced in TRY using TCMB official USD ForexSelling (`today.xml`).
+ */
+export const USD_INDEXED_EXAM_SPECS = [
+  {
+    itemId: 'toefl_ibt_ets',
+    categoryKey: 'mesleki_ve_dil_sinavlari',
+    name: 'TOEFL iBT Sınav Ücreti (ETS Türkiye)',
+    usdFee: 185,
+    sourceUrl: 'https://www.tcmb.gov.tr/kurlar/today.xml',
+    minPrice: 2_500,
+    maxPrice: 60_000,
+  },
+  {
+    itemId: 'cfa_level1_early',
+    categoryKey: 'mesleki_ve_dil_sinavlari',
+    name: 'CFA Level I Sınav Ücreti (Erken Kayıt)',
+    usdFee: 1140,
+    sourceUrl: 'https://www.tcmb.gov.tr/kurlar/today.xml',
+    minPrice: 15_000,
+    maxPrice: 300_000,
+  },
+  {
+    itemId: 'comptia_security_plus',
+    categoryKey: 'mesleki_ve_dil_sinavlari',
+    name: 'CompTIA Security+ Sertifika Sınavı',
+    usdFee: 439,
+    sourceUrl: 'https://www.tcmb.gov.tr/kurlar/today.xml',
+    minPrice: 5_000,
+    maxPrice: 120_000,
+  },
+  {
+    itemId: 'aws_cloud_practitioner',
+    categoryKey: 'mesleki_ve_dil_sinavlari',
+    name: 'AWS Certified Cloud Practitioner Sınavı',
+    usdFee: 100,
+    sourceUrl: 'https://www.tcmb.gov.tr/kurlar/today.xml',
+    minPrice: 1_500,
+    maxPrice: 35_000,
+  },
+];
+
+/**
+ * Direct TRY-denominated licensing & international language exams scraped live
+ * from official HTML tariff tables (`spl.com.tr`, `ielts.idp.com`).
+ */
+export const LIVE_EXAM_TARIFF_SPECS = [
+  {
+    itemId: 'spl_els_modul_ogrenci',
+    categoryKey: 'mesleki_ve_dil_sinavlari',
+    name: 'SPL e-LS Modül Ücreti (Üniversite Öğrencisi)',
+    sourceUrl: 'https://spl.com.tr/ucret-tarifesi/',
+    minPrice: 200,
+    maxPrice: 10_000,
+  },
+  {
+    itemId: 'spl_els_modul_standart',
+    categoryKey: 'mesleki_ve_dil_sinavlari',
+    name: 'SPL e-LS Modül Ücreti (Standart)',
+    sourceUrl: 'https://spl.com.tr/ucret-tarifesi/',
+    minPrice: 250,
+    maxPrice: 12_000,
+  },
+  {
+    itemId: 'ielts_academic_tr',
+    categoryKey: 'mesleki_ve_dil_sinavlari',
+    name: 'IELTS Academic Sınav Ücreti (IDP Türkiye)',
+    sourceUrl: 'https://ielts.idp.com/turkey/test-dates',
+    minPrice: 2_500,
+    maxPrice: 80_000,
   },
 ];

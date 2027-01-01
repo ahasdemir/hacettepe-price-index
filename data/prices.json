@@ -1400,7 +1400,7 @@
       ]
     },
     "osym_sinav_ucretleri": {
-      "label": "ÖSYM Sınav Ücretleri (KPSS, ALES, YDS, YKS)",
+      "label": "ÖSYM Sınav Ücretleri (KPSS, ALES, YDS, YÖKDİL, TUS, YKS)",
       "source": "ÖSYM Başvuru Kılavuzları (dokuman.osym.gov.tr)",
       "notes": "Resmi ÖSYM kılavuz PDF'lerinden derlenen sınav/oturum ücretleri; her gözlem ilgili yılın kılavuz bağlantısını taşır. ÖSYM kılavuzları PDF olduğundan günlük otomatik toplayıcı içerik ayrıştırmak yerine doğrulanmış ücret kaydını ve resmi PDF erişilebilirlik kontrollerini raporlar.",
       "items": [
@@ -1466,6 +1466,29 @@
             { "date": "2024-06-08", "price": 295, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2024/YKS/kilavuz_d23052024.pdf", "note": "2024-YKS oturum ücreti (TYT/AYT/YDT her biri için); sınavlar 8–9 Haz 2024" },
             { "date": "2025-06-21", "price": 450, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2025/YKS/kilavuz11062025.pdf", "note": "2025-YKS oturum ücreti (TYT/AYT/YDT her biri için); sınavlar 21–22 Haz 2025" },
             { "date": "2026-06-20", "price": 700, "confidence": "verified", "source": "https://dokuman.osym.gov.tr/pdfdokuman/2026/YKS/basvuru_kilavuz06022026.pdf", "note": "2026-YKS oturum ücreti (TYT/AYT/YDT her biri için); sınavlar 20–21 Haz 2026" }
+          ]
+        },
+        {
+          "id": "osym_yokdil",
+          "name": "ÖSYM YÖKDİL/1 Sınav Ücreti",
+          "unit": "TRY/sınav",
+          "observations": [
+            { "date": "2023-03-26", "price": 185, "confidence": "verified", "source": "https://www.osym.gov.tr", "note": "2023-YÖKDİL/1 başvuru kılavuzu resmi sınav ücreti (2023-YÖKDİL/2 Ağustos 2023: 260 TL)" },
+            { "date": "2023-08-27", "price": 260, "confidence": "verified", "source": "https://www.osym.gov.tr", "note": "2023-YÖKDİL/2 başvuru kılavuzu resmi sınav ücreti" },
+            { "date": "2024-02-25", "price": 490, "confidence": "verified", "source": "https://www.osym.gov.tr", "note": "2024-YÖKDİL/1 başvuru kılavuzu resmi sınav ücreti" },
+            { "date": "2025-02-16", "price": 750, "confidence": "verified", "source": "https://www.osym.gov.tr", "note": "2025-YÖKDİL/1 başvuru kılavuzu resmi sınav ücreti" },
+            { "date": "2026-02-15", "price": 1200, "confidence": "verified", "source": "https://www.osym.gov.tr", "note": "2026-YÖKDİL/1 başvuru kılavuzu resmi sınav ücreti (e-YÖKDİL: 2.150 TL)" }
+          ]
+        },
+        {
+          "id": "osym_tus",
+          "name": "ÖSYM TUS Sınav Ücreti (Tek Oturum — Temel/Klinik Tıp)",
+          "unit": "TRY/oturum",
+          "observations": [
+            { "date": "2023-04-15", "price": 310, "confidence": "verified", "source": "https://www.osym.gov.tr", "note": "2023-TUS 1. Dönem kılavuzu tek oturum (TTBT veya KTBT) başvuru ücreti" },
+            { "date": "2024-03-17", "price": 950, "confidence": "verified", "source": "https://www.osym.gov.tr", "note": "2024-TUS 1. Dönem kılavuzu tek oturum (TTBT veya KTBT) başvuru ücreti" },
+            { "date": "2025-03-23", "price": 1750, "confidence": "verified", "source": "https://www.osym.gov.tr", "note": "2025-TUS 1. Dönem kılavuzu tek oturum (TTBT veya KTBT) başvuru ücreti" },
+            { "date": "2026-03-15", "price": 2500, "confidence": "verified", "source": "https://www.osym.gov.tr", "note": "2026-TUS 1. Dönem kılavuzu tek oturum (TTBT veya KTBT) başvuru ücreti" }
           ]
         }
       ]
@@ -1683,6 +1706,224 @@
           "unit": "TRY/1.69L",
           "observations": [
             { "date": "2026-12-22", "price": 139.9, "confidence": "verified", "source": "https://www.sokmarket.com.tr/mintax-sivi-camasir-deterjani-1690-ml-p-906", "note": "Cepte Şok canlı başlangıç gözlemi (kişisel bakım 10. grup hazırlık)" }
+          ]
+        }
+      ]
+    },
+    "mesleki_ve_dil_sinavlari": {
+      "label": "Mesleki Lisanslama, Sektör Sertifikaları ve Uluslararası Dil Sınavları",
+      "source": "SPL / SEGEM / ÖSYM-GAZİÖDM / IDP IELTS / ETS TOEFL / CFA Institute / CompTIA / AWS / TCMB",
+      "notes": "Üniversite öğrencilerinin mezuniyet öncesi ve sonrası hedeflediği finans (CFA, SPL), aktüerya/sigortacılık (SEGEM), mühendislik/güvenlik/bulut (İSG, CompTIA Security+, AWS) lisans sınavları ile uluslararası yabancı dil sınavları (TOEFL iBT, IELTS Academic). USD bazlı uluslararası sınavlar TCMB resmi döviz satış kuru (today.xml) ile günlük güncellenir; SPL ve IDP IELTS tarifeleri resmi web tablolarından otomatik çekilir.",
+      "items": [
+        {
+          "id": "toefl_ibt_ets",
+          "name": "TOEFL iBT Sınav Ücreti (ETS Türkiye · $185 USD)",
+          "unit": "TRY/sınav",
+          "observations": [
+            { "date": "2023-01-31", "price": 3482, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202301/31012023.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (18.8216 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2023-06-26", "price": 4785.88, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202306/26062023.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (25.8696 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2023-12-29", "price": 5455.89, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202312/29122023.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (29.4913 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2024-01-31", "price": 5614.69, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202401/31012024.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (30.3497 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2024-06-28", "price": 6083.78, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202406/28062024.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (32.8853 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2024-12-31", "price": 6538.6, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202412/31122024.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (35.3438 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2025-01-31", "price": 6628.07, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202501/31012025.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (35.8274 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2025-02-28", "price": 6742.64, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202502/28022025.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (36.4467 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2025-03-28", "price": 6999.23, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202503/28032025.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (37.8337 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2025-04-30", "price": 7110.94, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202504/30042025.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (38.4375 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2025-05-30", "price": 7239.59, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202505/30052025.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (39.1329 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2025-06-30", "price": 7365.29, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202506/30062025.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (39.8124 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2025-07-31", "price": 7508.37, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202507/31072025.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (40.5858 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2025-08-29", "price": 7588.29, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202508/29082025.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (41.0178 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2025-09-30", "price": 7692.6, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202509/30092025.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (41.5816 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2025-10-31", "price": 7764.02, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202510/31102025.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (41.9677 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2025-11-28", "price": 7849.74, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202511/28112025.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (42.4310 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2025-12-31", "price": 7940.74, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202512/31122025.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (42.9229 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2026-01-30", "price": 8032.61, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202601/30012026.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (43.4195 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2026-02-27", "price": 8117.6, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202602/27022026.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (43.8789 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2026-03-31", "price": 8228.08, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202603/31032026.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (44.4761 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2026-04-30", "price": 8334.29, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202604/30042026.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (45.0502 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2026-05-25", "price": 8456.98, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202605/25052026.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (45.7134 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2026-06-30", "price": 8631.84, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202606/30062026.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (46.6586 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2026-07-31", "price": 8774.64, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202607/31072026.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (47.4305 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2026-08-31", "price": 8928.34, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202608/31082026.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (48.2613 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2026-09-30", "price": 9068.4, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202609/30092026.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (49.0184 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2026-10-30", "price": 9224.91, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202610/30102026.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (49.8644 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2026-11-30", "price": 9400.02, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202611/30112026.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (50.8109 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" },
+            { "date": "2026-12-31", "price": 9563.06, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202612/31122026.xml", "note": "ETS TOEFL iBT Türkiye: $185 USD × TCMB döviz satış kuru (51.6922 TL) · ETS Türkiye standart kayıt baz ücreti (KDV hariç)" }
+          ]
+        },
+        {
+          "id": "ielts_academic_tr",
+          "name": "IELTS Academic Sınav Ücreti (IDP / British Council Türkiye)",
+          "unit": "TRY/sınav",
+          "observations": [
+            { "date": "2023-01-15", "price": 2700, "confidence": "press_reported", "source": "https://ielts.idp.com/turkey/test-dates", "note": "2023 yılı başı Türkiye standart IELTS Academic/General Training ücreti" },
+            { "date": "2023-12-15", "price": 4450, "confidence": "press_reported", "source": "https://ielts.idp.com/turkey/test-dates", "note": "2023 yılı sonu Türkiye standart IELTS Academic/General Training ücreti" },
+            { "date": "2024-03-01", "price": 5000, "confidence": "press_reported", "source": "https://ielts.idp.com/turkey/test-dates", "note": "2024 ilk çeyrek Türkiye standart IELTS Academic/General Training ücreti" },
+            { "date": "2025-01-15", "price": 7000, "confidence": "press_reported", "source": "https://ielts.idp.com/turkey/test-dates", "note": "2025 yılı başı Türkiye standart IELTS Academic/General Training ücreti" },
+            { "date": "2025-09-01", "price": 9500, "confidence": "press_reported", "source": "https://ielts.idp.com/turkey/test-dates", "note": "2025 sonbahar dönemi Türkiye standart IELTS Academic/General Training ücreti" },
+            { "date": "2026-06-01", "price": 12210, "confidence": "press_reported", "source": "https://ielts.idp.com/turkey/test-dates", "note": "2026 dönemi IDP Türkiye bilgisayarlı IELTS Academic/General Training ücreti (British Council: 12.000 TL)" },
+            { "date": "2027-01-01", "price": 14000, "confidence": "verified", "source": "https://ielts.idp.com/turkey/test-dates", "note": "IDP Türkiye resmi ücret tablosu canlı doğrulaması: IELTS Academic & General Training (Bilgisayarlı) 14.000 TL (UKVI: 15.500 TL)" }
+          ]
+        },
+        {
+          "id": "cfa_level1_early",
+          "name": "CFA Level I Sınav Ücreti (Erken Kayıt · USD)",
+          "unit": "TRY/sınav",
+          "observations": [
+            { "date": "2023-01-31", "price": 16939.44, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202301/31012023.xml", "note": "CFA Institute Level I (Early): $900 USD × TCMB döviz satış kuru (18.8216 TL) · CFA Institute 2023 Early Registration ($900; tek seferlik kayıt hariç)" },
+            { "date": "2023-06-26", "price": 23282.64, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202306/26062023.xml", "note": "CFA Institute Level I (Early): $900 USD × TCMB döviz satış kuru (25.8696 TL) · CFA Institute 2023 Early Registration ($900; tek seferlik kayıt hariç)" },
+            { "date": "2023-12-29", "price": 26542.17, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202312/29122023.xml", "note": "CFA Institute Level I (Early): $900 USD × TCMB döviz satış kuru (29.4913 TL) · CFA Institute 2023 Early Registration ($900; tek seferlik kayıt hariç)" },
+            { "date": "2024-01-31", "price": 30046.2, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202401/31012024.xml", "note": "CFA Institute Level I (Early): $990 USD × TCMB döviz satış kuru (30.3497 TL) · CFA Institute 2024–2025 Early Registration ($990; tek seferlik kayıt hariç)" },
+            { "date": "2024-06-28", "price": 32556.45, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202406/28062024.xml", "note": "CFA Institute Level I (Early): $990 USD × TCMB döviz satış kuru (32.8853 TL) · CFA Institute 2024–2025 Early Registration ($990; tek seferlik kayıt hariç)" },
+            { "date": "2024-12-31", "price": 34990.36, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202412/31122024.xml", "note": "CFA Institute Level I (Early): $990 USD × TCMB döviz satış kuru (35.3438 TL) · CFA Institute 2024–2025 Early Registration ($990; tek seferlik kayıt hariç)" },
+            { "date": "2025-01-31", "price": 35469.13, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202501/31012025.xml", "note": "CFA Institute Level I (Early): $990 USD × TCMB döviz satış kuru (35.8274 TL) · CFA Institute 2024–2025 Early Registration ($990; tek seferlik kayıt hariç)" },
+            { "date": "2025-02-28", "price": 36082.23, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202502/28022025.xml", "note": "CFA Institute Level I (Early): $990 USD × TCMB döviz satış kuru (36.4467 TL) · CFA Institute 2024–2025 Early Registration ($990; tek seferlik kayıt hariç)" },
+            { "date": "2025-03-28", "price": 37455.36, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202503/28032025.xml", "note": "CFA Institute Level I (Early): $990 USD × TCMB döviz satış kuru (37.8337 TL) · CFA Institute 2024–2025 Early Registration ($990; tek seferlik kayıt hariç)" },
+            { "date": "2025-04-30", "price": 38053.13, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202504/30042025.xml", "note": "CFA Institute Level I (Early): $990 USD × TCMB döviz satış kuru (38.4375 TL) · CFA Institute 2024–2025 Early Registration ($990; tek seferlik kayıt hariç)" },
+            { "date": "2025-05-30", "price": 44611.51, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202505/30052025.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (39.1329 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2025-06-30", "price": 45386.14, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202506/30062025.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (39.8124 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2025-07-31", "price": 46267.81, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202507/31072025.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (40.5858 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2025-08-29", "price": 46760.29, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202508/29082025.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (41.0178 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2025-09-30", "price": 47403.02, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202509/30092025.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (41.5816 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2025-10-31", "price": 47843.18, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202510/31102025.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (41.9677 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2025-11-28", "price": 48371.34, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202511/28112025.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (42.4310 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2025-12-31", "price": 48932.11, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202512/31122025.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (42.9229 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2026-01-30", "price": 49498.23, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202601/30012026.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (43.4195 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2026-02-27", "price": 50021.95, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202602/27022026.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (43.8789 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2026-03-31", "price": 50702.75, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202603/31032026.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (44.4761 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2026-04-30", "price": 51357.23, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202604/30042026.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (45.0502 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2026-05-25", "price": 52113.28, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202605/25052026.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (45.7134 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2026-06-30", "price": 53190.8, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202606/30062026.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (46.6586 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2026-07-31", "price": 54070.77, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202607/31072026.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (47.4305 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2026-08-31", "price": 55017.88, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202608/31082026.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (48.2613 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2026-09-30", "price": 55880.98, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202609/30092026.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (49.0184 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2026-10-30", "price": 56845.42, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202610/30102026.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (49.8644 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2026-11-30", "price": 57924.43, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202611/30112026.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (50.8109 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" },
+            { "date": "2026-12-31", "price": 58929.11, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202612/31122026.xml", "note": "CFA Institute Level I (Early): $1140 USD × TCMB döviz satış kuru (51.6922 TL) · CFA Institute 2026+ yeni tarife Early Registration ($1.140; $350 kayıt ücreti kaldırıldı)" }
+          ]
+        },
+        {
+          "id": "spl_els_modul_ogrenci",
+          "name": "SPL e-LS Modül Ücreti (Üniversite Öğrencisi, <25 Yaş)",
+          "unit": "TRY/modül",
+          "observations": [
+            { "date": "2026-01-01", "price": 548, "confidence": "verified", "source": "https://spl.com.tr/ucret-tarifesi/", "note": "SPL 2026 Elektronik Lisanslama Sınavları Kılavuzu: 25 yaşını doldurmamış üniversite öğrencileri için KDV dahil modül başı ücret (protokollü ünv: 456 TL)" },
+            { "date": "2027-01-01", "price": 701, "confidence": "verified", "source": "https://spl.com.tr/ucret-tarifesi/", "note": "SPL 01.01.2027 tarihli resmi ücret tarifesi canlı doğrulaması: üniversite öğrencisi modül başı 701 TL KDV dahil (+%27,92; protokollü ünv: 583 TL)" }
+          ]
+        },
+        {
+          "id": "spl_els_modul_standart",
+          "name": "SPL e-LS Modül Ücreti (Standart · Referans)",
+          "unit": "TRY/modül",
+          "observations": [
+            { "date": "2026-01-01", "price": 748, "confidence": "verified", "source": "https://spl.com.tr/ucret-tarifesi/", "note": "SPL 2026 Elektronik Lisanslama Sınavları Kılavuzu: standart aday modül başı KDV dahil ücret (lisans başvuru: 1.348 TL)" },
+            { "date": "2027-01-01", "price": 956, "confidence": "verified", "source": "https://spl.com.tr/ucret-tarifesi/", "note": "SPL 01.01.2027 tarihli resmi ücret tarifesi canlı doğrulaması: standart aday modül başı 956 TL KDV dahil (+%27,81; lisans başvuru: 1.723 TL)" }
+          ]
+        },
+        {
+          "id": "segem_tpys",
+          "name": "SEGEM Teknik Personel Yeterlilik Sınavı (TPYS)",
+          "unit": "TRY/sınav",
+          "observations": [
+            { "date": "2023-12-23", "price": 399, "confidence": "verified", "source": "https://www.segem.org.tr/sinavlar", "note": "SEGEM 2023 Teknik Personel Yeterlilik Sınavı ilk başvuru ücreti (KDV dahil; tekrar sınav 239 TL)" },
+            { "date": "2024-06-01", "price": 638, "confidence": "verified", "source": "https://www.segem.org.tr/sinavlar", "note": "SEGEM 2024 Teknik Personel Yeterlilik Sınavı ilk başvuru ücreti (KDV dahil; tekrar sınav 382 TL)" },
+            { "date": "2025-05-17", "price": 1250, "confidence": "verified", "source": "https://www.segem.org.tr/sinavlar", "note": "SEGEM 2025 Teknik Personel Yeterlilik Sınavı başvuru ücreti (KDV dahil)" },
+            { "date": "2026-05-16", "price": 1750, "confidence": "verified", "source": "https://www.segem.org.tr/sinavlar", "note": "SEGEM 2026 Teknik Personel Yeterlilik Sınavı başvuru ücreti (KDV dahil)" }
+          ]
+        },
+        {
+          "id": "segem_aktuerlik_seviye2",
+          "name": "SEGEM Aktüerlik Sınavı (2. Seviye · Ders Başı · Referans)",
+          "unit": "TRY/ders",
+          "observations": [
+            { "date": "2024-05-18", "price": 700, "confidence": "verified", "source": "https://www.segem.org.tr/sinavlar", "note": "SEGEM 2024 Aktüerlik Sınavları 2. Seviye her bir ders/oturum ücreti (KDV dahil)" },
+            { "date": "2026-05-23", "price": 1620, "confidence": "verified", "source": "https://www.segem.org.tr/sinavlar", "note": "SEGEM 2026 Aktüerlik Kılavuzu: 2. Seviye 1.620 TL/ders (1. Seviye: 1.454 TL, 3. Seviye: 2.025 TL, 4. Seviye: 18.900 TL; KDV dahil)" }
+          ]
+        },
+        {
+          "id": "isg_uzmanlik_sinavi",
+          "name": "İş Güvenliği Uzmanlığı (İSG) Sınav Ücreti",
+          "unit": "TRY/sınav",
+          "observations": [
+            { "date": "2023-05-06", "price": 500, "confidence": "verified", "source": "https://www.osym.gov.tr", "note": "2023-İSG/1 ve 2023-İSG/2 ÖSYM başvuru kılavuzu resmi sınav ücreti (mühendislik C sınıfı İSG uzmanlığı)" },
+            { "date": "2024-05-05", "price": 950, "confidence": "verified", "source": "https://www.osym.gov.tr", "note": "2024-İSG/1 ve 2024-İSG/2 ÖSYM başvuru kılavuzu resmi sınav ücreti" },
+            { "date": "2025-05-11", "price": 1500, "confidence": "verified", "source": "https://www.osym.gov.tr", "note": "2025-İSG ÖSYM başvuru kılavuzu resmi sınav ücreti" },
+            { "date": "2026-05-10", "price": 2200, "confidence": "verified", "source": "https://gaziodm.gazi.edu.tr", "note": "2026-İSG/1 resmi sınav ücreti (2026 itibarıyla İSG sınavı ÖSYM yerine GAZİÖDM tarafından yürütülmektedir)" }
+          ]
+        },
+        {
+          "id": "comptia_security_plus",
+          "name": "CompTIA Security+ Sertifika Sınavı (USD)",
+          "unit": "TRY/sınav",
+          "observations": [
+            { "date": "2023-01-31", "price": 7378.07, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202301/31012023.xml", "note": "CompTIA Security+: $392 USD × TCMB döviz satış kuru (18.8216 TL) · CompTIA Security+ global sınav kuponu ($392)" },
+            { "date": "2023-06-26", "price": 10140.88, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202306/26062023.xml", "note": "CompTIA Security+: $392 USD × TCMB döviz satış kuru (25.8696 TL) · CompTIA Security+ global sınav kuponu ($392)" },
+            { "date": "2023-12-29", "price": 11560.59, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202312/29122023.xml", "note": "CompTIA Security+: $392 USD × TCMB döviz satış kuru (29.4913 TL) · CompTIA Security+ global sınav kuponu ($392)" },
+            { "date": "2024-01-31", "price": 11897.08, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202401/31012024.xml", "note": "CompTIA Security+: $392 USD × TCMB döviz satış kuru (30.3497 TL) · CompTIA Security+ global sınav kuponu ($392)" },
+            { "date": "2024-06-28", "price": 12891.04, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202406/28062024.xml", "note": "CompTIA Security+: $392 USD × TCMB döviz satış kuru (32.8853 TL) · CompTIA Security+ global sınav kuponu ($392)" },
+            { "date": "2024-12-31", "price": 14278.9, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202412/31122024.xml", "note": "CompTIA Security+: $404 USD × TCMB döviz satış kuru (35.3438 TL) · CompTIA Security+ 2024–2025 kupon tarifesi ($404)" },
+            { "date": "2025-01-31", "price": 14474.27, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202501/31012025.xml", "note": "CompTIA Security+: $404 USD × TCMB döviz satış kuru (35.8274 TL) · CompTIA Security+ 2024–2025 kupon tarifesi ($404)" },
+            { "date": "2025-02-28", "price": 14724.47, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202502/28022025.xml", "note": "CompTIA Security+: $404 USD × TCMB döviz satış kuru (36.4467 TL) · CompTIA Security+ 2024–2025 kupon tarifesi ($404)" },
+            { "date": "2025-03-28", "price": 15284.81, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202503/28032025.xml", "note": "CompTIA Security+: $404 USD × TCMB döviz satış kuru (37.8337 TL) · CompTIA Security+ 2024–2025 kupon tarifesi ($404)" },
+            { "date": "2025-04-30", "price": 15528.75, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202504/30042025.xml", "note": "CompTIA Security+: $404 USD × TCMB döviz satış kuru (38.4375 TL) · CompTIA Security+ 2024–2025 kupon tarifesi ($404)" },
+            { "date": "2025-05-30", "price": 15809.69, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202505/30052025.xml", "note": "CompTIA Security+: $404 USD × TCMB döviz satış kuru (39.1329 TL) · CompTIA Security+ 2024–2025 kupon tarifesi ($404)" },
+            { "date": "2025-06-30", "price": 16084.21, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202506/30062025.xml", "note": "CompTIA Security+: $404 USD × TCMB döviz satış kuru (39.8124 TL) · CompTIA Security+ 2024–2025 kupon tarifesi ($404)" },
+            { "date": "2025-07-31", "price": 17248.97, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202507/31072025.xml", "note": "CompTIA Security+: $425 USD × TCMB döviz satış kuru (40.5858 TL) · CompTIA Security+ 2025–2026 kupon tarifesi ($425)" },
+            { "date": "2025-08-29", "price": 17432.56, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202508/29082025.xml", "note": "CompTIA Security+: $425 USD × TCMB döviz satış kuru (41.0178 TL) · CompTIA Security+ 2025–2026 kupon tarifesi ($425)" },
+            { "date": "2025-09-30", "price": 17672.18, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202509/30092025.xml", "note": "CompTIA Security+: $425 USD × TCMB döviz satış kuru (41.5816 TL) · CompTIA Security+ 2025–2026 kupon tarifesi ($425)" },
+            { "date": "2025-10-31", "price": 17836.27, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202510/31102025.xml", "note": "CompTIA Security+: $425 USD × TCMB döviz satış kuru (41.9677 TL) · CompTIA Security+ 2025–2026 kupon tarifesi ($425)" },
+            { "date": "2025-11-28", "price": 18033.18, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202511/28112025.xml", "note": "CompTIA Security+: $425 USD × TCMB döviz satış kuru (42.4310 TL) · CompTIA Security+ 2025–2026 kupon tarifesi ($425)" },
+            { "date": "2025-12-31", "price": 18242.23, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202512/31122025.xml", "note": "CompTIA Security+: $425 USD × TCMB döviz satış kuru (42.9229 TL) · CompTIA Security+ 2025–2026 kupon tarifesi ($425)" },
+            { "date": "2026-01-30", "price": 18453.29, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202601/30012026.xml", "note": "CompTIA Security+: $425 USD × TCMB döviz satış kuru (43.4195 TL) · CompTIA Security+ 2025–2026 kupon tarifesi ($425)" },
+            { "date": "2026-02-27", "price": 18648.53, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202602/27022026.xml", "note": "CompTIA Security+: $425 USD × TCMB döviz satış kuru (43.8789 TL) · CompTIA Security+ 2025–2026 kupon tarifesi ($425)" },
+            { "date": "2026-03-31", "price": 18902.34, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202603/31032026.xml", "note": "CompTIA Security+: $425 USD × TCMB döviz satış kuru (44.4761 TL) · CompTIA Security+ 2025–2026 kupon tarifesi ($425)" },
+            { "date": "2026-04-30", "price": 19146.34, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202604/30042026.xml", "note": "CompTIA Security+: $425 USD × TCMB döviz satış kuru (45.0502 TL) · CompTIA Security+ 2025–2026 kupon tarifesi ($425)" },
+            { "date": "2026-05-25", "price": 19428.2, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202605/25052026.xml", "note": "CompTIA Security+: $425 USD × TCMB döviz satış kuru (45.7134 TL) · CompTIA Security+ 2025–2026 kupon tarifesi ($425)" },
+            { "date": "2026-06-30", "price": 19829.91, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202606/30062026.xml", "note": "CompTIA Security+: $425 USD × TCMB döviz satış kuru (46.6586 TL) · CompTIA Security+ 2025–2026 kupon tarifesi ($425)" },
+            { "date": "2026-07-31", "price": 20821.99, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202607/31072026.xml", "note": "CompTIA Security+: $439 USD × TCMB döviz satış kuru (47.4305 TL) · CompTIA Security+ 2026–2027 güncel kupon tarifesi ($439)" },
+            { "date": "2026-08-31", "price": 21186.71, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202608/31082026.xml", "note": "CompTIA Security+: $439 USD × TCMB döviz satış kuru (48.2613 TL) · CompTIA Security+ 2026–2027 güncel kupon tarifesi ($439)" },
+            { "date": "2026-09-30", "price": 21519.08, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202609/30092026.xml", "note": "CompTIA Security+: $439 USD × TCMB döviz satış kuru (49.0184 TL) · CompTIA Security+ 2026–2027 güncel kupon tarifesi ($439)" },
+            { "date": "2026-10-30", "price": 21890.47, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202610/30102026.xml", "note": "CompTIA Security+: $439 USD × TCMB döviz satış kuru (49.8644 TL) · CompTIA Security+ 2026–2027 güncel kupon tarifesi ($439)" },
+            { "date": "2026-11-30", "price": 22305.99, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202611/30112026.xml", "note": "CompTIA Security+: $439 USD × TCMB döviz satış kuru (50.8109 TL) · CompTIA Security+ 2026–2027 güncel kupon tarifesi ($439)" },
+            { "date": "2026-12-31", "price": 22692.88, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202612/31122026.xml", "note": "CompTIA Security+: $439 USD × TCMB döviz satış kuru (51.6922 TL) · CompTIA Security+ 2026–2027 güncel kupon tarifesi ($439)" }
+          ]
+        },
+        {
+          "id": "aws_cloud_practitioner",
+          "name": "AWS Certified Cloud Practitioner Sınavı ($100 USD)",
+          "unit": "TRY/sınav",
+          "observations": [
+            { "date": "2023-01-31", "price": 1882.16, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202301/31012023.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (18.8216 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2023-06-26", "price": 2586.96, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202306/26062023.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (25.8696 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2023-12-29", "price": 2949.13, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202312/29122023.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (29.4913 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2024-01-31", "price": 3034.97, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202401/31012024.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (30.3497 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2024-06-28", "price": 3288.53, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202406/28062024.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (32.8853 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2024-12-31", "price": 3534.38, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202412/31122024.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (35.3438 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2025-01-31", "price": 3582.74, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202501/31012025.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (35.8274 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2025-02-28", "price": 3644.67, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202502/28022025.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (36.4467 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2025-03-28", "price": 3783.37, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202503/28032025.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (37.8337 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2025-04-30", "price": 3843.75, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202504/30042025.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (38.4375 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2025-05-30", "price": 3913.29, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202505/30052025.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (39.1329 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2025-06-30", "price": 3981.24, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202506/30062025.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (39.8124 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2025-07-31", "price": 4058.58, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202507/31072025.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (40.5858 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2025-08-29", "price": 4101.78, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202508/29082025.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (41.0178 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2025-09-30", "price": 4158.16, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202509/30092025.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (41.5816 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2025-10-31", "price": 4196.77, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202510/31102025.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (41.9677 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2025-11-28", "price": 4243.1, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202511/28112025.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (42.4310 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2025-12-31", "price": 4292.29, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202512/31122025.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (42.9229 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2026-01-30", "price": 4341.95, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202601/30012026.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (43.4195 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2026-02-27", "price": 4387.89, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202602/27022026.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (43.8789 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2026-03-31", "price": 4447.61, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202603/31032026.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (44.4761 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2026-04-30", "price": 4505.02, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202604/30042026.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (45.0502 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2026-05-25", "price": 4571.34, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202605/25052026.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (45.7134 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2026-06-30", "price": 4665.86, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202606/30062026.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (46.6586 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2026-07-31", "price": 4743.05, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202607/31072026.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (47.4305 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2026-08-31", "price": 4826.13, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202608/31082026.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (48.2613 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2026-09-30", "price": 4901.84, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202609/30092026.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (49.0184 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2026-10-30", "price": 4986.44, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202610/30102026.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (49.8644 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2026-11-30", "price": 5081.09, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202611/30112026.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (50.8109 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" },
+            { "date": "2026-12-31", "price": 5169.22, "confidence": "verified", "source": "https://www.tcmb.gov.tr/kurlar/202612/31122026.xml", "note": "AWS Certified Cloud Practitioner: $100 USD × TCMB döviz satış kuru (51.6922 TL) · AWS Foundational seviye global sınav ücreti ($100, KDV hariç)" }
           ]
         }
       ]

@@ -1602,7 +1602,7 @@ function buildGroupConfigs(
       tuikGroupName: 'Eğitim hizmetleri',
       color: '#A19A96',
       description:
-        'Aktif üniversite öğrencilerini kapsayan ÖSYM ALES, YDS ve KPSS Lisans ücretleri (%80), Resmî Gazete uzatmalı katkı payı ve Hacettepe SBE tezsiz YL tarifeleri (%20); OfisGross kırtasiye 2027 zincirine hazırdır (YKS sepet dışıdır).',
+        'ÖSYM ALES, YDS, YÖKDİL, KPSS ve TUS ücretleri (%56), Resmî Gazete katkı payı ve Hacettepe SBE tezsiz YL tarifeleri (%20), TOEFL/IELTS (%12) ve mesleki lisans/sertifika sınavları — CFA, SEGEM, İSG, CompTIA Security+, AWS (%12); OfisGross kırtasiye (%30) ve SPL öğrenci modülü (%3) 2027 zincirine girer (YKS sepet dışıdır).',
       tuik2026OriginalWeight: rawTuikByGroup.egitim_kampus,
       tuik2026NormalizedWeight: normalizedTuikByGroup.egitim_kampus,
       studentBudgetWeight: studentWeightsByGroup.egitim_kampus,
