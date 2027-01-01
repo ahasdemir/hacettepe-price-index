@@ -7,7 +7,6 @@ import {
 } from '../data/indexEngine';
 import type { IndexReport, WeightProfileId } from '../types';
 import {
-  confidenceBadgeMeta,
   formatDateTR,
   formatNumber,
   formatPct,
@@ -21,15 +20,6 @@ interface MethodologySectionProps {
   onNavigateSurvey: () => void;
   onNavigateReferences: () => void;
 }
-
-const CONFIDENCE_ORDER = [
-  'verified',
-  'webtufe',
-  'press_reported',
-  'catalog_archive',
-  'community_reported',
-  'community_estimate',
-] as const;
 
 function triggerBlobDownload(filename: string, content: string, mimeType: string) {
   const blob = new Blob([content], { type: mimeType });
@@ -595,52 +585,36 @@ export function MethodologySection({
 
         <div className="zen-card rounded-xl p-4 sm:p-6">
           <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
-            Veri Güven Seviyeleri ve Otomatik Güncelleme
+            Harcama Başlıkları ve Otomatik Güncelleme
           </h3>
-          <div className="mt-3.5 flex flex-wrap gap-1.5">
-            {CONFIDENCE_ORDER.map((lvl) => {
-              const meta = confidenceBadgeMeta(lvl);
-              return (
-                <span
-                  key={lvl}
-                  className={`rounded border px-2 py-0.5 font-data text-[10.5px] font-medium ${meta.className}`}
-                >
-                  {meta.label}
-                </span>
-              );
-            })}
-          </div>
-          <ul className="mt-4 space-y-2.5 text-[12.5px] leading-relaxed text-[#CDC6C1]">
+          <ul className="mt-3.5 space-y-2.5 text-[12.5px] leading-relaxed text-[#CDC6C1]">
             <li>
               <strong className="text-[#FDF5F1]">Anket Ağırlık Geçişi:</strong> Hacettepe öğrenci
               harcama anketi n ≥ {weightSource.minResponses} eşiğine ulaştığında sepet ağırlıkları
               anket ortalamalarıyla otomatik güncellenir.
             </li>
             <li>
-              <strong className="text-[#FDF5F1]">Resmi Tarifeler (Basamak Seri):</strong> Hacettepe
-              SKSDB yurt/öğrenci evi/konukevi/yemekhane/Atletik, GSB KYK, ABB EGO, Ankara dolmuş,
-              EPDK elektrik, Başkentgaz doğalgaz, ASKİ su, TCDD YHT, AŞTİ Ankara–İstanbul otobüs,
-              Devlet Tiyatroları, Büyülü Fener AFF, MüzeKart, ÖSYM sınav ücretleri ve Spotify/YouTube
-              Öğrenci abonelikleri kesin yürürlük tarihleriyle ileri taşınmıştır; 2023–2024 arşivi
-              repoda saklanır.
+              <strong className="text-[#FDF5F1]">Harcama Başlıkları:</strong> Barınma, ulaşım, gıda,
+              eğitim, spor ve kültür, iletişim ile alkol/tütün gibi öğrencinin günlük harcama
+              yaptığı alanlardaki fiyat ve tarife değişimlerini düzenli olarak takip ediyoruz.
             </li>
             <li>
-              <strong className="text-[#FDF5F1]">ŞOK Market, Alt Sepet Dağılımları &amp; Web TÜFE:</strong>{' '}
-              24 ŞOK SKU&apos;su ve 15 ürün ailesinin günlük kesitsel fiyat dağılımları arşivlenir; aynı ay
-              içindeki çoklu gözlemler Jevons geometrik ortalaması ile birleştirilir. ŞOK temel gıda ara
-              ayları Web TÜFE Gıda serisiyle köprülenirken, kampüs kafeleri log-doğrusal geometrik
-              enterpolasyonla bağımsız hesaplanır.
+              <strong className="text-[#FDF5F1]">Aylık Hesaplama:</strong> Aynı ay içindeki çoklu
+              fiyat gözlemleri birleştirilir; sepet ağırlıklarıyla öğrenci enflasyonu aylık ve
+              yıllık olarak hesaplanır.
             </li>
             <li>
-              <strong className="text-[#FDF5F1]">Yıllık Aralık Zincirlemesi &amp; Otomatik Takip:</strong>{' '}
-              Her gün 07:00 UTC (10:00 TRT) çalışan GitHub Actions cron işiyle Web TÜFE, Atatepe Cafe,
-              Çatı Açık Büfe, Hacettepe SKSDB/Atletik, ÖSYM, OfisGross (3 SKU) ve ŞOK Market (24 SKU)
-              otomatik arşivlenir; baz dönemi 2026-12 olan canlı seriler 2027-01&apos;den itibaren
-              Aralık köprüsüyle endekse sıçramasız dahil edilir.
+              <strong className="text-[#FDF5F1]">Arşiv ve Zincirleme:</strong> Fiyat ile tarife
+              değişiklikleri kesin yürürlük tarihleriyle arşivlenir; yeni dönemler endekse
+              sıçramasız biçimde eklenir.
+            </li>
+            <li>
+              <strong className="text-[#FDF5F1]">Otomatik Takip:</strong> Fiyat ve tarife
+              güncellemeleri her gün otomatik olarak kontrol edilir ve kaydedilir.
             </li>
           </ul>
           <p className="mt-3.5 text-[12px] text-[#A19A96] no-print">
-            Ayrıntılı kaynak listesi ve kalibrasyon dönüşümü için{' '}
+            Ayrıntılı yöntem notları için{' '}
             <a
               href="/referanslar"
               onClick={handleReferencesLink}

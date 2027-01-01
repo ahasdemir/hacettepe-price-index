@@ -95,12 +95,13 @@ export function HeroReportCard({
           </h1>
 
           <p className="mt-2.5 max-w-[560px] text-[14.5px] leading-[1.58] text-[#CDC6C1] sm:mt-3.5 sm:text-[15.5px]">
-            SKSDB yurt ve yemekhane tarifeleri, EGO/dolmuş, Beytepe ŞOK Market ve Web TÜFE
-            verileriyle <strong className="font-semibold text-[#FDF5F1]">Oca 2025 = 100</strong>{' '}
-            bazlı açık fiyat endeksi
+            Hacettepe öğrencisinin barınma, ulaşım, gıda, eğitim, spor-kültür, iletişim ve
+            alkol-tütün gibi harcama başlıklarını izleyerek{' '}
+            <strong className="font-semibold text-[#FDF5F1]">Oca 2025 = 100</strong> bazlı öğrenci
+            fiyat endeksini hesaplıyoruz
             {spreadVsWebTufe !== null ? (
               <>
-                {' '}— yıllık Web TÜFE’nin{' '}
+                {' '}— yıllık enflasyon resmi TÜİK enflasyonunun{' '}
                 <strong className="font-data font-semibold text-[#FDF5F1] tabular-nums">
                   {formatNumber(Math.abs(spreadVsWebTufe), 2)} puan
                 </strong>{' '}
