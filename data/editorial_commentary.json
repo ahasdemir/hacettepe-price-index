@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "provider": "evren",
+  "model": "deepseek-v4.1-flash",
+  "daily_agenda": {
+    "date": "2027-01-01",
+    "period": "2026-12",
+    "data_fingerprint": "26b09011b758ddc9",
+    "generated_at_utc": "2027-01-01T14:26:41.492Z",
+    "highlights": [
+      {
+        "id": "kultur_muze",
+        "groupId": "spor_kultur",
+        "subgroupId": "kultur_muze",
+        "metricKind": "subgroup_mom",
+        "kicker": "Ayın Zirvesi",
+        "title": "Müze ve ören yeri girişleri aylık %50 artışla aralık ayının en hızlı yükselen kalemi oldu; yıllık artış %200'e ulaştı."
+      },
+      {
+        "id": "yemekhane_kantin",
+        "groupId": "yemekhane_kafe",
+        "subgroupId": "yemekhane_kantin",
+        "metricKind": "subgroup_mom",
+        "kicker": "Kantin Şoku",
+        "title": "Fakülte kantinleri ve hızlı atıştırmalıkta aylık artış %36,76 olurken yemekhane ve kafe grubu %4,76 ile ayın en sert yükselen ana grubu oldu."
+      },
+      {
+        "id": "barinma",
+        "groupId": "barinma",
+        "metricKind": "group_yoy",
+        "kicker": "Barınma Sürükleyicisi",
+        "title": "Barınma ve yurt harcamaları yıllık %30,66 artışla öğrenci enflasyonuna 9,18 puan katkı vererek ana sürükleyici konumunu korudu."
+      },
+      {
+        "id": "giyim",
+        "groupId": "giyim",
+        "metricKind": "group_mom",
+        "kicker": "Aylık Gerileme",
+        "title": "Giyim ve ayakkabı aralıkta %2,93 gerileyerek öğrenci sepetinde aylık bazda fiyatı düşen tek ana harcama grubu oldu."
+      }
+    ]
+  },
+  "monthly_summaries": {
+    "2026-12": {
+      "period": "2026-12",
+      "status": "preliminary",
+      "date": "2027-01-01",
+      "data_fingerprint": "b7fcdee7b54206b6",
+      "generated_at_utc": "2027-01-01T14:40:25.642Z",
+      "student_budget": "Öncü HÜTÜFE'de öğrenci sepeti aralıkta aylık %2,44, yıllık %34,37 arttı; TÜİK resmi verisi henüz açıklanmadı, bu rakamlar bültenin öncü tahminidir. Aylık artışı Alkollü İçecekler ve Tütün (0,77 puan), Yemekhane ve Kafe (0,75) ile Gıda (0,56) sürüklerken Giyim %2,93 geriledi. Yıllıkta Konut ve Barınma 9,18 puanla başı çekiyor; endeks Web TÜFE'nin %0,73 aylık ve %30,95 yıllık artışını sırasıyla 1,71 ve 3,42 puan aşıyor.",
+      "tuik_2026": "TÜİK 2026 ağırlık profiliyle hesaplanan öncü endeks aralıkta aylık %2,38, yıllık %38,24 arttı; resmi TÜİK verisi henüz açıklanmadı. Aylık artışta Gıda 0,91 puanla en büyük katkıyı verirken Yemekhane ve Kafe 0,62, Spor ve Kültür 0,49 puan ekledi; Giyim ve Ayakkabı %2,93 ile tek gerileyen grup oldu. Yıllık artış öğrenci sepetinin %34,37'sinin üzerinde seyrederken aylıkta iki profil birbirine yakın: %2,38 ve %2,44.",
+      "highlights": [
+        {
+          "id": "h1",
+          "groupId": "spor_kultur",
+          "subgroupId": "kultur_muze",
+          "metricKind": "subgroup_mom",
+          "kicker": "Müze & Ören Yerleri",
+          "title": "Müze ve ören yeri girişleri aylık %50 artarak ayın en sert yükselişini kaydetti; yıllık artış %200'e ulaştı."
+        },
+        {
+          "id": "h2",
+          "groupId": "yemekhane_kafe",
+          "subgroupId": "yemekhane_kantin",
+          "metricKind": "subgroup_mom",
+          "kicker": "Fakülte Kantinleri",
+          "title": "Fakülte kantinlerinde fiyatlar aylık %36,76 arttı; grup genelinde %4,76'lık artış 0,75 puanla ayı yukarı çeken ikinci kalem oldu."
+        },
+        {
+          "id": "h3",
+          "groupId": "alkol_tutun",
+          "subgroupId": "alkol_sigara",
+          "metricKind": "subgroup_mom",
+          "kicker": "Tütün & Sigara",
+          "title": "Tütün ve sigara fiyatları aylık %17,39 yükselirken Alkollü İçecekler ve Tütün grubu %14,69 artış ve 0,77 puan katkıyla ayın ana itici gücü oldu."
+        },
+        {
+          "id": "h4",
+          "groupId": "giyim",
+          "metricKind": "group_mom",
+          "kicker": "Giyim",
+          "title": "Giyim ve Ayakkabı fiyatları aylık %2,93 gerileyerek endeksi aşağı çeken tek ana grup oldu; erkek ve erkek çocuk giysilerinde düşüş %3,25."
+        }
+      ]
+    },
+    "2026-11": {
+      "period": "2026-11",
+      "status": "finalized",
+      "date": "2027-01-01",
+      "data_fingerprint": "926b6d835ecb2668",
+      "generated_at_utc": "2027-01-01T14:40:25.642Z",
+      "student_budget": "Öğrenci fiyat endeksi kasımda aylık %0,72 artışla 174,61 seviyesine ulaştı; yıllık artış %31,76, yıl başından bu yana birikimli artış %74,61 oldu. Aylık artışın ana kaynağı %2,15 ile gıda ve alkolsüz içecekler olurken, %8,69 ile spor, dinlence ve kültür grubu öne çıktı; giyim içinde diğer giyim eşyaları %2,84 geriledi. Endeks aylıkta Web TÜFE'nin 0,40 puan altında kalırken, yıllıkta 0,42 puan üzerinde seyretti.",
+      "tuik_2026": "TÜİK 2026 sepetinde endeks kasımda aylık %1,17 artışla 175,81'e çıktı; yıllık artış %35,85, birikimli artış %75,81 oldu. Aylık artışa en büyük katkı 0,61 puanla gıda ve alkolsüz içeceklerden, 0,45 puanla spor, dinlence ve kültürden geldi. Bu profil aylıkta Web TÜFE'nin 0,05 puan, resmi TÜİK aylık artışının ise 0,06 puan üzerinde gerçekleşti.",
+      "highlights": [
+        {
+          "id": "h1",
+          "groupId": "spor_kultur",
+          "subgroupId": "kultur_sinema",
+          "metricKind": "subgroup_mom",
+          "kicker": "Kasımın Zirvesi",
+          "title": "Sinema ve festival fiyatları aylık %76,47 artışla kasımın en sert sıçrayan kalemi oldu."
+        },
+        {
+          "id": "h2",
+          "groupId": "gida",
+          "metricKind": "group_mom",
+          "kicker": "Ana Etken",
+          "title": "Gıda ve alkolsüz içecekler aylık %2,15 artışla endeksin ana itici gücü olarak öne çıktı."
+        },
+        {
+          "id": "h3",
+          "groupId": "barinma",
+          "metricKind": "group_yoy",
+          "kicker": "Yıllık Yük",
+          "title": "Konut ve barınma yıllık %29,26 artışla endekse en yüksek yıllık katkıyı yapan grup oldu."
+        },
+        {
+          "id": "h4",
+          "groupId": "giyim",
+          "subgroupId": "giyim_diger_giyim_esyalari",
+          "metricKind": "subgroup_mom",
+          "kicker": "Gerileyen Kalem",
+          "title": "Diğer giyim eşyaları aylık %2,84 düşüşle kasımın en çok gerileyen kalemi oldu."
+        }
+      ]
+    },
+    "2026-10": {
+      "period": "2026-10",
+      "status": "finalized",
+      "date": "2027-01-01",
+      "data_fingerprint": "9fb0aa140d0c0ac1",
+      "generated_at_utc": "2027-01-01T14:40:25.642Z",
+      "student_budget": "Öğrenci fiyat endeksi Ekim 2026'da aylık %1,70 artışla 173,36'ya çıktı; yıllık artış %31,35, kümülatif değişim %73,36 oldu. Aylık artışı giyim ve ayakkabı (%12,22, katkı 0,98 puan) ile gıda ve alkolsüz içecekler (%3,49, katkı 0,60 puan) sürüklerken, konut ve barınma %0,21 gerileyerek tek negatif grup oldu. Endeks aylıkta Web TÜFE'nin 0,93 puan altında kalırken, yıllıkta TÜİK'in 1,58 puan üzerinde seyrediyor.",
+      "tuik_2026": "TÜİK ağırlık profiline göre endeks Ekim 2026'da aylık %2,06 artışla 173,78'e ulaştı; yıllık artış %35,16, kümülatif değişim %73,78 oldu. Aylık artışta gıda ve alkolsüz içecekler 0,98 puan, giyim ve ayakkabı 0,90 puan katkı verirken, konut ve barınma %0,21 ile tek gerileyen grup olarak ayrıştı. Bu profil aylıkta Web TÜFE'nin 0,57 puan altında, yıllıkta ise TÜİK'in resmi %29,77 oranının 5,39 puan üzerinde.",
+      "highlights": [
+        {
+          "id": "h1",
+          "groupId": "giyim",
+          "subgroupId": "giyim_erkek_ve_erkek_cocuk_giysileri",
+          "metricKind": "subgroup_mom",
+          "kicker": "Giyimde sert artış",
+          "title": "Erkek ve erkek çocuk giysileri aylık %14,80 artışla ekim ayının en hızlı yükselen kalemi oldu."
+        },
+        {
+          "id": "h2",
+          "groupId": "gida",
+          "subgroupId": "gida_cay_icecek",
+          "metricKind": "subgroup_mom",
+          "kicker": "Çay ve içecekler",
+          "title": "Çay ve içecekler aylık %7,61, yıllık %86,11 artışla gıda grubundaki yükselişi besledi."
+        },
+        {
+          "id": "h3",
+          "groupId": "barinma",
+          "subgroupId": "barinma_kira",
+          "metricKind": "subgroup_mom",
+          "kicker": "Kirada geri çekilme",
+          "title": "Ankara kiralık konut ilanları aylık %0,81 gerileyerek barınma grubunu aşağı çeken kalem oldu."
+        },
+        {
+          "id": "h4",
+          "groupId": "bilgi_iletisim",
+          "subgroupId": "iletisim_mobil",
+          "metricKind": "subgroup_mom",
+          "kicker": "Mobil paketlerde artış",
+          "title": "Mobil GSM paketleri aylık %7,87, yıllık %21,68 artışla bilgi ve iletişim grubunu yukarı taşıdı."
+        }
+      ]
+    }
+  }
+}

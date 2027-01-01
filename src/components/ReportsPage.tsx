@@ -856,6 +856,50 @@ function MonthlyBulletinView({
         </div>
       </header>
 
+      {/* Period-Specific Editorial Highlights (2x2) */}
+      {detail.highlights.length > 0 && (
+        <section className="zen-card print-avoid-break mt-6 overflow-hidden rounded-xl">
+          <div className="zen-panel-bar flex items-center justify-between gap-2 px-4 py-3 sm:px-5">
+            <span className="font-data text-[11px] font-medium uppercase tracking-[0.06em] text-[#CDC6C1]">
+              {periodFull} · Öne Çıkan Fiyat Başlıkları
+            </span>
+            <span className="font-data text-[10.5px] text-[#A19A96]">
+              {prevPeriodShort} → {periodShort}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-px bg-[#2E2824] md:grid-cols-2">
+            {detail.highlights.map((hl) => {
+              const parent = report.groups.find((g) => g.id === hl.groupId);
+              const accentColor = groupCssColor(hl.groupId, parent?.color ?? '#B497FF');
+              return (
+                <div key={hl.id} className="bg-[#1D1815] px-4 py-3.5 sm:px-5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="inline-flex items-center gap-2 font-data text-[10.5px] uppercase tracking-[0.06em] text-[#A19A96]">
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: accentColor }}
+                        aria-hidden="true"
+                      />
+                      {hl.kicker}
+                    </span>
+                    <span
+                      className="shrink-0 font-data text-[12px] font-semibold tabular-nums"
+                      style={{ color: accentColor }}
+                    >
+                      {hl.metric}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-[13.5px] font-medium leading-[1.45] text-[#EFE9E4]">
+                    {hl.title}
+                  </p>
+                  <p className="mt-1 text-[11.5px] text-[#A19A96]">{hl.detail}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Point-in-time Trailing Monthly Inflation Chart */}
       <section className="zen-card print-avoid-break mt-6 rounded-xl p-4 sm:p-6">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b border-[#2E2824] pb-3">

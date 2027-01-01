@@ -2,9 +2,14 @@ import type {
   ExpenditureGroup,
   ExpenditureSubgroup,
   GroupId,
+  HeadlineHighlight,
   HeadlinePoint,
   IndexReport,
 } from '../types';
+import {
+  resolveMonthlyExecutiveSummary,
+  resolveMonthlyHighlights,
+} from './editorialCommentary';
 import {
   formatNumber,
   formatPct,
@@ -76,6 +81,7 @@ export interface MonthlyReportDetail extends MonthlyReportSummary {
   topFallingSubgroups: MonthlySubgroupSnapshot[];
   trailingSeries: HeadlinePoint[];
   executiveSummary: string;
+  highlights: HeadlineHighlight[];
   prevReportPeriod: string | null;
   nextReportPeriod: string | null;
 }
@@ -365,6 +371,8 @@ export function buildMonthlyReport(
     topMonthlyGroup: findTopMonthlyGroup(report, pt),
   };
 
+  const slicedForHighlights = sliceIndexReportAtPeriod(report, period);
+
   return {
     ...summary,
     prevMonthIndex: prevPt ? prevPt.index : null,
@@ -389,7 +397,13 @@ export function buildMonthlyReport(
     topRisingSubgroups,
     topFallingSubgroups,
     trailingSeries,
-    executiveSummary: buildExecutiveSummary(report, summary, groups),
+    executiveSummary: resolveMonthlyExecutiveSummary(
+      period,
+      report.weightProfile,
+      summary.status,
+      buildExecutiveSummary(report, summary, groups)
+    ),
+    highlights: slicedForHighlights.headlineHighlights,
     prevReportPeriod: eligibleIdx > 0 ? eligible[eligibleIdx - 1].period : null,
     nextReportPeriod:
       eligibleIdx < eligible.length - 1 ? eligible[eligibleIdx + 1].period : null,
@@ -515,22 +529,101 @@ export function formatReportPeriodTransition(period: string, prevPeriod: string 
   return `${formatPeriodShort(prevPeriod)} → ${formatPeriodShort(period)}`;
 }
 
+function buildPeriodDeterministicHighlights(
+  groups: ExpenditureGroup[],
+  allSubgroups: ExpenditureSubgroup[],
+  period: string
+): HeadlineHighlight[] {
+  const periodFull = formatPeriodFull(period);
+  const byMoM = [...groups]
+    .filter((g) => g.latestMoM !== null)
+    .sort((a, b) => (b.latestMoM ?? 0) - (a.latestMoM ?? 0));
+  const byYoY = [...groups]
+    .filter((g) => g.latestYoY !== null)
+    .sort((a, b) => (b.latestYoY ?? 0) - (a.latestYoY ?? 0));
+
+  const picked: HeadlineHighlight[] = [];
+  const usedGroups = new Set<GroupId>();
+
+  const topMoM = byMoM[0];
+  if (topMoM) {
+    usedGroups.add(topMoM.id);
+    picked.push({
+      id: `mom_top_${topMoM.id}`,
+      groupId: topMoM.id,
+      kicker: 'Ayın En Çok Artanı',
+      title: `${topMoM.name} grubu ${periodFull} döneminde aylık ${formatPct(topMoM.latestMoM, 2, true)} yükseldi.`,
+      metric: `${formatPct(topMoM.latestMoM, 1, true)} grup aylık`,
+      detail: `Grup yıllık ${formatPct(topMoM.latestYoY, 1)} · Oca 2025 = 100 ${formatPct(topMoM.cumulativeChange, 1, true)}`,
+    });
+  }
+
+  const lowestMoM = [...byMoM].reverse().find((g) => !usedGroups.has(g.id));
+  if (lowestMoM) {
+    usedGroups.add(lowestMoM.id);
+    picked.push({
+      id: `mom_low_${lowestMoM.id}`,
+      groupId: lowestMoM.id,
+      kicker: (lowestMoM.latestMoM ?? 0) < 0 ? 'Aylık Gerileme' : 'En Sınırlı Değişim',
+      title: `${lowestMoM.name} grubu ${periodFull} ayında ${formatPct(lowestMoM.latestMoM, 2, true)} değişim kaydetti.`,
+      metric: `${formatPct(lowestMoM.latestMoM, 1, true)} grup aylık`,
+      detail: `Grup yıllık ${formatPct(lowestMoM.latestYoY, 1)} · Endeks ${formatNumber(lowestMoM.latestIndex, 1)}`,
+    });
+  }
+
+  for (const g of byYoY) {
+    if (picked.length >= 4) break;
+    if (usedGroups.has(g.id)) continue;
+    usedGroups.add(g.id);
+    const topSub = allSubgroups
+      .filter((s) => s.groupId === g.id && s.latestYoY !== null)
+      .sort((a, b) => (b.latestYoY ?? 0) - (a.latestYoY ?? 0))[0];
+    picked.push({
+      id: `yoy_${g.id}`,
+      groupId: g.id,
+      ...(topSub ? { subgroupId: topSub.id } : {}),
+      kicker: g.shortName,
+      title: `${g.name} grubu ${periodFull} itibarıyla yıllık ${formatPct(g.latestYoY, 1)} artış düzeyinde.`,
+      metric: `${formatPct(g.latestYoY, 1, true)} grup YoY`,
+      detail: `Grup aylık ${formatPct(g.latestMoM, 1, true)} · Oca 2025 = 100 ${formatPct(g.cumulativeChange, 1, true)}`,
+    });
+  }
+
+  return picked;
+}
+
 /**
  * Slices an `IndexReport` strictly at `targetPeriod` so point-in-time editorial PDF bulletins
- * (including charts, KPI strips, group/subgroup tables, and historical time series) reflect
- * only data available up to `targetPeriod` with zero future leakage.
+ * (including charts, KPI strips, period-specific highlights, group/subgroup tables, and
+ * historical time series) reflect only data available up to `targetPeriod` with zero future leakage.
  */
 export function sliceIndexReportAtPeriod(
   report: IndexReport,
   targetPeriod: string
 ): IndexReport {
-  if (!targetPeriod || targetPeriod === report.latestPeriod) {
+  if (!targetPeriod) {
     return report;
   }
 
   const targetIdx = report.headlineSeries.findIndex((pt) => pt.period === targetPeriod);
   if (targetIdx < 0) {
     return report;
+  }
+
+  // Even when targetPeriod === report.latestPeriod, prefer the monthly report's own highlights
+  // if stored (falling back cleanly to report.headlineHighlights).
+  if (targetPeriod === report.latestPeriod) {
+    const status = resolveReportStatus(report, report.latestHeadline);
+    const monthlyHighlights = resolveMonthlyHighlights(
+      targetPeriod,
+      status,
+      report.groups,
+      report.allSubgroups,
+      report.headlineHighlights
+    );
+    return monthlyHighlights === report.headlineHighlights
+      ? report
+      : { ...report, headlineHighlights: monthlyHighlights };
   }
 
   const slicedHeadlineSeries = report.headlineSeries.slice(0, targetIdx + 1);
@@ -607,6 +700,19 @@ export function sliceIndexReportAtPeriod(
   const cumulativeChange = Number((latestIndex - 100).toFixed(2));
   const latestFoodSubgroups =
     targetPeriod === report.latestWebTufePeriod ? report.latestFoodSubgroups : [];
+  const periodStatus: MonthlyReportStatus = isPreliminary ? 'preliminary' : 'finalized';
+  const fallbackPeriodHighlights = buildPeriodDeterministicHighlights(
+    slicedGroups,
+    allSubgroups,
+    targetPeriod
+  );
+  const periodHeadlineHighlights = resolveMonthlyHighlights(
+    targetPeriod,
+    periodStatus,
+    slicedGroups,
+    allSubgroups,
+    fallbackPeriodHighlights
+  );
 
   return {
     ...report,
@@ -627,6 +733,7 @@ export function sliceIndexReportAtPeriod(
       ...report.dataQuality,
       isPreliminary,
     },
+    headlineHighlights: periodHeadlineHighlights,
     groups: slicedGroups,
     allSubgroups,
     totalSubgroupCount: allSubgroups.length,

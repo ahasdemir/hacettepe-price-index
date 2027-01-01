@@ -21,6 +21,7 @@ import type {
 } from '../types';
 import { formatNumber, formatPct, formatPeriodShort } from '../utils/format';
 import { CALIBRATION_WEIGHT_BY_GROUP } from './academicCalibration';
+import { resolveDailyHighlights } from './editorialCommentary';
 import {
   buildAllItemDefinitions,
   type InterpolationMode,
@@ -2782,12 +2783,15 @@ export function computeIndexReport(
     latestPeriod
   );
 
-  const headlineHighlights = buildHeadlineHighlights(
+  const deterministicHighlights = buildHeadlineHighlights(
     groups,
     allSubgroups,
     headlineSeries.length,
     latestWebTufeFoodYoY
   );
+  const headlineHighlights = hasOverrides
+    ? deterministicHighlights
+    : resolveDailyHighlights(groups, allSubgroups, latestPeriod, deterministicHighlights);
 
   return {
     displayStartPeriod: DISPLAY_START_PERIOD,

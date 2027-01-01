@@ -39,6 +39,7 @@ jobs:
       tariff_alerts_count: ${{ steps.sync.outputs.tariff_alerts_count }}
       pipeline_alerts_count: ${{ steps.validate.outputs.pipeline_alerts_count }}
       critical_alerts_count: ${{ steps.validate.outputs.critical_alerts_count }}
+      commentary_changed: ${{ steps.commentary.outputs.commentary_changed }}
       has_dataset_changes: ${{ steps.stage.outputs.has_dataset_changes }}
 
     steps:
@@ -122,9 +123,30 @@ jobs:
             }
           "
 
-      - name: Install dependencies, typecheck, run tests & verify production build gate
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Generate daily AI editorial commentary (DeepSeek V4.1 Flash via Evren LLM API)
+        id: commentary
+        env:
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          EVREN_API_KEY: ${{ secrets.EVREN_API_KEY }}
+          EVREN_MODEL: ${{ vars.EVREN_MODEL || 'deepseek-v4.1-flash' }}
         run: |
-          npm ci --ignore-scripts
+          if [ "$DRY_RUN" = "true" ]; then
+            node scripts/generate_commentary.mjs --dry-run
+            echo "commentary_changed=false" >> "$GITHUB_OUTPUT"
+          else
+            node scripts/generate_commentary.mjs
+            if [ -n "$(git status --porcelain -- data/editorial_commentary.json)" ]; then
+              echo "commentary_changed=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "commentary_changed=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Typecheck, run tests & verify production build gate
+        run: |
           npm run typecheck
           npm test
           npm run build
@@ -143,7 +165,7 @@ jobs:
             cp /tmp/validate-health.json /tmp/publish-artifact/validate-health.json
           fi
 
-          FILES=(data/automated_snapshots.json data/prices.json data/webtufe_and_weights.json)
+          FILES=(data/automated_snapshots.json data/prices.json data/webtufe_and_weights.json data/editorial_commentary.json)
           if [ -f data/quarantine_anomalies.json ]; then
             FILES+=(data/quarantine_anomalies.json)
           fi
@@ -290,8 +312,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SITE_DATA_CHANGED: ${{ needs.collect-and-validate.outputs.site_data_changed || 'false' }}
         run: |
-          FILES=(data/automated_snapshots.json data/prices.json data/webtufe_and_weights.json)
-          for f in data/automated_snapshots.json data/prices.json data/webtufe_and_weights.json data/quarantine_anomalies.json; do
+          FILES=(data/automated_snapshots.json data/prices.json data/webtufe_and_weights.json data/editorial_commentary.json)
+          for f in data/automated_snapshots.json data/prices.json data/webtufe_and_weights.json data/editorial_commentary.json data/quarantine_anomalies.json; do
             if [ -f "/tmp/publish-artifact/repo/$f" ]; then
               cp "/tmp/publish-artifact/repo/$f" "$f"
             fi
@@ -388,6 +410,7 @@ jobs:
         id: deploy
         if: >-
           needs.collect-and-validate.outputs.site_data_changed == 'true' ||
+          needs.collect-and-validate.outputs.commentary_changed == 'true' ||
           inputs.force_deploy == true
         env:
           VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}

@@ -71,8 +71,10 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
       const yoyContribSum = detail.groups.reduce((acc, g) => acc + (g.yoyContrib ?? 0), 0);
       expect(Math.abs(yoyContribSum - (detail.yoy as number))).toBeLessThanOrEqual(0.05);
 
-      // Executive summary is non-empty and references Kasım 2026
-      expect(detail.executiveSummary).toContain('Kasım 2026');
+      // Executive summary is non-empty, cites percentages, and contains no raw TRY prices
+      expect(detail.executiveSummary.length).toBeGreaterThanOrEqual(80);
+      expect(detail.executiveSummary).toContain('%');
+      expect(detail.executiveSummary).not.toContain('₺');
     });
 
     it('returns null for invalid or out-of-window periods', () => {
@@ -112,8 +114,14 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
         }
       }
 
-      // Same-period slice returns identical object reference
-      expect(sliceIndexReportAtPeriod(report, report.latestPeriod)).toBe(report);
+      // Same-period slice preserves latest period and valid 4 highlights
+      const samePeriodSlice = sliceIndexReportAtPeriod(report, report.latestPeriod);
+      expect(samePeriodSlice.latestPeriod).toBe(report.latestPeriod);
+      expect(samePeriodSlice.headlineHighlights).toHaveLength(4);
+
+      // Historical slice must produce period-scoped highlights (never leaking latestPeriod's daily agenda)
+      expect(sliced.headlineHighlights).toHaveLength(4);
+      expect(sliced.headlineHighlights).not.toEqual(report.headlineHighlights);
     });
   }
 );
