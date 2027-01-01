@@ -22,6 +22,7 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { SURVEY_RULES } from './lib/io_utils.mjs';
 import { SNAPSHOT_MAPPINGS } from './sync_snapshots_to_prices.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -36,6 +37,7 @@ export const WEIGHT_SUM_TOLERANCE = 0.02;
 export const SNAPSHOT_STALE_DAYS = 14;
 export const CONSECUTIVE_FAILURE_ALERT_DAYS = 3;
 export const CONSECUTIVE_DEGRADED_ALERT_DAYS = 3;
+export const CONSECUTIVE_CRITICAL_DEGRADED_DAYS = 7;
 export const PERSISTENT_MISSING_SKU_DAYS = 7;
 export const CRITICAL_SNAPSHOT_SOURCES = ['webtufe', 'sok_market'];
 export const VALID_SOURCE_STATUSES = new Set(['ok', 'partial', 'blocked', 'error']);
@@ -45,47 +47,25 @@ export const MIN_SINGLE_STEP_RATIO = 0.1;
 export const MAX_LONG_GAP_STEP_RATIO = 50;
 
 /**
- * Canonical 9-group student expenditure survey keys matching `api/survey.ts`
- * and `scripts/aggregate_survey_weights.mjs`.
+ * Canonical 9-group student expenditure survey keys loaded from `shared/survey_rules.json`
+ * (shared across `api/survey.ts`, `scripts/aggregate_survey_weights.mjs`, and `scripts/validate_data.mjs`).
  */
-export const SURVEY_GROUPS = [
-  'gida',
-  'ulastirma',
-  'barinma',
-  'yemekhane_kafe',
-  'giyim',
-  'spor_kultur',
-  'iletisim',
-  'alkol_tutun',
-  'egitim',
-];
+export const SURVEY_GROUPS = [...SURVEY_RULES.SURVEY_GROUPS];
 
-export const SURVEY_MIN_TOTAL_TRY = 500;
-export const SURVEY_MAX_TOTAL_TRY = 250_000;
-export const SURVEY_SHARE_SUM_TOLERANCE = 0.5;
-export const SURVEY_MIN_ACTIVE_GROUPS = 3;
+export const SURVEY_MIN_TOTAL_TRY = SURVEY_RULES.MIN_TOTAL_TRY;
+export const SURVEY_MAX_TOTAL_TRY = SURVEY_RULES.MAX_TOTAL_TRY;
+export const SURVEY_SHARE_SUM_TOLERANCE = SURVEY_RULES.SHARE_SUM_TOLERANCE;
+export const SURVEY_MIN_ACTIVE_GROUPS = SURVEY_RULES.MIN_ACTIVE_GROUPS;
 
-export const ALLOWED_SURVEY_RESPONSE_KEYS = new Set([
-  'schema_version',
-  'id',
-  'submitted_at',
-  'total_try',
-  'shares',
-  'demographics',
-]);
+export const ALLOWED_SURVEY_RESPONSE_KEYS = new Set(SURVEY_RULES.ALLOWED_RESPONSE_KEYS);
 
-export const ALLOWED_SURVEY_DEMOGRAPHIC_KEYS = new Set([
-  'campus',
-  'housing',
-  'degree',
-  'grade',
-]);
+export const ALLOWED_SURVEY_DEMOGRAPHIC_KEYS = new Set(SURVEY_RULES.ALLOWED_DEMOGRAPHIC_KEYS);
 
 const ALLOWED_DEMOGRAPHIC_ENUMS = {
-  campus: new Set(['beytepe', 'sihhiye', 'diger']),
-  housing: new Set(['hu_yurt', 'kyk', 'ozel_yurt', 'ev_kira', 'aile_yani']),
-  degree: new Set(['lisans', 'yuksek_lisans', 'doktora']),
-  grade: new Set(['hazirlik', '1', '2', '3', '4', '5+', 'lisansustu']),
+  campus: new Set(SURVEY_RULES.DEMOGRAPHIC_OPTIONS.campus),
+  housing: new Set(SURVEY_RULES.DEMOGRAPHIC_OPTIONS.housing),
+  degree: new Set(SURVEY_RULES.DEMOGRAPHIC_OPTIONS.degree),
+  grade: new Set(SURVEY_RULES.DEMOGRAPHIC_OPTIONS.grade),
 };
 
 /**
@@ -473,14 +453,22 @@ export function validateSnapshots(
         details: { consecutiveFailures, lastUsableDate, latestStatus: latestSrc?.status },
       });
     } else if (consecutiveDegraded >= CONSECUTIVE_DEGRADED_ALERT_DAYS) {
+      const isCriticalDegraded =
+        CRITICAL_SNAPSHOT_SOURCES.includes(srcKey) &&
+        consecutiveDegraded >= CONSECUTIVE_CRITICAL_DEGRADED_DAYS;
       const msg = `${srcKey}: ardışık ${consecutiveDegraded} koşudur kısmi/bozuk (son status=${latestSrc?.status})`;
       warnings.push(msg);
       alerts.push({
-        severity: 'warning',
+        severity: isCriticalDegraded ? 'critical' : 'warning',
         kind: 'consecutive_degraded',
         source: srcKey,
         message: msg,
-        details: { consecutiveDegraded, latestStatus: latestSrc?.status },
+        details: {
+          consecutiveDegraded,
+          latestStatus: latestSrc?.status,
+          isCriticalSource: CRITICAL_SNAPSHOT_SOURCES.includes(srcKey),
+          missingTrackedIds: latestMissing,
+        },
       });
     }
 
@@ -1245,6 +1233,12 @@ export function validateSurveyWeights(survey) {
     Number.isInteger(survey.min_responses) && survey.min_responses >= 1,
     `survey/weights.json: geçersiz min_responses=${survey.min_responses}`
   );
+  if (survey.weight_effective_from !== undefined && survey.weight_effective_from !== null) {
+    assert(
+      isValidPeriod(survey.weight_effective_from),
+      `survey/weights.json: geçersiz weight_effective_from=${JSON.stringify(survey.weight_effective_from)} (YYYY-MM bekleniyor)`
+    );
+  }
 
   if (survey.status === 'active') {
     assert(
@@ -1527,6 +1521,8 @@ async function main() {
 
   if (healthReportPath) {
     await mkdir(dirname(healthReportPath), { recursive: true });
+    const criticalAlertCount = snapStats.alerts.filter((a) => a.severity === 'critical').length;
+    const warningAlertCount = snapStats.alerts.filter((a) => a.severity !== 'critical').length;
     const healthPayload = {
       generated_at_utc: new Date().toISOString(),
       strict_freshness: strictFreshness,
@@ -1535,6 +1531,8 @@ async function main() {
       last_healthy_date: snapStats.lastHealthyDate,
       age_days: snapStats.ageDays,
       latest_run_all_failed: snapStats.latestRunAllFailed,
+      critical_alert_count: criticalAlertCount,
+      warning_alert_count: warningAlertCount,
       warnings: snapStats.warnings,
       alerts: snapStats.alerts,
       source_health: snapStats.sourceHealth,

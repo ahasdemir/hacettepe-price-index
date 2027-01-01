@@ -430,6 +430,8 @@ export interface SurveyWeightsDataset {
   response_count: number;
   min_responses: number;
   status: 'collecting' | 'active';
+  /** Optional YYYY-MM period from which active survey weights take effect via December chain-linking */
+  weight_effective_from?: string | null;
   method?: string;
   methodology?: Record<string, unknown> | null;
   weights: Record<string, number> | null;
@@ -475,6 +477,13 @@ export function isSurveyWeightsDataset(value: unknown): value is SurveyWeightsDa
   if (!isFiniteNumber(value.response_count) || value.response_count < 0) return false;
   if (!isFiniteNumber(value.min_responses) || value.min_responses <= 0) return false;
   if (value.status !== 'collecting' && value.status !== 'active') return false;
+  if (
+    value.weight_effective_from !== undefined &&
+    value.weight_effective_from !== null &&
+    !isValidPeriod(value.weight_effective_from)
+  ) {
+    return false;
+  }
   if (!isOptionalString(value.method)) return false;
   if (value.methodology !== undefined && value.methodology !== null && !isPlainRecord(value.methodology)) {
     return false;

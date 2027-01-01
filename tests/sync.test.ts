@@ -943,6 +943,10 @@ describe('Runtime JSON schema guards (src/data/schemas.ts)', () => {
     expect(isSurveyWeightsDataset({ response_count: 1, min_responses: 50, status: 'collecting', weights: null, uncertainty: 'bad' })).toBe(false);
     expect(isSurveyWeightsDataset({ response_count: 1, min_responses: 50, status: 'collecting', weights: null, uncertainty: { gida: { mean: 'bad' } } })).toBe(false);
     expect(isSurveyWeightsDataset({ response_count: 50, min_responses: 50, status: 'active', weights: { gida: 100 }, generated_at: null, preliminary_weights: null, uncertainty: null })).toBe(true);
+    expect(isSurveyWeightsDataset({ response_count: 50, min_responses: 50, status: 'active', weight_effective_from: '2027-01', weights: { gida: 100 } })).toBe(true);
+    expect(isSurveyWeightsDataset({ response_count: 50, min_responses: 50, status: 'active', weight_effective_from: null, weights: { gida: 100 } })).toBe(true);
+    expect(isSurveyWeightsDataset({ response_count: 50, min_responses: 50, status: 'active', weight_effective_from: '2027-13', weights: { gida: 100 } })).toBe(false);
+    expect(isSurveyWeightsDataset({ response_count: 50, min_responses: 50, status: 'active', weight_effective_from: 202701, weights: { gida: 100 } })).toBe(false);
     expect(() => parseSurveyWeightsDataset({ status: 'bad' })).toThrow(/Invalid survey\/weights\.json/);
   });
 });

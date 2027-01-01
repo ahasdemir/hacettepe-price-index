@@ -38,6 +38,7 @@ jobs:
       anomalies_quarantined: ${{ steps.sync.outputs.anomalies_quarantined }}
       tariff_alerts_count: ${{ steps.sync.outputs.tariff_alerts_count }}
       pipeline_alerts_count: ${{ steps.validate.outputs.pipeline_alerts_count }}
+      critical_alerts_count: ${{ steps.validate.outputs.critical_alerts_count }}
       has_dataset_changes: ${{ steps.stage.outputs.has_dataset_changes }}
 
     steps:
@@ -104,12 +105,21 @@ jobs:
             const fs = require('node:fs');
             const health = JSON.parse(fs.readFileSync('/tmp/validate-health.json', 'utf8'));
             const sync = JSON.parse(fs.readFileSync('/tmp/sync-report.json', 'utf8'));
-            let count = Array.isArray(health.alerts) ? health.alerts.length : 0;
+            const alerts = Array.isArray(health.alerts) ? health.alerts : [];
+            let count = alerts.length;
+            const criticalCount = alerts.filter((a) => a && a.severity === 'critical').length;
+            for (const a of alerts) {
+              const safeMsg = String(a?.message || '').replace(/[\r\n]+/g, ' ');
+              console.log('::warning title=' + (a?.kind || 'pipeline_alert') + '::[' + (a?.severity || 'warning') + '] ' + safeMsg);
+            }
             if ((sync.prices?.osym_registry_audit?.mismatch_count || 0) > 0) count += 1;
             if ((sync.prices?.missing_targets?.length || 0) > 0) count += 1;
             if ((sync.prices?.manual_conflicts?.length || 0) > 0) count += 1;
             const out = process.env.GITHUB_OUTPUT;
-            if (out) fs.appendFileSync(out, 'pipeline_alerts_count=' + count + '\n');
+            if (out) {
+              fs.appendFileSync(out, 'pipeline_alerts_count=' + count + '\n');
+              fs.appendFileSync(out, 'critical_alerts_count=' + criticalCount + '\n');
+            }
           "
 
       - name: Install dependencies, typecheck, run tests & verify production build gate
@@ -193,6 +203,11 @@ jobs:
             latestSnap = snaps.runs?.[snaps.runs.length - 1] || null;
           } catch {}
 
+          let validateHealth = null;
+          try {
+            validateHealth = JSON.parse(fs.readFileSync('/tmp/validate-health.json', 'utf8'));
+          } catch {}
+
           const lines = [
             '## HÜ-TÜFE · Autonomous Update Summary (Dry Run)',
             '',
@@ -228,6 +243,14 @@ jobs:
               }
               lines.push('');
             }
+          }
+
+          if (Array.isArray(validateHealth?.alerts) && validateHealth.alerts.length > 0) {
+            lines.push('### Operational Health Alerts', '');
+            for (const a of validateHealth.alerts.slice(0, 20)) {
+              lines.push(`- **[${clean(a?.severity)}] ${clean(a?.source)}** (\`${clean(a?.kind)}\`): ${clean(a?.message)}`);
+            }
+            lines.push('');
           }
 
           fs.appendFileSync(summaryPath, lines.join('\n'));
@@ -609,20 +632,18 @@ jobs:
           const title = '[Veri Hattı Uyarısı] Sürekli kaynak arızası veya senkronizasyon denetim uyarısı';
           const existingRaw = execFileSync(
             'gh',
-            ['issue', 'list', '--repo', repo, '--state', 'open', '--limit', '50', '--json', 'title'],
+            ['issue', 'list', '--repo', repo, '--state', 'open', '--limit', '50', '--json', 'number,title'],
             { encoding: 'utf8' }
           );
           const existing = JSON.parse(existingRaw || '[]');
-          if (existing.some((issue) => issue.title === title)) {
-            console.log(`Open issue already exists for "${title}"; skipping duplicate.`);
-            process.exit(0);
-          }
+          const existingIssue = existing.find((issue) => issue.title === title);
 
           const today = new Date().toISOString().slice(0, 10);
           const lines = [
             'Otonom veri hattı sağlık denetimi (`validate_data.mjs` / `sync_snapshots_to_prices.mjs`) inceleme gerektiren operasyonel uyarılar tespit etti:',
             '',
             `- **Tarih (UTC):** ${today}`,
+            `- **Kritik Uyarı Sayısı:** ${Number(health?.critical_alert_count || 0)}`,
             `- **Workflow Koşusu:** ${process.env.RUN_URL}`,
             '',
           ];
@@ -663,11 +684,20 @@ jobs:
             lines.push('');
           }
 
-          execFileSync(
-            'gh',
-            ['issue', 'create', '--repo', repo, '--title', title, '--body', lines.join('\n')],
-            { stdio: 'inherit' }
-          );
+          if (existingIssue && existingIssue.number) {
+            execFileSync(
+              'gh',
+              ['issue', 'edit', String(existingIssue.number), '--repo', repo, '--body', lines.join('\n')],
+              { stdio: 'inherit' }
+            );
+            console.log(`Updated existing open issue #${existingIssue.number} ("${title}") with latest alerts.`);
+          } else {
+            execFileSync(
+              'gh',
+              ['issue', 'create', '--repo', repo, '--title', title, '--body', lines.join('\n')],
+              { stdio: 'inherit' }
+            );
+          }
           EOF
 
       - name: Write workflow job summary

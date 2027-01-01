@@ -14,16 +14,16 @@
  */
 
 import { readFile } from 'node:fs/promises';
-import { copyFileSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { round2 as round2Strict, writeJsonAtomic, writeTextAtomic } from './lib/io_utils.mjs';
 import {
   OFISGROSS_TRACKED_SPECS,
   OSYM_FEE_REGISTRY,
   SOK_TRACKED_SPECS,
 } from './lib/tracked_specs.mjs';
 
-export { OFISGROSS_TRACKED_SPECS, OSYM_FEE_REGISTRY, SOK_TRACKED_SPECS };
+export { OFISGROSS_TRACKED_SPECS, OSYM_FEE_REGISTRY, SOK_TRACKED_SPECS, writeJsonAtomic, writeTextAtomic };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -39,8 +39,6 @@ const FETCH_MAX_ATTEMPTS = 3;
 const RETRY_BASE_DELAY_MS = 500; // 1. bekleme ~500ms, 2. bekleme ~1500ms (+ jitter)
 const RETRY_JITTER_MS = 250;
 const RETRY_AFTER_MAX_MS = 30_000;
-// Testlerde gerçek beklemeyi kapatmak için (üretimde kullanılmaz).
-const RETRY_NO_DELAY = process.env.COLLECT_RETRY_NO_DELAY === '1';
 // Aynı host'a eşzamanlı istek sayısı; WAF'ı kızdırmadan paralelliği korur.
 const PER_HOST_CONCURRENCY = 3;
 
@@ -53,48 +51,6 @@ const DEFAULT_HEADERS = {
   'Accept-Language': 'tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7',
   'Cache-Control': 'no-cache',
 };
-
-// ---------------------------------------------------------------------------
-// Atomik JSON yazımı (F12)
-// ---------------------------------------------------------------------------
-
-/**
- * JSON dosyalarını hedefe doğrudan yazmak yerine aynı dizinde geçici bir
- * dosyaya yazıp `rename` ile atomik olarak taşır. Böylece yarıda kalan bir
- * koşu (CI iptali, disk hatası) mevcut veri dosyasını bozuk bırakmaz.
- */
-export function writeJsonAtomic(filePath, data, { backup = true } = {}) {
-  const dir = dirname(filePath);
-  mkdirSync(dir, { recursive: true });
-  const tmpPath = resolve(dir, `.tmp-${process.pid}-${Math.random().toString(36).slice(2, 10)}`);
-  const payload = `${JSON.stringify(data, null, 2)}\n`;
-
-  try {
-    writeFileSync(tmpPath, payload, 'utf8');
-    if (backup) {
-      try {
-        copyFileSync(filePath, `${filePath}.bak`);
-      } catch (err) {
-        if (err?.code !== 'ENOENT') throw err;
-      }
-    }
-    renameSync(tmpPath, filePath);
-    if (backup) {
-      try {
-        unlinkSync(`${filePath}.bak`);
-      } catch {
-        // Yedek dosyası yoksa sorun değil.
-      }
-    }
-  } catch (err) {
-    try {
-      unlinkSync(tmpPath);
-    } catch {
-      // Geçici dosya zaten oluşmamış olabilir.
-    }
-    throw new Error(`Atomik yazma başarısız (${filePath}): ${err?.message || String(err)}`);
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Retry/backoff + host bazlı eşzamanlılık (F15)
@@ -148,7 +104,7 @@ function retryAfterDelayMs(headers) {
 }
 
 function backoffDelayMs(attempt, headers = null) {
-  if (RETRY_NO_DELAY) return 0;
+  if (process.env.COLLECT_RETRY_NO_DELAY === '1') return 0;
   const retryAfter = retryAfterDelayMs(headers);
   if (retryAfter !== null) return retryAfter;
   const base = RETRY_BASE_DELAY_MS * 3 ** (attempt - 1);
@@ -281,7 +237,7 @@ function isHardWafHeaderBlock(status, headers) {
   return false;
 }
 
-function isBotBlocked(status, headers, body = '') {
+export function isBotBlocked(status, headers, body = '') {
   const cfMitigated = (headers?.get?.('cf-mitigated') || '').toLowerCase();
   const server = (headers?.get?.('server') || '').toLowerCase();
   if (cfMitigated.includes('challenge')) return true;
@@ -539,7 +495,7 @@ function formatPeriodLabelTr(ym) {
 }
 
 function round2(v) {
-  return typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : null;
+  return typeof v === 'number' && Number.isFinite(v) ? round2Strict(v) : null;
 }
 
 function extractPercentNear(text, keywordRe, minVal, maxVal) {
@@ -680,7 +636,7 @@ export function computeTuikMonthlyFromComparison(rows) {
   return result;
 }
 
-async function collectWebTufe() {
+export async function collectWebTufe() {
   const urls = ['https://www.webtufe.com/', 'https://www.webtufe.com/sepet-gezgini'];
   const [homeRes, basketRes] = await Promise.all(urls.map((u) => fetchResource(u)));
 
@@ -881,7 +837,7 @@ export function extractPriceNearKeyword(text, keywordRe, minPrice = 15, maxPrice
   return null;
 }
 
-async function collectCatiAcikBufe() {
+export async function collectCatiAcikBufe() {
   // Scope strictly to Hacettepe branch pages so another branch/homepage promo never leaks into the index.
   const candidates = [
     'https://www.caticafe.com/hacettepe/',
@@ -1060,7 +1016,7 @@ export function extractFineDineFlatList(html, menuId, diagnostics = null) {
   return findFlatList(parsed);
 }
 
-async function collectAtatepeCafe() {
+export async function collectAtatepeCafe() {
   const res = await fetchResource(ATATEPE_MENU_URL);
 
   if (res.blocked) {
@@ -1376,7 +1332,7 @@ export function extractAtletikTariffTables(html) {
   return result;
 }
 
-async function collectHacettepeSksdb() {
+export async function collectHacettepeSksdb() {
   const targets = {
     barinma_ucretleri:
       'https://sksdb.hacettepe.edu.tr/bidbnew/post.php?id=15&title=barinma-birimleri-ucretleri',
@@ -1534,7 +1490,7 @@ async function mapWithConcurrency(items, limit, worker) {
   return results;
 }
 
-async function collectOsymFees() {
+export async function collectOsymFees() {
   const guides = await mapWithConcurrency(OSYM_GUIDES, 4, async (guide) => {
     const head = await fetchResource(guide.url, { method: 'HEAD' });
     return {
@@ -1845,7 +1801,7 @@ export const SOK_ELEMENTARY_BASKETS = [
   { basketId: 'camasir_deterjani_sivi', re: /s[ıi]v[ıi].*[çc]ama[şs][ıi]r\s+deterjan[ıi]|[çc]ama[şs][ıi]r\s+deterjan[ıi].*s[ıi]v[ıi]/i, excludeRe: /kaps[üu]l|toz/i },
 ];
 
-async function collectOfisgross() {
+export async function collectOfisgross() {
   const allProducts = [];
   const seen = new Set();
   const checked = [];
@@ -2063,7 +2019,7 @@ export function extractSokProductsFromFlight(html, baseUrl, stats = null) {
   return products;
 }
 
-async function collectSokMarket() {
+export async function collectSokMarket() {
   const allProducts = [];
   const seen = new Set();
   const checked = [];
@@ -2164,6 +2120,7 @@ async function collectSokMarket() {
 
   const trackedItems = {};
   const missingTrackedIds = [];
+  const outOfStockTrackedIds = [];
   let trackedMatched = 0;
   for (const spec of SOK_TRACKED_SPECS) {
     const matches = allProducts.filter((p) => {
@@ -2185,6 +2142,9 @@ async function collectSokMarket() {
       };
     } else {
       missingTrackedIds.push(spec.itemId);
+      if (matches.length > 0) {
+        outOfStockTrackedIds.push(spec.itemId);
+      }
     }
   }
   const elementaryBaskets = buildElementaryBaskets(allProducts, SOK_ELEMENTARY_BASKETS);
@@ -2202,8 +2162,12 @@ async function collectSokMarket() {
       `İzlenen ${expectedTracked} SKU'nun hiçbiri eşleşmedi (0/${expectedTracked}); ${allProducts.length} ürün ayrıştırıldı.`
     );
   } else if (trackedMatched < expectedTracked) {
+    const oosDetail =
+      outOfStockTrackedIds.length > 0
+        ? `; stok dışı: ${outOfStockTrackedIds.join(', ')}`
+        : '';
     warnings.push(
-      `İzlenen SKU eşleşmesi eksik: ${trackedMatched}/${expectedTracked} (${allProducts.length} ürün ayrıştırıldı; eksik: ${missingTrackedIds.join(', ')}).`
+      `İzlenen SKU eşleşmesi eksik: ${trackedMatched}/${expectedTracked} (${allProducts.length} ürün ayrıştırıldı; eksik: ${missingTrackedIds.join(', ')}${oosDetail}).`
     );
   }
   for (const warning of warnings) {
@@ -2227,6 +2191,7 @@ async function collectSokMarket() {
       tracked_total: expectedTracked,
       expected_tracked_products: expectedTracked,
       missing_tracked_ids: missingTrackedIds,
+      out_of_stock_tracked_ids: outOfStockTrackedIds,
       warnings,
       tracked_items: trackedItems,
       elementary_baskets: elementaryBaskets,
@@ -2241,7 +2206,7 @@ async function collectSokMarket() {
 // Safe runner & snapshot persistence
 // ---------------------------------------------------------------------------
 
-async function runSourceSafely(name, fn) {
+export async function runSourceSafely(name, fn) {
   const startedAt = Date.now();
   try {
     const result = await fn();
@@ -2509,7 +2474,13 @@ export function upsertRun(store, runEntry) {
       ...existing,
       ...runEntry,
       summary: summarizeSources(sources),
+      sync_status: computeSourceSyncStatus(sources),
       sources,
+    };
+  } else if (!mergedRun.sync_status && mergedRun.sources) {
+    mergedRun = {
+      ...mergedRun,
+      sync_status: computeSourceSyncStatus(mergedRun.sources),
     };
   }
 
@@ -2580,8 +2551,8 @@ export async function archiveRuns(outputPath, runs) {
 }
 
 // Hangi kaynakların prices/webtufe dosyalarına yansıdığını açıkça belirtir (F18).
-// `collector_only`: veri izleme/teşhis amaçlı toplanır, otomatik fiyat eşlemesi yoktur.
-const SOURCE_SYNC_STATUS = {
+// `audit_only`: veri izleme/teşhis amaçlı toplanır, otomatik fiyat eşlemesi yoktur.
+export const BASE_SOURCE_SYNC_STATUS = Object.freeze({
   webtufe: 'synced',
   cati_acik_bufe: 'synced',
   atatepe_cafe: 'synced',
@@ -2589,7 +2560,47 @@ const SOURCE_SYNC_STATUS = {
   osym_fees: 'audit_only',
   ofisgross: 'synced',
   sok_market: 'synced',
-};
+});
+
+/**
+ * Derives per-run `sync_status` dynamically from each source's actual collection
+ * health instead of reporting hardcoded `'synced'` on partial/blocked/error runs.
+ *
+ * @param {Record<string, { status?: string }>} sources
+ * @param {Record<string, string>} [baseConfig]
+ * @returns {Record<string, string>}
+ */
+export function computeSourceSyncStatus(sources, baseConfig = BASE_SOURCE_SYNC_STATUS) {
+  const result = {};
+  const keys = new Set([...Object.keys(baseConfig), ...Object.keys(sources || {})]);
+  for (const key of keys) {
+    const baseMode = baseConfig[key] || 'unknown';
+    const src = sources?.[key];
+    if (!src || typeof src !== 'object') {
+      if (Object.prototype.hasOwnProperty.call(baseConfig, key)) {
+        result[key] = 'not_run';
+      }
+      continue;
+    }
+    const status = src.status;
+    if (status === 'ok') {
+      result[key] = baseMode;
+    } else if (status === 'partial') {
+      if (baseMode === 'audit_only') {
+        result[key] = 'partial_audit';
+      } else if (baseMode.startsWith('partial_sync')) {
+        result[key] = baseMode;
+      } else {
+        result[key] = 'partial_sync';
+      }
+    } else if (status === 'blocked') {
+      result[key] = 'blocked';
+    } else {
+      result[key] = 'sync_error';
+    }
+  }
+  return result;
+}
 
 async function main() {
   const { dryRun, outputPath, healthReportPath, allowUnhealthy } = parseCliArgs(
@@ -2618,22 +2629,23 @@ async function main() {
   const sources = Object.fromEntries(entries);
   const health = evaluateCollectionHealth(sources, { date: dateStr, timestampUtc });
   const { summary } = health;
+  const syncStatus = computeSourceSyncStatus(sources);
 
   for (const [key, res] of entries) {
     console.log(
-      `  - ${key.padEnd(16)} status=${res.status.padEnd(7)} duration=${res.duration_ms}ms sync_status=${SOURCE_SYNC_STATUS[key] || 'unknown'}`
+      `  - ${key.padEnd(16)} status=${res.status.padEnd(7)} duration=${res.duration_ms}ms sync_status=${syncStatus[key] || 'unknown'}`
     );
   }
 
   if (healthReportPath) {
-    writeJsonAtomic(healthReportPath, health, { backup: false });
+    writeJsonAtomic(healthReportPath, { ...health, sync_status: syncStatus }, { backup: false });
   }
 
   const runEntry = {
     date: dateStr,
     timestamp_utc: timestampUtc,
     summary,
-    sync_status: SOURCE_SYNC_STATUS,
+    sync_status: syncStatus,
     sources,
   };
 

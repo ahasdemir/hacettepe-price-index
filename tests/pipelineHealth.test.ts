@@ -7,17 +7,23 @@ import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  computeSourceSyncStatus,
   evaluateCollectionHealth,
   parseCliArgs as parseCollectCliArgs,
+  upsertRun,
 } from '../scripts/collect_prices.mjs';
 import {
+  CONSECUTIVE_CRITICAL_DEGRADED_DAYS,
   CONSECUTIVE_DEGRADED_ALERT_DAYS,
   CONSECUTIVE_FAILURE_ALERT_DAYS,
   PERSISTENT_MISSING_SKU_DAYS,
   SNAPSHOT_STALE_DAYS,
+  SURVEY_GROUPS,
   parseCliArgs as parseValidateCliArgs,
   validateSnapshots,
+  validateSurveyWeights,
 } from '../scripts/validate_data.mjs';
+import surveyRules from '../shared/survey_rules.json';
 
 const execFileAsync = promisify(execFile);
 const __dirname = resolve(fileURLToPath(new URL('.', import.meta.url)));
@@ -357,5 +363,107 @@ describe('Issue #15: validateSnapshots — total failure rejection, stale maskin
     expect(report.latest_run_all_failed).toBe(false);
     expect(report.source_health.webtufe.latestStatus).toBe('ok');
     expect(Array.isArray(report.alerts)).toBe(true);
+    expect(typeof report.critical_alert_count).toBe('number');
+    expect(typeof report.warning_alert_count).toBe('number');
+  });
+
+  it('derives dynamic sync_status from actual source health (partial -> partial_sync, blocked, error) and updates on merge', () => {
+    const dynamic = computeSourceSyncStatus({
+      webtufe: { status: 'ok' },
+      sok_market: { status: 'partial' },
+      ofisgross: { status: 'blocked' },
+      atatepe_cafe: { status: 'error' },
+      osym_fees: { status: 'partial' },
+      hacettepe_sksdb: { status: 'ok' },
+    });
+    expect(dynamic).toEqual({
+      webtufe: 'synced',
+      cati_acik_bufe: 'not_run',
+      atatepe_cafe: 'sync_error',
+      hacettepe_sksdb: 'partial_sync_atletik_tariff',
+      osym_fees: 'partial_audit',
+      ofisgross: 'blocked',
+      sok_market: 'partial_sync',
+    });
+
+    // When same-day merge upgrades partial + partial -> ok, upsertRun updates sync_status to 'synced'
+    const store = {
+      schema_version: 1,
+      max_runs: 10,
+      last_updated_utc: null,
+      runs: [
+        {
+          date: '2026-12-31',
+          timestamp_utc: '2026-12-31T07:00:00Z',
+          sources: {
+            sok_market: {
+              status: 'partial',
+              data: { tracked_items: { a: { price_try: 10 } }, tracked_total: 2, missing_tracked_ids: ['b'] },
+            },
+          },
+        },
+      ],
+    };
+    const merged = upsertRun(store, {
+      date: '2026-12-31',
+      timestamp_utc: '2026-12-31T12:00:00Z',
+      sources: {
+        sok_market: {
+          status: 'partial',
+          data: { tracked_items: { b: { price_try: 20 } }, tracked_total: 2, missing_tracked_ids: ['a'] },
+        },
+      },
+    });
+    expect(merged.store.runs[0].sources.sok_market.status).toBe('ok');
+    expect(merged.store.runs[0].sync_status.sok_market).toBe('synced');
+  });
+
+  it('escalates consecutive_degraded on critical source (sok_market) to severity=critical at threshold and validates survey rules SSOT', () => {
+    const runs = Array.from({ length: CONSECUTIVE_CRITICAL_DEGRADED_DAYS }, (_, idx) => {
+      const day = String(10 + idx).padStart(2, '0');
+      return {
+        date: `2026-12-${day}`,
+        sources: makeHealthySources({
+          sok_market: {
+            status: 'partial',
+            data: { missing_tracked_ids: [`sku_${idx}`] },
+          },
+        }),
+      };
+    });
+
+    const res = validateSnapshots(
+      { schema_version: 1, runs },
+      { now: new Date('2026-12-17T12:00:00Z') }
+    );
+    const sokAlert = res.alerts.find(
+      (a) => a.kind === 'consecutive_degraded' && a.source === 'sok_market'
+    );
+    expect(sokAlert).toBeDefined();
+    expect(sokAlert?.severity).toBe('critical');
+    expect(sokAlert?.details?.isCriticalSource).toBe(true);
+
+    // SSOT consistency with shared/survey_rules.json + weight_effective_from validation
+    expect(SURVEY_GROUPS).toEqual(surveyRules.SURVEY_GROUPS);
+    expect(() =>
+      validateSurveyWeights({
+        schema_version: 1,
+        status: 'collecting',
+        response_count: 8,
+        min_responses: 50,
+        weight_effective_from: '2027-01',
+        weights: null,
+      })
+    ).not.toThrow();
+    expect(() =>
+      validateSurveyWeights({
+        schema_version: 1,
+        status: 'collecting',
+        response_count: 8,
+        min_responses: 50,
+        weight_effective_from: 'bad-period',
+        weights: null,
+      })
+    ).toThrow(/weight_effective_from/);
   });
 });

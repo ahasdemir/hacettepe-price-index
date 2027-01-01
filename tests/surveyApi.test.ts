@@ -9,6 +9,7 @@ import handler, {
   DEFAULT_COMMIT_AUTHOR_NAME,
   extractClientIp,
   getAllowedOrigins,
+  GITHUB_MAX_ATTEMPTS,
   HACETTEPE_IP_CIDRS,
   hashClientIpForRateLimit,
   isHacettepeIp,
@@ -1672,12 +1673,14 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
       expect(commitPayload.branch).toBe('main');
     });
 
-    it.each([500, 422, 401])(
-      'returns 502 STORAGE_WRITE_FAILED when GitHub API responds with non-2xx status (%i)',
+    it.each([422, 401])(
+      'returns 502 STORAGE_WRITE_FAILED without retrying on non-retryable GitHub 4xx status (%i)',
       async (status) => {
+        const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
         const fetchMock = vi.fn().mockResolvedValue({
           ok: false,
           status,
+          text: vi.fn().mockResolvedValue(JSON.stringify({ message: `GitHub error ${status}` })),
         });
         vi.stubGlobal('fetch', fetchMock);
 
@@ -1690,11 +1693,24 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
           code: 'STORAGE_WRITE_FAILED',
         });
         expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(errSpy).toHaveBeenCalledOnce();
+        const logged = JSON.parse(String(errSpy.mock.calls[0][0])) as Record<string, unknown>;
+        expect(logged.event).toBe('survey_github_storage_error');
+        expect(logged.status).toBe(status);
+        expect(logged.retryable).toBe(false);
+        expect(String(logged.error_body)).toContain(`GitHub error ${status}`);
       }
     );
 
-    it('returns 502 STORAGE_WRITE_FAILED when fetch rejects with a network error', async () => {
-      const fetchMock = vi.fn().mockRejectedValue(new Error('ECONNRESET'));
+    it('retries bounded times on GitHub 500/5xx and returns 502 STORAGE_WRITE_FAILED after exhaustion', async () => {
+      process.env.SURVEY_GITHUB_RETRY_DELAY_MS = '0';
+      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        headers: new Headers(),
+        text: vi.fn().mockResolvedValue('Internal Server Error'),
+      });
       vi.stubGlobal('fetch', fetchMock);
 
       const mock = createMockRes();
@@ -1705,7 +1721,235 @@ describe('Survey API POST validation, normalization, privacy & GitHub storage (a
         ok: false,
         code: 'STORAGE_WRITE_FAILED',
       });
+      expect(fetchMock).toHaveBeenCalledTimes(GITHUB_MAX_ATTEMPTS);
+      expect(errSpy).toHaveBeenCalledTimes(GITHUB_MAX_ATTEMPTS);
+      for (const call of fetchMock.mock.calls) {
+        expect((call[1] as { signal?: AbortSignal }).signal).toBeInstanceOf(AbortSignal);
+      }
+    });
+
+    it('retries on 429 (with Retry-After) and 503 and succeeds when a later attempt returns 201', async () => {
+      process.env.SURVEY_GITHUB_RETRY_DELAY_MS = '0';
+      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 429,
+          headers: new Headers({ 'retry-after': '1' }),
+          text: vi.fn().mockResolvedValue('API rate limit exceeded'),
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 503,
+          headers: new Headers(),
+          text: vi.fn().mockResolvedValue('Service Unavailable'),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 201,
+          json: vi.fn().mockResolvedValue({ content: { sha: 'ok' } }),
+        });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const mock = createMockRes();
+      await handler(createPostReq(createValidPayload()), mock.res);
+
+      expect(mock.res.statusCode).toBe(201);
+      expect(mock.getJson()?.ok).toBe(true);
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(errSpy).toHaveBeenCalledTimes(2);
+      for (const call of errSpy.mock.calls) {
+        expect(String(call[0])).not.toContain('ghp_');
+      }
+    });
+
+    it('retries bounded times on network/timeout errors and returns 502 STORAGE_WRITE_FAILED if all attempts fail', async () => {
+      process.env.SURVEY_GITHUB_RETRY_DELAY_MS = '0';
+      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const timeoutErr = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+      const fetchMock = vi.fn().mockRejectedValue(timeoutErr);
+      vi.stubGlobal('fetch', fetchMock);
+
+      const mock = createMockRes();
+      await handler(createPostReq(createValidPayload()), mock.res);
+
+      expect(mock.res.statusCode).toBe(502);
+      expect(mock.getJson()).toMatchObject({
+        ok: false,
+        code: 'STORAGE_WRITE_FAILED',
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(GITHUB_MAX_ATTEMPTS);
+      expect(errSpy).toHaveBeenCalledTimes(GITHUB_MAX_ATTEMPTS);
+      const logged = JSON.parse(String(errSpy.mock.calls[0][0])) as Record<string, unknown>;
+      expect(logged.error_name).toBe('TimeoutError');
+    });
+
+    it('recovers after a transient network error when retry succeeds', async () => {
+      process.env.SURVEY_GITHUB_RETRY_DELAY_MS = '0';
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const fetchMock = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('ECONNRESET'))
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 201,
+          json: vi.fn().mockResolvedValue({ content: { sha: 'abc' } }),
+        });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const mock = createMockRes();
+      await handler(createPostReq(createValidPayload()), mock.res);
+
+      expect(mock.res.statusCode).toBe(201);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('Idempotency via optional request_id (UUID)', () => {
+    const VALID_REQUEST_ID = '550e8400-e29b-41d4-a716-446655440000';
+
+    it('uses validated lowercase request_id as record id and GitHub file path', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-06-10T11:20:00.000Z'));
+
+      const fetchMock = createGitHubSuccessFetchMock();
+      vi.stubGlobal('fetch', fetchMock);
+
+      const mock = createMockRes();
+      await handler(
+        createPostReq(
+          createValidPayload({ request_id: VALID_REQUEST_ID.toUpperCase() })
+        ),
+        mock.res
+      );
+
+      expect(mock.res.statusCode).toBe(201);
+      expect(mock.getJson()?.id).toBe(VALID_REQUEST_ID);
       expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [calledUrl, calledInit] = fetchMock.mock.calls[0] as [string, { body: string; signal: AbortSignal }];
+      expect(calledUrl).toContain(`/contents/data/survey/responses/2026-06/${VALID_REQUEST_ID}.json`);
+      expect(calledInit.signal).toBeInstanceOf(AbortSignal);
+      const commitPayload = JSON.parse(calledInit.body) as { content: string };
+      const stored = JSON.parse(Buffer.from(commitPayload.content, 'base64').toString('utf8')) as { id: string };
+      expect(stored.id).toBe(VALID_REQUEST_ID);
+    });
+
+    it.each(['not-a-uuid', '../etc/passwd', '12345', 42, '00000000-0000-0000-0000-000000000000'])(
+      'rejects invalid request_id (%j) with 400 INVALID_REQUEST_ID without calling GitHub',
+      async (badId) => {
+        const fetchMock = createGitHubSuccessFetchMock();
+        vi.stubGlobal('fetch', fetchMock);
+
+        const mock = createMockRes();
+        await handler(createPostReq(createValidPayload({ request_id: badId })), mock.res);
+
+        expect(mock.res.statusCode).toBe(400);
+        expect(mock.getJson()?.code).toBe('INVALID_REQUEST_ID');
+        expect(fetchMock).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each([422, 409])(
+      'treats GitHub %i on retried request_id as idempotent 201 success when GET confirms file exists',
+      async (conflictStatus) => {
+        process.env.SURVEY_GITHUB_RETRY_DELAY_MS = '0';
+        const fetchMock = vi
+          .fn()
+          .mockResolvedValueOnce({
+            ok: false,
+            status: conflictStatus,
+            headers: new Headers(),
+            text: vi.fn().mockResolvedValue('{"message":"Invalid request. \\"sha\\" wasn\'t supplied."}'),
+          })
+          .mockResolvedValueOnce({
+            ok: true,
+            status: 200,
+            json: vi.fn().mockResolvedValue({ sha: 'existing-file-sha' }),
+          });
+        vi.stubGlobal('fetch', fetchMock);
+
+        const mock = createMockRes();
+        await handler(
+          createPostReq(createValidPayload({ request_id: VALID_REQUEST_ID })),
+          mock.res
+        );
+
+        expect(mock.res.statusCode).toBe(201);
+        expect(mock.getJson()).toMatchObject({
+          ok: true,
+          id: VALID_REQUEST_ID,
+          idempotent: true,
+        });
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect((fetchMock.mock.calls[0][1] as { method: string }).method).toBe('PUT');
+        expect((fetchMock.mock.calls[1][1] as { method: string }).method).toBe('GET');
+        expect(String(fetchMock.mock.calls[1][0])).toContain('?ref=');
+      }
+    );
+
+    it('returns 502 when request_id PUT returns 422 and GET returns 404 (not an existing file)', async () => {
+      process.env.SURVEY_GITHUB_RETRY_DELAY_MS = '0';
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 422,
+          headers: new Headers(),
+          text: vi.fn().mockResolvedValue('{"message":"Branch not found"}'),
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 404,
+          text: vi.fn().mockResolvedValue('{"message":"Not Found"}'),
+        });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const mock = createMockRes();
+      await handler(
+        createPostReq(createValidPayload({ request_id: VALID_REQUEST_ID })),
+        mock.res
+      );
+
+      expect(mock.res.statusCode).toBe(502);
+      expect(mock.getJson()?.code).toBe('STORAGE_WRITE_FAILED');
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('retries PUT when request_id gets 409 branch race and GET returns 404, then succeeds on 2nd PUT', async () => {
+      process.env.SURVEY_GITHUB_RETRY_DELAY_MS = '0';
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 409,
+          headers: new Headers(),
+          text: vi.fn().mockResolvedValue('{"message":"Conflict"}'),
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+          status: 404,
+          text: vi.fn().mockResolvedValue('{"message":"Not Found"}'),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 201,
+          json: vi.fn().mockResolvedValue({ content: { sha: 'created' } }),
+        });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const mock = createMockRes();
+      await handler(
+        createPostReq(createValidPayload({ request_id: VALID_REQUEST_ID })),
+        mock.res
+      );
+
+      expect(mock.res.statusCode).toBe(201);
+      expect(mock.getJson()?.id).toBe(VALID_REQUEST_ID);
+      expect(mock.getJson()?.idempotent).toBeUndefined();
+      expect(fetchMock).toHaveBeenCalledTimes(3);
     });
   });
 });

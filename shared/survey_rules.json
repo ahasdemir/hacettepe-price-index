@@ -1,0 +1,67 @@
+{
+  "SURVEY_GROUPS": [
+    "gida",
+    "ulastirma",
+    "barinma",
+    "yemekhane_kafe",
+    "giyim",
+    "spor_kultur",
+    "iletisim",
+    "alkol_tutun",
+    "egitim"
+  ],
+  "SURVEY_GROUP_CODES": {
+    "gida": "01",
+    "ulastirma": "02",
+    "barinma": "03",
+    "yemekhane_kafe": "04",
+    "giyim": "05",
+    "spor_kultur": "06",
+    "iletisim": "07",
+    "alkol_tutun": "08",
+    "egitim": "09"
+  },
+  "GROUP_KEY_TO_CANONICAL_GROUP_ID": {
+    "gida": "gida",
+    "gida_alkolsuz": "gida",
+    "ulastirma": "ulastirma",
+    "barinma": "barinma",
+    "konut": "barinma",
+    "yemekhane_kafe": "yemekhane_kafe",
+    "lokanta_konaklama": "yemekhane_kafe",
+    "giyim": "giyim",
+    "giyim_ayakkabi": "giyim",
+    "spor_kultur": "spor_kultur",
+    "eglence_spor_kultur": "spor_kultur",
+    "bilgi_iletisim": "bilgi_iletisim",
+    "iletisim": "bilgi_iletisim",
+    "alkol_tutun": "alkol_tutun",
+    "egitim_kampus": "egitim_kampus",
+    "egitim": "egitim_kampus"
+  },
+  "MIN_TOTAL_TRY": 500,
+  "MAX_TOTAL_TRY": 250000,
+  "MIN_ACTIVE_GROUPS": 3,
+  "MIN_RESPONSES": 50,
+  "SHARE_SUM_TOLERANCE": 0.5,
+  "DEMOGRAPHIC_OPTIONS": {
+    "campus": ["beytepe", "sihhiye", "diger"],
+    "housing": ["hu_yurt", "kyk", "ozel_yurt", "ev_kira", "aile_yani"],
+    "degree": ["lisans", "yuksek_lisans", "doktora"],
+    "grade": ["hazirlik", "1", "2", "3", "4", "5+", "lisansustu"]
+  },
+  "ALLOWED_RESPONSE_KEYS": [
+    "schema_version",
+    "id",
+    "submitted_at",
+    "total_try",
+    "shares",
+    "demographics"
+  ],
+  "ALLOWED_DEMOGRAPHIC_KEYS": [
+    "campus",
+    "housing",
+    "degree",
+    "grade"
+  ]
+}

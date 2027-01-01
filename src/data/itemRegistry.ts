@@ -1,6 +1,17 @@
 import pricesJson from '../../data/prices.json';
 import webtufeJson from '../../data/webtufe_and_weights.json';
 import type { ConfidenceLevel, GroupId, PriceObservation, TrackedItem } from '../types';
+import {
+  getLatestWebTufeAlctobSubgroupsMonthly,
+  getLatestWebTufeApparelSubgroupsMonthly,
+  isConfidenceLevel,
+  parsePricesDataset,
+  parseWebTufeDataset,
+  type PricesDataset,
+  type RawPriceItem,
+  type WebTufeDataset,
+  type WebTufeMonthlySubgroup,
+} from './schemas';
 
 export type InterpolationMode = 'webtufe_food' | 'log_linear';
 
@@ -33,23 +44,6 @@ export interface WebTufeChainIndices {
   alctob: Record<string, number>;
 }
 
-type RawPriceItem = {
-  id: string;
-  name: string;
-  unit?: string;
-  source?: string;
-  observations: Array<{
-    date: string;
-    price: number;
-    period?: string;
-    price_min?: number;
-    price_max?: number;
-    confidence: string;
-    source?: string;
-    note?: string;
-  }>;
-};
-
 interface RawItemSpec {
   categoryKey: string;
   rawId: string;
@@ -68,37 +62,6 @@ interface RawItemSpec {
   confidence?: ConfidenceLevel;
   name?: string;
 }
-
-type WebTufeMonthlySubgroup = {
-  name: string;
-  weight: number;
-  mom: number;
-  yoy: number;
-  yoy_contrib: number;
-  monthly: Array<{ period: string; mom: number }>;
-};
-
-const WEBTUFE_APPAREL_SUBGROUPS_MONTHLY: WebTufeMonthlySubgroup[] =
-  (
-    webtufeJson as {
-      webtufe_apparel_subgroups_monthly_latest?: WebTufeMonthlySubgroup[];
-      webtufe_apparel_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[];
-    }
-  ).webtufe_apparel_subgroups_monthly_latest ??
-  (webtufeJson as { webtufe_apparel_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[] })
-    .webtufe_apparel_subgroups_monthly_dec_2026 ??
-  [];
-
-const WEBTUFE_ALCTOB_SUBGROUPS_MONTHLY: WebTufeMonthlySubgroup[] =
-  (
-    webtufeJson as {
-      webtufe_alctob_subgroups_monthly_latest?: WebTufeMonthlySubgroup[];
-      webtufe_alctob_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[];
-    }
-  ).webtufe_alctob_subgroups_monthly_latest ??
-  (webtufeJson as { webtufe_alctob_subgroups_monthly_dec_2026?: WebTufeMonthlySubgroup[] })
-    .webtufe_alctob_subgroups_monthly_dec_2026 ??
-  [];
 
 const WEBTUFE_SUBGROUP_SLUGS: Record<string, string> = {
   'Kadın ve kız çocuk giysileri': 'kadin_kiz_cocuk_giysileri',
@@ -125,32 +88,53 @@ function slugifyTr(value: string): string {
     .replace(/^_|_$/g, '');
 }
 
-function mapObservations(raw: RawPriceItem['observations']): PriceObservation[] {
+export function mapObservations(
+  raw: ReadonlyArray<{
+    date: string;
+    price: number;
+    period?: string;
+    price_min?: number;
+    price_max?: number;
+    confidence: unknown;
+    source?: string;
+    note?: string;
+  }>
+): PriceObservation[] {
   return [...raw]
     .sort((a, b) => a.date.localeCompare(b.date))
-    .map((o) => ({
-      date: o.date,
-      price: o.price,
-      period: o.period,
-      priceMin: o.price_min,
-      priceMax: o.price_max,
-      confidence: (o.confidence as ConfidenceLevel) || 'verified',
-      source: o.source,
-      note: o.note,
-    }));
+    .map((o) => {
+      if (!isConfidenceLevel(o.confidence)) {
+        throw new Error(
+          `Invalid observation confidence "${String(o.confidence)}" on ${o.date}`
+        );
+      }
+      return {
+        date: o.date,
+        price: o.price,
+        period: o.period,
+        priceMin: o.price_min,
+        priceMax: o.price_max,
+        confidence: o.confidence,
+        source: o.source,
+        note: o.note,
+      };
+    });
 }
 
-function findRawItem(categoryKey: string, itemId: string): RawPriceItem {
-  const categories = pricesJson.categories as Record<string, { items?: RawPriceItem[] }>;
-  const found = categories[categoryKey]?.items?.find((i) => i.id === itemId);
+export function findRawItem(
+  pricesDataset: PricesDataset,
+  categoryKey: string,
+  itemId: string
+): RawPriceItem {
+  const found = pricesDataset.categories[categoryKey]?.items?.find((i) => i.id === itemId);
   if (!found) {
     throw new Error(`Missing dataset item: ${categoryKey}.${itemId}`);
   }
   return found;
 }
 
-function resolveRawSpec(spec: RawItemSpec): ItemDefinition {
-  const raw = findRawItem(spec.categoryKey, spec.rawId);
+function resolveRawSpec(spec: RawItemSpec, pricesDataset: PricesDataset): ItemDefinition {
+  const raw = findRawItem(pricesDataset, spec.categoryKey, spec.rawId);
   const observations = mapObservations(raw.observations);
   // Observation-first confidence so latest community_reported / press_reported readings
   // are never masked by a static verified override in the registry.
@@ -1714,48 +1698,51 @@ const RAW_ITEM_SPECS: RawItemSpec[] = [
   },
 ];
 
-function buildWebTufeChainDefinitions(chains: WebTufeChainIndices): ItemDefinition[] {
+function buildWebTufeChainDefinitions(
+  chains: WebTufeChainIndices,
+  webtufeDataset: WebTufeDataset
+): ItemDefinition[] {
   const foodChainForSeries = chains.foodComplementary ?? chains.food;
-  const wtFoodObs: PriceObservation[] = webtufeJson.webtufe_monthly.map((row) => ({
+  const wtFoodObs: PriceObservation[] = webtufeDataset.webtufe_monthly.map((row) => ({
     date: `${row.period}-24`,
     price: Number((foodChainForSeries[row.period] ?? 100).toFixed(2)),
     confidence: 'webtufe',
     source: 'webtufe.com',
     note:
-      row.food_wt_yoy !== null
+      typeof row.food_wt_yoy === 'number'
         ? `Web TÜFE Tamamlayıcı Gıda (ŞOK örtüşmesi arındırılmış) · Ham Gıda Aylık %${row.food_wt_mom?.toFixed(2)} · Yıllık %${row.food_wt_yoy.toFixed(2)}`
         : `Web TÜFE Tamamlayıcı Gıda (ŞOK örtüşmesi arındırılmış) · Ham Gıda Aylık %${row.food_wt_mom?.toFixed(2)}`,
   }));
 
-  const wtApparelObs: PriceObservation[] = webtufeJson.webtufe_monthly.map((row) => ({
+  const wtApparelObs: PriceObservation[] = webtufeDataset.webtufe_monthly.map((row) => ({
     date: `${row.period}-24`,
     price: Number((chains.apparel[row.period] ?? 100).toFixed(2)),
     confidence: 'webtufe',
     source: 'webtufe.com',
     note:
-      row.apparel_wt_yoy !== null
+      typeof row.apparel_wt_yoy === 'number'
         ? `Web TÜFE Giyim Aylık %${row.apparel_wt_mom?.toFixed(2)} · Yıllık %${row.apparel_wt_yoy.toFixed(2)}`
         : `Web TÜFE Giyim Aylık %${row.apparel_wt_mom?.toFixed(2)}`,
   }));
 
-  const wtCommsObs: PriceObservation[] = webtufeJson.webtufe_monthly.map((row) => ({
+  const wtCommsObs: PriceObservation[] = webtufeDataset.webtufe_monthly.map((row) => ({
     date: `${row.period}-24`,
     price: Number((chains.comms[row.period] ?? 100).toFixed(2)),
     confidence: 'webtufe',
     source: 'webtufe.com',
     note:
-      row.comms_wt_yoy !== null
+      typeof row.comms_wt_yoy === 'number'
         ? `Web TÜFE İletişim Aylık %${row.comms_wt_mom?.toFixed(2)} · Yıllık %${row.comms_wt_yoy.toFixed(2)}`
         : `Web TÜFE İletişim Aylık %${row.comms_wt_mom?.toFixed(2)}`,
   }));
 
-  const wtAlctobObs: PriceObservation[] = webtufeJson.webtufe_monthly.map((row) => ({
+  const wtAlctobObs: PriceObservation[] = webtufeDataset.webtufe_monthly.map((row) => ({
     date: `${row.period}-24`,
     price: Number((chains.alctob[row.period] ?? 100).toFixed(2)),
     confidence: 'webtufe',
     source: 'webtufe.com',
     note:
-      row.alctob_wt_yoy !== null
+      typeof row.alctob_wt_yoy === 'number'
         ? `Web TÜFE Alkol-Tütün Aylık %${row.alctob_wt_mom?.toFixed(2)} · Yıllık %${row.alctob_wt_yoy.toFixed(2)}`
         : `Web TÜFE Alkol-Tütün Aylık %${row.alctob_wt_mom?.toFixed(2)}`,
   }));
@@ -1821,16 +1808,32 @@ function buildWebTufeChainDefinitions(chains: WebTufeChainIndices): ItemDefiniti
   ];
 }
 
+export interface ItemRegistryDatasetOverrides {
+  prices?: unknown;
+  webtufe?: unknown;
+}
+
 /**
  * Builds all raw + Web TÜFE chain + Web TÜFE subgroup item definitions.
+ * Always validates `prices.json` and `webtufe_and_weights.json` via runtime schema guards
+ * at entry so malformed JSON never silently enters the index engine.
  * Pre-2025 historical observations from `data/prices.json` are preserved intact.
  */
-export function buildAllItemDefinitions(chains: WebTufeChainIndices): ItemDefinition[] {
-  const rawDefs = RAW_ITEM_SPECS.map(resolveRawSpec);
-  const chainDefs = buildWebTufeChainDefinitions(chains);
+export function buildAllItemDefinitions(
+  chains: WebTufeChainIndices,
+  datasets?: ItemRegistryDatasetOverrides
+): ItemDefinition[] {
+  const validatedPrices = parsePricesDataset(datasets?.prices ?? pricesJson);
+  const validatedWebTufe = parseWebTufeDataset(datasets?.webtufe ?? webtufeJson);
+
+  const rawDefs = RAW_ITEM_SPECS.map((spec) => resolveRawSpec(spec, validatedPrices));
+  const chainDefs = buildWebTufeChainDefinitions(chains, validatedWebTufe);
+  const apparelSubgroupsMonthly = getLatestWebTufeApparelSubgroupsMonthly(validatedWebTufe);
+  const alctobSubgroupsMonthly = getLatestWebTufeAlctobSubgroupsMonthly(validatedWebTufe);
+
   const subgroupDefs = [
     ...buildWebTufeSubgroupDefinitions({
-      subgroups: WEBTUFE_APPAREL_SUBGROUPS_MONTHLY,
+      subgroups: apparelSubgroupsMonthly,
       groupId: 'giyim',
       idPrefix: 'webtufe_giyim_',
       namePrefix: 'Web TÜFE Giyim Alt Grubu',
@@ -1838,7 +1841,7 @@ export function buildAllItemDefinitions(chains: WebTufeChainIndices): ItemDefini
       sourceLabel: 'webtufe.com (TÜİK Giyim Alt Grupları, aylık)',
     }),
     ...buildWebTufeSubgroupDefinitions({
-      subgroups: WEBTUFE_ALCTOB_SUBGROUPS_MONTHLY,
+      subgroups: alctobSubgroupsMonthly,
       groupId: 'alkol_tutun',
       idPrefix: 'webtufe_alkol_',
       namePrefix: 'Web TÜFE Alkol-Tütün Alt Grubu',

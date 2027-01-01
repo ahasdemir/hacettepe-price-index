@@ -28,14 +28,16 @@
  */
 
 import { readFile } from 'node:fs/promises';
-import { copyFileSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { round2, writeJsonAtomic, writeTextAtomic } from './lib/io_utils.mjs';
 import {
   OFISGROSS_TRACKED_SPECS,
   OSYM_FEE_REGISTRY,
   SOK_TRACKED_SPECS,
 } from './lib/tracked_specs.mjs';
+
+export { writeJsonAtomic, writeTextAtomic };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -45,44 +47,6 @@ const DEFAULT_SNAPSHOTS_PATH = resolve(REPO_ROOT, 'data', 'automated_snapshots.j
 const DEFAULT_PRICES_PATH = resolve(REPO_ROOT, 'data', 'prices.json');
 const DEFAULT_WEBTUFE_PATH = resolve(REPO_ROOT, 'data', 'webtufe_and_weights.json');
 const DEFAULT_QUARANTINE_PATH = resolve(REPO_ROOT, 'data', 'quarantine_anomalies.json');
-
-export function writeTextAtomic(filePath, content, { backup = true } = {}) {
-  const dir = dirname(filePath);
-  mkdirSync(dir, { recursive: true });
-  const tmpPath = resolve(dir, `.tmp-${process.pid}-${Math.random().toString(36).slice(2, 10)}`);
-
-  try {
-    writeFileSync(tmpPath, content, 'utf8');
-    if (backup) {
-      try {
-        copyFileSync(filePath, `${filePath}.bak`);
-      } catch (err) {
-        if (err?.code !== 'ENOENT') throw err;
-      }
-    }
-    renameSync(tmpPath, filePath);
-    if (backup) {
-      try {
-        unlinkSync(`${filePath}.bak`);
-      } catch {
-        // Backup file may not exist
-      }
-    }
-  } catch (err) {
-    try {
-      unlinkSync(tmpPath);
-    } catch {
-      // Temp file may not have been created
-    }
-    throw new Error(`Atomik yazma başarısız (${filePath}): ${err?.message || String(err)}`);
-  }
-}
-
-export function writeJsonAtomic(filePath, data, { backup = true } = {}) {
-  const payload = `${JSON.stringify(data, null, 2)}\n`;
-  JSON.parse(payload);
-  writeTextAtomic(filePath, payload, { backup });
-}
 
 export async function readJsonStrict(filePath, label = filePath) {
   let raw;
@@ -206,10 +170,6 @@ const MIN_SINGLE_STEP_RATIO = 0.4;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const PERIOD_RE = /^\d{4}-\d{2}$/;
-
-function round2(value) {
-  return Math.round(value * 100) / 100;
-}
 
 function formatTry(value) {
   return Number.isInteger(value)

@@ -10,16 +10,25 @@ import {
 } from '../src/components/SurveyPage';
 import {
   buildInternalItemSeries,
+  computeChainedHeadlineIndex,
   computeChainLinkedGroupIndex,
   computeIndexReport,
   DISPLAY_START_PERIOD,
   FOOD_OVERLAP_WEIGHT_SHARE,
   isVisibleSeries,
+  nextJanuaryAfter,
   PERIODS,
   resolveStudentWeights,
   type SurveyWeightsPayload,
 } from '../src/data/indexEngine';
-import { buildAllItemDefinitions, type WebTufeChainIndices } from '../src/data/itemRegistry';
+import {
+  buildAllItemDefinitions,
+  findRawItem,
+  mapObservations,
+  type WebTufeChainIndices,
+} from '../src/data/itemRegistry';
+import pricesJson from '../data/prices.json';
+import webtufeJson from '../data/webtufe_and_weights.json';
 import {
   buildWebTufeApparelSubgroups,
   normalizeSubgroupWeightsTo100,
@@ -1189,5 +1198,274 @@ describe('SurveyPage Turkish thousands & decimal amount parser (Issue #27)', () 
     expect(formatAmountInputDisplay(12500.5)).toBe('12.500,50');
     expect(formatAmountInputDisplay(0)).toBe('');
     expect(formatAmountInputDisplay(Number.NaN)).toBe('');
+  });
+});
+
+describe('Runtime dataset validation & lazy itemRegistry/indexEngine guards', () => {
+  it('validates observation confidence in mapObservations and rejects invalid values', () => {
+    const valid = mapObservations([
+      { date: '2026-02-01', price: 120, confidence: 'verified' },
+      { date: '2026-01-01', price: 100, confidence: 'community_reported' },
+    ]);
+    expect(valid.map((o) => o.date)).toEqual(['2026-01-01', '2026-02-01']);
+    expect(valid[0].confidence).toBe('community_reported');
+
+    expect(() =>
+      mapObservations([{ date: '2026-01-01', price: 100, confidence: 'unverified_guess' }])
+    ).toThrow(/Invalid observation confidence/i);
+    expect(() =>
+      mapObservations([{ date: '2026-01-01', price: 100, confidence: '' }])
+    ).toThrow(/Invalid observation confidence/i);
+    expect(() =>
+      mapObservations([{ date: '2026-01-01', price: 100, confidence: null }])
+    ).toThrow(/Invalid observation confidence/i);
+  });
+
+  it('throws at call-time (not module-load) when prices, webtufe, survey datasets, or raw items are invalid', () => {
+    const emptyChains: WebTufeChainIndices = { food: {}, apparel: {}, comms: {}, alctob: {} };
+
+    expect(() =>
+      buildAllItemDefinitions(emptyChains, { prices: { categories: {} } })
+    ).toThrow(/Invalid prices\.json/i);
+
+    expect(() =>
+      buildAllItemDefinitions(emptyChains, { webtufe: { invalid: true } })
+    ).toThrow(/Invalid webtufe_and_weights\.json/i);
+
+    expect(() =>
+      findRawItem({ categories: { sok_market: { items: [] } } }, 'sok_market', 'missing_sku')
+    ).toThrow(/Missing dataset item: sok_market\.missing_sku/);
+
+    expect(() =>
+      computeIndexReport('student_budget', { pricesDataset: { invalid: true } })
+    ).toThrow(/Invalid prices\.json/i);
+
+    expect(() =>
+      computeIndexReport('student_budget', { webtufeDataset: { invalid: true } })
+    ).toThrow(/Invalid webtufe_and_weights\.json/i);
+
+    expect(() =>
+      computeIndexReport('student_budget', { surveyWeightsDataset: { status: 'broken' } })
+    ).toThrow(/Invalid survey\/weights\.json/i);
+
+    // Valid prices schema missing one required catalog item raises at computeIndexReport call time
+    const truncatedPrices = structuredClone(pricesJson) as {
+      categories: Record<string, { items?: Array<{ id: string }> }>;
+    };
+    truncatedPrices.categories.sok_market.items = (
+      truncatedPrices.categories.sok_market.items ?? []
+    ).filter((it) => it.id !== 'sok_evin_aycicek_1l');
+
+    expect(() =>
+      computeIndexReport('student_budget', { pricesDataset: truncatedPrices })
+    ).toThrow(/Missing dataset item: sok_market\.sok_evin_aycicek_1l/);
+
+    // Valid webtufe schema missing a required TUIK group weight raises at computeIndexReport call time
+    const brokenTuik = structuredClone(webtufeJson) as {
+      tuik_2026_weights: Record<string, unknown>;
+    };
+    delete brokenTuik.tuik_2026_weights.gida_alkolsuz;
+    expect(() =>
+      computeIndexReport('student_budget', { webtufeDataset: brokenTuik })
+    ).toThrow(/tuik_2026_weights\.gida_alkolsuz/);
+  });
+});
+
+describe('Group-level weight vintage & non-retrospective annual December chain-linking (METHODOLOGY §4.3.4)', () => {
+  const syntheticActiveWeights: Record<string, number> = {
+    gida: 30,
+    ulastirma: 5,
+    barinma: 15,
+    yemekhane_kafe: 25,
+    giyim: 5,
+    spor_kultur: 5,
+    iletisim: 5,
+    alkol_tutun: 5,
+    egitim: 5,
+  };
+
+  it('defaults weightEffectiveFrom to the January following latestPeriod when omitted, and honors explicit weight_effective_from', () => {
+    expect(nextJanuaryAfter('2026-12')).toBe('2027-01');
+    expect(nextJanuaryAfter('2026-06')).toBe('2027-01');
+    expect(nextJanuaryAfter('2027-03')).toBe('2028-01');
+
+    const defaultEff = resolveStudentWeights(
+      {
+        status: 'active',
+        response_count: 64,
+        min_responses: 50,
+        weights: syntheticActiveWeights,
+      },
+      '2026-12'
+    );
+    expect(defaultEff.weightEffectiveFrom).toBe('2027-01');
+    expect(defaultEff.weightSource.detailLabel).toContain('2027-01');
+
+    const explicitEff = resolveStudentWeights(
+      {
+        status: 'active',
+        response_count: 64,
+        min_responses: 50,
+        weight_effective_from: '2026-01',
+        weights: syntheticActiveWeights,
+      },
+      '2026-12'
+    );
+    expect(explicitEff.weightEffectiveFrom).toBe('2026-01');
+    expect(explicitEff.weightSource.detailLabel).toContain('2026-01');
+  });
+
+  it('preserves zero retrospective revision, zero January jump, and exact Ribe YoY additivity in computeChainedHeadlineIndex', () => {
+    const periods = [
+      '2025-01', '2025-02', '2025-03', '2025-04', '2025-05', '2025-06',
+      '2025-07', '2025-08', '2025-09', '2025-10', '2025-11', '2025-12',
+      '2026-01', '2026-02', '2026-12', '2027-01', '2027-02',
+    ];
+    const baseWeights: Record<GroupId, number> = {
+      gida: 20, ulastirma: 10, barinma: 30, yemekhane_kafe: 15,
+      giyim: 10, spor_kultur: 3, bilgi_iletisim: 3, alkol_tutun: 5, egitim_kampus: 4,
+    };
+    const newWeights: Record<GroupId, number> = {
+      gida: 40, ulastirma: 5, barinma: 10, yemekhane_kafe: 20,
+      giyim: 5, spor_kultur: 5, bilgi_iletisim: 5, alkol_tutun: 5, egitim_kampus: 5,
+    };
+
+    const groupIndices = {} as Record<GroupId, Record<string, number>>;
+    const groupOrder: GroupId[] = [
+      'gida', 'ulastirma', 'barinma', 'yemekhane_kafe',
+      'giyim', 'spor_kultur', 'bilgi_iletisim', 'alkol_tutun', 'egitim_kampus',
+    ];
+    for (const gid of groupOrder) {
+      groupIndices[gid] = {};
+      for (const p of periods) {
+        if (p <= '2025-12') {
+          const monthNum = Number.parseInt(p.slice(5, 7), 10);
+          // Divergent 2025 levels: barinma rises fast (200 by Dec), gida stays flat (100)
+          groupIndices[gid][p] = gid === 'barinma' ? 100 + (monthNum - 1) * (100 / 11) : 100;
+        } else if (p === '2026-01') {
+          // Flat Dec->Jan for EVERY group to verify ZERO level jump on weight switch!
+          groupIndices[gid][p] = groupIndices[gid]['2025-12'];
+        } else if (p === '2026-02') {
+          // Only gida rises +10% in Feb 2026 -> headline must rise by +4.00% (new weight 40%, not old 20%!)
+          groupIndices[gid][p] =
+            gid === 'gida' ? groupIndices[gid]['2026-01'] * 1.1 : groupIndices[gid]['2026-01'];
+        } else if (p === '2026-12') {
+          groupIndices[gid][p] = groupIndices[gid]['2026-02'];
+        } else if (p === '2027-01') {
+          // Flat Dec->Jan across second chain boundary
+          groupIndices[gid][p] = groupIndices[gid]['2026-12'];
+        } else {
+          // +10% across all groups in 2027-02
+          groupIndices[gid][p] = groupIndices[gid]['2027-01'] * 1.1;
+        }
+      }
+    }
+
+    const proxyOnly = computeChainedHeadlineIndex(periods, groupIndices, baseWeights, baseWeights, null);
+    const chained = computeChainedHeadlineIndex(periods, groupIndices, baseWeights, newWeights, '2026-01');
+
+    // 1. Historical series (< 2026-01) is BIT-FOR-BIT identical (no retrospective revision)
+    for (const p of periods.filter((x) => x < '2026-01')) {
+      expect(chained.indexByPeriod[p]).toBe(proxyOnly.indexByPeriod[p]);
+    }
+    // 2025-12: 0.30*200 + 0.70*100 = 130.0
+    expect(chained.indexByPeriod['2025-12']).toBeCloseTo(130, 8);
+
+    // 2. Zero jump at January 2026 link (even though barinma weight dropped from 30% -> 10%!)
+    expect(chained.indexByPeriod['2026-01']).toBeCloseTo(130, 8);
+
+    // 3. Feb 2026 uses NEW gida weight (40%), so +10% in gida raises headline by +4.0% => 135.2
+    expect(chained.indexByPeriod['2026-02']).toBeCloseTo(130 * 1.04, 8);
+
+    // 4. Second annual December chain boundary (2026-12 -> 2027-01) is also continuous
+    expect(chained.indexByPeriod['2027-01']).toBeCloseTo(chained.indexByPeriod['2026-12'], 8);
+    expect(chained.indexByPeriod['2027-02']).toBeCloseTo(chained.indexByPeriod['2026-12'] * 1.1, 8);
+    expect(chained.chainLinkYears).toEqual([2026, 2027]);
+
+    // 5. Exact Ribe additive YoY decomposition on 2026-01 and 2026-02
+    for (const p of ['2026-01', '2026-02']) {
+      const idxT = periods.indexOf(p);
+      const prevY = periods[idxT - 12];
+      const expectedYoY = (chained.indexByPeriod[p] / chained.indexByPeriod[prevY] - 1) * 100;
+      const sumContrib = Object.values(chained.groupYoYContribByPeriod[p]).reduce<number>(
+        (acc, v) => acc + (v ?? 0),
+        0
+      );
+      expect(sumContrib).toBeCloseTo(expectedYoY, 8);
+    }
+  });
+
+  it('keeps historical 2025 series unchanged and preserves additivity in computeIndexReport with synthetic active survey payload', () => {
+    const collectingReport = computeIndexReport('student_budget', {
+      surveyWeightsDataset: {
+        schema_version: 1,
+        generated_at: '2026-12-30T00:00:00Z',
+        response_count: 8,
+        min_responses: 50,
+        status: 'collecting',
+        weights: null,
+      },
+    });
+
+    // Active payload WITHOUT weight_effective_from -> defaults to 2027-01 (after 2026-12),
+    // leaving entire 2025-01..2026-12 history untouched.
+    const futureActiveReport = computeIndexReport('student_budget', {
+      surveyWeightsDataset: {
+        schema_version: 1,
+        generated_at: '2026-12-30T00:00:00Z',
+        response_count: 75,
+        min_responses: 50,
+        status: 'active',
+        weights: syntheticActiveWeights,
+      },
+    });
+    expect(futureActiveReport.weightSource.status).toBe('active');
+    expect(futureActiveReport.headlineSeries.map((p) => p.index)).toEqual(
+      collectingReport.headlineSeries.map((p) => p.index)
+    );
+
+    // Active payload effective from 2026-01 -> 2025-01..2025-12 MUST remain identical,
+    // 2026-01..2026-12 chains via 2025-12 with exact YoY and subgroup additivity!
+    const chained2026Report = computeIndexReport('student_budget', {
+      surveyWeightsDataset: {
+        schema_version: 1,
+        generated_at: '2026-12-30T00:00:00Z',
+        response_count: 75,
+        min_responses: 50,
+        status: 'active',
+        weight_effective_from: '2026-01',
+        weights: syntheticActiveWeights,
+      },
+    });
+
+    expect(chained2026Report.chainLinkYears).toContain(2026);
+    expect(chained2026Report.weightSource.status).toBe('active');
+
+    // Every 2025 period is strictly unchanged (zero retrospective revision)
+    const collecting2025 = collectingReport.headlineSeries.filter((p) => p.period < '2026-01');
+    const chained2025 = chained2026Report.headlineSeries.filter((p) => p.period < '2026-01');
+    expect(chained2025.map((p) => p.index)).toEqual(collecting2025.map((p) => p.index));
+    expect(chained2025.map((p) => p.yoy)).toEqual(collecting2025.map((p) => p.yoy));
+
+    // 2026-12 differs because active survey weights took effect from 2026-01
+    expect(chained2026Report.latestIndex).not.toBe(collectingReport.latestIndex);
+
+    // Exact additive YoY contribution invariant holds for EVERY 2026 display month
+    for (const pt of chained2026Report.headlineSeries) {
+      if (pt.yoy === null) continue;
+      const contribSum = Object.values(pt.groupYoYContrib).reduce<number>(
+        (acc, v) => acc + (v ?? 0),
+        0
+      );
+      expect(Math.abs(contribSum - pt.yoy)).toBeLessThanOrEqual(0.05);
+    }
+
+    // Subgroup headlineYoYContrib sums to parent groupYoYContrib across all 9 groups
+    for (const g of chained2026Report.groups) {
+      const parentContrib = chained2026Report.latestHeadline.groupYoYContrib[g.id];
+      expect(parentContrib).not.toBeNull();
+      const subSum = g.subgroups.reduce((acc, sg) => acc + (sg.headlineYoYContrib ?? 0), 0);
+      expect(Math.abs(subSum - (parentContrib as number))).toBeLessThanOrEqual(0.06);
+    }
   });
 });

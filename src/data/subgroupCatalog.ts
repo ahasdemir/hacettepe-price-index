@@ -4,6 +4,7 @@ import { formatPeriodShort } from '../utils/format';
 import {
   getLatestWebTufeApparelSubgroupsMonthly,
   isWebTufeMonthlySubgroup,
+  parseWebTufeDataset,
   type WebTufeMonthlySubgroup,
 } from './schemas';
 
@@ -523,8 +524,9 @@ export const SUBGROUP_SPECS: SubgroupSpec[] = [
   },
 ];
 
-const WEBTUFE_APPAREL_SUBGROUPS: WebTufeMonthlySubgroup[] =
-  getLatestWebTufeApparelSubgroupsMonthly(webtufeJson);
+function getDefaultApparelSubgroups(): WebTufeMonthlySubgroup[] {
+  return getLatestWebTufeApparelSubgroupsMonthly(parseWebTufeDataset(webtufeJson));
+}
 
 const APPAREL_DESCRIPTIONS: Record<string, string> = {
   'Kadın ve kız çocuk giysileri':
@@ -585,9 +587,10 @@ export function normalizeSubgroupWeightsTo100(rawWeights: number[]): number[] {
 export function buildWebTufeApparelSubgroups(
   groupWeight: number,
   groupYoYContrib: number | null,
-  sourceSubgroups: WebTufeMonthlySubgroup[] = WEBTUFE_APPAREL_SUBGROUPS
+  sourceSubgroups?: WebTufeMonthlySubgroup[]
 ): ExpenditureSubgroup[] {
-  const valid = sourceSubgroups.filter(
+  const resolvedSource = sourceSubgroups ?? getDefaultApparelSubgroups();
+  const valid = resolvedSource.filter(
     (s): s is WebTufeMonthlySubgroup => isWebTufeMonthlySubgroup(s) && s.monthly.length >= 2
   );
   if (valid.length === 0) return [];

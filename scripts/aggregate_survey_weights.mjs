@@ -19,31 +19,22 @@
  *   --min-responses <int>    Override activation threshold (default: 50)
  */
 
-import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { round2, round4, SURVEY_RULES, writeJsonAtomic } from './lib/io_utils.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const REPO_ROOT = resolve(__dirname, '..');
 
-const SURVEY_GROUPS = [
-  'gida',
-  'ulastirma',
-  'barinma',
-  'yemekhane_kafe',
-  'giyim',
-  'spor_kultur',
-  'iletisim',
-  'alkol_tutun',
-  'egitim',
-];
+const SURVEY_GROUPS = [...SURVEY_RULES.SURVEY_GROUPS];
 
-const DEFAULT_MIN_RESPONSES = 50;
-const MIN_ACTIVE_GROUPS = 3;
-const MIN_TOTAL_TRY = 500;
-const MAX_TOTAL_TRY = 250_000;
-const SHARE_SUM_TOLERANCE = 0.5;
+const DEFAULT_MIN_RESPONSES = SURVEY_RULES.MIN_RESPONSES;
+const MIN_ACTIVE_GROUPS = SURVEY_RULES.MIN_ACTIVE_GROUPS;
+const MIN_TOTAL_TRY = SURVEY_RULES.MIN_TOTAL_TRY;
+const MAX_TOTAL_TRY = SURVEY_RULES.MAX_TOTAL_TRY;
+const SHARE_SUM_TOLERANCE = SURVEY_RULES.SHARE_SUM_TOLERANCE;
 const TRIM_FRACTION = 0.1;
 const MIN_N_FOR_TRIMMING = 10;
 
@@ -135,14 +126,6 @@ function parseArgs(argv) {
   }
 
   return { responsesDir, outputPath, minResponsesOverride };
-}
-
-function round2(n) {
-  return Math.round(n * 100) / 100;
-}
-
-function round4(n) {
-  return Math.round(n * 10000) / 10000;
 }
 
 export async function collectJsonFiles(dir) {
@@ -603,6 +586,7 @@ function semanticWeightsSnapshot(doc) {
     response_count: doc.response_count ?? 0,
     min_responses: doc.min_responses ?? DEFAULT_MIN_RESPONSES,
     status: doc.status ?? 'collecting',
+    weight_effective_from: doc.weight_effective_from ?? null,
     method: doc.method ?? DEFAULT_METHOD_TEXT,
     methodology: doc.methodology ?? null,
     weights: doc.weights ?? null,
@@ -611,23 +595,6 @@ function semanticWeightsSnapshot(doc) {
     uncertainty: doc.uncertainty ?? null,
     anomaly_report: doc.anomaly_report ?? null,
   };
-}
-
-async function atomicWriteJson(targetPath, payload) {
-  await mkdir(dirname(targetPath), { recursive: true });
-  const tmpPath = `${targetPath}.tmp.${process.pid}.${Date.now()}`;
-  const serialized = `${JSON.stringify(payload, null, 2)}\n`;
-  try {
-    await writeFile(tmpPath, serialized, 'utf8');
-    await rename(tmpPath, targetPath);
-  } catch (err) {
-    try {
-      await unlink(tmpPath);
-    } catch {
-      // Ignore cleanup error
-    }
-    throw err;
-  }
 }
 
 async function main() {
@@ -712,6 +679,11 @@ async function main() {
       response_count: responseCount,
       min_responses: minResponses,
       status,
+      ...(isActive &&
+      typeof existing.existingDoc?.weight_effective_from === 'string' &&
+      /^\d{4}-(0[1-9]|1[0-2])$/.test(existing.existingDoc.weight_effective_from)
+        ? { weight_effective_from: existing.existingDoc.weight_effective_from }
+        : {}),
       method: existing.method,
       methodology: estimatorMeta,
       weights: isActive ? normalizedWeights : null,
@@ -734,7 +706,7 @@ async function main() {
     return;
   }
 
-  await atomicWriteJson(outputPath, output);
+  writeJsonAtomic(outputPath, output, { backup: false });
 
   console.log(
     `[survey-weights] scanned=${files.length} valid=${responseCount} invalid=${invalidCount} duplicate=${duplicateCount} status=${status} min=${minResponses} -> ${outputPath}`

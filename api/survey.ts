@@ -19,20 +19,11 @@
  */
 
 import { createHmac, randomBytes } from 'node:crypto';
+import surveyRules from '../shared/survey_rules.json';
 
-const SURVEY_GROUPS = [
-  'gida',
-  'ulastirma',
-  'barinma',
-  'yemekhane_kafe',
-  'giyim',
-  'spor_kultur',
-  'iletisim',
-  'alkol_tutun',
-  'egitim',
-] as const;
+const SURVEY_GROUPS: readonly string[] = surveyRules.SURVEY_GROUPS;
 
-type SurveyGroupKey = (typeof SURVEY_GROUPS)[number];
+type SurveyGroupKey = string;
 
 /**
  * Official Hacettepe University (AS24922 / ORG-HU7-RIPE) IP allocations
@@ -56,29 +47,22 @@ export const DEFAULT_ALLOWED_ORIGINS: readonly string[] = [
 
 const LOCAL_DEV_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 
-const ALLOWED_CAMPUS = new Set(['beytepe', 'sihhiye', 'diger'] as const);
-const ALLOWED_HOUSING = new Set([
-  'hu_yurt',
-  'kyk',
-  'ozel_yurt',
-  'ev_kira',
-  'aile_yani',
-] as const);
-const ALLOWED_DEGREE = new Set(['lisans', 'yuksek_lisans', 'doktora'] as const);
-const ALLOWED_GRADE = new Set([
-  'hazirlik',
-  '1',
-  '2',
-  '3',
-  '4',
-  '5+',
-  'lisansustu',
-] as const);
+const ALLOWED_CAMPUS = new Set<string>(surveyRules.DEMOGRAPHIC_OPTIONS.campus);
+const ALLOWED_HOUSING = new Set<string>(surveyRules.DEMOGRAPHIC_OPTIONS.housing);
+const ALLOWED_DEGREE = new Set<string>(surveyRules.DEMOGRAPHIC_OPTIONS.degree);
+const ALLOWED_GRADE = new Set<string>(surveyRules.DEMOGRAPHIC_OPTIONS.grade);
 
-const MIN_ACTIVE_GROUPS = 3;
-const MIN_TOTAL_TRY = 500;
-const MAX_TOTAL_TRY = 250_000;
+const MIN_ACTIVE_GROUPS = surveyRules.MIN_ACTIVE_GROUPS;
+const MIN_TOTAL_TRY = surveyRules.MIN_TOTAL_TRY;
+const MAX_TOTAL_TRY = surveyRules.MAX_TOTAL_TRY;
 const MAX_BODY_BYTES = 16 * 1024;
+
+export const GITHUB_FETCH_TIMEOUT_MS = 10_000;
+export const GITHUB_MAX_ATTEMPTS = 3;
+const GITHUB_RETRY_BASE_DELAY_MS = 250;
+const GITHUB_RETRY_MAX_DELAY_MS = 3_000;
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const DEFAULT_RATE_LIMIT_MAX = 5;
 const DEFAULT_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
@@ -251,6 +235,99 @@ function parsePositiveIntEnv(key: string, fallback: number): number {
   if (!raw || !/^\d+$/.test(raw)) return fallback;
   const parsed = Number.parseInt(raw, 10);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function parseNonNegativeIntEnv(key: string, fallback: number): number {
+  const raw = getEnv(key);
+  if (!raw || !/^\d+$/.test(raw)) return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+function sleep(ms: number): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isRetryableGitHubStatus(status: number): boolean {
+  return status === 429 || (status >= 500 && status <= 599);
+}
+
+function computeGitHubRetryDelayMs(attempt: number, headers?: Headers | null): number {
+  const baseDelay = parseNonNegativeIntEnv(
+    'SURVEY_GITHUB_RETRY_DELAY_MS',
+    GITHUB_RETRY_BASE_DELAY_MS
+  );
+  if (baseDelay === 0) return 0;
+
+  const retryAfterRaw = headers?.get?.('retry-after');
+  if (retryAfterRaw) {
+    const secs = Number(retryAfterRaw);
+    if (Number.isFinite(secs) && secs >= 0) {
+      return Math.min(secs * 1000, GITHUB_RETRY_MAX_DELAY_MS);
+    }
+    const atMs = Date.parse(retryAfterRaw);
+    if (Number.isFinite(atMs)) {
+      return Math.max(0, Math.min(atMs - Date.now(), GITHUB_RETRY_MAX_DELAY_MS));
+    }
+  }
+  return Math.min(baseDelay * 2 ** (attempt - 1), GITHUB_RETRY_MAX_DELAY_MS);
+}
+
+async function safeReadResponseSnippet(res: Response): Promise<string | null> {
+  try {
+    if (typeof res.text !== 'function') return null;
+    const raw = await res.text();
+    const cleaned = raw.replace(/\s+/g, ' ').trim();
+    if (!cleaned) return null;
+    return cleaned.length > 500 ? `${cleaned.slice(0, 500)}…` : cleaned;
+  } catch {
+    return null;
+  }
+}
+
+function logGitHubStorageError(payload: Record<string, unknown>): void {
+  console.error(
+    JSON.stringify({
+      event: 'survey_github_storage_error',
+      ...payload,
+    })
+  );
+}
+
+async function verifyGitHubFileExists(
+  apiUrl: string,
+  githubBranch: string,
+  headers: Record<string, string>,
+  filePath: string
+): Promise<boolean> {
+  try {
+    const checkUrl = `${apiUrl}?ref=${encodeURIComponent(githubBranch)}`;
+    const res = await fetch(checkUrl, {
+      method: 'GET',
+      headers,
+      signal: AbortSignal.timeout(GITHUB_FETCH_TIMEOUT_MS),
+    });
+    if (res.ok) return true;
+    if (res.status !== 404) {
+      const errorBody = await safeReadResponseSnippet(res);
+      logGitHubStorageError({
+        phase: 'idempotency_check',
+        status: res.status,
+        file_path: filePath,
+        error_body: errorBody,
+      });
+    }
+    return false;
+  } catch (err) {
+    logGitHubStorageError({
+      phase: 'idempotency_check_network_error',
+      file_path: filePath,
+      error_name: err instanceof Error ? err.name : 'UnknownError',
+      error_message: err instanceof Error ? err.message : String(err),
+    });
+    return false;
+  }
 }
 
 function getHeaderValue(
@@ -1036,6 +1113,20 @@ export default async function handler(
     return;
   }
 
+  // Optional idempotency request_id (RFC 4122/9562 UUID)
+  let clientRequestId: string | null = null;
+  if (body.request_id !== undefined && body.request_id !== null && body.request_id !== '') {
+    if (typeof body.request_id !== 'string' || !UUID_RE.test(body.request_id.trim())) {
+      sendJson(res, 400, {
+        ok: false,
+        code: 'INVALID_REQUEST_ID',
+        message: 'Geçersiz request_id biçimi. Geçerli bir UUID gönderilmelidir.',
+      });
+      return;
+    }
+    clientRequestId = body.request_id.trim().toLowerCase();
+  }
+
   // Validate optional client-supplied total_try in memory only (never persisted)
   if (body.total_try !== undefined && body.total_try !== null) {
     if (
@@ -1173,7 +1264,8 @@ export default async function handler(
   const yearMonth = now.toISOString().slice(0, 7);
   // Truncate timestamp to UTC hour for privacy (prevents exact-second timing correlation)
   const submittedAt = `${now.toISOString().slice(0, 13)}:00:00Z`;
-  const id = crypto.randomUUID();
+  const id = clientRequestId ?? crypto.randomUUID();
+  const hasClientRequestId = clientRequestId !== null;
   const shortId = id.slice(0, 8);
 
   // Privacy-minimized stored payload (Issue #4): total_try and raw TL amounts are NEVER persisted
@@ -1199,41 +1291,108 @@ export default async function handler(
   const filePath = `data/survey/responses/${yearMonth}/${id}.json`;
   const apiUrl = `https://api.github.com/repos/${githubRepo}/contents/${filePath}`;
   const serialized = `${JSON.stringify(record, null, 2)}\n`;
+  const ghHeaders: Record<string, string> = {
+    Authorization: `Bearer ${githubToken}`,
+    Accept: 'application/vnd.github+json',
+    'Content-Type': 'application/json',
+    'User-Agent': 'hacettepe-price-index-survey',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  const ghBody = JSON.stringify({
+    message: `chore(survey): add anonymous response ${shortId}`,
+    content: toBase64Utf8(serialized),
+    branch: githubBranch,
+    author: commitIdentity,
+    committer: commitIdentity,
+  });
 
-  try {
-    const ghRes = await fetch(apiUrl, {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${githubToken}`,
-        Accept: 'application/vnd.github+json',
-        'Content-Type': 'application/json',
-        'User-Agent': 'hacettepe-price-index-survey',
-        'X-GitHub-Api-Version': '2022-11-28',
-      },
-      body: JSON.stringify({
-        message: `chore(survey): add anonymous response ${shortId}`,
-        content: toBase64Utf8(serialized),
-        branch: githubBranch,
-        author: commitIdentity,
-        committer: commitIdentity,
-      }),
-    });
+  let stored = false;
+  let idempotentHit = false;
+  let lastFailureWasNetwork = false;
 
-    if (!ghRes.ok) {
-      sendJson(res, 502, {
-        ok: false,
-        code: 'STORAGE_WRITE_FAILED',
-        message:
-          'Yanıtınız şu anda kaydedilemedi. Lütfen birkaç dakika sonra tekrar deneyin.',
+  for (let attempt = 1; attempt <= GITHUB_MAX_ATTEMPTS; attempt += 1) {
+    try {
+      const ghRes = await fetch(apiUrl, {
+        method: 'PUT',
+        headers: ghHeaders,
+        body: ghBody,
+        signal: AbortSignal.timeout(GITHUB_FETCH_TIMEOUT_MS),
       });
-      return;
+
+      if (ghRes.ok) {
+        stored = true;
+        break;
+      }
+
+      const errorBody = await safeReadResponseSnippet(ghRes);
+
+      // Idempotent retry handling: if the same request_id was already committed
+      // (GitHub returns 422 missing sha or 409 conflict), verify file existence and
+      // treat as idempotent 201 success.
+      if (hasClientRequestId && (ghRes.status === 422 || ghRes.status === 409)) {
+        const exists = await verifyGitHubFileExists(apiUrl, githubBranch, ghHeaders, filePath);
+        if (exists) {
+          stored = true;
+          idempotentHit = true;
+          break;
+        }
+        // 409 without existing file can be a transient branch-head race; retry if attempts remain
+        if (ghRes.status === 409 && attempt < GITHUB_MAX_ATTEMPTS) {
+          logGitHubStorageError({
+            attempt,
+            max_attempts: GITHUB_MAX_ATTEMPTS,
+            status: ghRes.status,
+            retryable: true,
+            file_path: filePath,
+            error_body: errorBody,
+          });
+          await sleep(computeGitHubRetryDelayMs(attempt, ghRes.headers));
+          continue;
+        }
+      }
+
+      const retryable = isRetryableGitHubStatus(ghRes.status);
+      logGitHubStorageError({
+        attempt,
+        max_attempts: GITHUB_MAX_ATTEMPTS,
+        status: ghRes.status,
+        retryable,
+        file_path: filePath,
+        error_body: errorBody,
+      });
+      lastFailureWasNetwork = false;
+
+      if (retryable && attempt < GITHUB_MAX_ATTEMPTS) {
+        await sleep(computeGitHubRetryDelayMs(attempt, ghRes.headers));
+        continue;
+      }
+      break;
+    } catch (err) {
+      lastFailureWasNetwork = true;
+      logGitHubStorageError({
+        attempt,
+        max_attempts: GITHUB_MAX_ATTEMPTS,
+        status: null,
+        retryable: attempt < GITHUB_MAX_ATTEMPTS,
+        file_path: filePath,
+        error_name: err instanceof Error ? err.name : 'UnknownError',
+        error_message: err instanceof Error ? err.message : String(err),
+      });
+      if (attempt < GITHUB_MAX_ATTEMPTS) {
+        await sleep(computeGitHubRetryDelayMs(attempt, null));
+        continue;
+      }
+      break;
     }
-  } catch {
+  }
+
+  if (!stored) {
     sendJson(res, 502, {
       ok: false,
       code: 'STORAGE_WRITE_FAILED',
-      message:
-        'Kayıt servisine bağlanırken geçici bir sorun oluştu. Lütfen biraz sonra tekrar deneyin.',
+      message: lastFailureWasNetwork
+        ? 'Kayıt servisine bağlanırken geçici bir sorun oluştu. Lütfen biraz sonra tekrar deneyin.'
+        : 'Yanıtınız şu anda kaydedilemedi. Lütfen birkaç dakika sonra tekrar deneyin.',
     });
     return;
   }
@@ -1243,5 +1402,6 @@ export default async function handler(
     id,
     submitted_at: submittedAt,
     shares,
+    ...(idempotentHit ? { idempotent: true } : {}),
   });
 }
