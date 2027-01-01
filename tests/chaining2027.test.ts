@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import pricesJson from '../data/prices.json';
+import webtufeJson from '../data/webtufe_and_weights.json';
 import {
   computeChainLinkedGroupIndex,
   computeIndexReport,
@@ -9,6 +11,7 @@ import {
   type ChainLinkItemInput,
 } from '../src/data/indexEngine';
 import { buildAllItemDefinitions } from '../src/data/itemRegistry';
+import { buildMonthlyReport, sliceIndexReportAtPeriod } from '../src/data/monthlyReport';
 import { SUBGROUP_SPECS } from '../src/data/subgroupCatalog';
 import type { GroupId, WeightProfileId } from '../src/types';
 
@@ -561,17 +564,19 @@ describe('Issue #19 · Fix 2: Hierarchical Aggregation Consistency & Ribe Two-Pa
   });
 });
 
-describe('Issue #19 · Fix 3: Apparel (giyim) Subgroups Base Period Consistency (2025-12=100 vs 2025-01=100)', () => {
+describe('Issue #19 · Fix 3: Apparel (giyim) Subgroups Base Period Consistency (post-2025-01 vs 2025-01=100)', () => {
   describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])('profile=%s', (profile) => {
     const report = computeIndexReport(profile);
     const giyim = report.groups.find((g) => g.id === 'giyim')!;
 
-    it('reports basePeriod 2025-12 and cumulativeChange === null for all giyim subgroups while preserving latestYoY and contributions', () => {
+    it('reports post-2025-01 basePeriod matching series start and cumulativeChange === null for all giyim subgroups while preserving latestYoY and contributions', () => {
       expect(giyim.subgroups.length).toBeGreaterThanOrEqual(5);
 
       let contribSum = 0;
       for (const sg of giyim.subgroups) {
-        expect(sg.basePeriod).toBe('2025-12');
+        expect(sg.basePeriod).toBe(sg.series[0].period);
+        expect(sg.basePeriod > DISPLAY_START_PERIOD).toBe(true);
+        expect(sg.series[0].index).toBe(100);
         expect(sg.cumulativeChange).toBeNull();
         expect(sg.latestIndex).toBeGreaterThan(0);
         expect(sg.latestYoY).not.toBeNull();
@@ -584,18 +589,312 @@ describe('Issue #19 · Fix 3: Apparel (giyim) Subgroups Base Period Consistency 
       expect(Math.abs(contribSum - groupContrib)).toBeLessThanOrEqual(0.05);
     });
 
-    it('keeps non-giyim core subgroups on 2025-01=100 with exact cumulativeChange and additive headlineYoYContrib', () => {
+    it('keeps non-giyim core subgroups on 2025-01=100, anchors newly chained subgroups at (Y-1)-12=100, and preserves additive headlineYoYContrib', () => {
       for (const g of report.groups) {
         if (g.id === 'giyim') continue;
+        const coreItemIds = new Set(
+          g.items.filter((it) => it.inIndex && it.intraGroupWeight > 0).map((it) => it.id)
+        );
         let subContribSum = 0;
         for (const sg of g.subgroups) {
-          expect(sg.basePeriod).toBe(DISPLAY_START_PERIOD);
-          expect(sg.cumulativeChange).toBe(Number((sg.latestIndex - 100).toFixed(2)));
+          const spec = SUBGROUP_SPECS.find((s) => s.id === sg.id);
+          const hasCoreItems = Boolean(spec?.itemIds.some((id) => coreItemIds.has(id)));
+          if (hasCoreItems) {
+            expect(sg.basePeriod).toBe(DISPLAY_START_PERIOD);
+            expect(sg.cumulativeChange).toBe(Number((sg.latestIndex - 100).toFixed(2)));
+          } else {
+            expect(sg.basePeriod).toMatch(/^\d{4}-12$/);
+            expect(sg.basePeriod > DISPLAY_START_PERIOD).toBe(true);
+            expect(sg.series[0].period).toBe(sg.basePeriod);
+            expect(sg.series[0].index).toBe(100);
+            expect(sg.cumulativeChange).toBeNull();
+          }
           expect(sg.headlineYoYContrib).not.toBeNull();
           subContribSum += sg.headlineYoYContrib ?? 0;
         }
         const groupContrib = report.latestHeadline.groupYoYContrib[g.id] ?? 0;
         expect(Math.abs(subContribSum - groupContrib)).toBeLessThanOrEqual(0.05);
+      }
+    });
+  });
+});
+
+describe('Issue #51 · 2027-01+ Period Rollover & Chain-Link Consistency (in-memory fixtures)', () => {
+  function buildRolloverWebTufeFixture(options: {
+    extraMonths: string[];
+    drop202512InApparel: boolean;
+  }) {
+    const wt = structuredClone(webtufeJson) as {
+      metadata: Record<string, unknown>;
+      webtufe_monthly: Array<Record<string, unknown>>;
+      webtufe_apparel_subgroups_monthly_latest?: Array<{
+        name: string;
+        weight: number;
+        mom: number;
+        yoy: number;
+        yoy_contrib: number;
+        monthly: Array<{ period: string; mom: number }>;
+      }>;
+      webtufe_apparel_subgroups_monthly_dec_2026?: Array<{
+        name: string;
+        weight: number;
+        mom: number;
+        yoy: number;
+        yoy_contrib: number;
+        monthly: Array<{ period: string; mom: number }>;
+      }>;
+    };
+
+    const existingPeriods = new Set(wt.webtufe_monthly.map((row) => String(row.period)));
+    for (const period of options.extraMonths) {
+      if (existingPeriods.has(period)) continue;
+      wt.webtufe_monthly.push({
+        period,
+        tuik_mom: null,
+        wt_mom: 3.1,
+        tuik_yoy: null,
+        wt_yoy: 28.5,
+        food_tuik_mom: null,
+        food_tuik_yoy: null,
+        food_wt_mom: 4.2,
+        food_wt_yoy: 30.5,
+        apparel_wt_mom: 1.5,
+        apparel_wt_yoy: 16.6,
+        apparel_tuik_yoy: null,
+        comms_wt_mom: 2.0,
+        comms_wt_yoy: 32.0,
+        comms_tuik_yoy: null,
+        alctob_wt_mom: 3.0,
+        alctob_wt_yoy: 29.2,
+        alctob_tuik_yoy: null,
+        prelim: true,
+      });
+    }
+
+    const latestPeriod = options.extraMonths[options.extraMonths.length - 1] ?? '2027-01';
+    wt.metadata.as_of_period = latestPeriod;
+    wt.metadata.latest_webtufe_period = latestPeriod;
+    wt.metadata.latest_subgroups_period = latestPeriod;
+    wt.metadata.fetched_at = `${latestPeriod}-01`;
+
+    for (const key of [
+      'webtufe_apparel_subgroups_monthly_latest',
+      'webtufe_apparel_subgroups_monthly_dec_2026',
+    ] as const) {
+      const list = wt[key];
+      if (!Array.isArray(list)) continue;
+      wt[key] = list.map((sg) => {
+        const filtered = options.drop202512InApparel
+          ? sg.monthly.filter((m) => m.period !== '2025-12')
+          : [...sg.monthly];
+        const existingSubPeriods = new Set(filtered.map((m) => m.period));
+        for (const period of options.extraMonths) {
+          if (!existingSubPeriods.has(period)) {
+            filtered.push({ period, mom: 1.5 });
+          }
+        }
+        return {
+          ...sg,
+          mom: 1.5,
+          monthly: filtered,
+        };
+      });
+    }
+
+    return wt;
+  }
+
+  function buildRolloverPricesFixture(extraDates: string[]) {
+    const prices = structuredClone(pricesJson) as {
+      metadata: Record<string, unknown>;
+      categories: Record<
+        string,
+        {
+          items?: Array<{
+            id: string;
+            observations: Array<{ date: string; price: number; confidence: string }>;
+          }>;
+        }
+      >;
+    };
+
+    const latestDate = extraDates[extraDates.length - 1] ?? '2027-01-01';
+    prices.metadata.generated_at = latestDate;
+
+    for (const cat of Object.values(prices.categories)) {
+      for (const item of cat.items ?? []) {
+        if (
+          !item.id.startsWith('ofisgross_') &&
+          !item.id.startsWith('sok_') &&
+          !item.id.startsWith('endeksa_')
+        ) {
+          continue;
+        }
+        for (let i = 0; i < extraDates.length; i++) {
+          const date = extraDates[i];
+          const last = item.observations[item.observations.length - 1];
+          if (!last || last.date >= date) continue;
+          item.observations.push({
+            date,
+            price: Number((last.price * (1.04 + i * 0.01)).toFixed(2)),
+            confidence: last.confidence,
+          });
+        }
+      }
+    }
+
+    return prices;
+  }
+
+  describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])('profile=%s', (profile) => {
+    it('preserves exact chained subgroup reconstruction, basePeriod semantics, and Ribe YoY additivity on 2027-01 rollover (merged apparel history + newly activated egitim_kirtasiye)', () => {
+      const report = computeIndexReport(profile, {
+        webtufeDataset: buildRolloverWebTufeFixture({
+          extraMonths: ['2027-01'],
+          drop202512InApparel: false,
+        }),
+        pricesDataset: buildRolloverPricesFixture(['2027-01-01']),
+      });
+
+      expect(report.latestPeriod).toBe('2027-01');
+      expect(report.chainLinkYears).toEqual([2027]);
+
+      // Headline YoY additivity across all 9 groups
+      const headlineYoY = report.latestHeadline.yoy!;
+      const groupContribSum = Object.values(report.latestHeadline.groupYoYContrib).reduce<number>(
+        (acc, v) => acc + (v ?? 0),
+        0
+      );
+      expect(Math.abs(groupContribSum - headlineYoY)).toBeLessThanOrEqual(0.05);
+
+      // Chained vs pure fixed-base groups
+      const groupById = new Map(report.groups.map((g) => [g.id, g]));
+      for (const chainedId of ['gida', 'barinma', 'yemekhane_kafe', 'egitim_kampus'] as GroupId[]) {
+        expect(groupById.get(chainedId)!.chainLinkYears).toContain(2027);
+      }
+      for (const fixedId of ['ulastirma', 'spor_kultur', 'bilgi_iletisim', 'alkol_tutun'] as GroupId[]) {
+        expect(groupById.get(fixedId)!.chainLinkYears).toEqual([]);
+      }
+
+      // Apparel preserves 2025-12 basePeriod when sync merges history AND computes historical 2026-12 YoY
+      const giyim = groupById.get('giyim')!;
+      for (const sg of giyim.subgroups) {
+        expect(sg.basePeriod).toBe('2025-12');
+        expect(sg.cumulativeChange).toBeNull();
+        expect(sg.series[0].period).toBe('2025-12');
+        expect(sg.series[0].index).toBe(100);
+        const dec2026Pt = sg.series.find((pt) => pt.period === '2026-12');
+        expect(dec2026Pt?.yoy).not.toBeNull();
+      }
+
+      // Newly activated 2027 stationery subgroup anchors cleanly at 2026-12=100 with cumulativeChange=null
+      const egitim = groupById.get('egitim_kampus')!;
+      const kirtasiye = egitim.subgroups.find((sg) => sg.id === 'egitim_kirtasiye');
+      expect(kirtasiye).toBeDefined();
+      expect(kirtasiye!.basePeriod).toBe('2026-12');
+      expect(kirtasiye!.cumulativeChange).toBeNull();
+      expect(kirtasiye!.series[0]).toMatchObject({ period: '2026-12', index: 100 });
+      expect(kirtasiye!.latestIndex).toBeGreaterThan(100);
+
+      // Every non-giyim group reconstructs identically via reconstructGroupIndexFromSubgroups
+      // and satisfies additive subgroup YoY contribution invariant
+      for (const g of report.groups) {
+        const parentContrib = report.latestHeadline.groupYoYContrib[g.id] ?? 0;
+        const subContribSum = g.subgroups.reduce((acc, sg) => acc + (sg.headlineYoYContrib ?? 0), 0);
+        expect(Math.abs(subContribSum - parentContrib)).toBeLessThanOrEqual(0.05);
+
+        if (g.id === 'giyim') continue;
+        const isChained = g.chainLinkYears.includes(2027);
+        const reconstructed = reconstructGroupIndexFromSubgroups(
+          g.subgroups.map((sg) => ({
+            id: sg.id,
+            weight: sg.intraGroupWeight,
+            indexAtPeriod: sg.latestIndex,
+            indexAtLink: isChained
+              ? sg.series.find((pt) => pt.period === '2026-12')?.index
+              : undefined,
+          })),
+          isChained ? g.monthlyIndex['2026-12'] : undefined
+        );
+        expect(Math.abs(reconstructed - g.latestIndex)).toBeLessThanOrEqual(0.05);
+      }
+
+      // Monthly bulletins and historical slicing remain clean across the 2026->2027 boundary
+      const jan2027 = buildMonthlyReport(report, '2027-01');
+      expect(jan2027).not.toBeNull();
+      expect(jan2027!.mom).not.toBeNull();
+      const janMoMContribSum = jan2027!.groups.reduce((acc, g) => acc + (g.momContrib ?? 0), 0);
+      expect(Math.abs(janMoMContribSum - (jan2027!.mom as number))).toBeLessThanOrEqual(0.05);
+
+      const slicedDec2026 = sliceIndexReportAtPeriod(report, '2026-12');
+      expect(slicedDec2026.latestPeriod).toBe('2026-12');
+      expect(slicedDec2026.chainLinkYears).toEqual([]);
+      for (const g of slicedDec2026.groups) {
+        expect(g.chainLinkYears).toEqual([]);
+      }
+    });
+
+    it('handles rolling-window apparel monthly payloads starting at 2026-01 cleanly without breaking basePeriod invariants', () => {
+      const report = computeIndexReport(profile, {
+        webtufeDataset: buildRolloverWebTufeFixture({
+          extraMonths: ['2027-01'],
+          drop202512InApparel: true,
+        }),
+        pricesDataset: buildRolloverPricesFixture(['2027-01-01']),
+      });
+
+      const giyim = report.groups.find((g) => g.id === 'giyim')!;
+      let contribSum = 0;
+      for (const sg of giyim.subgroups) {
+        expect(sg.basePeriod).toBe('2026-01');
+        expect(sg.series[0].period).toBe('2026-01');
+        expect(sg.series[0].index).toBe(100);
+        expect(sg.cumulativeChange).toBeNull();
+        expect(sg.headlineYoYContrib).not.toBeNull();
+        contribSum += sg.headlineYoYContrib ?? 0;
+      }
+      const groupContrib = report.latestHeadline.groupYoYContrib.giyim ?? 0;
+      expect(Math.abs(contribSum - groupContrib)).toBeLessThanOrEqual(0.05);
+    });
+
+    it('maintains exact chained reconstruction and additivity across multi-year rollover into 2028-01', () => {
+      const extraMonths = [
+        '2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06',
+        '2027-07', '2027-08', '2027-09', '2027-10', '2027-11', '2027-12',
+        '2028-01',
+      ];
+      const report = computeIndexReport(profile, {
+        webtufeDataset: buildRolloverWebTufeFixture({
+          extraMonths,
+          drop202512InApparel: false,
+        }),
+        pricesDataset: buildRolloverPricesFixture(['2027-01-01', '2027-12-15', '2028-01-01']),
+      });
+
+      expect(report.latestPeriod).toBe('2028-01');
+      expect(report.chainLinkYears).toEqual([2027, 2028]);
+
+      const latestYear = 2028;
+      const linkPeriod = '2027-12';
+      for (const g of report.groups) {
+        const parentContrib = report.latestHeadline.groupYoYContrib[g.id] ?? 0;
+        const subContribSum = g.subgroups.reduce((acc, sg) => acc + (sg.headlineYoYContrib ?? 0), 0);
+        expect(Math.abs(subContribSum - parentContrib)).toBeLessThanOrEqual(0.05);
+
+        if (g.id === 'giyim') continue;
+        const isChained = g.chainLinkYears.includes(latestYear);
+        const reconstructed = reconstructGroupIndexFromSubgroups(
+          g.subgroups.map((sg) => ({
+            id: sg.id,
+            weight: sg.intraGroupWeight,
+            indexAtPeriod: sg.latestIndex,
+            indexAtLink: isChained
+              ? sg.series.find((pt) => pt.period === linkPeriod)?.index
+              : undefined,
+          })),
+          isChained ? g.monthlyIndex[linkPeriod] : undefined
+        );
+        expect(Math.abs(reconstructed - g.latestIndex)).toBeLessThanOrEqual(0.05);
       }
     });
   });

@@ -18,6 +18,7 @@ import {
   isVisibleSeries,
   nextJanuaryAfter,
   PERIODS,
+  reconstructGroupIndexFromSubgroups,
   resolveStudentWeights,
   type SurveyWeightsPayload,
 } from '../src/data/indexEngine';
@@ -231,11 +232,26 @@ describe.each<WeightProfileId>(['student_budget', 'tuik_2026'])(
           expect(Math.abs(subgroupContribSum - parentGroupYoYContrib)).toBeLessThanOrEqual(0.05);
         }
 
-        // For direct/hybrid groups (2025-01=100 base), weighted subgroup indices must match parent group latestIndex
+        // For direct/hybrid groups, reconstructed subgroup indices must match parent group latestIndex:
+        // - Fixed-base years: classic Laspeyres weighted sum
+        // - Chain-linked years (e.g. 2027+): Eurostat HICP / chained Laspeyres via link month (Y-1)-12
         if (g.id !== 'giyim') {
-          const reconstructed = g.subgroups.reduce(
-            (acc, sg) => acc + (sg.intraGroupWeight / 100) * sg.latestIndex,
-            0
+          const latestYear = Number.parseInt(report.latestPeriod.slice(0, 4), 10);
+          const isGroupChainedInLatestYear = g.chainLinkYears.includes(latestYear);
+          const linkPeriod = `${latestYear - 1}-12`;
+          const parentLinkIndex = isGroupChainedInLatestYear
+            ? g.monthlyIndex[linkPeriod]
+            : undefined;
+          const reconstructed = reconstructGroupIndexFromSubgroups(
+            g.subgroups.map((sg) => ({
+              id: sg.id,
+              weight: sg.intraGroupWeight,
+              indexAtPeriod: sg.latestIndex,
+              indexAtLink: isGroupChainedInLatestYear
+                ? sg.series.find((pt) => pt.period === linkPeriod)?.index
+                : undefined,
+            })),
+            parentLinkIndex
           );
           expect(Math.abs(reconstructed - g.latestIndex)).toBeLessThanOrEqual(0.05);
         } else {
