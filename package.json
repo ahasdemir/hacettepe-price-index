@@ -19,6 +19,8 @@
     "update-data": "node scripts/collect_prices.mjs && node scripts/sync_snapshots_to_prices.mjs && node scripts/validate_data.mjs"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "^6.0.2",
+    "@fontsource/ibm-plex-sans": "^6.0.3",
     "lucide-react": "^1.96.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
