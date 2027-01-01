@@ -11,7 +11,28 @@ import {
   formatPeriodShort,
   formatPoints,
   formatTRY,
+  getPreviousPeriod,
 } from '../src/utils/format';
+
+describe('getPreviousPeriod', () => {
+  it('returns the immediately preceding calendar month and rolls January back to previous December', () => {
+    expect(getPreviousPeriod('2026-12')).toBe('2026-11');
+    expect(getPreviousPeriod('2026-02')).toBe('2026-01');
+    expect(getPreviousPeriod('2025-01')).toBe('2024-12');
+    expect(getPreviousPeriod('2027-01')).toBe('2026-12');
+  });
+
+  it('returns null for missing or malformed period strings', () => {
+    expect(getPreviousPeriod(null)).toBeNull();
+    expect(getPreviousPeriod(undefined)).toBeNull();
+    expect(getPreviousPeriod('')).toBeNull();
+    expect(getPreviousPeriod('2025')).toBeNull();
+    expect(getPreviousPeriod('2025-00')).toBeNull();
+    expect(getPreviousPeriod('2025-13')).toBeNull();
+    expect(getPreviousPeriod('25-05')).toBeNull();
+    expect(getPreviousPeriod('invalid')).toBeNull();
+  });
+});
 
 describe('formatPeriodShort', () => {
   it('formats all 12 Turkish months with 2-digit year', () => {

@@ -31,6 +31,21 @@ const MONTHS_TR_FULL = [
 const YEAR_RE = /^\d{4}$/;
 const TWO_DIGIT_RE = /^\d{1,2}$/;
 
+export function getPreviousPeriod(period: string | null | undefined): string | null {
+  if (!period) return null;
+  const parts = period.trim().split('-');
+  if (parts.length < 2) return null;
+  const [yStr, mStr] = parts;
+  if (!YEAR_RE.test(yStr) || !TWO_DIGIT_RE.test(mStr)) return null;
+  const year = parseInt(yStr, 10);
+  const month = parseInt(mStr, 10);
+  if (month < 1 || month > 12) return null;
+  if (month === 1) {
+    return `${year - 1}-12`;
+  }
+  return `${year}-${String(month - 1).padStart(2, '0')}`;
+}
+
 export function formatPeriodShort(period: string | null | undefined): string {
   if (!period) return '—';
   const parts = period.trim().split('-');

@@ -35,6 +35,7 @@ interface HeaderProps {
 
 const HOME_SECTION_LINKS = [
   { hash: '#ozet', label: 'Özet' },
+  { hash: '#aylik-enflasyon', label: 'Aylık' },
   { hash: '#harcama-gruplari', label: 'Gruplar' },
   { hash: '#sepet-gezgini', label: 'Sepet' },
   { hash: '#gida-webtufe', label: 'Gıda' },

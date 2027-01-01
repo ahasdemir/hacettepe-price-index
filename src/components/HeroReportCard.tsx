@@ -8,6 +8,7 @@ import {
   formatPeriodFull,
   formatPeriodShort,
   formatPoints,
+  getPreviousPeriod,
 } from '../utils/format';
 
 interface HeroReportCardProps {
@@ -28,12 +29,20 @@ export function HeroReportCard({
   const { latestHeadline, groups, weightProfile, weightSource, dataQuality } = report;
   const latestPeriodFull = formatPeriodFull(report.latestPeriod);
   const latestPeriodShort = formatPeriodShort(report.latestPeriod);
+  const prevMonthPeriodShort = formatPeriodShort(getPreviousPeriod(report.latestPeriod));
   const prevYearPeriodShort = formatPeriodShort(report.previousYearPeriod);
 
+  const mom = latestHeadline.mom;
   const yoy = latestHeadline.yoy;
   const webTufeYoY = report.latestWebTufeYoY;
+  const latestWtMoM = latestHeadline.webtufeMoM ?? report.latestWebTufeMoM;
+  const latestWtMoMSamePeriod = latestHeadline.webtufeMoM !== null;
   const spreadVsWebTufe =
     yoy !== null && webTufeYoY !== null ? yoy - webTufeYoY : null;
+  const monthlySpreadVsWebTufe =
+    mom !== null && latestHeadline.webtufeMoM !== null
+      ? mom - latestHeadline.webtufeMoM
+      : null;
 
   const groupColorMap = useMemo(
     () => new Map<GroupId, string>(groups.map((g) => [g.id, g.color])),
@@ -126,47 +135,80 @@ export function HeroReportCard({
             </span>
           </p>
 
-          {/* Unified 3-Column Hairline KPI Strip */}
-          <div className="zen-card mt-5 grid grid-cols-1 divide-y divide-[#2E2824] rounded-xl sm:mt-6 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <div className="px-4 py-3.5 sm:py-4">
-              <p className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
-                Yıllık Enflasyon
-              </p>
-              <p className="font-display mt-1.5 whitespace-nowrap tabular-nums text-[28px] font-medium leading-none tracking-[-0.026em] text-[#FDF5F1] sm:text-[31px]">
-                {formatPct(yoy, 2)}
-              </p>
-              <p className="mt-1.5 text-[11.5px] leading-snug text-[#A19A96]">
-                {prevYearPeriodShort} → {latestPeriodShort}
-              </p>
-            </div>
+          {/* Unified 2x2 Hairline KPI Strip */}
+          <div className="zen-card mt-5 overflow-hidden rounded-xl sm:mt-6">
+            <div className="grid grid-cols-2 gap-px bg-[#2E2824]">
+              <div className="bg-[#1D1815] px-3.5 py-3.5 sm:px-4 sm:py-4">
+                <p className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+                  Aylık Enflasyon
+                </p>
+                <p
+                  className={`font-display mt-1.5 whitespace-nowrap tabular-nums text-[25px] font-medium leading-none tracking-[-0.026em] sm:text-[31px] ${
+                    (mom ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#FDF5F1]'
+                  }`}
+                >
+                  {formatPct(mom, 2, true)}
+                </p>
+                <p className="mt-1.5 text-[11.5px] leading-snug text-[#A19A96]">
+                  {prevMonthPeriodShort} → {latestPeriodShort}
+                </p>
+                {latestWtMoM !== null && (
+                  <p className="mt-1 font-data text-[11px] leading-snug text-[#A19A96] tabular-nums">
+                    Web TÜFE
+                    {!latestWtMoMSamePeriod
+                      ? ` (${formatPeriodShort(report.latestWebTufePeriod)})`
+                      : ''}
+                    : {formatPct(latestWtMoM, 2, true)}
+                  </p>
+                )}
+              </div>
 
-            <div className="px-4 py-3.5 sm:py-4">
-              <p className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
-                Oca 2025 = 100 Kümülatif
-              </p>
-              <p className="font-display mt-1.5 whitespace-nowrap tabular-nums text-[28px] font-medium leading-none tracking-[-0.026em] text-[#FDF5F1] sm:text-[31px]">
-                {formatPct(report.cumulativeChange, 1, true)}
-              </p>
-              <p className="mt-1.5 text-[11.5px] leading-snug text-[#A19A96]">
-                {report.displayMonthCount} ay · Endeks {formatNumber(report.latestIndex, 1)}
-              </p>
-            </div>
+              <div className="bg-[#1D1815] px-3.5 py-3.5 sm:px-4 sm:py-4">
+                <p className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+                  Yıllık Enflasyon
+                </p>
+                <p className="font-display mt-1.5 whitespace-nowrap tabular-nums text-[25px] font-medium leading-none tracking-[-0.026em] text-[#FDF5F1] sm:text-[31px]">
+                  {formatPct(yoy, 2)}
+                </p>
+                <p className="mt-1.5 text-[11.5px] leading-snug text-[#A19A96]">
+                  {prevYearPeriodShort} → {latestPeriodShort}
+                </p>
+                <p className="mt-1 font-data text-[11px] leading-snug text-[#A19A96] tabular-nums">
+                  Web TÜFE: {webTufeYoY !== null ? formatPct(webTufeYoY, 2) : '—'}
+                </p>
+              </div>
 
-            <div className="px-4 py-3.5 sm:py-4">
-              <p className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
-                Web TÜFE Farkı
-              </p>
-              <p className="font-display mt-1.5 whitespace-nowrap tabular-nums text-[28px] font-medium leading-none tracking-[-0.026em] text-[#B497FF] sm:text-[31px]">
-                {spreadVsWebTufe !== null
-                  ? formatPoints(spreadVsWebTufe, 2, true)
-                  : '—'}
-              </p>
-              <p className="mt-1.5 text-[11.5px] leading-snug text-[#A19A96]">
-                Web TÜFE ({webTufeYoY !== null ? formatPct(webTufeYoY, 2) : '—'}) ile fark
-              </p>
-              <p className="mt-1 font-data text-[11px] leading-snug text-[#A19A96]">
-                Kısmi kapsam: {groups.length}/13 COICOP-2018 (%83,70 TÜİK)
-              </p>
+              <div className="bg-[#1D1815] px-3.5 py-3.5 sm:px-4 sm:py-4">
+                <p className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+                  Oca 2025 = 100 Kümülatif
+                </p>
+                <p className="font-display mt-1.5 whitespace-nowrap tabular-nums text-[25px] font-medium leading-none tracking-[-0.026em] text-[#FDF5F1] sm:text-[31px]">
+                  {formatPct(report.cumulativeChange, 1, true)}
+                </p>
+                <p className="mt-1.5 text-[11.5px] leading-snug text-[#A19A96]">
+                  {report.displayMonthCount} ay · Endeks {formatNumber(report.latestIndex, 1)}
+                </p>
+              </div>
+
+              <div className="bg-[#1D1815] px-3.5 py-3.5 sm:px-4 sm:py-4">
+                <p className="font-data text-[10.5px] font-medium uppercase tracking-[0.06em] text-[#A19A96]">
+                  Web TÜFE Farkı
+                </p>
+                <p className="font-display mt-1.5 whitespace-nowrap tabular-nums text-[25px] font-medium leading-none tracking-[-0.026em] text-[#B497FF] sm:text-[31px]">
+                  {spreadVsWebTufe !== null
+                    ? formatPoints(spreadVsWebTufe, 2, true)
+                    : '—'}
+                </p>
+                <p className="mt-1.5 text-[11.5px] leading-snug text-[#A19A96]">
+                  Yıllık fark
+                  {monthlySpreadVsWebTufe !== null
+                    ? ` · Aylık ${formatPoints(monthlySpreadVsWebTufe, 2, true)}`
+                    : ''}
+                </p>
+                <p className="mt-1 font-data text-[11px] leading-snug text-[#A19A96]">
+                  Kısmi kapsam: {groups.length}/13 COICOP-2018 (%83,70 TÜİK)
+                </p>
+              </div>
             </div>
           </div>
 

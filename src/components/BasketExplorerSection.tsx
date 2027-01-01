@@ -1055,6 +1055,13 @@ function GroupInspector({
           >
             {formatPct(group.latestYoY, 2)}
           </span>
+          <span
+            className={`mt-0.5 block font-data text-[10.5px] tabular-nums ${
+              (group.latestMoM ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#A19A96]'
+            }`}
+          >
+            Aylık: {formatPct(group.latestMoM, 2, true)}
+          </span>
         </div>
         <div className="bg-[#1A1512] p-3">
           <span className="block font-data text-[10px] uppercase text-[#A19A96]">
@@ -1082,6 +1089,9 @@ function GroupInspector({
           </span>
           <span className="mt-1 block font-data tabular-nums text-[15px] font-semibold text-[#FDF5F1]">
             {formatPct(group.cumulativeChange, 1, true)}
+          </span>
+          <span className="mt-0.5 block font-data text-[10px] text-[#A19A96] tabular-nums">
+            Endeks: {formatNumber(group.latestIndex, 1)}
           </span>
         </div>
       </div>

@@ -58,7 +58,7 @@ export function GroupComparisonSection({
   onSelectGroupInExplorer,
 }: GroupComparisonSectionProps) {
   const [selectedGroups, setSelectedGroups] = useState<GroupId[]>(CORE_FOUR_GROUPS);
-  const [metric, setMetric] = useState<'index' | 'yoy'>('index');
+  const [metric, setMetric] = useState<'index' | 'mom' | 'yoy'>('index');
 
   const allGroupIds = useMemo(() => report.groups.map((g) => g.id), [report.groups]);
 
@@ -80,12 +80,12 @@ export function GroupComparisonSection({
   const multiSeriesData = useMemo(() => {
     const groupSeriesByPeriod = new Map<
       GroupId,
-      Map<string, { index: number; yoy: number | null }>
+      Map<string, { index: number; mom: number | null; yoy: number | null }>
     >();
     for (const g of report.groups) {
-      const m = new Map<string, { index: number; yoy: number | null }>();
+      const m = new Map<string, { index: number; mom: number | null; yoy: number | null }>();
       for (const pt of g.series) {
-        m.set(pt.period, { index: pt.index, yoy: pt.yoy });
+        m.set(pt.period, { index: pt.index, mom: pt.mom, yoy: pt.yoy });
       }
       groupSeriesByPeriod.set(g.id, m);
     }
@@ -93,6 +93,8 @@ export function GroupComparisonSection({
     const basePeriods =
       metric === 'yoy'
         ? report.headlineSeries.filter((pt) => pt.yoy !== null)
+        : metric === 'mom'
+        ? report.headlineSeries.filter((pt) => pt.mom !== null)
         : report.headlineSeries;
 
     return basePeriods.map((pt) => {
@@ -107,6 +109,10 @@ export function GroupComparisonSection({
             ? gp
               ? Number(gp.index.toFixed(2))
               : Number(pt.groupIndices[g.id].toFixed(2))
+            : metric === 'mom'
+            ? gp?.mom !== null && gp?.mom !== undefined
+              ? Number(gp.mom.toFixed(2))
+              : null
             : gp?.yoy !== null && gp?.yoy !== undefined
             ? Number(gp.yoy.toFixed(2))
             : null;
@@ -174,12 +180,18 @@ export function GroupComparisonSection({
           `${g.shortName}: ${
             metric === 'index'
               ? `${formatNumber(g.latestIndex, 1)} (${formatPct(g.cumulativeChange, 1, true)})`
+              : metric === 'mom'
+              ? formatPct(g.latestMoM, 2, true)
               : formatPct(g.latestYoY, 1)
           }`
       )
       .join(', ');
     return `Seçili ${selectedGroups.length} harcama grubunun ${
-      metric === 'index' ? 'Ocak 2025 = 100 endeks' : 'yıllık değişim'
+      metric === 'index'
+        ? 'Ocak 2025 = 100 endeks'
+        : metric === 'mom'
+        ? 'aylık değişim'
+        : 'yıllık değişim'
     } değerleri: ${activeNames}.`;
   }, [report.groups, selectedGroups, metric]);
 
@@ -214,7 +226,21 @@ export function GroupComparisonSection({
                 : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
             }`}
           >
-            Endeks (Oca 2025=100)
+            <span className="sm:hidden">Endeks</span>
+            <span className="hidden sm:inline">Endeks (Oca 2025=100)</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={metric === 'mom'}
+            onClick={() => setMetric('mom')}
+            className={`whitespace-nowrap rounded-[5px] px-3 py-2 font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#B497FF] sm:px-3.5 sm:py-1.5 ${
+              metric === 'mom'
+                ? 'bg-[#FDF5F1] text-[#1A1512]'
+                : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
+            }`}
+          >
+            <span className="sm:hidden">Aylık (%)</span>
+            <span className="hidden sm:inline">Aylık Değişim (%)</span>
           </button>
           <button
             type="button"
@@ -226,7 +252,8 @@ export function GroupComparisonSection({
                 : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
             }`}
           >
-            Yıllık Değişim (%)
+            <span className="sm:hidden">Yıllık (%)</span>
+            <span className="hidden sm:inline">Yıllık Değişim (%)</span>
           </button>
         </div>
       </div>
@@ -236,7 +263,7 @@ export function GroupComparisonSection({
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#2E2824] pb-3 sm:mb-4 sm:pb-3.5">
           <div>
             <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
-              Şekil 2 · {report.groups.length} Ana Harcama Grubunun Tarihsel Karşılaştırması
+              Şekil 3 · {report.groups.length} Ana Harcama Grubunun Tarihsel Karşılaştırması
             </h3>
             <p className="mt-0.5 text-[12px] text-[#A19A96] sm:text-[12.5px]">
               Net okuma için varsayılan olarak Ana 4 Grup açıktır; diğer grupları aşağıdan
@@ -311,6 +338,8 @@ export function GroupComparisonSection({
                   <span className="font-data tabular-nums text-[10.5px] text-[#CDC6C1] sm:text-[11px]">
                     {metric === 'index'
                       ? formatPct(g.cumulativeChange, 1, true)
+                      : metric === 'mom'
+                      ? formatPct(g.latestMoM, 1, true)
                       : formatPct(g.latestYoY, 1)}
                   </span>
                 </button>
@@ -324,10 +353,12 @@ export function GroupComparisonSection({
         </div>
 
         <InteractiveChartFrame
-          title={`Şekil 2 · ${report.groups.length} Ana Harcama Grubunun Tarihsel Karşılaştırması`}
+          title={`Şekil 3 · ${report.groups.length} Ana Harcama Grubunun Tarihsel Karşılaştırması`}
           subtitle={
             metric === 'index'
               ? 'Ocak 2025 = 100 bazında aylık harcama grubu endeksleri.'
+              : metric === 'mom'
+              ? 'Grupların bir önceki aya göre aylık yüzde değişim (%) serileri.'
               : 'Grupların yıllık yüzde değişim (%) serileri.'
           }
           pointCount={multiSeriesData.length}
@@ -356,9 +387,9 @@ export function GroupComparisonSection({
                   axisLine={false}
                   domain={metric === 'index' ? INDEX_Y_DOMAIN : ['auto', 'auto']}
                   tickFormatter={(v) =>
-                    metric === 'yoy' ? formatAxisPct(Number(v)) : formatAxisNumber(Number(v))
+                    metric === 'index' ? formatAxisNumber(Number(v)) : formatAxisPct(Number(v))
                   }
-                  width={yAxisWidth + (metric === 'yoy' ? 2 : 0)}
+                  width={yAxisWidth + (metric !== 'index' ? 2 : 0)}
                 />
                 {metric === 'index' ? (
                   <ReferenceLine
@@ -397,7 +428,11 @@ export function GroupComparisonSection({
                       <div className="max-w-[260px] rounded-lg border border-[#3D3632] bg-[#16120E]/95 px-2.5 py-2 text-[11px] shadow-xl sm:max-w-none sm:px-3.5 sm:py-2.5 sm:text-[12px]">
                         <p className="mb-1.5 font-data text-[10.5px] font-semibold uppercase text-[#A19A96] sm:text-[11px]">
                           {formatPeriodFull(period)}
-                          {metric === 'index' ? ' · Oca 2025 = 100' : ''}
+                          {metric === 'index'
+                            ? ' · Oca 2025 = 100'
+                            : metric === 'mom'
+                            ? ' · Aylık (%)'
+                            : ' · Yıllık (%)'}
                         </p>
                         <div
                           className={
@@ -421,6 +456,8 @@ export function GroupComparisonSection({
                               <strong className="shrink-0 text-[#FDF5F1]">
                                 {metric === 'yoy'
                                   ? formatPct(Number(entry.value), 1)
+                                  : metric === 'mom'
+                                  ? formatPct(Number(entry.value), 2, true)
                                   : formatNumber(Number(entry.value), 1)}
                               </strong>
                             </p>
@@ -467,11 +504,11 @@ export function GroupComparisonSection({
 
       {/* Secondary 2-Column Figures */}
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Şekil 3: Diverging Contribution Bars */}
+        {/* Şekil 4: Diverging Contribution Bars */}
         <div className="zen-card rounded-xl p-4 sm:p-6">
           <div className="mb-4 border-b border-[#2E2824] pb-3.5">
             <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
-              Şekil 3 · Yıllık Enflasyona Puan Katkısı ({formatPeriodFull(report.latestPeriod)})
+              Şekil 4 · Yıllık Enflasyona Puan Katkısı ({formatPeriodFull(report.latestPeriod)})
             </h3>
             <p className="mt-0.5 text-[12px] text-[#A19A96]">
               Tüm grupların katkıları toplamı manşet yıllık enflasyona (
@@ -585,11 +622,11 @@ export function GroupComparisonSection({
           </div>
         </div>
 
-        {/* Şekil 4: Monthly Shocks */}
+        {/* Şekil 5: Monthly Shocks */}
         <div className="zen-card rounded-xl p-4 sm:p-6">
           <div className="mb-4 border-b border-[#2E2824] pb-3.5">
             <h3 className="text-[14px] font-semibold text-[#FDF5F1] sm:text-[15px]">
-              Şekil 4 · Aylık Enflasyon Şok Takvimi ({monthlyShockData.length} Ay, %)
+              Şekil 5 · Aylık Enflasyon Şok Takvimi ({monthlyShockData.length} Ay, %)
             </h3>
             <p className="mt-0.5 text-[12px] text-[#A19A96]">
               Eylül (yurt/yemekhane), Ocak ve Ağustos (EGO/dolmuş) ≥%4 tarife şokları mercan
@@ -598,7 +635,7 @@ export function GroupComparisonSection({
           </div>
 
           <InteractiveChartFrame
-            title={`Şekil 4 · Aylık Enflasyon Şok Takvimi (${monthlyShockData.length} Ay, %)`}
+            title={`Şekil 5 · Aylık Enflasyon Şok Takvimi (${monthlyShockData.length} Ay, %)`}
             subtitle="Mercan sütunlar ≥%4,0 şok aylarını, yeşil düşüş aylarını, dış çerçeve son ayı gösterir."
             pointCount={monthlyShockData.length}
             heightClass="h-[245px] sm:h-[265px]"

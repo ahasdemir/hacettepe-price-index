@@ -190,7 +190,7 @@ export function FoodIntegrationSection({
       <div className="zen-card mb-5 rounded-xl p-4 sm:p-6">
         <div className="mb-4 border-b border-[#2E2824] pb-3.5">
           <h3 className="text-[14px] font-semibold leading-snug text-[#FDF5F1] sm:text-[15px]">
-            Şekil 5 · Web TÜFE Gıda ve Alkolsüz İçecekler Aylık Değişimi (Şubat 2025 –{' '}
+            Şekil 6 · Web TÜFE Gıda ve Alkolsüz İçecekler Aylık Değişimi (Şubat 2025 –{' '}
             {latestWtFull})
           </h3>
           <p className="mt-0.5 text-[12px] text-[#A19A96]">
@@ -208,7 +208,7 @@ export function FoodIntegrationSection({
         </div>
 
         <InteractiveChartFrame
-          title={`Şekil 5 · Web TÜFE Gıda ve Alkolsüz İçecekler Aylık Değişimi (Şub 2025 – ${latestWtShort})`}
+          title={`Şekil 6 · Web TÜFE Gıda ve Alkolsüz İçecekler Aylık Değişimi (Şub 2025 – ${latestWtShort})`}
           subtitle={`Kaynak: webtufe.com · ${latestWtFull}: Aylık ${formatPct(report.latestWebTufeFoodMoM, 2, true)} · Yıllık ${formatPct(report.latestWebTufeFoodYoY, 2)}`}
           pointCount={foodSeries2025.length}
           heightClass="h-[245px] sm:h-[265px]"
