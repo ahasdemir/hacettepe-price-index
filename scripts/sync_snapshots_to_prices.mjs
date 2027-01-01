@@ -824,6 +824,58 @@ export function syncSnapshotsToPrices(
   return { updatedPrices, changed, report };
 }
 
+function previousPeriod(period) {
+  const [yStr, mStr] = String(period).split('-');
+  const y = Number.parseInt(yStr, 10);
+  const m = Number.parseInt(mStr, 10);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) return null;
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+}
+
+/**
+ * Preserves contiguous historical monthly observations prior to Web TÜFE's rolling
+ * 13-month subgroup window so basePeriod (e.g. 2025-12) and historical monthly reports
+ * do not lose earlier months as new periods arrive.
+ */
+function mergeWebTufeSubgroupMonthly(existingRows, incomingRows) {
+  const existingByName = new Map();
+  if (Array.isArray(existingRows)) {
+    for (const row of existingRows) {
+      if (!row || typeof row.name !== 'string') continue;
+      const name = row.name.trim();
+      if (!name || !Array.isArray(row.monthly)) continue;
+      const periodMap = new Map();
+      for (const m of row.monthly) {
+        if (!m || !PERIOD_RE.test(m.period) || !isFinitePct(m.mom, -25, 50)) continue;
+        periodMap.set(m.period, round2(m.mom));
+      }
+      if (periodMap.size > 0) {
+        existingByName.set(name, periodMap);
+      }
+    }
+  }
+
+  return incomingRows.map((row) => {
+    const existingMap = existingByName.get(row.name);
+    const mergedMap = new Map();
+    const incomingMinPeriod = row.monthly[0]?.period;
+    if (existingMap && incomingMinPeriod) {
+      let cursor = previousPeriod(incomingMinPeriod);
+      while (cursor && existingMap.has(cursor)) {
+        mergedMap.set(cursor, existingMap.get(cursor));
+        cursor = previousPeriod(cursor);
+      }
+    }
+    for (const m of row.monthly) {
+      mergedMap.set(m.period, m.mom);
+    }
+    const monthly = [...mergedMap.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([period, mom]) => ({ period, mom }));
+    return { ...row, monthly };
+  });
+}
+
 function normalizeWebTufeSubgroupMonthly(rows) {
   if (!Array.isArray(rows)) return [];
   const cleaned = [];
@@ -1095,14 +1147,15 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
   for (const target of subgroupTargets) {
     const cleaned = normalizeWebTufeSubgroupMonthly(subgroupMonthly?.[target.incomingKey]);
     if (cleaned.length < target.minCount) continue;
-    const summary = cleaned.map(({ monthly, ...rest }) => rest);
-    const nextMonthlyJson = JSON.stringify(cleaned);
-    const nextSummaryJson = JSON.stringify(summary);
-    const prevMonthlyJson = JSON.stringify(
+    const existingMonthly =
       updatedWebTufe[target.latestMonthlyKey] ||
-        (target.legacyMonthlyKey ? updatedWebTufe[target.legacyMonthlyKey] : null) ||
-        []
-    );
+      (target.legacyMonthlyKey ? updatedWebTufe[target.legacyMonthlyKey] : null) ||
+      [];
+    const merged = mergeWebTufeSubgroupMonthly(existingMonthly, cleaned);
+    const summary = merged.map(({ monthly, ...rest }) => rest);
+    const nextMonthlyJson = JSON.stringify(merged);
+    const nextSummaryJson = JSON.stringify(summary);
+    const prevMonthlyJson = JSON.stringify(existingMonthly);
     const prevSummaryJson = JSON.stringify(
       updatedWebTufe[target.latestSummaryKey] ||
         (target.legacySummaryKey ? updatedWebTufe[target.legacySummaryKey] : null) ||
@@ -1114,9 +1167,9 @@ export function syncSnapshotsToWebTufe(snapshotsDoc, webtufeDoc) {
       !Array.isArray(updatedWebTufe[target.latestMonthlyKey]) ||
       !Array.isArray(updatedWebTufe[target.latestSummaryKey])
     ) {
-      updatedWebTufe[target.latestMonthlyKey] = cleaned;
+      updatedWebTufe[target.latestMonthlyKey] = merged;
       updatedWebTufe[target.latestSummaryKey] = summary;
-      if (target.legacyMonthlyKey) updatedWebTufe[target.legacyMonthlyKey] = cleaned;
+      if (target.legacyMonthlyKey) updatedWebTufe[target.legacyMonthlyKey] = merged;
       if (target.legacySummaryKey) updatedWebTufe[target.legacySummaryKey] = summary;
       report[target.reportKey] = true;
     }

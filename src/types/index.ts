@@ -65,7 +65,7 @@ export interface ExpenditureSubgroup {
   intraGroupWeight: number;
   /** Weight within the active headline basket (student_budget or tuik_2026) */
   headlineWeight: number;
-  /** Period anchored at 100.0 ('2025-01' for core subgroups, '2025-12' for Web TÜFE apparel sub-series) */
+  /** Period anchored at 100.0 ('2025-01' for core subgroups, '2025-12' or earliest available month for Web TÜFE apparel sub-series, '(Y-1)-12' for newly chain-linked subgroups) */
   basePeriod: string;
   /** Display-window monthly index and change series */
   series: SubgroupSeriesPoint[];
@@ -147,6 +147,8 @@ export interface ExpenditureGroup {
   studentBudgetWeight: number; // active survey or Kırklareli 2021-22 proxy (exact sum = 100.00)
   /** Public COICOP / Web TÜFE-style subgroups aggregating the underlying series */
   subgroups: ExpenditureSubgroup[];
+  /** Calendar years in which this group executed annual December chain-linking (empty for pure fixed-base Laspeyres groups) */
+  chainLinkYears: number[];
   /** Underlying raw price series used internally by the Laspeyres engine */
   items: TrackedItem[];
   /** Display-window series (period >= 2025-01, 2025-01 = 100.0) */

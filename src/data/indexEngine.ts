@@ -2615,6 +2615,7 @@ export function computeIndexReport(
     return {
       ...cfg,
       subgroups: [],
+      chainLinkYears: [...chainResult.chainLinkYears],
       items,
       series,
       monthlyIndex,

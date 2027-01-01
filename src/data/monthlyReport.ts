@@ -641,6 +641,7 @@ export function sliceIndexReportAtPeriod(
     latestHeadline.tuikMoM === null ||
     (targetPeriod === report.latestWebTufePeriod && report.latestWebTufeIsPrelim);
 
+  const targetYear = Number.parseInt(targetPeriod.slice(0, 4), 10);
   const slicedGroups: ExpenditureGroup[] = report.groups.map((g) => {
     const gSeries = g.series.filter((pt) => pt.period <= targetPeriod);
     const gLatest = gSeries[gSeries.length - 1];
@@ -688,6 +689,9 @@ export function sliceIndexReportAtPeriod(
       ...g,
       series: gSeries,
       subgroups: rawSubgroups,
+      chainLinkYears: Number.isFinite(targetYear)
+        ? g.chainLinkYears.filter((yr) => yr <= targetYear)
+        : g.chainLinkYears,
       latestIndex: gLatestIndex,
       cumulativeChange: gCumulativeChange,
       latestMoM: gLatest?.mom ?? null,
@@ -720,6 +724,9 @@ export function sliceIndexReportAtPeriod(
     periods: slicedPeriods,
     latestPeriod: targetPeriod,
     previousYearPeriod,
+    chainLinkYears: Number.isFinite(targetYear)
+      ? report.chainLinkYears.filter((yr) => yr <= targetYear)
+      : report.chainLinkYears,
     latestIndex,
     cumulativeChange,
     latestWebTufePeriod,

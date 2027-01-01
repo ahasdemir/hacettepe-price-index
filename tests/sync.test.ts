@@ -680,6 +680,136 @@ describe('syncSnapshotsToWebTufe — food, apparel & alctob subgroup monthly ser
     expect(tooFew.report.apparel_subgroups_updated).toBe(false);
     expect(tooFew.report.alctob_subgroups_updated).toBe(false);
   });
+
+  it('preserves contiguous historical subgroup months across rolling 13-month window rollovers (2026-12 -> 2027-01 -> 2027-02) without dropping 2025-12', () => {
+    const periodsDec2026 = [
+      '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05',
+      '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12',
+    ];
+    const periodsJan2027 = [
+      '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06',
+      '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01',
+    ];
+    const periodsFeb2027 = [
+      '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07',
+      '2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02',
+    ];
+
+    const makeSeries = (prefix: string, count: number, periods: string[], latestMom: number) =>
+      Array.from({ length: count }, (_, idx) => ({
+        name: `${prefix} ${idx + 1}`,
+        weight: Number((1.0 + idx * 0.5).toFixed(2)),
+        mom: latestMom,
+        yoy: 20.0,
+        yoy_contrib: 0.25,
+        monthly: periods.map((period, pIdx) => ({
+          period,
+          mom: pIdx === periods.length - 1 ? latestMom : Number((0.5 + idx * 0.1).toFixed(2)),
+        })),
+      }));
+
+    const existingWebTufe = {
+      metadata: { fetched_at: '2026-12-26', latest_webtufe_period: '2026-12' },
+      webtufe_monthly: [
+        { period: '2026-12', wt_mom: 0.73, wt_yoy: 30.95, tuik_mom: null, tuik_yoy: null, prelim: true },
+      ],
+      webtufe_apparel_subgroups_monthly_latest: makeSeries('Giyim', 5, periodsDec2026, -2.5),
+      webtufe_apparel_subgroups_latest: makeSeries('Giyim', 5, periodsDec2026, -2.5).map(
+        ({ monthly: _m, ...rest }) => rest
+      ),
+    };
+
+    const jan2027Snapshot = {
+      runs: [
+        {
+          date: '2027-01-01',
+          sources: {
+            webtufe: {
+              status: 'ok',
+              data: {
+                parser_mode: 'next_rsc_json',
+                monthly_series: [
+                  { period: '2026-12', wt_mom: 0.75, wt_yoy: 31.0, tuik_mom: null, tuik_yoy: null, prelim: true },
+                  { period: '2027-01', wt_mom: 3.1, wt_yoy: 28.5, tuik_mom: null, tuik_yoy: null, prelim: true },
+                ],
+                subgroup_monthly_series: {
+                  apparel: makeSeries('Giyim', 5, periodsJan2027, 1.5),
+                },
+              },
+            },
+          },
+        },
+      ],
+    };
+
+    const syncedJan = syncSnapshotsToWebTufe(jan2027Snapshot, existingWebTufe);
+    expect(syncedJan.changed).toBe(true);
+    expect(syncedJan.report.apparel_subgroups_updated).toBe(true);
+    const janMonthly = syncedJan.updatedWebTufe.webtufe_apparel_subgroups_monthly_latest[0].monthly;
+    expect(janMonthly).toHaveLength(14);
+    expect(janMonthly[0].period).toBe('2025-12');
+    expect(janMonthly[janMonthly.length - 1]).toEqual({ period: '2027-01', mom: 1.5 });
+
+    // Re-applying identical 2027-01 snapshot stays idempotent
+    const syncedJanAgain = syncSnapshotsToWebTufe(jan2027Snapshot, syncedJan.updatedWebTufe);
+    expect(syncedJanAgain.changed).toBe(false);
+    expect(syncedJanAgain.report.apparel_subgroups_updated).toBe(false);
+
+    // Next month's rolling window (2026-02..2027-02) still preserves both 2025-12 and 2026-01
+    const feb2027Snapshot = {
+      runs: [
+        {
+          date: '2027-02-01',
+          sources: {
+            webtufe: {
+              status: 'ok',
+              data: {
+                parser_mode: 'next_rsc_json',
+                monthly_series: [
+                  { period: '2027-02', wt_mom: 2.2, wt_yoy: 27.9, tuik_mom: null, tuik_yoy: null, prelim: true },
+                ],
+                subgroup_monthly_series: {
+                  apparel: makeSeries('Giyim', 5, periodsFeb2027, -1.2),
+                },
+              },
+            },
+          },
+        },
+      ],
+    };
+    const syncedFeb = syncSnapshotsToWebTufe(feb2027Snapshot, syncedJan.updatedWebTufe);
+    const febMonthly = syncedFeb.updatedWebTufe.webtufe_apparel_subgroups_monthly_latest[0].monthly;
+    expect(febMonthly).toHaveLength(15);
+    expect(febMonthly[0].period).toBe('2025-12');
+    expect(febMonthly[1].period).toBe('2026-01');
+    expect(febMonthly[febMonthly.length - 1]).toEqual({ period: '2027-02', mom: -1.2 });
+
+    // Non-contiguous gap between existing history and incoming window is never stitched into a broken chain
+    const gappedSnapshot = {
+      runs: [
+        {
+          date: '2028-06-01',
+          sources: {
+            webtufe: {
+              status: 'ok',
+              data: {
+                parser_mode: 'next_rsc_json',
+                monthly_series: [
+                  { period: '2028-06', wt_mom: 1.0, wt_yoy: 20.0, tuik_mom: null, tuik_yoy: null, prelim: true },
+                ],
+                subgroup_monthly_series: {
+                  apparel: makeSeries('Giyim', 5, ['2028-05', '2028-06'], 1.0),
+                },
+              },
+            },
+          },
+        },
+      ],
+    };
+    const syncedGap = syncSnapshotsToWebTufe(gappedSnapshot, syncedFeb.updatedWebTufe);
+    const gapMonthly = syncedGap.updatedWebTufe.webtufe_apparel_subgroups_monthly_latest[0].monthly;
+    expect(gapMonthly.map((m: { period: string }) => m.period)).toEqual(['2028-05', '2028-06']);
+  });
 });
 
 describe('writeTextAtomic, writeJsonAtomic, loadQuarantineStore & formatPricesJson', () => {

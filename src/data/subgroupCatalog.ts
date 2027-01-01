@@ -626,16 +626,31 @@ export function buildWebTufeApparelSubgroups(
     const monthly = [...sub.monthly].sort((a, b) => a.period.localeCompare(b.period));
     const basePeriod = monthly[0].period;
     let level = 100;
+    const levelByPeriod = new Map<string, number>();
     const series: SubgroupSeriesPoint[] = monthly.map((row, rowIdx) => {
       if (rowIdx > 0) {
         level *= 1 + row.mom / 100;
       }
+      levelByPeriod.set(row.period, level);
+
+      let yoy: number | null = null;
+      if (rowIdx === monthly.length - 1) {
+        yoy = Number(sub.yoy.toFixed(2));
+      } else {
+        const year = Number.parseInt(row.period.slice(0, 4), 10);
+        const prevYearPeriod = `${year - 1}-${row.period.slice(5, 7)}`;
+        const prevYearLevel = levelByPeriod.get(prevYearPeriod);
+        if (typeof prevYearLevel === 'number' && prevYearLevel > 0) {
+          yoy = Number((((level / prevYearLevel) - 1) * 100).toFixed(2));
+        }
+      }
+
       return {
         period: row.period,
         label: formatPeriodShort(row.period),
         index: Number(level.toFixed(2)),
         mom: rowIdx === 0 ? null : Number(row.mom.toFixed(2)),
-        yoy: rowIdx === monthly.length - 1 ? Number(sub.yoy.toFixed(2)) : null,
+        yoy,
       };
     });
 
@@ -664,8 +679,8 @@ export function buildWebTufeApparelSubgroups(
       basePeriod,
       series,
       latestIndex,
-      // Apparel sub-series start at 2025-12 = 100 rather than 2025-01 = 100; do not report a 12-month
-      // change alongside 23-month 2025-01=100 cumulative changes.
+      // Apparel sub-series start after 2025-01 (e.g. 2025-12 = 100) rather than 2025-01 = 100;
+      // do not report a shorter-window cumulative change alongside 2025-01=100 series.
       cumulativeChange:
         basePeriod === '2025-01' ? Number((latestIndex - 100).toFixed(2)) : null,
       latestMoM: Number(sub.mom.toFixed(2)),
