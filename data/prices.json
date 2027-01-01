@@ -1,9 +1,9 @@
 {
   "metadata": {
     "project": "hacettepe-price-index",
-    "generated_at": "2026-12-31",
+    "generated_at": "2027-01-01",
     "currency": "TRY",
-    "coverage": "2022-09 to 2026-12",
+    "coverage": "2022-09 to 2027-01",
     "notes": "Resmi tarifeler (Hacettepe SKSDB, GSB/KYK, ABB EGO/UKOME, Ankara Dolmuş Esnafı) kesin yürürlük tarihleriyle derlenmiştir. ŞOK Market için kamuya açık günlük geçmiş fiyat arşivi bulunmadığından doğrulanmış katalog gözlemleri ve Aralık 2026 güncel Cepte Şok fiyatları ayrı işaretlenmiştir."
   },
   "categories": {
@@ -219,7 +219,8 @@
           "observations": [
             { "date": "2023-09-01", "period": "2023-2024", "price": 750, "confidence": "verified" },
             { "date": "2024-09-01", "period": "2024-2025", "price": 1125, "confidence": "verified" },
-            { "date": "2025-09-01", "period": "2025-2026", "price": 1600, "confidence": "verified" }
+            { "date": "2025-09-01", "period": "2025-2026", "price": 1600, "confidence": "verified" },
+            { "date": "2026-09-01", "period": "2026-2027", "price": 2100, "confidence": "press_reported" }
           ]
         }
       ]
@@ -1294,7 +1295,8 @@
             { "date": "2024-02-01", "price": 399.9, "confidence": "verified", "source": "shiftdelete.net", "note": "+%33,3 zam" },
             { "date": "2024-07-15", "price": 499.9, "confidence": "verified", "source": "donanimhaber.com", "note": "+%25,0 zam" },
             { "date": "2025-08-01", "price": 699.9, "confidence": "verified", "source": "cozumpark.com", "note": "+%40,0 zam" },
-            { "date": "2026-06-19", "price": 949.9, "confidence": "verified", "source": "log.com.tr / turk.net", "note": "+%35,7 zam (1 Oca 2027'den itibaren TT altyapısı 1.199 TL)" }
+            { "date": "2026-06-19", "price": 949.9, "confidence": "verified", "source": "log.com.tr / turk.net", "note": "+%35,7 zam (1 Oca 2027'den itibaren TT altyapısı 1.199 TL)" },
+            { "date": "2027-01-01", "price": 1199, "confidence": "press_reported", "source": "turk.net / Aralık 2026 basın haberleri", "note": "1 Oca 2027'den itibaren Türk Telekom altyapısı (VAE) aylık ücreti 1.199 TL; Gigafiber 949,90 TL'de sabit kaldı" }
           ]
         },
         {
@@ -1305,7 +1307,8 @@
             { "date": "2023-01-01", "price": 9.43, "confidence": "verified", "source": "BTK / pttcell.com.tr" },
             { "date": "2024-01-01", "price": 14.94, "confidence": "verified", "source": "BTK / tbmm.gov.tr" },
             { "date": "2025-01-01", "price": 21.5, "confidence": "verified", "source": "BTK / teknosacell.com" },
-            { "date": "2026-01-01", "price": 26.98, "confidence": "verified", "source": "BTK / turkcell.com.tr" }
+            { "date": "2026-01-01", "price": 26.98, "confidence": "verified", "source": "BTK / turkcell.com.tr" },
+            { "date": "2027-01-01", "price": 34.49, "confidence": "verified", "source": "btk.gov.tr", "note": "2027 yılı telsiz kullanım ücreti 413,93 TL/yıl (aylık 34,49 TL)" }
           ]
         },
         {
@@ -1374,7 +1377,8 @@
             { "date": "2025-07-05", "price": 95, "confidence": "verified", "note": "5–9 Tem 2025 Efes & Tuborg (+%15,71 ÖTV)" },
             { "date": "2026-01-05", "price": 110, "confidence": "verified", "note": "5–8 Oca 2026 Efes 110 TL (şişe 108 TL), Tuborg şişe 107 TL" },
             { "date": "2026-07-06", "price": 125, "confidence": "verified", "note": "6–14 Tem 2026 Efes & Tuborg (kutu 125 TL, şişe 123 TL)" },
-            { "date": "2026-10-12", "price": 125, "confidence": "verified", "note": "12 Ekim 2026 Anadolu Efes resmi fiyat listesi teyidi (50 cl kutu 125 TL sabit; 13 Ara 2026 ÖTV artışı sonrası üretici perakende listesi henüz güncellenmedi)" }
+            { "date": "2026-10-12", "price": 125, "confidence": "verified", "note": "12 Ekim 2026 Anadolu Efes resmi fiyat listesi teyidi (50 cl kutu 125 TL sabit; 13 Ara 2026 ÖTV artışı sonrası üretici perakende listesi henüz güncellenmedi)" },
+            { "date": "2026-12-23", "price": 137.5, "price_min": 125, "price_max": 150, "confidence": "press_reported", "source": "haberler.com / kocaeligazetesi.com.tr / tekellist.com.tr", "note": "13 Ara 2026 ÖTV artışı sonrası 23 Ara 2026: Tuborg Gold 50 cl kutu 150 TL; Efes Pilsen/Malt 50 cl kutu 125 TL (Anadolu Efes listesi sabit)" }
           ]
         },
         {
