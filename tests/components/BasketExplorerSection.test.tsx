@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BasketExplorerSection } from '../../src/components/BasketExplorerSection';
@@ -12,6 +12,24 @@ afterEach(() => {
 });
 
 describe('BasketExplorerSection', () => {
+  it('releases the scroll lock and focus trap when the desktop inspector takes over', async () => {
+    const user = userEvent.setup();
+    const desktop = Object.assign(new EventTarget(), { matches: false });
+    vi.spyOn(window, 'matchMedia').mockReturnValue(desktop as MediaQueryList);
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+    render(<BasketExplorerSection report={report} />);
+
+    const previous = document.body.style.overflow;
+    await user.click(screen.getByRole('button', { name: /Ulaştırma grubunu incele/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('hidden');
+    desktop.matches = true;
+    act(() => { desktop.dispatchEvent(new Event('change')); });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe(previous);
+    expect(screen.getByRole('button', { name: /Ulaştırma grubunu incele/i })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('renders basket explorer heading, live match counter, and searchbox', () => {
     render(<BasketExplorerSection report={report} />);
 

@@ -57,6 +57,7 @@ export function Header({
   onPrintReport,
 }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileNavRef = useRef<HTMLElement | null>(null);
   const mobileMenuButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -73,8 +74,24 @@ export function Header({
         });
       }
     };
+    const onOutsideClick = (event: globalThis.MouseEvent) => {
+      const path = event.composedPath();
+      if (mobileNavRef.current && path.includes(mobileNavRef.current)) return;
+      if (mobileMenuButtonRef.current && path.includes(mobileMenuButtonRef.current)) return;
+      setMobileMenuOpen(false);
+    };
+    const desktop = window.matchMedia('(min-width: 768px)');
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileMenuOpen(false);
+    };
+    desktop.addEventListener('change', closeOnDesktop);
+    document.addEventListener('click', onOutsideClick, true);
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      desktop.removeEventListener('change', closeOnDesktop);
+      document.removeEventListener('click', onOutsideClick, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [mobileMenuOpen]);
 
   const handleHomeLinkClick = (
@@ -315,6 +332,7 @@ export function Header({
       {/* Collapsible mobile menu panel */}
       {mobileMenuOpen && (
         <nav
+          ref={mobileNavRef}
           id="mobile-nav-menu"
           aria-label="Mobil gezinti menüsü"
           className="border-t border-[#2E2824] bg-[#1D1815] px-3.5 py-3 shadow-xl md:hidden"

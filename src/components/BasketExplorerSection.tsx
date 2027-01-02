@@ -185,6 +185,16 @@ export function BasketExplorerSection({
   useEffect(() => {
     if (!mobileSheetOpen) return;
 
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    if (desktop.matches) {
+      setMobileSheetOpen(false);
+      return;
+    }
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileSheetOpen(false);
+    };
+    desktop.addEventListener('change', closeOnDesktop);
+
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -227,6 +237,7 @@ export function BasketExplorerSection({
 
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      desktop.removeEventListener('change', closeOnDesktop);
       cancelAnimationFrame(focusRaf);
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
