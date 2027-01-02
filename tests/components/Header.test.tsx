@@ -39,6 +39,20 @@ afterEach(() => {
 });
 
 describe('Header', () => {
+  it('dismisses the mobile menu on an outside click without taking focus back', async () => {
+    const user = userEvent.setup();
+    renderHeader();
+    render(<button>Outside</button>);
+    const toggle = screen.getByRole('button', { name: 'Gezinti menüsünü aç' });
+    await user.click(toggle);
+    await user.click(screen.getByRole('navigation', { name: 'Mobil gezinti menüsü' }));
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const outside = screen.getByRole('button', { name: 'Outside' });
+    await user.click(outside);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(outside).toHaveFocus();
+  });
+
   it('renders brand link, desktop nav links, and conditionally displays Harcama Anketi', () => {
     renderHeader({ showSurvey: false });
 
