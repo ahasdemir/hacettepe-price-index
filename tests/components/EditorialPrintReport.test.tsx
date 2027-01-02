@@ -50,6 +50,7 @@ beforeEach(() => {
   window.history.replaceState({}, '', '/');
   document.title = '';
   delete document.documentElement.dataset.editorialPrint;
+  delete document.documentElement.dataset.editorialView;
 });
 
 afterEach(() => {
@@ -57,6 +58,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   delete document.documentElement.dataset.editorialPrint;
+  delete document.documentElement.dataset.editorialView;
   window.history.replaceState({}, '', '/');
 });
 
@@ -123,6 +125,55 @@ describe('EditorialPrintReport', () => {
     expect(within(article).getByText('hütüfe · Öğrenci Sepeti')).toBeInTheDocument();
     expect(within(article).getByText('hütüfe · TÜİK 2026 Normalize')).toBeInTheDocument();
   });
+
+  it('renders a distinctive, clipping-safe masthead issue stamp for preliminary and finalized periods', () => {
+    const longDateReport = {
+      ...STUDENT_REPORT,
+      lastDataUpdated: '2027-08-28',
+    };
+
+    const { container, rerender } = render(
+      <EditorialPrintReport
+        primaryReport={longDateReport}
+        alternateReport={TUIK_REPORT}
+        activeProfile="student_budget"
+        asOfPeriod={STUDENT_REPORT.latestPeriod}
+        standalone
+      />
+    );
+
+    const article = screen.getByRole('article', { name: /Editoryal Enflasyon Bülteni/i });
+    expect(article).toHaveClass('editorial-report-standalone');
+    expect(article).toHaveAttribute('data-editorial-standalone', 'true');
+
+    const identity = container.querySelector('.editorial-masthead-identity');
+    const issueBox = container.querySelector('.editorial-issue-box');
+    const issueKicker = container.querySelector('.editorial-issue-kicker');
+    const issueMonth = container.querySelector('.editorial-issue-month');
+    const issueMeta = container.querySelector('.editorial-issue-meta');
+    const issueStatus = container.querySelector('.editorial-issue-status');
+
+    expect(identity).not.toBeNull();
+    expect(issueBox).not.toBeNull();
+    expect(issueKicker).toHaveTextContent('BÜLTEN DÖNEMİ');
+    expect(issueMonth).toHaveTextContent('ARALIK 2026');
+    expect(issueMeta).toHaveTextContent('Güncelleme: 28 Ağu 2027');
+    expect(issueStatus).toHaveTextContent('Öncü Veri');
+
+    // Finalized historical period shows Kesinleşmiş status badge inside the stamp
+    rerender(
+      <EditorialPrintReport
+        primaryReport={TUIK_REPORT}
+        alternateReport={longDateReport}
+        activeProfile="tuik_2026"
+        asOfPeriod="2026-11"
+        standalone
+      />
+    );
+    expect(container.querySelector('.editorial-issue-month')).toHaveTextContent('KASIM 2026');
+    expect(container.querySelector('.editorial-issue-status')).toHaveTextContent('Kesinleşmiş');
+    expect(within(article).getByText(/Aktif Profil: TÜİK 2026 Normalize/i)).toBeInTheDocument();
+  });
 });
 
 describe('EditorialPrintCharts edge cases', () => {
@@ -172,8 +223,8 @@ describe('EditorialPrintCharts edge cases', () => {
   });
 });
 
-describe('App editorial print lifecycle', () => {
-  it('mounts independent EditorialPrintReport on PDF click, triggers window.print(), and cleans up on afterprint', async () => {
+describe('App dedicated PDF route & print lifecycle', () => {
+  it('navigates to dedicated /rapor/:period/pdf page on Header PDF click without forcing window.print()', async () => {
     const user = userEvent.setup();
     vi.stubGlobal('fetch', stubReportFetch());
     const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
@@ -183,28 +234,78 @@ describe('App editorial print lifecycle', () => {
     // Wait for home page to finish loading precomputed report
     await screen.findByRole('heading', { level: 1, name: /Hacettepe’de öğrenci enflasyonu/i });
 
-    // Not mounted on initial screen load
+    // Editorial report is not mounted on initial home load
     expect(document.getElementById('editorial-print-report')).toBeNull();
-    expect(document.documentElement.dataset.editorialPrint).toBeUndefined();
+    expect(document.documentElement.dataset.editorialView).toBeUndefined();
 
-    const pdfButton = screen.getByRole('button', { name: /Editoryal PDF Raporu Yazdır/i });
-    await user.click(pdfButton);
+    // Clicking Header "PDF Rapor" opens dedicated standalone PDF route instead of print dialog
+    const pdfLink = screen.getByRole('link', { name: /Editoryal PDF Bültenini Aç/i });
+    await user.click(pdfLink);
 
-    await waitFor(() => {
-      expect(printSpy).toHaveBeenCalledTimes(1);
-    });
-    expect(document.documentElement.dataset.editorialPrint).toBe('true');
-    expect(document.getElementById('editorial-print-report')).not.toBeNull();
+    expect(printSpy).not.toHaveBeenCalled();
+    expect(window.location.pathname).toMatch(/^\/rapor\/\d{4}-\d{2}\/pdf$/);
+
+    const article = await screen.findByRole('article', { name: /Editoryal Enflasyon Bülteni/i });
+    expect(article).toHaveAttribute('data-editorial-standalone', 'true');
+    expect(document.documentElement.dataset.editorialView).toBe('true');
+    expect(document.title).toContain('PDF Bülteni');
+
+    // Main dark site nav is hidden on standalone PDF page
+    expect(screen.queryByRole('navigation', { name: 'Sayfa gezintisi' })).not.toBeInTheDocument();
+
+    // Explicit opt-in "PDF Kaydet / Yazdır" triggers window.print() with clean filename title
+    const savePdfBtn = screen.getByRole('button', { name: /PDF Kaydet \/ Yazdır/i });
+    await user.click(savePdfBtn);
+    expect(printSpy).toHaveBeenCalledTimes(1);
     expect(document.title).toMatch(/^hutufe-bulten-\d{4}-\d{2}-ogrenci$/);
 
-    // afterprint unmounts the editorial DOM and restores document.title
     fireEvent(window, new Event('afterprint'));
-    expect(document.documentElement.dataset.editorialPrint).toBeUndefined();
-    expect(document.getElementById('editorial-print-report')).toBeNull();
-    expect(document.title).toBe('hütüfe · Hacettepe Öğrenci Fiyat Endeksi');
+    expect(document.title).toContain('PDF Bülteni');
   });
 
-  it('activates EditorialPrintReport automatically on native beforeprint (Ctrl+P) on home page', async () => {
+  it('loads historical /rapor/2026-11/pdf?agirlik=tuik_2026 directly, supports weight switching & period navigation', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState({}, '', '/rapor/2026-11/pdf?agirlik=tuik_2026');
+    vi.stubGlobal('fetch', stubReportFetch());
+
+    render(<App />);
+
+    const article = await screen.findByRole('article', {
+      name: 'hütüfe Editoryal Enflasyon Bülteni — Kasım 2026',
+    });
+    expect(within(article).getByText(/Aktif Profil: TÜİK 2026 Normalize/i)).toBeInTheDocument();
+    expect(document.documentElement.dataset.editorialView).toBe('true');
+
+    // Switching weight profile updates query param and live bulletin content
+    const profileGroup = screen.getByRole('group', { name: 'Ağırlık profili seçimi' });
+    await user.click(within(profileGroup).getByRole('button', { name: 'Öğrenci' }));
+    expect(window.location.search).toBe('');
+    expect(within(article).getByText(/Aktif Profil: Öğrenci Sepeti/i)).toBeInTheDocument();
+
+    // Navigating back to Bülten Özeti returns cleanly to /rapor/2026-11
+    await user.click(screen.getByRole('link', { name: /Bülten Özeti/i }));
+    expect(window.location.pathname).toBe('/rapor/2026-11');
+    expect(document.documentElement.dataset.editorialView).toBeUndefined();
+    expect(
+      await screen.findByRole('heading', { name: 'Kasım 2026 Öğrenci Enflasyonu Raporu' })
+    ).toBeInTheDocument();
+  });
+
+  it('renders graceful recovery card for unknown /rapor/:period/pdf slugs', async () => {
+    window.history.replaceState({}, '', '/rapor/2099-05/pdf');
+    vi.stubGlobal('fetch', stubReportFetch());
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole('heading', {
+        name: /“2099-05” dönemi için editoryal PDF bülteni yok/i,
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Güncel Bülteni Aç/i })).toBeInTheDocument();
+  });
+
+  it('still activates EditorialPrintReport automatically on native beforeprint (Ctrl+P) on home page', async () => {
     const fetchMock = stubReportFetch();
     vi.stubGlobal('fetch', fetchMock);
 
@@ -219,8 +320,14 @@ describe('App editorial print lifecycle', () => {
     });
 
     expect(document.getElementById('editorial-print-report')).toBeNull();
-    fireEvent(window, new Event('beforeprint'));
-    expect(document.documentElement.dataset.editorialPrint).toBe('true');
+    // Wait for idle preload of EditorialPrintReport chunk on home page
+    await waitFor(
+      () => {
+        fireEvent(window, new Event('beforeprint'));
+        expect(document.documentElement.dataset.editorialPrint).toBe('true');
+      },
+      { timeout: 2000 }
+    );
     expect(document.getElementById('editorial-print-report')).not.toBeNull();
 
     fireEvent(window, new Event('afterprint'));

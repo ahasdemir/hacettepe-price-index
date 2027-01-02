@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Download,
   FileText,
-  Printer,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
@@ -42,12 +41,13 @@ import {
   formatPoints,
   getPreviousPeriod,
 } from '../utils/format';
+import { buildEditorialPdfPath, buildReportPath } from '../utils/pdfRoute';
 
 interface ReportsPageProps {
   report: PublicIndexReport;
   selectedPeriod: string | null;
   onSelectPeriod: (period: string | null) => void;
-  onPrintPeriod: (period: string) => void;
+  onOpenPdfPeriod: (period: string) => void;
   onNavigateHome: (sectionHash?: string) => void;
   onNavigateReferences: () => void;
 }
@@ -78,7 +78,7 @@ export function ReportsPage({
   report,
   selectedPeriod,
   onSelectPeriod,
-  onPrintPeriod,
+  onOpenPdfPeriod,
   onNavigateHome,
   onNavigateReferences,
 }: ReportsPageProps) {
@@ -133,7 +133,7 @@ export function ReportsPage({
         report={report}
         detail={detail}
         onSelectPeriod={onSelectPeriod}
-        onPrintPeriod={onPrintPeriod}
+        onOpenPdfPeriod={onOpenPdfPeriod}
         onNavigateReferences={onNavigateReferences}
       />
     );
@@ -144,7 +144,7 @@ export function ReportsPage({
       report={report}
       allReports={allReports}
       onSelectPeriod={onSelectPeriod}
-      onPrintPeriod={onPrintPeriod}
+      onOpenPdfPeriod={onOpenPdfPeriod}
       onNavigateHome={onNavigateHome}
     />
   );
@@ -154,13 +154,13 @@ function MonthlyReportsArchiveView({
   report,
   allReports,
   onSelectPeriod,
-  onPrintPeriod,
+  onOpenPdfPeriod,
   onNavigateHome,
 }: {
   report: PublicIndexReport;
   allReports: MonthlyReportSummary[];
   onSelectPeriod: (period: string | null) => void;
-  onPrintPeriod: (period: string) => void;
+  onOpenPdfPeriod: (period: string) => void;
   onNavigateHome: (sectionHash?: string) => void;
 }) {
   const [yearFilter, setYearFilter] = useState<string>('all');
@@ -237,8 +237,8 @@ function MonthlyReportsArchiveView({
           Her ay TÜİK resmi enflasyon verileri açıklandığında ilgili dönemin bülteni otomatik
           olarak <strong className="font-semibold text-[#FDF5F1]">kesinleşmiş rapor</strong>{' '}
           statüsüyle bu arşive eklenir. Tüm geçmiş dönem bültenleri ile devam eden ayın öncü
-          raporunu <strong className="font-semibold text-[#FDF5F1]">A4 PDF</strong> olarak
-          yazdırabilir veya <strong className="font-semibold text-[#FDF5F1]">CSV</strong>{' '}
+          raporunu <strong className="font-semibold text-[#FDF5F1]">A4 PDF bülteni</strong> olarak
+          görüntüleyebilir, kaydedebilir veya <strong className="font-semibold text-[#FDF5F1]">CSV</strong>{' '}
           indirebilirsiniz.
         </p>
         <p className="mt-3 font-data text-[11.5px] text-[#A19A96]">
@@ -297,16 +297,16 @@ function MonthlyReportsArchiveView({
                 </div>
 
                 <div className="no-print flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => onPrintPeriod(latestReport.period)}
+                  <a
+                    href={buildEditorialPdfPath(latestReport.period, report.weightProfile)}
+                    onClick={(e) => handleLink(e, () => onOpenPdfPeriod(latestReport.period))}
                     className="zen-btn-primary inline-flex h-10 items-center justify-center gap-2 px-4 text-[13px]"
                   >
-                    <Printer className="h-4 w-4" aria-hidden="true" />
-                    Bu Ayın Raporunu Yazdır (PDF)
-                  </button>
+                    <FileText className="h-4 w-4" aria-hidden="true" />
+                    Bu Ayın PDF Bülteni
+                  </a>
                   <a
-                    href={`/rapor/${latestReport.period}`}
+                    href={buildReportPath(latestReport.period, report.weightProfile)}
                     onClick={(e) => handleLink(e, () => onSelectPeriod(latestReport.period))}
                     className="zen-btn-secondary inline-flex h-10 items-center justify-center gap-1.5 px-4 text-[13px]"
                   >
@@ -470,7 +470,7 @@ function MonthlyReportsArchiveView({
                       aria-hidden="true"
                     />
                     <a
-                      href={`/rapor/${item.period}`}
+                      href={buildReportPath(item.period, report.weightProfile)}
                       onClick={(e) => handleLink(e, () => onSelectPeriod(item.period))}
                       className="font-display text-[15px] font-medium text-[#FDF5F1] transition-colors hover:text-[#B497FF]"
                     >
@@ -563,22 +563,22 @@ function MonthlyReportsArchiveView({
                 {/* Actions */}
                 <div className="no-print flex items-center justify-end gap-2 pl-6 md:col-span-3 md:pl-0">
                   <a
-                    href={`/rapor/${item.period}`}
+                    href={buildReportPath(item.period, report.weightProfile)}
                     onClick={(e) => handleLink(e, () => onSelectPeriod(item.period))}
                     className="zen-btn-secondary inline-flex h-8 items-center gap-1.5 px-3 text-[12px]"
                   >
                     Raporu Aç
                   </a>
-                  <button
-                    type="button"
-                    onClick={() => onPrintPeriod(item.period)}
-                    aria-label={`${formatPeriodFull(item.period)} raporunu PDF olarak yazdır`}
-                    title="Editoryal PDF İndir / Yazdır"
+                  <a
+                    href={buildEditorialPdfPath(item.period, report.weightProfile)}
+                    onClick={(e) => handleLink(e, () => onOpenPdfPeriod(item.period))}
+                    aria-label={`${formatPeriodFull(item.period)} PDF bültenini aç`}
+                    title="Bağımsız editoryal A4 PDF bülten sayfasını aç"
                     className="zen-btn-secondary inline-flex h-8 items-center gap-1.5 px-2.5 text-[12px]"
                   >
-                    <Printer className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
+                    <FileText className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
                     PDF
-                  </button>
+                  </a>
                   <button
                     type="button"
                     onClick={() => handleQuickCsv(item.period)}
@@ -602,13 +602,13 @@ function MonthlyBulletinView({
   report,
   detail,
   onSelectPeriod,
-  onPrintPeriod,
+  onOpenPdfPeriod,
   onNavigateReferences,
 }: {
   report: PublicIndexReport;
   detail: MonthlyReportDetail;
   onSelectPeriod: (period: string | null) => void;
-  onPrintPeriod: (period: string) => void;
+  onOpenPdfPeriod: (period: string) => void;
   onNavigateReferences: () => void;
 }) {
   const periodFull = formatPeriodFull(detail.period);
@@ -701,14 +701,14 @@ function MonthlyBulletinView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onPrintPeriod(detail.period)}
+          <a
+            href={buildEditorialPdfPath(detail.period, report.weightProfile)}
+            onClick={(e) => handleLink(e, () => onOpenPdfPeriod(detail.period))}
             className="zen-btn-primary inline-flex h-9 items-center gap-2 px-4 text-[12.5px]"
           >
-            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-            PDF İndir / Yazdır
-          </button>
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            PDF Bültenini Aç
+          </a>
           <button
             type="button"
             onClick={() => triggerCsvDownload(detail, report)}

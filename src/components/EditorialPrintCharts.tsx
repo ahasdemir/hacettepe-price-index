@@ -53,10 +53,15 @@ function pickTickIndices(count: number, maxLabels = 9): Set<number> {
     return result;
   }
   const step = Math.ceil((count - 1) / (maxLabels - 1));
+  const lastIdx = count - 1;
   for (let i = 0; i < count; i += step) {
+    // Avoid placing a penultimate tick immediately adjacent to the always-shown final label
+    if (i < lastIdx && lastIdx - i < Math.max(2, Math.floor(step * 0.6))) {
+      continue;
+    }
     result.add(i);
   }
-  result.add(count - 1);
+  result.add(lastIdx);
   return result;
 }
 

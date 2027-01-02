@@ -29,8 +29,13 @@ import type {
   WeightProfileId,
 } from './types';
 import { formatPct, formatPeriodFull } from './utils/format';
+import {
+  buildEditorialPdfFilename,
+  buildEditorialPdfPath,
+  buildReportPath,
+} from './utils/pdfRoute';
 
-export type AppPage = 'home' | 'reports' | 'references' | 'survey' | 'not_found';
+export type AppPage = 'home' | 'reports' | 'report_pdf' | 'references' | 'survey' | 'not_found';
 type SurveyAccessState = 'checking' | 'allowed' | 'denied' | 'error';
 
 const WEIGHT_PROFILE_STORAGE_KEY = 'hutufe_weight_profile';
@@ -38,6 +43,10 @@ const ROUTE_HASHES = new Set(['rapor', 'referanslar', 'anket']);
 
 const HomePage = lazy(() =>
   import('./components/HomePage').then((m) => ({ default: m.HomePage }))
+);
+
+const EditorialPdfPage = lazy(() =>
+  import('./components/EditorialPdfPage').then((m) => ({ default: m.EditorialPdfPage }))
 );
 
 const ReportsPage = lazy(() =>
@@ -110,6 +119,31 @@ function extractSectionHashId(rawHash: string): string | null {
   return cleaned;
 }
 
+function parseReportSubpath(rawRest: string): RouteState {
+  if (rawRest === 'pdf') {
+    return { page: 'report_pdf', reportPeriod: null };
+  }
+  if (rawRest.endsWith('/pdf')) {
+    const periodPart = rawRest.slice(0, -'/pdf'.length);
+    if (!periodPart || periodPart.includes('/')) {
+      return { page: 'not_found', reportPeriod: null };
+    }
+    try {
+      return { page: 'report_pdf', reportPeriod: decodeURIComponent(periodPart) };
+    } catch {
+      return { page: 'not_found', reportPeriod: null };
+    }
+  }
+  if (rawRest.includes('/')) {
+    return { page: 'not_found', reportPeriod: null };
+  }
+  try {
+    return { page: 'reports', reportPeriod: decodeURIComponent(rawRest) || null };
+  } catch {
+    return { page: 'not_found', reportPeriod: null };
+  }
+}
+
 function detectInitialRoute(): RouteState {
   if (typeof window === 'undefined') return { page: 'home', reportPeriod: null };
   const rawPath = window.location.pathname.replace(/\/+$/, '') || '/';
@@ -118,12 +152,10 @@ function detectInitialRoute(): RouteState {
     return { page: 'reports', reportPeriod: null };
   }
   if (rawPath.startsWith('/rapor/')) {
-    const slug = decodeURIComponent(rawPath.slice('/rapor/'.length));
-    return { page: 'reports', reportPeriod: slug || null };
+    return parseReportSubpath(rawPath.slice('/rapor/'.length));
   }
   if (rawPath === '/' && hash.startsWith('rapor/')) {
-    const slug = decodeURIComponent(hash.slice('rapor/'.length));
-    return { page: 'reports', reportPeriod: slug || null };
+    return parseReportSubpath(hash.slice('rapor/'.length));
   }
   if (rawPath === '/referanslar' || (rawPath === '/' && hash === 'referanslar')) {
     return { page: 'references', reportPeriod: null };
@@ -541,6 +573,9 @@ export default function App() {
   const [report, setReport] = useState<PublicIndexReport | null>(() =>
     getCachedPublicReport(detectInitialWeightProfile())
   );
+  const [alternateReport, setAlternateReport] = useState<PublicIndexReport | null>(() =>
+    getCachedPublicReport(getAlternateWeightProfile(detectInitialWeightProfile()))
+  );
   const [reportError, setReportError] = useState<string | null>(null);
   const [reportMeta, setReportMeta] = useState<ReportMeta | null>(() => getCachedReportMeta());
   const [metaError, setMetaError] = useState<string | null>(null);
@@ -548,8 +583,17 @@ export default function App() {
 
   const page = route.page;
   const reportPeriod = route.reportPeriod;
-  const needsFullReport = page === 'home' || page === 'reports';
+  const needsFullReport = page === 'home' || page === 'reports' || page === 'report_pdf';
+  const needsAlternateReport = page === 'report_pdf';
   const needsMetaOnly = page === 'references';
+
+  const altProfile = getAlternateWeightProfile(weightProfile);
+  const activeReport =
+    report?.weightProfile === weightProfile ? report : getCachedPublicReport(weightProfile);
+  const activeAlternateReport =
+    alternateReport?.weightProfile === altProfile
+      ? alternateReport
+      : getCachedPublicReport(altProfile);
 
   const mainRef = useRef<HTMLElement | null>(null);
   const hasMountedRef = useRef(false);
@@ -596,15 +640,46 @@ export default function App() {
     };
   }, [needsFullReport, weightProfile]);
 
+  // Load alternate precomputed profile when standalone PDF bulletin view needs both profiles side by side.
+  useEffect(() => {
+    if (!needsAlternateReport) return;
+
+    const cached = getCachedPublicReport(altProfile);
+    if (cached) {
+      setAlternateReport(cached);
+      return;
+    }
+
+    let cancelled = false;
+
+    loadPublicReport(altProfile)
+      .then((loaded) => {
+        if (cancelled) return;
+        setAlternateReport(loaded);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setAlternateReport(null);
+        setReportError(
+          error instanceof Error && error.message
+            ? error.message
+            : 'Karşılaştırmalı rapor verisi doğrulanırken beklenmeyen bir hata oluştu.'
+        );
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [needsAlternateReport, altProfile]);
+
   // Warm up alternate profile + editorial print module only on report routes once primary data is ready
   // so profile switching is instant and native Ctrl+P `beforeprint` can mount synchronously.
   useEffect(() => {
-    if (!needsFullReport || !report || report.weightProfile !== weightProfile) return;
+    if (!needsFullReport || !activeReport) return;
 
-    const altProfile = getAlternateWeightProfile(weightProfile);
     prefetchPublicReport(altProfile);
     void loadEditorialPrintComponent().catch(() => {});
-  }, [needsFullReport, report, weightProfile]);
+  }, [needsFullReport, activeReport, altProfile]);
 
   // Load lightweight calibration metadata ONLY on `/referanslar`.
   useEffect(() => {
@@ -752,7 +827,7 @@ export default function App() {
       // Ignore storage access errors in restricted/private contexts
     }
 
-    if (page === 'home' || page === 'reports') {
+    if (page === 'home' || page === 'reports' || page === 'report_pdf') {
       const url = new URL(window.location.href);
       if (weightProfile === 'tuik_2026') {
         url.searchParams.set('agirlik', 'tuik_2026');
@@ -769,18 +844,18 @@ export default function App() {
 
   // Announce updated annual inflation politely when user switches weight profile
   useEffect(() => {
-    if (!report || report.weightProfile !== weightProfile) return;
+    if (!activeReport) return;
     if (prevWeightProfileRef.current === weightProfile) return;
     prevWeightProfileRef.current = weightProfile;
     const profileLabel =
       weightProfile === 'student_budget' ? 'Öğrenci Sepeti' : 'TÜİK 2026';
     setWeightAnnouncement(
       `Ağırlık profili ${profileLabel} olarak güncellendi. Yıllık enflasyon ${formatPct(
-        report.latestHeadline.yoy,
+        activeReport.latestHeadline.yoy,
         2
       )}.`
     );
-  }, [weightProfile, report]);
+  }, [weightProfile, activeReport]);
 
   useEffect(() => {
     const syncFromLocation = () => {
@@ -814,6 +889,7 @@ export default function App() {
   }, [page, hashScrollNonce, scrollToSectionById]);
 
   useEffect(() => {
+    savedPrintTitleRef.current = null;
     if (page === 'survey' && surveyAccess === 'checking') {
       document.title = 'hütüfe · Hacettepe Öğrenci Fiyat Endeksi';
       return;
@@ -824,6 +900,16 @@ export default function App() {
           ? `${formatPeriodFull(reportPeriod)} Raporu · hütüfe`
           : 'Aylık Enflasyon Raporları · hütüfe';
         break;
+      case 'report_pdf': {
+        const effectivePdfPeriod =
+          reportPeriod && activeReport?.periods.includes(reportPeriod)
+            ? reportPeriod
+            : (reportPeriod ?? activeReport?.latestPeriod ?? null);
+        document.title = effectivePdfPeriod
+          ? `${formatPeriodFull(effectivePdfPeriod)} PDF Bülteni · hütüfe`
+          : 'Editoryal PDF Bülteni · hütüfe';
+        break;
+      }
       case 'references':
         document.title = 'Referanslar & Akademik Kaynakça · hütüfe';
         break;
@@ -841,7 +927,7 @@ export default function App() {
       default:
         document.title = 'hütüfe · Hacettepe Öğrenci Fiyat Endeksi';
     }
-  }, [effectivePage, page, reportPeriod, surveyAccess]);
+  }, [effectivePage, page, reportPeriod, surveyAccess, activeReport?.periods, activeReport?.latestPeriod]);
 
   // Move keyboard/screen-reader focus to <main> whenever the active route changes
   useEffect(() => {
@@ -855,8 +941,7 @@ export default function App() {
   const navigateToReports = useCallback(
     (period?: string | null) => {
       const cleanPeriod = period ?? null;
-      const query = weightProfile === 'tuik_2026' ? '?agirlik=tuik_2026' : '';
-      const targetUrl = `${cleanPeriod ? `/rapor/${cleanPeriod}` : '/rapor'}${query}`;
+      const targetUrl = buildReportPath(cleanPeriod, weightProfile);
       const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
       if (currentUrl !== targetUrl) {
         window.history.pushState({ page: 'reports', reportPeriod: cleanPeriod }, '', targetUrl);
@@ -865,6 +950,26 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [weightProfile]
+  );
+
+  const navigateToReportPdf = useCallback(
+    (period?: string | null) => {
+      const resolvedPeriod =
+        period !== undefined
+          ? period
+          : effectivePage === 'reports' && reportPeriod
+            ? reportPeriod
+            : (activeReport?.latestPeriod ?? null);
+      const cleanPeriod = resolvedPeriod ?? null;
+      const targetUrl = buildEditorialPdfPath(cleanPeriod, weightProfile);
+      const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (currentUrl !== targetUrl) {
+        window.history.pushState({ page: 'report_pdf', reportPeriod: cleanPeriod }, '', targetUrl);
+      }
+      setRoute({ page: 'report_pdf', reportPeriod: cleanPeriod });
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+    [effectivePage, reportPeriod, activeReport?.latestPeriod, weightProfile]
   );
 
   const navigateToReferences = useCallback(() => {
@@ -921,10 +1026,37 @@ export default function App() {
     [scrollToSectionById]
   );
 
+  // Mark document root when standalone /rapor/:period/pdf view is active so print CSS preserves editorial styling
+  useEffect(() => {
+    if (effectivePage === 'report_pdf') {
+      document.documentElement.dataset.editorialView = 'true';
+    } else {
+      delete document.documentElement.dataset.editorialView;
+    }
+    return () => {
+      delete document.documentElement.dataset.editorialView;
+    };
+  }, [effectivePage]);
+
+  const applyPrintDocumentTitle = useCallback(
+    (targetPeriod?: string | null, reportRef: PublicIndexReport | null = activeReport) => {
+      if (!reportRef) return;
+      const effectivePeriod =
+        targetPeriod && reportRef.periods.includes(targetPeriod)
+          ? targetPeriod
+          : reportRef.latestPeriod;
+      if (savedPrintTitleRef.current === null) {
+        savedPrintTitleRef.current = document.title;
+      }
+      document.title = buildEditorialPdfFilename(effectivePeriod, weightProfile);
+    },
+    [activeReport, weightProfile]
+  );
+
   const mountEditorialPrintSync = useCallback(
     (
       primaryReport: PublicIndexReport,
-      alternateReport: PublicIndexReport,
+      alternate: PublicIndexReport,
       PrintComponent: ComponentType<EditorialPrintReportProps>,
       targetPeriod?: string | null
     ) => {
@@ -932,23 +1064,19 @@ export default function App() {
         targetPeriod && primaryReport.periods.includes(targetPeriod)
           ? targetPeriod
           : primaryReport.latestPeriod;
-      if (savedPrintTitleRef.current === null) {
-        savedPrintTitleRef.current = document.title;
-      }
-      const profileSlug = weightProfile === 'student_budget' ? 'ogrenci' : 'tuik2026';
-      document.title = `hutufe-bulten-${effectivePeriod}-${profileSlug}`;
+      applyPrintDocumentTitle(effectivePeriod, primaryReport);
       document.documentElement.dataset.editorialPrint = 'true';
       flushSync(() => {
         setPrintState({
           active: true,
           period: effectivePeriod,
           primaryReport,
-          alternateReport,
+          alternateReport: alternate,
           Component: PrintComponent,
         });
       });
     },
-    [weightProfile]
+    [applyPrintDocumentTitle]
   );
 
   const deactivateEditorialPrint = useCallback(() => {
@@ -960,53 +1088,30 @@ export default function App() {
     setPrintState(INACTIVE_PRINT_STATE);
   }, []);
 
-  const handlePrintEditorialReport = useCallback(
-    (targetPeriod?: string | null) => {
-      const requested =
-        targetPeriod !== undefined
-          ? targetPeriod
-          : effectivePage === 'reports' && reportPeriod
-            ? reportPeriod
-            : null;
-      const altProfile = getAlternateWeightProfile(weightProfile);
-      const cachedPrimary = getCachedPublicReport(weightProfile);
-      const cachedAlternate = getCachedPublicReport(altProfile);
-
-      if (cachedPrimary && cachedAlternate && cachedEditorialPrintComponent) {
-        mountEditorialPrintSync(
-          cachedPrimary,
-          cachedAlternate,
-          cachedEditorialPrintComponent,
-          requested
-        );
-        window.print();
-        return;
-      }
-
-      void Promise.all([
-        loadPublicReport(weightProfile),
-        loadPublicReport(altProfile),
-        loadEditorialPrintComponent(),
-      ])
-        .then(([primaryLoaded, alternateLoaded, PrintComponent]) => {
-          mountEditorialPrintSync(primaryLoaded, alternateLoaded, PrintComponent, requested);
-          window.print();
-        })
-        .catch(() => {
-          window.print();
-        });
+  const handlePrintFromPdfPage = useCallback(
+    (targetPeriod: string) => {
+      applyPrintDocumentTitle(targetPeriod);
+      window.print();
     },
-    [effectivePage, mountEditorialPrintSync, reportPeriod, weightProfile]
+    [applyPrintDocumentTitle]
   );
 
-  // Also intercept native browser Ctrl+P / File -> Print on home and monthly report pages
+  // Intercept native browser Ctrl+P / File -> Print on home, reports, and standalone PDF pages
   useEffect(() => {
     const onBeforePrint = () => {
+      if (effectivePage === 'report_pdf') {
+        if (!activeReport) return;
+        const periodToPrint =
+          reportPeriod && activeReport.periods.includes(reportPeriod)
+            ? reportPeriod
+            : activeReport.latestPeriod;
+        applyPrintDocumentTitle(periodToPrint, activeReport);
+        return;
+      }
       if (
         (effectivePage === 'home' || effectivePage === 'reports') &&
         !document.documentElement.dataset.editorialPrint
       ) {
-        const altProfile = getAlternateWeightProfile(weightProfile);
         const cachedPrimary = getCachedPublicReport(weightProfile);
         const cachedAlternate = getCachedPublicReport(altProfile);
         if (cachedPrimary && cachedAlternate && cachedEditorialPrintComponent) {
@@ -1018,12 +1123,17 @@ export default function App() {
             cachedEditorialPrintComponent,
             periodToPrint
           );
+        } else {
+          void loadEditorialPrintComponent().catch(() => {});
         }
       }
     };
     const onAfterPrint = () => {
       if (document.documentElement.dataset.editorialPrint === 'true') {
         deactivateEditorialPrint();
+      } else if (savedPrintTitleRef.current !== null) {
+        document.title = savedPrintTitleRef.current;
+        savedPrintTitleRef.current = null;
       }
     };
     window.addEventListener('beforeprint', onBeforePrint);
@@ -1041,12 +1151,16 @@ export default function App() {
     effectivePage,
     reportPeriod,
     weightProfile,
+    altProfile,
+    activeReport,
+    applyPrintDocumentTitle,
     mountEditorialPrintSync,
     deactivateEditorialPrint,
   ]);
 
-  const shellLatestPeriod = report?.latestPeriod ?? reportMeta?.latestPeriod ?? '—';
-  const shellLastDataUpdated = report?.lastDataUpdated ?? reportMeta?.lastDataUpdated ?? '';
+  const shellLatestPeriod = activeReport?.latestPeriod ?? reportMeta?.latestPeriod ?? '—';
+  const shellLastDataUpdated = activeReport?.lastDataUpdated ?? reportMeta?.lastDataUpdated ?? '';
+  const isStandalonePdfPage = effectivePage === 'report_pdf' && !reportError;
   const EditorialPrintComponent = printState.Component;
 
   return (
@@ -1063,18 +1177,27 @@ export default function App() {
           Ana içeriğe atla
         </a>
 
-        <Header
-          activePage={effectivePage}
-          latestPeriod={shellLatestPeriod}
-          weightProfile={weightProfile}
-          showSurvey={showSurvey}
-          onChangeWeightProfile={setWeightProfile}
-          onNavigateHome={navigateToHome}
-          onNavigateReports={() => navigateToReports(null)}
-          onNavigateSurvey={navigateToSurvey}
-          onNavigateReferences={navigateToReferences}
-          onPrintReport={() => handlePrintEditorialReport()}
-        />
+        {!isStandalonePdfPage && (
+          <Header
+            activePage={effectivePage}
+            latestPeriod={shellLatestPeriod}
+            weightProfile={weightProfile}
+            showSurvey={showSurvey}
+            onChangeWeightProfile={setWeightProfile}
+            onNavigateHome={navigateToHome}
+            onNavigateReports={() => navigateToReports(null)}
+            onNavigateSurvey={navigateToSurvey}
+            onNavigateReferences={navigateToReferences}
+            pdfPeriod={
+              effectivePage === 'reports' && reportPeriod
+                ? reportPeriod
+                : shellLatestPeriod !== '—'
+                  ? shellLatestPeriod
+                  : null
+            }
+            onOpenPdfReport={() => navigateToReportPdf()}
+          />
+        )}
 
         <main id="main-content" ref={mainRef} tabIndex={-1} className="focus:outline-none">
           <ErrorBoundary onResetHome={() => navigateToHome()}>
@@ -1120,15 +1243,33 @@ export default function App() {
               )
             ) : reportError ? (
               <DataValidationErrorCard errorMessage={reportError} />
-            ) : !report ? (
+            ) : page === 'report_pdf' ? (
+              !activeReport || !activeAlternateReport ? (
+                <RouteFallback />
+              ) : (
+                <Suspense fallback={<RouteFallback />}>
+                  <EditorialPdfPage
+                    report={activeReport}
+                    alternateReport={activeAlternateReport}
+                    activeProfile={weightProfile}
+                    requestedPeriod={reportPeriod}
+                    onChangeWeightProfile={setWeightProfile}
+                    onSelectPdfPeriod={(period) => navigateToReportPdf(period)}
+                    onNavigateReports={navigateToReports}
+                    onNavigateHome={() => navigateToHome()}
+                    onPrintBulletin={handlePrintFromPdfPage}
+                  />
+                </Suspense>
+              )
+            ) : !activeReport ? (
               <RouteFallback />
             ) : page === 'reports' ? (
               <Suspense fallback={<RouteFallback />}>
                 <ReportsPage
-                  report={report}
+                  report={activeReport}
                   selectedPeriod={reportPeriod}
                   onSelectPeriod={navigateToReports}
-                  onPrintPeriod={(period) => handlePrintEditorialReport(period)}
+                  onOpenPdfPeriod={(period) => navigateToReportPdf(period)}
                   onNavigateHome={navigateToHome}
                   onNavigateReferences={navigateToReferences}
                 />
@@ -1136,7 +1277,7 @@ export default function App() {
             ) : (
               <Suspense fallback={<RouteFallback />}>
                 <HomePage
-                  report={report}
+                  report={activeReport}
                   showSurvey={showSurvey}
                   focusedGroup={focusedGroup}
                   onSelectGroupInExplorer={handleSelectGroupInExplorer}
@@ -1149,19 +1290,22 @@ export default function App() {
           </ErrorBoundary>
         </main>
 
-        <Footer
-          activePage={effectivePage}
-          latestPeriod={shellLatestPeriod}
-          lastDataUpdated={shellLastDataUpdated}
-          showSurvey={showSurvey}
-          onNavigateHome={navigateToHome}
-          onNavigateReports={() => navigateToReports(null)}
-          onNavigateSurvey={navigateToSurvey}
-          onNavigateReferences={navigateToReferences}
-        />
+        {!isStandalonePdfPage && (
+          <Footer
+            activePage={effectivePage}
+            latestPeriod={shellLatestPeriod}
+            lastDataUpdated={shellLastDataUpdated}
+            showSurvey={showSurvey}
+            onNavigateHome={navigateToHome}
+            onNavigateReports={() => navigateToReports(null)}
+            onNavigateSurvey={navigateToSurvey}
+            onNavigateReferences={navigateToReferences}
+          />
+        )}
       </div>
 
-      {printState.active &&
+      {!isStandalonePdfPage &&
+        printState.active &&
         printState.primaryReport &&
         printState.alternateReport &&
         EditorialPrintComponent && (

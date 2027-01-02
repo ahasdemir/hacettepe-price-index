@@ -16,6 +16,8 @@ function renderHeader(overrides: Partial<{
   onNavigateReports: () => void;
   onNavigateSurvey: () => void;
   onNavigateReferences: () => void;
+  pdfPeriod?: string | null;
+  onOpenPdfReport?: () => void;
 }> = {}) {
   const props = {
     activePage: 'home' as AppPage,
@@ -27,6 +29,7 @@ function renderHeader(overrides: Partial<{
     onNavigateReports: vi.fn(),
     onNavigateSurvey: vi.fn(),
     onNavigateReferences: vi.fn(),
+    onOpenPdfReport: vi.fn(),
     ...overrides,
   };
 
@@ -96,10 +99,14 @@ describe('Header', () => {
     expect(screen.queryByRole('navigation', { name: 'Rapor içi hızlı geçiş' })).not.toBeInTheDocument();
   });
 
-  it('opens and closes mobile menu via toggle button and Escape key, and triggers print', async () => {
+  it('opens and closes mobile menu via toggle button and Escape key, and opens PDF route without calling window.print()', async () => {
     const user = userEvent.setup();
     const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
-    const props = renderHeader({ showSurvey: true });
+    const props = renderHeader({ showSurvey: true, weightProfile: 'tuik_2026' });
+
+    // Desktop PDF Rapor link preserves active weight profile query param
+    const desktopPdfLink = screen.getByRole('link', { name: /Editoryal PDF Bültenini Aç/i });
+    expect(desktopPdfLink).toHaveAttribute('href', '/rapor/2026-12/pdf?agirlik=tuik_2026');
 
     const toggleBtn = screen.getByRole('button', { name: 'Gezinti menüsünü aç' });
     expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
@@ -119,10 +126,15 @@ describe('Header', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('navigation', { name: 'Mobil gezinti menüsü' })).not.toBeInTheDocument();
 
-    // Re-open and test PDF print button inside mobile menu
+    // Re-open and test PDF Rapor link inside mobile menu (navigates to dedicated PDF page, no window.print)
     await user.click(screen.getByRole('button', { name: 'Gezinti menüsünü aç' }));
-    await user.click(screen.getByRole('button', { name: 'PDF Yazdır' }));
-    expect(printSpy).toHaveBeenCalledTimes(1);
+    const mobilePdfLink = within(
+      screen.getByRole('navigation', { name: 'Mobil gezinti menüsü' })
+    ).getByRole('link', { name: 'PDF Rapor' });
+    expect(mobilePdfLink).toHaveAttribute('href', '/rapor/2026-12/pdf?agirlik=tuik_2026');
+    await user.click(mobilePdfLink);
+    expect(props.onOpenPdfReport).toHaveBeenCalledTimes(1);
+    expect(printSpy).not.toHaveBeenCalled();
     expect(screen.queryByRole('navigation', { name: 'Mobil gezinti menüsü' })).not.toBeInTheDocument();
 
     // Clicking an in-page section link triggers onNavigateHome with hash
