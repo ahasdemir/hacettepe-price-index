@@ -92,21 +92,52 @@ describe('Header', () => {
     expect(props.onChangeWeightProfile).toHaveBeenCalledWith('student_budget');
   });
 
-  it('hides weight profile selector and in-page jump bar outside home page', () => {
-    renderHeader({ activePage: 'references' });
+  it('hides weight profile selector and in-page jump bar outside home page (including reports)', () => {
+    const { rerender } = render(
+      <Header
+        activePage="reports"
+        latestPeriod="2026-12"
+        weightProfile="tuik_2026"
+        showSurvey={false}
+        onChangeWeightProfile={vi.fn()}
+        onNavigateHome={vi.fn()}
+        onNavigateReports={vi.fn()}
+        onNavigateSurvey={vi.fn()}
+        onNavigateReferences={vi.fn()}
+        onOpenPdfReport={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('group', { name: 'Ağırlık profili seçimi' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Rapor içi hızlı geçiş' })).not.toBeInTheDocument();
+
+    rerender(
+      <Header
+        activePage="references"
+        latestPeriod="2026-12"
+        weightProfile="student_budget"
+        showSurvey={false}
+        onChangeWeightProfile={vi.fn()}
+        onNavigateHome={vi.fn()}
+        onNavigateReports={vi.fn()}
+        onNavigateSurvey={vi.fn()}
+        onNavigateReferences={vi.fn()}
+        onOpenPdfReport={vi.fn()}
+      />
+    );
 
     expect(screen.queryByRole('group', { name: 'Ağırlık profili seçimi' })).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Rapor içi hızlı geçiş' })).not.toBeInTheDocument();
   });
 
-  it('opens and closes mobile menu via toggle button and Escape key, and opens PDF route without calling window.print()', async () => {
+  it('opens and closes mobile menu via toggle button and Escape key, and opens clean PDF route without calling window.print()', async () => {
     const user = userEvent.setup();
     const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
     const props = renderHeader({ showSurvey: true, weightProfile: 'tuik_2026' });
 
-    // Desktop PDF Rapor link preserves active weight profile query param
+    // Desktop PDF Rapor link is clean without ?agirlik= even when home is viewing TÜİK 2026
     const desktopPdfLink = screen.getByRole('link', { name: /Editoryal PDF Bültenini Aç/i });
-    expect(desktopPdfLink).toHaveAttribute('href', '/rapor/2026-12/pdf?agirlik=tuik_2026');
+    expect(desktopPdfLink).toHaveAttribute('href', '/rapor/2026-12/pdf');
 
     const toggleBtn = screen.getByRole('button', { name: 'Gezinti menüsünü aç' });
     expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
@@ -126,12 +157,12 @@ describe('Header', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('navigation', { name: 'Mobil gezinti menüsü' })).not.toBeInTheDocument();
 
-    // Re-open and test PDF Rapor link inside mobile menu (navigates to dedicated PDF page, no window.print)
+    // Re-open and test PDF Rapor link inside mobile menu (clean URL, no window.print)
     await user.click(screen.getByRole('button', { name: 'Gezinti menüsünü aç' }));
     const mobilePdfLink = within(
       screen.getByRole('navigation', { name: 'Mobil gezinti menüsü' })
     ).getByRole('link', { name: 'PDF Rapor' });
-    expect(mobilePdfLink).toHaveAttribute('href', '/rapor/2026-12/pdf?agirlik=tuik_2026');
+    expect(mobilePdfLink).toHaveAttribute('href', '/rapor/2026-12/pdf');
     await user.click(mobilePdfLink);
     expect(props.onOpenPdfReport).toHaveBeenCalledTimes(1);
     expect(printSpy).not.toHaveBeenCalled();

@@ -95,10 +95,12 @@ function readWeightProfileFromUrl(): WeightProfileId | null {
   return isValidWeightProfile(param) ? param : null;
 }
 
-function detectInitialWeightProfile(): WeightProfileId {
+function detectInitialWeightProfile(initialPage: AppPage): WeightProfileId {
   if (typeof window === 'undefined') return 'student_budget';
-  const fromUrl = readWeightProfileFromUrl();
-  if (fromUrl) return fromUrl;
+  if (initialPage === 'home') {
+    const fromUrl = readWeightProfileFromUrl();
+    if (fromUrl) return fromUrl;
+  }
   try {
     const stored = window.localStorage.getItem(WEIGHT_PROFILE_STORAGE_KEY);
     if (isValidWeightProfile(stored)) return stored;
@@ -560,7 +562,7 @@ export default function App() {
   const [isRecheckingSurvey, setIsRecheckingSurvey] = useState(false);
   const [surveyRecheckCount, setSurveyRecheckCount] = useState(0);
   const [weightProfile, setWeightProfile] = useState<WeightProfileId>(() =>
-    detectInitialWeightProfile()
+    detectInitialWeightProfile(route.page)
   );
   const [weightAnnouncement, setWeightAnnouncement] = useState('');
   const [hashScrollNonce, setHashScrollNonce] = useState(0);
@@ -570,11 +572,13 @@ export default function App() {
     nonce: number;
   }>({ groupId: null, subgroupId: null, nonce: 0 });
 
+  const initialPrimaryProfile: WeightProfileId =
+    route.page === 'home' ? weightProfile : 'student_budget';
   const [report, setReport] = useState<PublicIndexReport | null>(() =>
-    getCachedPublicReport(detectInitialWeightProfile())
+    getCachedPublicReport(initialPrimaryProfile)
   );
   const [alternateReport, setAlternateReport] = useState<PublicIndexReport | null>(() =>
-    getCachedPublicReport(getAlternateWeightProfile(detectInitialWeightProfile()))
+    getCachedPublicReport(getAlternateWeightProfile(initialPrimaryProfile))
   );
   const [reportError, setReportError] = useState<string | null>(null);
   const [reportMeta, setReportMeta] = useState<ReportMeta | null>(() => getCachedReportMeta());
@@ -587,13 +591,20 @@ export default function App() {
   const needsAlternateReport = page === 'report_pdf';
   const needsMetaOnly = page === 'references';
 
-  const altProfile = getAlternateWeightProfile(weightProfile);
+  // Reports (/rapor, /rapor/:period) and editorial PDF bulletins (/rapor/:period/pdf)
+  // always load student_budget as primary (and tuik_2026 as alternate for side-by-side comparison).
+  const routePrimaryProfile: WeightProfileId =
+    page === 'home' ? weightProfile : 'student_budget';
+  const routeAlternateProfile: WeightProfileId =
+    getAlternateWeightProfile(routePrimaryProfile);
   const activeReport =
-    report?.weightProfile === weightProfile ? report : getCachedPublicReport(weightProfile);
+    report?.weightProfile === routePrimaryProfile
+      ? report
+      : getCachedPublicReport(routePrimaryProfile);
   const activeAlternateReport =
-    alternateReport?.weightProfile === altProfile
+    alternateReport?.weightProfile === routeAlternateProfile
       ? alternateReport
-      : getCachedPublicReport(altProfile);
+      : getCachedPublicReport(routeAlternateProfile);
 
   const mainRef = useRef<HTMLElement | null>(null);
   const hasMountedRef = useRef(false);
@@ -605,11 +616,11 @@ export default function App() {
   const showSurvey = surveyAccess === 'allowed';
   const effectivePage: AppPage = page;
 
-  // Load precomputed report ONLY on routes that render report data (`/` and `/rapor`).
+  // Load precomputed report ONLY on routes that render report data (`/`, `/rapor`, `/rapor/.../pdf`).
   useEffect(() => {
     if (!needsFullReport) return;
 
-    const cached = getCachedPublicReport(weightProfile);
+    const cached = getCachedPublicReport(routePrimaryProfile);
     if (cached) {
       setReport(cached);
       setReportError(null);
@@ -619,7 +630,7 @@ export default function App() {
     let cancelled = false;
     setReportError(null);
 
-    loadPublicReport(weightProfile)
+    loadPublicReport(routePrimaryProfile)
       .then((loaded) => {
         if (cancelled) return;
         setReport(loaded);
@@ -638,13 +649,13 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [needsFullReport, weightProfile]);
+  }, [needsFullReport, routePrimaryProfile]);
 
   // Load alternate precomputed profile when standalone PDF bulletin view needs both profiles side by side.
   useEffect(() => {
     if (!needsAlternateReport) return;
 
-    const cached = getCachedPublicReport(altProfile);
+    const cached = getCachedPublicReport(routeAlternateProfile);
     if (cached) {
       setAlternateReport(cached);
       return;
@@ -652,7 +663,7 @@ export default function App() {
 
     let cancelled = false;
 
-    loadPublicReport(altProfile)
+    loadPublicReport(routeAlternateProfile)
       .then((loaded) => {
         if (cancelled) return;
         setAlternateReport(loaded);
@@ -670,16 +681,16 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [needsAlternateReport, altProfile]);
+  }, [needsAlternateReport, routeAlternateProfile]);
 
   // Warm up alternate profile + editorial print module only on report routes once primary data is ready
   // so profile switching is instant and native Ctrl+P `beforeprint` can mount synchronously.
   useEffect(() => {
     if (!needsFullReport || !activeReport) return;
 
-    prefetchPublicReport(altProfile);
+    prefetchPublicReport(routeAlternateProfile);
     void loadEditorialPrintComponent().catch(() => {});
-  }, [needsFullReport, activeReport, altProfile]);
+  }, [needsFullReport, activeReport, routeAlternateProfile]);
 
   // Load lightweight calibration metadata ONLY on `/referanslar`.
   useEffect(() => {
@@ -819,15 +830,16 @@ export default function App() {
     });
   }, [checkSurveyAccess]);
 
-  // Persist weight profile to localStorage and URL (?agirlik=...) using replaceState
+  // Persist homepage weight profile to localStorage and sync ?agirlik=... strictly on `/`.
+  // On /rapor and /rapor/.../pdf, strip any stale ?agirlik= query param without altering localStorage.
   useEffect(() => {
-    try {
-      window.localStorage.setItem(WEIGHT_PROFILE_STORAGE_KEY, weightProfile);
-    } catch {
-      // Ignore storage access errors in restricted/private contexts
-    }
+    if (page === 'home') {
+      try {
+        window.localStorage.setItem(WEIGHT_PROFILE_STORAGE_KEY, weightProfile);
+      } catch {
+        // Ignore storage access errors in restricted/private contexts
+      }
 
-    if (page === 'home' || page === 'reports' || page === 'report_pdf') {
       const url = new URL(window.location.href);
       if (weightProfile === 'tuik_2026') {
         url.searchParams.set('agirlik', 'tuik_2026');
@@ -839,12 +851,25 @@ export default function App() {
       if (nextRelative !== currentRelative) {
         window.history.replaceState(window.history.state, '', nextRelative);
       }
+      return;
+    }
+
+    if (page === 'reports' || page === 'report_pdf') {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('agirlik')) {
+        url.searchParams.delete('agirlik');
+        const nextRelative = `${url.pathname}${url.search}${url.hash}`;
+        const currentRelative = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        if (nextRelative !== currentRelative) {
+          window.history.replaceState(window.history.state, '', nextRelative);
+        }
+      }
     }
   }, [weightProfile, page]);
 
-  // Announce updated annual inflation politely when user switches weight profile
+  // Announce updated annual inflation politely when user switches weight profile on home
   useEffect(() => {
-    if (!activeReport) return;
+    if (page !== 'home' || !activeReport) return;
     if (prevWeightProfileRef.current === weightProfile) return;
     prevWeightProfileRef.current = weightProfile;
     const profileLabel =
@@ -855,14 +880,17 @@ export default function App() {
         2
       )}.`
     );
-  }, [weightProfile, activeReport]);
+  }, [page, weightProfile, activeReport]);
 
   useEffect(() => {
     const syncFromLocation = () => {
-      setRoute(detectInitialRoute());
-      const urlProfile = readWeightProfileFromUrl();
-      if (urlProfile) {
-        setWeightProfile(urlProfile);
+      const nextRoute = detectInitialRoute();
+      setRoute(nextRoute);
+      if (nextRoute.page === 'home') {
+        const urlProfile = readWeightProfileFromUrl();
+        if (urlProfile) {
+          setWeightProfile(urlProfile);
+        }
       }
       if (extractSectionHashId(window.location.hash)) {
         setHashScrollNonce((n) => n + 1);
@@ -938,19 +966,16 @@ export default function App() {
     mainRef.current?.focus({ preventScroll: true });
   }, [effectivePage, reportPeriod]);
 
-  const navigateToReports = useCallback(
-    (period?: string | null) => {
-      const cleanPeriod = period ?? null;
-      const targetUrl = buildReportPath(cleanPeriod, weightProfile);
-      const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-      if (currentUrl !== targetUrl) {
-        window.history.pushState({ page: 'reports', reportPeriod: cleanPeriod }, '', targetUrl);
-      }
-      setRoute({ page: 'reports', reportPeriod: cleanPeriod });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    },
-    [weightProfile]
-  );
+  const navigateToReports = useCallback((period?: string | null) => {
+    const cleanPeriod = period ?? null;
+    const targetUrl = buildReportPath(cleanPeriod);
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (currentUrl !== targetUrl) {
+      window.history.pushState({ page: 'reports', reportPeriod: cleanPeriod }, '', targetUrl);
+    }
+    setRoute({ page: 'reports', reportPeriod: cleanPeriod });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   const navigateToReportPdf = useCallback(
     (period?: string | null) => {
@@ -959,9 +984,9 @@ export default function App() {
           ? period
           : effectivePage === 'reports' && reportPeriod
             ? reportPeriod
-            : (activeReport?.latestPeriod ?? null);
+            : (activeReport?.latestPeriod ?? reportMeta?.latestPeriod ?? null);
       const cleanPeriod = resolvedPeriod ?? null;
-      const targetUrl = buildEditorialPdfPath(cleanPeriod, weightProfile);
+      const targetUrl = buildEditorialPdfPath(cleanPeriod);
       const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
       if (currentUrl !== targetUrl) {
         window.history.pushState({ page: 'report_pdf', reportPeriod: cleanPeriod }, '', targetUrl);
@@ -969,7 +994,7 @@ export default function App() {
       setRoute({ page: 'report_pdf', reportPeriod: cleanPeriod });
       window.scrollTo({ top: 0, behavior: 'auto' });
     },
-    [effectivePage, reportPeriod, activeReport?.latestPeriod, weightProfile]
+    [effectivePage, reportPeriod, activeReport?.latestPeriod, reportMeta?.latestPeriod]
   );
 
   const navigateToReferences = useCallback(() => {
@@ -1048,9 +1073,9 @@ export default function App() {
       if (savedPrintTitleRef.current === null) {
         savedPrintTitleRef.current = document.title;
       }
-      document.title = buildEditorialPdfFilename(effectivePeriod, weightProfile);
+      document.title = buildEditorialPdfFilename(effectivePeriod, 'student_budget');
     },
-    [activeReport, weightProfile]
+    [activeReport]
   );
 
   const mountEditorialPrintSync = useCallback(
@@ -1112,14 +1137,14 @@ export default function App() {
         (effectivePage === 'home' || effectivePage === 'reports') &&
         !document.documentElement.dataset.editorialPrint
       ) {
-        const cachedPrimary = getCachedPublicReport(weightProfile);
-        const cachedAlternate = getCachedPublicReport(altProfile);
-        if (cachedPrimary && cachedAlternate && cachedEditorialPrintComponent) {
+        const cachedStudent = getCachedPublicReport('student_budget');
+        const cachedTuik = getCachedPublicReport('tuik_2026');
+        if (cachedStudent && cachedTuik && cachedEditorialPrintComponent) {
           const periodToPrint =
             effectivePage === 'reports' && reportPeriod ? reportPeriod : null;
           mountEditorialPrintSync(
-            cachedPrimary,
-            cachedAlternate,
+            cachedStudent,
+            cachedTuik,
             cachedEditorialPrintComponent,
             periodToPrint
           );
@@ -1150,8 +1175,6 @@ export default function App() {
   }, [
     effectivePage,
     reportPeriod,
-    weightProfile,
-    altProfile,
     activeReport,
     applyPrintDocumentTitle,
     mountEditorialPrintSync,
@@ -1251,9 +1274,7 @@ export default function App() {
                   <EditorialPdfPage
                     report={activeReport}
                     alternateReport={activeAlternateReport}
-                    activeProfile={weightProfile}
                     requestedPeriod={reportPeriod}
-                    onChangeWeightProfile={setWeightProfile}
                     onSelectPdfPeriod={(period) => navigateToReportPdf(period)}
                     onNavigateReports={navigateToReports}
                     onNavigateHome={() => navigateToHome()}
@@ -1312,7 +1333,7 @@ export default function App() {
           <EditorialPrintComponent
             primaryReport={printState.primaryReport}
             alternateReport={printState.alternateReport}
-            activeProfile={weightProfile}
+            activeProfile="student_budget"
             asOfPeriod={printState.period}
           />
         )}

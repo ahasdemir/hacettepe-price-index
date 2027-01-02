@@ -44,12 +44,14 @@ function createAppFetchMock(eligible: boolean | Array<boolean>) {
 
 beforeEach(() => {
   resetReportClientCache();
+  window.localStorage.clear();
   window.history.replaceState({}, '', '/');
   document.title = '';
 });
 
 afterEach(() => {
   resetReportClientCache();
+  window.localStorage.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   window.history.replaceState({}, '', '/');
@@ -98,6 +100,53 @@ describe('App routing, access control & shell', () => {
         expect.objectContaining({ method: 'GET' })
       );
     });
+    expect(window.location.search).toBe('?agirlik=tuik_2026');
+    expect(window.localStorage.getItem('hutufe_weight_profile')).toBe('tuik_2026');
+  });
+
+  it('defaults /rapor and /rapor/:period to student_budget without weight switcher, strips ?agirlik=, and preserves homepage preference', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem('hutufe_weight_profile', 'tuik_2026');
+    window.history.replaceState({}, '', '/rapor/2026-11?agirlik=tuik_2026');
+
+    const fetchMock = createAppFetchMock(false);
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Kasım 2026 Öğrenci Enflasyonu Raporu' })
+    ).toBeInTheDocument();
+
+    // No weight profile switcher on /rapor/:period
+    expect(screen.queryByRole('group', { name: 'Ağırlık profili seçimi' })).not.toBeInTheDocument();
+
+    // Clean URL without ?agirlik=, student basket loaded, and localStorage preserved for home
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/rapor/2026-11');
+      expect(window.location.search).toBe('');
+    });
+    expect(window.localStorage.getItem('hutufe_weight_profile')).toBe('tuik_2026');
+    const pdfLinks = screen.getAllByRole('link', { name: /PDF Bültenini Aç/i });
+    expect(pdfLinks.length).toBeGreaterThanOrEqual(2);
+    for (const link of pdfLinks) {
+      expect(link).toHaveAttribute('href', '/rapor/2026-11/pdf');
+    }
+    expect(screen.getByText(/Sepet:/i)).not.toHaveTextContent('TÜİK 2026 Normalize');
+
+    // Navigating back to homepage restores user's TÜİK 2026 preference cleanly
+    const desktopNav = screen.getByRole('navigation', { name: 'Sayfa gezintisi' });
+    await user.click(within(desktopNav).getByRole('link', { name: 'Genel Rapor' }));
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/');
+      expect(window.location.search).toBe('?agirlik=tuik_2026');
+    });
+    const profileGroup = screen.getByRole('group', { name: 'Ağırlık profili seçimi' });
+    expect(within(profileGroup).getByRole('button', { name: 'TÜİK 2026' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
   });
 
   it('shows off-campus campus-only card on /anket without fetching report payloads and transitions to SurveyPage after recheck succeeds', async () => {

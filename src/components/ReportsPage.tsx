@@ -298,7 +298,7 @@ function MonthlyReportsArchiveView({
 
                 <div className="no-print grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
                   <a
-                    href={buildEditorialPdfPath(latestReport.period, report.weightProfile)}
+                    href={buildEditorialPdfPath(latestReport.period)}
                     onClick={(e) => handleLink(e, () => onOpenPdfPeriod(latestReport.period))}
                     className="zen-btn-primary col-span-2 inline-flex h-10 items-center justify-center gap-2 px-4 text-[13px] sm:col-span-1"
                   >
@@ -306,7 +306,7 @@ function MonthlyReportsArchiveView({
                     Bu Ayın PDF Bülteni
                   </a>
                   <a
-                    href={buildReportPath(latestReport.period, report.weightProfile)}
+                    href={buildReportPath(latestReport.period)}
                     onClick={(e) => handleLink(e, () => onSelectPeriod(latestReport.period))}
                     className="zen-btn-secondary inline-flex h-10 items-center justify-center gap-1.5 px-4 text-[13px]"
                   >
@@ -478,7 +478,7 @@ function MonthlyReportsArchiveView({
                       aria-hidden="true"
                     />
                     <a
-                      href={buildReportPath(item.period, report.weightProfile)}
+                      href={buildReportPath(item.period)}
                       onClick={(e) => handleLink(e, () => onSelectPeriod(item.period))}
                       className="font-display text-[15px] font-medium text-[#FDF5F1] transition-colors hover:text-[#B497FF]"
                     >
@@ -571,14 +571,14 @@ function MonthlyReportsArchiveView({
                 {/* Actions */}
                 <div className="no-print flex flex-wrap items-center justify-end gap-2 md:col-span-3">
                   <a
-                    href={buildReportPath(item.period, report.weightProfile)}
+                    href={buildReportPath(item.period)}
                     onClick={(e) => handleLink(e, () => onSelectPeriod(item.period))}
                     className="zen-btn-secondary inline-flex h-8 items-center gap-1.5 px-3 text-[12px]"
                   >
                     Raporu Aç
                   </a>
                   <a
-                    href={buildEditorialPdfPath(item.period, report.weightProfile)}
+                    href={buildEditorialPdfPath(item.period)}
                     onClick={(e) => handleLink(e, () => onOpenPdfPeriod(item.period))}
                     aria-label={`${formatPeriodFull(item.period)} PDF bültenini aç`}
                     title="Bağımsız editoryal A4 PDF bülten sayfasını aç"
@@ -710,7 +710,7 @@ function MonthlyBulletinView({
 
         <div className="flex flex-wrap items-center gap-2">
           <a
-            href={buildEditorialPdfPath(detail.period, report.weightProfile)}
+            href={buildEditorialPdfPath(detail.period)}
             onClick={(e) => handleLink(e, () => onOpenPdfPeriod(detail.period))}
             className="zen-btn-primary inline-flex h-9 items-center gap-2 px-4 text-[12.5px]"
           >

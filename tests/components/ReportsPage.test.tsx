@@ -54,12 +54,11 @@ describe('ReportsPage', () => {
     expect(onSelectPeriod).toHaveBeenCalledWith('2026-11');
   });
 
-  it('renders EditorialPrintReport scoped to a historical asOfPeriod', () => {
+  it('renders EditorialPrintReport scoped to a historical asOfPeriod and defaults to student_budget', () => {
     render(
       <EditorialPrintReport
         primaryReport={report}
         alternateReport={tuikReport}
-        activeProfile="student_budget"
         asOfPeriod="2026-11"
       />
     );
@@ -68,17 +67,17 @@ describe('ReportsPage', () => {
       screen.getByLabelText('hütüfe Editoryal Enflasyon Bülteni — Kasım 2026')
     ).toBeInTheDocument();
     expect(screen.getByText(/Kasım 2026 döneminde yıllık/i)).toBeInTheDocument();
+    expect(screen.getByText(/Aktif Profil: Öğrenci Sepeti/i)).toBeInTheDocument();
   });
 
-  it('renders a point-in-time historical bulletin at /rapor/2026-11 with group table and PDF link preserving weight profile', async () => {
+  it('renders a point-in-time historical bulletin at /rapor/2026-11 with group table and clean PDF link without query params', async () => {
     const user = userEvent.setup();
     const onSelectPeriod = vi.fn();
     const onOpenPdfPeriod = vi.fn();
-    const tuikReport = computeIndexReport('tuik_2026');
 
     render(
       <ReportsPage
-        report={tuikReport}
+        report={report}
         selectedPeriod="2026-11"
         onSelectPeriod={onSelectPeriod}
         onOpenPdfPeriod={onOpenPdfPeriod}
@@ -94,7 +93,7 @@ describe('ReportsPage', () => {
     expect(screen.getByText('hütüfe Genel Endeks')).toBeInTheDocument();
 
     const pdfLink = screen.getByRole('link', { name: /PDF Bültenini Aç/i });
-    expect(pdfLink).toHaveAttribute('href', '/rapor/2026-11/pdf?agirlik=tuik_2026');
+    expect(pdfLink).toHaveAttribute('href', '/rapor/2026-11/pdf');
     await user.click(pdfLink);
     expect(onOpenPdfPeriod).toHaveBeenCalledWith('2026-11');
 

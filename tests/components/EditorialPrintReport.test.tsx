@@ -47,6 +47,7 @@ function stubReportFetch() {
 
 beforeEach(() => {
   resetReportClientCache();
+  window.localStorage.clear();
   window.history.replaceState({}, '', '/');
   document.title = '';
   delete document.documentElement.dataset.editorialPrint;
@@ -55,6 +56,7 @@ beforeEach(() => {
 
 afterEach(() => {
   resetReportClientCache();
+  window.localStorage.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   delete document.documentElement.dataset.editorialPrint;
@@ -63,17 +65,17 @@ afterEach(() => {
 });
 
 describe('EditorialPrintReport', () => {
-  it('renders a complete independent editorial bulletin with side-by-side Student and TÜİK 2026 profiles', () => {
+  it('renders a complete independent editorial bulletin defaulting to student_budget with side-by-side Student and TÜİK 2026 profiles', () => {
     const { container } = render(
       <EditorialPrintReport
         primaryReport={STUDENT_REPORT}
         alternateReport={TUIK_REPORT}
-        activeProfile="student_budget"
       />
     );
 
     const article = screen.getByRole('article', { name: /Editoryal Enflasyon Bülteni/i });
     expect(article).toHaveAttribute('id', 'editorial-print-report');
+    expect(within(article).getByText(/Aktif Profil: Öğrenci Sepeti/i)).toBeInTheDocument();
 
     // Side-by-side profile rows in Executive Summary
     expect(within(article).getByText('hütüfe · Öğrenci Sepeti')).toBeInTheDocument();
@@ -263,8 +265,9 @@ describe('App dedicated PDF route & print lifecycle', () => {
     expect(document.title).toContain('PDF Bülteni');
   });
 
-  it('loads historical /rapor/2026-11/pdf?agirlik=tuik_2026 directly, supports weight switching & period navigation', async () => {
+  it('loads historical /rapor/2026-11/pdf?agirlik=tuik_2026 with student_budget primary, strips ?agirlik=, hides weight switcher, and preserves localStorage', async () => {
     const user = userEvent.setup();
+    window.localStorage.setItem('hutufe_weight_profile', 'tuik_2026');
     window.history.replaceState({}, '', '/rapor/2026-11/pdf?agirlik=tuik_2026');
     vi.stubGlobal('fetch', stubReportFetch());
 
@@ -273,22 +276,36 @@ describe('App dedicated PDF route & print lifecycle', () => {
     const article = await screen.findByRole('article', {
       name: 'hütüfe Editoryal Enflasyon Bülteni — Kasım 2026',
     });
-    expect(within(article).getByText(/Aktif Profil: TÜİK 2026 Normalize/i)).toBeInTheDocument();
+    expect(within(article).getByText(/Aktif Profil: Öğrenci Sepeti/i)).toBeInTheDocument();
+    expect(within(article).getByText('hütüfe · Öğrenci Sepeti')).toBeInTheDocument();
+    expect(within(article).getByText('hütüfe · TÜİK 2026 Normalize')).toBeInTheDocument();
     expect(document.documentElement.dataset.editorialView).toBe('true');
 
-    // Switching weight profile updates query param and live bulletin content
-    const profileGroup = screen.getByRole('group', { name: 'Ağırlık profili seçimi' });
-    await user.click(within(profileGroup).getByRole('button', { name: 'Öğrenci' }));
-    expect(window.location.search).toBe('');
-    expect(within(article).getByText(/Aktif Profil: Öğrenci Sepeti/i)).toBeInTheDocument();
+    // No weight profile switcher in standalone PDF viewer toolbar
+    expect(screen.queryByRole('group', { name: 'Ağırlık profili seçimi' })).not.toBeInTheDocument();
 
-    // Navigating back to Bülten Özeti returns cleanly to /rapor/2026-11
-    await user.click(screen.getByRole('link', { name: /Bülten Özeti/i }));
+    // Query param is stripped cleanly, while homepage localStorage preference stays intact
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/rapor/2026-11/pdf');
+      expect(window.location.search).toBe('');
+    });
+    expect(window.localStorage.getItem('hutufe_weight_profile')).toBe('tuik_2026');
+
+    // Period navigation links are clean without ?agirlik=
+    const prevLink = screen.getByRole('link', { name: /Önceki bülten: Ekim 2026/i });
+    expect(prevLink).toHaveAttribute('href', '/rapor/2026-10/pdf');
+
+    // Navigating back to Bülten Özeti returns cleanly to /rapor/2026-11 without ?agirlik=
+    const backLink = screen.getByRole('link', { name: /Bülten Özeti/i });
+    expect(backLink).toHaveAttribute('href', '/rapor/2026-11');
+    await user.click(backLink);
     expect(window.location.pathname).toBe('/rapor/2026-11');
+    expect(window.location.search).toBe('');
     expect(document.documentElement.dataset.editorialView).toBeUndefined();
     expect(
       await screen.findByRole('heading', { name: 'Kasım 2026 Öğrenci Enflasyonu Raporu' })
     ).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Ağırlık profili seçimi' })).not.toBeInTheDocument();
   });
 
   it('renders graceful recovery card for unknown /rapor/:period/pdf slugs', async () => {
@@ -305,19 +322,31 @@ describe('App dedicated PDF route & print lifecycle', () => {
     expect(screen.getByRole('link', { name: /Güncel Bülteni Aç/i })).toBeInTheDocument();
   });
 
-  it('still activates EditorialPrintReport automatically on native beforeprint (Ctrl+P) on home page', async () => {
+  it('activates EditorialPrintReport with student_budget primary and ogrenci filename on native beforeprint even when home is viewing tuik_2026', async () => {
+    window.history.replaceState({}, '', '/?agirlik=tuik_2026');
     const fetchMock = stubReportFetch();
     vi.stubGlobal('fetch', fetchMock);
 
     render(<App />);
 
     await screen.findByRole('heading', { level: 1, name: /Hacettepe’de öğrenci enflasyonu/i });
+    // Home loads tuik_2026 as primary and warms up student_budget for instant beforeprint
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/data/report-tuik_2026.json',
         expect.objectContaining({ method: 'GET' })
       );
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/data/report-student_budget.json',
+        expect.objectContaining({ method: 'GET' })
+      );
     });
+
+    const profileGroup = screen.getByRole('group', { name: 'Ağırlık profili seçimi' });
+    expect(within(profileGroup).getByRole('button', { name: 'TÜİK 2026' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
 
     expect(document.getElementById('editorial-print-report')).toBeNull();
     // Wait for idle preload of EditorialPrintReport chunk on home page
@@ -328,10 +357,17 @@ describe('App dedicated PDF route & print lifecycle', () => {
       },
       { timeout: 2000 }
     );
-    expect(document.getElementById('editorial-print-report')).not.toBeNull();
+
+    const printedArticle = document.getElementById('editorial-print-report');
+    expect(printedArticle).not.toBeNull();
+    expect(document.title).toMatch(/^hutufe-bulten-\d{4}-\d{2}-ogrenci$/);
+    expect(within(printedArticle as HTMLElement).getByText(/Aktif Profil: Öğrenci Sepeti/i)).toBeInTheDocument();
+    expect(within(printedArticle as HTMLElement).getByText('hütüfe · Öğrenci Sepeti')).toBeInTheDocument();
+    expect(within(printedArticle as HTMLElement).getByText('hütüfe · TÜİK 2026 Normalize')).toBeInTheDocument();
 
     fireEvent(window, new Event('afterprint'));
     expect(document.documentElement.dataset.editorialPrint).toBeUndefined();
     expect(document.getElementById('editorial-print-report')).toBeNull();
+    expect(window.location.search).toBe('?agirlik=tuik_2026');
   });
 });

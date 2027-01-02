@@ -35,7 +35,7 @@ import {
 export interface EditorialPrintReportProps {
   primaryReport: PublicIndexReport;
   alternateReport: PublicIndexReport;
-  activeProfile: WeightProfileId;
+  activeProfile?: WeightProfileId;
   /** Optional YYYY-MM period to render a point-in-time historical editorial bulletin */
   asOfPeriod?: string | null;
   /** When true, renders visibly on screen inside the standalone /rapor/:period/pdf viewer */
@@ -67,7 +67,7 @@ function formatSignedDelta(val: number | null | undefined, digits = 2): string {
 export function EditorialPrintReport({
   primaryReport: rawPrimaryReport,
   alternateReport: rawAlternateReport,
-  activeProfile,
+  activeProfile = 'student_budget',
   asOfPeriod,
   standalone = false,
 }: EditorialPrintReportProps) {

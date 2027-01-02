@@ -126,8 +126,7 @@ export function Header({
   };
 
   const resolvedPdfHref = buildEditorialPdfPath(
-    pdfPeriod ?? (latestPeriod !== '—' ? latestPeriod : null),
-    weightProfile
+    pdfPeriod ?? (latestPeriod !== '—' ? latestPeriod : null)
   );
 
   const handlePdfReportClick = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -236,7 +235,7 @@ export function Header({
             PDF Rapor
           </a>
 
-          {(activePage === 'home' || activePage === 'reports') && (
+          {activePage === 'home' && (
             <div className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden="true"

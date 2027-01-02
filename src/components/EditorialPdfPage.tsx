@@ -12,7 +12,7 @@ import {
   buildMonthlyReportCsv,
   listMonthlyReports,
 } from '../data/monthlyReport';
-import type { PublicIndexReport, WeightProfileId } from '../types';
+import type { PublicIndexReport } from '../types';
 import { formatPeriodFull, formatPeriodShort } from '../utils/format';
 import { buildEditorialPdfPath, buildReportPath } from '../utils/pdfRoute';
 import { EditorialPrintReport } from './EditorialPrintReport';
@@ -20,9 +20,7 @@ import { EditorialPrintReport } from './EditorialPrintReport';
 export interface EditorialPdfPageProps {
   report: PublicIndexReport;
   alternateReport: PublicIndexReport;
-  activeProfile: WeightProfileId;
   requestedPeriod: string | null;
-  onChangeWeightProfile: (profile: WeightProfileId) => void;
   onSelectPdfPeriod: (period: string) => void;
   onNavigateReports: (period?: string | null) => void;
   onNavigateHome: () => void;
@@ -32,9 +30,7 @@ export interface EditorialPdfPageProps {
 export function EditorialPdfPage({
   report,
   alternateReport,
-  activeProfile,
   requestedPeriod,
-  onChangeWeightProfile,
   onSelectPdfPeriod,
   onNavigateReports,
   onNavigateHome,
@@ -72,9 +68,9 @@ export function EditorialPdfPage({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, [monthlyDetail, report]);
 
-  const homeHref = activeProfile === 'tuik_2026' ? '/?agirlik=tuik_2026' : '/';
+  const homeHref = '/';
   const backReportPeriod = monthlyDetail ? effectivePeriod : null;
-  const backReportHref = buildReportPath(backReportPeriod, activeProfile);
+  const backReportHref = buildReportPath(backReportPeriod);
 
   if (isUnknownPeriod) {
     const earliestPeriod = allMonthlyReports[allMonthlyReports.length - 1]?.period ?? report.periods[0];
@@ -94,7 +90,7 @@ export function EditorialPdfPage({
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <a
-              href={buildEditorialPdfPath(report.latestPeriod, activeProfile)}
+              href={buildEditorialPdfPath(report.latestPeriod)}
               onClick={(e) => handleLink(e, () => onSelectPdfPeriod(report.latestPeriod))}
               className="zen-btn-primary inline-flex h-10 items-center justify-center gap-2 px-5 text-[13.5px]"
             >
@@ -102,7 +98,7 @@ export function EditorialPdfPage({
               Güncel Bülteni Aç ({formatPeriodShort(report.latestPeriod)})
             </a>
             <a
-              href={buildReportPath(null, activeProfile)}
+              href={buildReportPath(null)}
               onClick={(e) => handleLink(e, () => onNavigateReports(null))}
               className="zen-btn-secondary inline-flex h-10 items-center justify-center px-5 text-[13.5px]"
             >
@@ -159,47 +155,15 @@ export function EditorialPdfPage({
             </a>
           </div>
 
-          {/* Weight Profile Toggle (Mobile Row 1 Right / Desktop Right-Left) */}
-          <div
-            role="group"
-            aria-label="Ağırlık profili seçimi"
-            className="zen-seg order-2 inline-flex shrink-0 items-center gap-0.5 text-[11px] sm:order-3 sm:ml-auto"
-          >
-            <button
-              type="button"
-              onClick={() => onChangeWeightProfile('student_budget')}
-              aria-pressed={activeProfile === 'student_budget'}
-              className={`whitespace-nowrap rounded-[5px] px-2 py-1 font-semibold transition-colors sm:px-2.5 ${
-                activeProfile === 'student_budget'
-                  ? 'bg-[#FDF5F1] text-[#1A1512]'
-                  : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
-              }`}
-            >
-              Öğrenci
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeWeightProfile('tuik_2026')}
-              aria-pressed={activeProfile === 'tuik_2026'}
-              className={`whitespace-nowrap rounded-[5px] px-2 py-1 font-semibold transition-colors sm:px-2.5 ${
-                activeProfile === 'tuik_2026'
-                  ? 'bg-[#FDF5F1] text-[#1A1512]'
-                  : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
-              }`}
-            >
-              TÜİK 2026
-            </button>
-          </div>
-
-          {/* Period Stepper (Mobile Row 2 Left / Desktop Left-Right) */}
+          {/* Period Stepper (Mobile Row 1 Right / Desktop Center) */}
           {monthlyDetail && (
             <nav
               aria-label="PDF bülten dönemi gezintisi"
-              className="order-3 inline-flex items-center rounded-md border border-[#352F2C] bg-[#16120F] p-0.5 font-data text-[11px] sm:order-2"
+              className="order-2 inline-flex shrink-0 items-center rounded-md border border-[#352F2C] bg-[#16120F] p-0.5 font-data text-[11px]"
             >
               {monthlyDetail.prevReportPeriod ? (
                 <a
-                  href={buildEditorialPdfPath(monthlyDetail.prevReportPeriod, activeProfile)}
+                  href={buildEditorialPdfPath(monthlyDetail.prevReportPeriod)}
                   onClick={(e) =>
                     handleLink(e, () =>
                       onSelectPdfPeriod(monthlyDetail.prevReportPeriod as string)
@@ -222,7 +186,7 @@ export function EditorialPdfPage({
               <span className="px-1.5 font-semibold text-[#FDF5F1] sm:px-2">{periodShort}</span>
               {monthlyDetail.nextReportPeriod ? (
                 <a
-                  href={buildEditorialPdfPath(monthlyDetail.nextReportPeriod, activeProfile)}
+                  href={buildEditorialPdfPath(monthlyDetail.nextReportPeriod)}
                   onClick={(e) =>
                     handleLink(e, () =>
                       onSelectPdfPeriod(monthlyDetail.nextReportPeriod as string)
@@ -245,14 +209,14 @@ export function EditorialPdfPage({
             </nav>
           )}
 
-          {/* Export Actions (Mobile Row 2 Right / Desktop Far Right) */}
-          <div className="order-4 flex items-center gap-1.5 sm:gap-2">
+          {/* Export Actions (Mobile Row 2 Full-Width / Desktop Far Right) */}
+          <div className="order-3 flex w-full items-center gap-1.5 sm:w-auto sm:gap-2">
             {monthlyDetail && (
               <button
                 type="button"
                 onClick={handleDownloadCsv}
                 aria-label={`${periodFull} verilerini CSV olarak indir`}
-                className="zen-btn-secondary inline-flex h-8 items-center gap-1 px-2.5 text-[11.5px] sm:gap-1.5 sm:px-3 sm:text-[12px]"
+                className="zen-btn-secondary inline-flex h-8 items-center justify-center gap-1 px-2.5 text-[11.5px] sm:gap-1.5 sm:px-3 sm:text-[12px]"
               >
                 <Download className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
                 CSV
@@ -264,7 +228,7 @@ export function EditorialPdfPage({
               onClick={() => onPrintBulletin(effectivePeriod)}
               aria-label="PDF Kaydet / Yazdır"
               title="Tarayıcının vektör A4 PDF olarak kaydetme veya yazdırma penceresini açar"
-              className="zen-btn-primary inline-flex h-8 items-center gap-1.5 whitespace-nowrap px-3 text-[11.5px] sm:px-3.5 sm:text-[12px]"
+              className="zen-btn-primary inline-flex h-8 flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-3 text-[11.5px] sm:flex-none sm:px-3.5 sm:text-[12px]"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
@@ -288,7 +252,7 @@ export function EditorialPdfPage({
             <EditorialPrintReport
               primaryReport={report}
               alternateReport={alternateReport}
-              activeProfile={activeProfile}
+              activeProfile="student_budget"
               asOfPeriod={effectivePeriod}
               standalone
             />

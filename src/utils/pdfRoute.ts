@@ -1,31 +1,19 @@
 import type { WeightProfileId } from '../types';
 
 /**
- * Builds the canonical path for the standalone editorial PDF bulletin route,
- * preserving the `?agirlik=tuik_2026` query parameter when the TÜİK 2026 profile is active.
+ * Builds the canonical path for the standalone editorial PDF bulletin route.
  */
-export function buildEditorialPdfPath(
-  period?: string | null,
-  weightProfile?: WeightProfileId
-): string {
+export function buildEditorialPdfPath(period?: string | null): string {
   const cleanPeriod = period?.trim() || null;
-  const base = cleanPeriod ? `/rapor/${encodeURIComponent(cleanPeriod)}/pdf` : '/rapor/pdf';
-  const query = weightProfile === 'tuik_2026' ? '?agirlik=tuik_2026' : '';
-  return `${base}${query}`;
+  return cleanPeriod ? `/rapor/${encodeURIComponent(cleanPeriod)}/pdf` : '/rapor/pdf';
 }
 
 /**
- * Builds the canonical path for the monthly reports archive or a specific monthly report,
- * preserving `?agirlik=tuik_2026` when active.
+ * Builds the canonical path for the monthly reports archive or a specific monthly report.
  */
-export function buildReportPath(
-  period?: string | null,
-  weightProfile?: WeightProfileId
-): string {
+export function buildReportPath(period?: string | null): string {
   const cleanPeriod = period?.trim() || null;
-  const base = cleanPeriod ? `/rapor/${encodeURIComponent(cleanPeriod)}` : '/rapor';
-  const query = weightProfile === 'tuik_2026' ? '?agirlik=tuik_2026' : '';
-  return `${base}${query}`;
+  return cleanPeriod ? `/rapor/${encodeURIComponent(cleanPeriod)}` : '/rapor';
 }
 
 /**
@@ -33,7 +21,7 @@ export function buildReportPath(
  */
 export function buildEditorialPdfFilename(
   period: string,
-  weightProfile: WeightProfileId
+  weightProfile: WeightProfileId = 'student_budget'
 ): string {
   const profileSlug = weightProfile === 'student_budget' ? 'ogrenci' : 'tuik2026';
   return `hutufe-bulten-${period}-${profileSlug}`;
