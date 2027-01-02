@@ -114,7 +114,7 @@ describe('EditorialPrintReport', () => {
     expect(issueKicker).toHaveTextContent('BÜLTEN DÖNEMİ');
     expect(issueMonth).toHaveTextContent('ARALIK 2026');
     expect(issueMeta).toHaveTextContent('Güncelleme: 28 Ağu 2027');
-    expect(issueStatus).toHaveTextContent('Öncü Veri');
+    expect(issueStatus).toHaveTextContent('Öncü veri');
 
     // Finalized historical period shows Kesinleşmiş status badge inside the stamp
     rerender(

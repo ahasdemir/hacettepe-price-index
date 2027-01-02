@@ -125,14 +125,14 @@ export function EditorialPdfPage({
   return (
     <div className="editorial-pdf-page">
       {/* Standalone Document Viewer Bar (hidden on print/PDF export) */}
-      <header className="no-print sticky top-0 z-40 border-b border-[#352F2C] bg-[#1A1512]/95 text-[#FDF5F1] backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1220px] flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 sm:px-6">
-          {/* Left: Brand, Back Navigation & Period Stepper */}
-          <div className="flex flex-wrap items-center gap-2">
+      <header className="no-print border-b border-[#352F2C] bg-[#1A1512]/95 text-[#FDF5F1] backdrop-blur-sm sm:sticky sm:top-0 sm:z-40">
+        <div className="mx-auto flex max-w-[1220px] flex-wrap items-center justify-between gap-x-2 gap-y-2 px-3.5 py-2.5 sm:px-6">
+          {/* Brand + Back link (Mobile Row 1 Left / Desktop Left) */}
+          <div className="order-1 flex min-w-0 items-center gap-2">
             <a
               href={homeHref}
               onClick={(e) => handleLink(e, onNavigateHome)}
-              className="mr-1 font-display text-[18px] font-bold tracking-[-0.04em] text-[#FDF5F1]"
+              className="shrink-0 font-display text-[18px] font-bold tracking-[-0.04em] text-[#FDF5F1]"
               aria-label="hütüfe Ana Sayfa"
             >
               hü<span className="text-[#B497FF]">tüfe</span>
@@ -141,99 +141,116 @@ export function EditorialPdfPage({
             <a
               href={backReportHref}
               onClick={(e) => handleLink(e, () => onNavigateReports(backReportPeriod))}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#352F2C] bg-white/[0.03] px-2.5 font-data text-[11.5px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1]"
+              aria-label={monthlyDetail ? 'Bülten Özeti' : 'Aylık Raporlar'}
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-[#352F2C] bg-white/[0.03] px-2 font-data text-[11px] font-medium text-[#CDC6C1] transition-colors hover:border-white/30 hover:text-[#FDF5F1] sm:gap-1.5 sm:px-2.5 sm:text-[11.5px]"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              {monthlyDetail ? 'Bülten Özeti' : 'Aylık Raporlar'}
+              {monthlyDetail ? (
+                <span>
+                  Bülten<span className="hidden sm:inline"> Özeti</span>
+                </span>
+              ) : (
+                <span>
+                  Raporlar<span className="hidden sm:inline"> Arşivi</span>
+                </span>
+              )}
             </a>
-
-            {monthlyDetail && (
-              <nav
-                aria-label="PDF bülten dönemi gezintisi"
-                className="inline-flex items-center rounded-md border border-[#352F2C] bg-[#16120F] p-0.5 font-data text-[11px]"
-              >
-                {monthlyDetail.prevReportPeriod ? (
-                  <a
-                    href={buildEditorialPdfPath(monthlyDetail.prevReportPeriod, activeProfile)}
-                    onClick={(e) =>
-                      handleLink(e, () =>
-                        onSelectPdfPeriod(monthlyDetail.prevReportPeriod as string)
-                      )
-                    }
-                    className="inline-flex h-7 items-center gap-0.5 rounded px-2 text-[#CDC6C1] transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1]"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    {formatPeriodShort(monthlyDetail.prevReportPeriod)}
-                  </a>
-                ) : (
-                  <span className="inline-flex h-7 items-center gap-0.5 px-2 text-[#544E4B]">
-                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    —
-                  </span>
-                )}
-                <span className="px-2 font-semibold text-[#FDF5F1]">{periodShort}</span>
-                {monthlyDetail.nextReportPeriod ? (
-                  <a
-                    href={buildEditorialPdfPath(monthlyDetail.nextReportPeriod, activeProfile)}
-                    onClick={(e) =>
-                      handleLink(e, () =>
-                        onSelectPdfPeriod(monthlyDetail.nextReportPeriod as string)
-                      )
-                    }
-                    className="inline-flex h-7 items-center gap-0.5 rounded px-2 text-[#CDC6C1] transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1]"
-                  >
-                    {formatPeriodShort(monthlyDetail.nextReportPeriod)}
-                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
-                ) : (
-                  <span className="inline-flex h-7 items-center gap-0.5 px-2 text-[#544E4B]">
-                    —
-                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </span>
-                )}
-              </nav>
-            )}
           </div>
 
-          {/* Right: Weight Profile Toggle, CSV Download & Explicit Opt-In Save/Print PDF */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              role="group"
-              aria-label="Ağırlık profili seçimi"
-              className="zen-seg inline-flex items-center gap-0.5 text-[11px]"
+          {/* Weight Profile Toggle (Mobile Row 1 Right / Desktop Right-Left) */}
+          <div
+            role="group"
+            aria-label="Ağırlık profili seçimi"
+            className="zen-seg order-2 inline-flex shrink-0 items-center gap-0.5 text-[11px] sm:order-3 sm:ml-auto"
+          >
+            <button
+              type="button"
+              onClick={() => onChangeWeightProfile('student_budget')}
+              aria-pressed={activeProfile === 'student_budget'}
+              className={`whitespace-nowrap rounded-[5px] px-2 py-1 font-semibold transition-colors sm:px-2.5 ${
+                activeProfile === 'student_budget'
+                  ? 'bg-[#FDF5F1] text-[#1A1512]'
+                  : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
+              }`}
             >
-              <button
-                type="button"
-                onClick={() => onChangeWeightProfile('student_budget')}
-                aria-pressed={activeProfile === 'student_budget'}
-                className={`whitespace-nowrap rounded-[5px] px-2.5 py-1 font-semibold transition-colors ${
-                  activeProfile === 'student_budget'
-                    ? 'bg-[#FDF5F1] text-[#1A1512]'
-                    : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
-                }`}
-              >
-                Öğrenci
-              </button>
-              <button
-                type="button"
-                onClick={() => onChangeWeightProfile('tuik_2026')}
-                aria-pressed={activeProfile === 'tuik_2026'}
-                className={`whitespace-nowrap rounded-[5px] px-2.5 py-1 font-semibold transition-colors ${
-                  activeProfile === 'tuik_2026'
-                    ? 'bg-[#FDF5F1] text-[#1A1512]'
-                    : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
-                }`}
-              >
-                TÜİK 2026
-              </button>
-            </div>
+              Öğrenci
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeWeightProfile('tuik_2026')}
+              aria-pressed={activeProfile === 'tuik_2026'}
+              className={`whitespace-nowrap rounded-[5px] px-2 py-1 font-semibold transition-colors sm:px-2.5 ${
+                activeProfile === 'tuik_2026'
+                  ? 'bg-[#FDF5F1] text-[#1A1512]'
+                  : 'text-[#B6AFAB] hover:text-[#FDF5F1]'
+              }`}
+            >
+              TÜİK 2026
+            </button>
+          </div>
 
+          {/* Period Stepper (Mobile Row 2 Left / Desktop Left-Right) */}
+          {monthlyDetail && (
+            <nav
+              aria-label="PDF bülten dönemi gezintisi"
+              className="order-3 inline-flex items-center rounded-md border border-[#352F2C] bg-[#16120F] p-0.5 font-data text-[11px] sm:order-2"
+            >
+              {monthlyDetail.prevReportPeriod ? (
+                <a
+                  href={buildEditorialPdfPath(monthlyDetail.prevReportPeriod, activeProfile)}
+                  onClick={(e) =>
+                    handleLink(e, () =>
+                      onSelectPdfPeriod(monthlyDetail.prevReportPeriod as string)
+                    )
+                  }
+                  aria-label={`Önceki bülten: ${formatPeriodFull(monthlyDetail.prevReportPeriod)}`}
+                  className="inline-flex h-7 items-center gap-0.5 rounded px-1.5 text-[#CDC6C1] transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1] sm:px-2"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden min-[390px]:inline">
+                    {formatPeriodShort(monthlyDetail.prevReportPeriod)}
+                  </span>
+                </a>
+              ) : (
+                <span className="inline-flex h-7 items-center gap-0.5 px-1.5 text-[#544E4B] sm:px-2">
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">—</span>
+                </span>
+              )}
+              <span className="px-1.5 font-semibold text-[#FDF5F1] sm:px-2">{periodShort}</span>
+              {monthlyDetail.nextReportPeriod ? (
+                <a
+                  href={buildEditorialPdfPath(monthlyDetail.nextReportPeriod, activeProfile)}
+                  onClick={(e) =>
+                    handleLink(e, () =>
+                      onSelectPdfPeriod(monthlyDetail.nextReportPeriod as string)
+                    )
+                  }
+                  aria-label={`Sonraki bülten: ${formatPeriodFull(monthlyDetail.nextReportPeriod)}`}
+                  className="inline-flex h-7 items-center gap-0.5 rounded px-1.5 text-[#CDC6C1] transition-colors hover:bg-white/[0.06] hover:text-[#FDF5F1] sm:px-2"
+                >
+                  <span className="hidden min-[390px]:inline">
+                    {formatPeriodShort(monthlyDetail.nextReportPeriod)}
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : (
+                <span className="inline-flex h-7 items-center gap-0.5 px-1.5 text-[#544E4B] sm:px-2">
+                  <span className="hidden sm:inline">—</span>
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              )}
+            </nav>
+          )}
+
+          {/* Export Actions (Mobile Row 2 Right / Desktop Far Right) */}
+          <div className="order-4 flex items-center gap-1.5 sm:gap-2">
             {monthlyDetail && (
               <button
                 type="button"
                 onClick={handleDownloadCsv}
                 aria-label={`${periodFull} verilerini CSV olarak indir`}
-                className="zen-btn-secondary inline-flex h-8 items-center gap-1.5 px-3 text-[12px]"
+                className="zen-btn-secondary inline-flex h-8 items-center gap-1 px-2.5 text-[11.5px] sm:gap-1.5 sm:px-3 sm:text-[12px]"
               >
                 <Download className="h-3.5 w-3.5 text-[#A19A96]" aria-hidden="true" />
                 CSV
@@ -243,21 +260,23 @@ export function EditorialPdfPage({
             <button
               type="button"
               onClick={() => onPrintBulletin(effectivePeriod)}
+              aria-label="PDF Kaydet / Yazdır"
               title="Tarayıcının vektör A4 PDF olarak kaydetme veya yazdırma penceresini açar"
-              className="zen-btn-primary inline-flex h-8 items-center gap-1.5 px-3.5 text-[12px]"
+              className="zen-btn-primary inline-flex h-8 items-center gap-1.5 whitespace-nowrap px-3 text-[11.5px] sm:px-3.5 sm:text-[12px]"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-              PDF Kaydet / Yazdır
+              <span>
+                PDF Kaydet<span className="hidden sm:inline"> / Yazdır</span>
+              </span>
             </button>
           </div>
         </div>
       </header>
 
       {/* Subtle screen-only viewer metadata strip */}
-      <div className="no-print border-b border-[#D6D3D1] bg-[#F5F3F0] px-3.5 py-1.5 text-center font-data text-[11px] text-[#57534E]">
-        {periodFull} · A4 Editoryal Bülten Görünümü (Vektör Metin &amp; SVG) · Dosya olarak kaydetmek
-        için <strong className="font-semibold text-[#1C1917]">PDF Kaydet / Yazdır</strong>{' '}
-        düğmesini kullanabilirsiniz.
+      <div className="no-print border-b border-[#D6D3D1] bg-[#F5F3F0] px-3.5 py-1.5 text-center font-data text-[10.5px] text-[#57534E] sm:text-[11px]">
+        {periodFull} · A4 Vektör Bülten · Kaydetmek için{' '}
+        <strong className="font-semibold text-[#1C1917]">PDF Kaydet</strong> düğmesini kullanın.
       </div>
 
       {/* Centered A4 Paper Sheet */}

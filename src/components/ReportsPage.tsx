@@ -296,11 +296,11 @@ function MonthlyReportsArchiveView({
                   </p>
                 </div>
 
-                <div className="no-print flex flex-wrap items-center gap-2.5">
+                <div className="no-print grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
                   <a
                     href={buildEditorialPdfPath(latestReport.period, report.weightProfile)}
                     onClick={(e) => handleLink(e, () => onOpenPdfPeriod(latestReport.period))}
-                    className="zen-btn-primary inline-flex h-10 items-center justify-center gap-2 px-4 text-[13px]"
+                    className="zen-btn-primary col-span-2 inline-flex h-10 items-center justify-center gap-2 px-4 text-[13px] sm:col-span-1"
                   >
                     <FileText className="h-4 w-4" aria-hidden="true" />
                     Bu Ayın PDF Bülteni
@@ -327,12 +327,12 @@ function MonthlyReportsArchiveView({
 
               {/* 4-up Quick Metrics */}
               <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#2E2824] bg-[#2E2824] sm:grid-cols-4">
-                <div className="bg-[#1A1512] px-3.5 py-3">
+                <div className="min-w-0 bg-[#1A1512] px-3 py-3 sm:px-3.5">
                   <p className="font-data text-[10px] uppercase tracking-[0.06em] text-[#A19A96]">
                     hütüfe Aylık
                   </p>
                   <p
-                    className={`font-display mt-1 text-[22px] font-medium tabular-nums ${
+                    className={`font-display mt-1 text-[20px] font-medium tabular-nums sm:text-[22px] ${
                       (latestReport.mom ?? 0) < 0 ? 'text-[#34D399]' : 'text-[#FDF5F1]'
                     }`}
                   >
@@ -343,11 +343,11 @@ function MonthlyReportsArchiveView({
                   </p>
                 </div>
 
-                <div className="bg-[#1A1512] px-3.5 py-3">
+                <div className="min-w-0 bg-[#1A1512] px-3 py-3 sm:px-3.5">
                   <p className="font-data text-[10px] uppercase tracking-[0.06em] text-[#A19A96]">
                     hütüfe Yıllık
                   </p>
-                  <p className="font-display mt-1 text-[22px] font-medium tabular-nums text-[#B497FF]">
+                  <p className="font-display mt-1 text-[20px] font-medium tabular-nums text-[#B497FF] sm:text-[22px]">
                     {formatPct(latestReport.yoy, 2)}
                   </p>
                   <p className="mt-0.5 font-data text-[10.5px] text-[#A19A96]">
@@ -356,11 +356,11 @@ function MonthlyReportsArchiveView({
                   </p>
                 </div>
 
-                <div className="bg-[#1A1512] px-3.5 py-3">
+                <div className="min-w-0 bg-[#1A1512] px-3 py-3 sm:px-3.5">
                   <p className="font-data text-[10px] uppercase tracking-[0.06em] text-[#A19A96]">
                     Endeks (Oca 25=100)
                   </p>
-                  <p className="font-display mt-1 text-[22px] font-medium tabular-nums text-[#FDF5F1]">
+                  <p className="font-display mt-1 text-[20px] font-medium tabular-nums text-[#FDF5F1] sm:text-[22px]">
                     {formatNumber(latestReport.index, 2)}
                   </p>
                   <p className="mt-0.5 font-data text-[10.5px] text-[#A19A96]">
@@ -368,16 +368,24 @@ function MonthlyReportsArchiveView({
                   </p>
                 </div>
 
-                <div className="bg-[#1A1512] px-3.5 py-3">
+                <div className="min-w-0 bg-[#1A1512] px-3 py-3 sm:px-3.5">
                   <p className="font-data text-[10px] uppercase tracking-[0.06em] text-[#A19A96]">
                     Web TÜFE / TÜİK (Aylık)
                   </p>
-                  <p className="font-display mt-1 text-[19px] font-medium tabular-nums text-[#FDF5F1]">
+                  <p className="font-display mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[16px] font-medium leading-tight tabular-nums text-[#FDF5F1] sm:text-[19px]">
                     <span className="text-[#F56665]">
                       {formatPct(latestReport.webtufeMoM, 2, true)}
                     </span>
-                    <span className="mx-1.5 text-[#544E4B]">/</span>
-                    <span className="text-[#F5B971]">
+                    <span className="text-[#544E4B]" aria-hidden="true">
+                      /
+                    </span>
+                    <span
+                      className={
+                        latestReport.tuikMoM !== null
+                          ? 'text-[#F5B971]'
+                          : 'text-[13px] font-medium text-[#F5B971] sm:text-[15px]'
+                      }
+                    >
                       {latestReport.tuikMoM !== null
                         ? formatPct(latestReport.tuikMoM, 2, true)
                         : 'Bekleniyor'}
@@ -502,7 +510,7 @@ function MonthlyReportsArchiveView({
                 </div>
 
                 {/* Mobile Metrics Grid */}
-                <div className="grid grid-cols-3 gap-2 pl-6 font-data tabular-nums text-[12px] md:hidden">
+                <div className="grid grid-cols-3 gap-2 font-data tabular-nums text-[12px] sm:pl-6 md:hidden">
                   <div>
                     <span className="block text-[10px] uppercase text-[#A19A96]">hütüfe Ay</span>
                     <span
@@ -561,7 +569,7 @@ function MonthlyReportsArchiveView({
                 </div>
 
                 {/* Actions */}
-                <div className="no-print flex items-center justify-end gap-2 pl-6 md:col-span-3 md:pl-0">
+                <div className="no-print flex flex-wrap items-center justify-end gap-2 md:col-span-3">
                   <a
                     href={buildReportPath(item.period, report.weightProfile)}
                     onClick={(e) => handleLink(e, () => onSelectPeriod(item.period))}

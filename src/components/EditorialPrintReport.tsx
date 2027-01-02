@@ -383,15 +383,18 @@ export function EditorialPrintReport({
                 <span className="editorial-issue-updated">
                   Güncelleme: {formatDateTR(primaryReport.lastDataUpdated)}
                 </span>
-                {primaryReport.dataQuality.isPreliminary ? (
-                  <span className="editorial-issue-status editorial-issue-status-prelim">
-                    Öncü Veri
-                  </span>
-                ) : (
-                  <span className="editorial-issue-status editorial-issue-status-final">
-                    Kesinleşmiş
-                  </span>
-                )}
+                <span className="editorial-issue-sep" aria-hidden="true">
+                  ·
+                </span>
+                <span
+                  className={
+                    primaryReport.dataQuality.isPreliminary
+                      ? 'editorial-issue-status editorial-issue-status-prelim'
+                      : 'editorial-issue-status editorial-issue-status-final'
+                  }
+                >
+                  {primaryReport.dataQuality.isPreliminary ? 'Öncü veri' : 'Kesinleşmiş'}
+                </span>
               </div>
             </div>
           </div>
@@ -504,7 +507,8 @@ export function EditorialPrintReport({
               Baz: Oca 2025 = 100 · {latestPeriodShort}
             </span>
           </div>
-          <table className="editorial-table editorial-table-compact">
+          <div className="editorial-table-scroll">
+            <table className="editorial-table editorial-table-compact">
             <thead>
               <tr>
                 <th>Gösterge / Ağırlık Profili</th>
@@ -622,6 +626,7 @@ export function EditorialPrintReport({
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* Campus Highlights (2x2) */}
@@ -749,7 +754,8 @@ export function EditorialPrintReport({
             </span>
             <span className="editorial-card-note">9/13 COICOP-2018 · Baz: Oca 2025 = 100</span>
           </div>
-          <table className="editorial-table">
+          <div className="editorial-table-scroll">
+            <table className="editorial-table">
             <thead>
               <tr>
                 <th>COICOP &amp; Harcama Grubu</th>
@@ -859,6 +865,7 @@ export function EditorialPrintReport({
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* Side-by-Side Charts: Group YoY & Dual-Profile Contribution */}
@@ -1036,7 +1043,8 @@ export function EditorialPrintReport({
             </span>
             <span className="editorial-card-note">{campusFoodSubgroups.length} alt grup</span>
           </div>
-          <table className="editorial-table editorial-table-compact">
+          <div className="editorial-table-scroll">
+            <table className="editorial-table editorial-table-compact">
             <thead>
               <tr>
                 <th>Grup &amp; Alt Grup</th>
@@ -1080,6 +1088,7 @@ export function EditorialPrintReport({
               })}
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* Table 3: Web TÜFE Food Subgroups (2-column compact layout) */}
@@ -1096,32 +1105,34 @@ export function EditorialPrintReport({
             </div>
             <div className="editorial-two-col editorial-two-col-tight">
               {[foodSubgroupsLeft, foodSubgroupsRight].map((chunk, colIdx) => (
-                <table key={colIdx} className="editorial-table editorial-table-compact">
-                  <thead>
-                    <tr>
-                      <th>Gıda Alt Sınıfı</th>
-                      <th className="num">Ağ.</th>
-                      <th className="num">Aylık</th>
-                      <th className="num">Yıllık</th>
-                      <th className="num">Katkı</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {chunk.map((item) => (
-                      <tr key={item.name}>
-                        <td>{item.name}</td>
-                        <td className="num">%{formatNumber(item.weight, 2)}</td>
-                        <td className={`num ${item.mom < 0 ? 'editorial-ink-neg' : ''}`}>
-                          {formatPct(item.mom, 2, true)}
-                        </td>
-                        <td className="num">
-                          <strong>{formatPct(item.yoy, 2)}</strong>
-                        </td>
-                        <td className="num">{formatPoints(item.yoy_contrib, 2, true)}</td>
+                <div key={colIdx} className="editorial-table-scroll">
+                  <table className="editorial-table editorial-table-compact">
+                    <thead>
+                      <tr>
+                        <th>Gıda Alt Sınıfı</th>
+                        <th className="num">Ağ.</th>
+                        <th className="num">Aylık</th>
+                        <th className="num">Yıllık</th>
+                        <th className="num">Katkı</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {chunk.map((item) => (
+                        <tr key={item.name}>
+                          <td>{item.name}</td>
+                          <td className="num">%{formatNumber(item.weight, 2)}</td>
+                          <td className={`num ${item.mom < 0 ? 'editorial-ink-neg' : ''}`}>
+                            {formatPct(item.mom, 2, true)}
+                          </td>
+                          <td className="num">
+                            <strong>{formatPct(item.yoy, 2)}</strong>
+                          </td>
+                          <td className="num">{formatPoints(item.yoy_contrib, 2, true)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               ))}
             </div>
           </div>
@@ -1150,6 +1161,7 @@ export function EditorialPrintReport({
             <div className="editorial-card-head">
               <span className="editorial-card-title">Yıllık En Yüksek Artış (İlk 5 Alt Grup)</span>
             </div>
+            <div className="editorial-table-scroll">
             <table className="editorial-table editorial-table-compact">
               <thead>
                 <tr>
@@ -1176,12 +1188,14 @@ export function EditorialPrintReport({
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
 
           <div className="editorial-card">
             <div className="editorial-card-head">
               <span className="editorial-card-title">Yıllık En Düşük Artış (Son 5 Alt Grup)</span>
             </div>
+            <div className="editorial-table-scroll">
             <table className="editorial-table editorial-table-compact">
               <thead>
                 <tr>
@@ -1208,6 +1222,7 @@ export function EditorialPrintReport({
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
 
@@ -1222,7 +1237,8 @@ export function EditorialPrintReport({
               Katkı sütunu aktif profil ({activeProfileLabel}) içindir
             </span>
           </div>
-          <table className="editorial-table editorial-table-dense">
+          <div className="editorial-table-scroll">
+            <table className="editorial-table editorial-table-dense">
             <thead>
               <tr>
                 <th>Kod &amp; Harcama Kalemi</th>
@@ -1311,6 +1327,7 @@ export function EditorialPrintReport({
               );
             })}
           </table>
+          </div>
         </div>
       </section>
 
@@ -1336,7 +1353,8 @@ export function EditorialPrintReport({
             </span>
             <span className="editorial-card-note">{monthlyTableRows.length} dönem</span>
           </div>
-          <table className="editorial-table editorial-table-dense">
+          <div className="editorial-table-scroll">
+            <table className="editorial-table editorial-table-dense">
             <thead>
               <tr>
                 <th>Dönem</th>
@@ -1379,6 +1397,7 @@ export function EditorialPrintReport({
               ))}
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* 2-Column Data Quality & Methodology */}
@@ -1389,6 +1408,7 @@ export function EditorialPrintReport({
                 Tablo 6 · Veri Kalitesi ve Gözlem Kapsamı
               </span>
             </div>
+            <div className="editorial-table-scroll">
             <table className="editorial-table editorial-table-compact">
               <thead>
                 <tr>
@@ -1446,6 +1466,7 @@ export function EditorialPrintReport({
                 </tr>
               </tbody>
             </table>
+            </div>
           </div>
 
           <div className="editorial-card editorial-method-box">
